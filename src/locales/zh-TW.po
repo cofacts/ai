@@ -2,3 +2,123 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Language: zh-TW\n"
+
+#: src/components/HyperlinkPreview.tsx
+msgid "(opens in a new tab)"
+msgstr "（另開新分頁）"
+
+#: src/components/FactCheckReply.tsx
+msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
+msgstr "{citationCount, plural, other {被引用 # 次}}"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Anonymous user"
+msgstr "匿名使用者"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Anything else you'd like to add?"
+msgstr "還有什麼想補充的嗎？"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Failed to load."
+msgstr "載入失敗。"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Failed to send. Please try again later."
+msgstr "送出失敗，請稍後再試。"
+
+#: src/components/ReactionGroup.tsx
+#: src/components/ReplyFeedback.tsx
+msgid "Helpful"
+msgstr "有幫助"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Load more"
+msgstr "載入更多"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Loading…"
+msgstr "載入中…"
+
+#: src/components/ReplyFeedback.tsx
+msgid "No one has said why it is helpful yet."
+msgstr "還沒有人留下有幫助的理由。"
+
+#: src/components/ReplyFeedback.tsx
+msgid "No one has said why it is not helpful yet."
+msgstr "還沒有人留下沒幫助的理由。"
+
+#: src/components/ReactionGroup.tsx
+#: src/components/ReplyFeedback.tsx
+msgid "Not helpful"
+msgstr "沒幫助"
+
+#: src/components/ReactionGroup.tsx
+msgid "Rate this reply"
+msgstr "評價這則回應"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Reasons it is helpful"
+msgstr "有幫助的理由"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Reasons it is not helpful"
+msgstr "沒幫助的理由"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Reasons people gave"
+msgstr "大家留下的理由"
+
+#: src/components/FactCheckReply.tsx
+msgid "References"
+msgstr "資料佐證"
+
+#. placeholder {0}: formatDate(created, new Date(now), i18n.locale)
+#: src/components/FactCheckReply.tsx
+msgid "Replied <0>{0}</0>"
+msgstr "回應於 <0>{0}</0>"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Report"
+msgstr "檢舉"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Report this reason (opens in a new tab)"
+msgstr "檢舉這則理由（另開新分頁）"
+
+#: src/components/FactCheckReply.tsx
+#: src/components/ReactionGroup.tsx
+msgid "Report this reply"
+msgstr "檢舉這則回應"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Retry"
+msgstr "重試"
+
+#: src/components/ReactionGroup.tsx
+msgid "See Reasons"
+msgstr "看理由"
+
+#: src/components/FactCheckReply.tsx
+msgid "Share"
+msgstr "分享"
+
+#: src/components/FactCheckReply.tsx
+msgid "Show Less"
+msgstr "收合全文"
+
+#: src/components/FactCheckReply.tsx
+msgid "Show More"
+msgstr "閱讀全文"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Submit"
+msgstr "送出"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Thanks for your feedback"
+msgstr "感謝你的回饋"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Why do you think it is not useful?"
+msgstr "為什麼你覺得沒有幫助？"
