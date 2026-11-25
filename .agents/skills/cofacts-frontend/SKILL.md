@@ -25,6 +25,7 @@ this skill is the current, executable form of it.
 | [references/a11y.md](references/a11y.md)                   | Any UI work. Rules R1–R5, focus, interaction specs per component.         |
 | [references/structure.md](references/structure.md)         | Deciding where a file goes; component layers; styling rules.              |
 | [references/data-layer.md](references/data-layer.md)       | Loading or writing data: server functions, TanStack Query, loaders.       |
+| [references/i18n.md](references/i18n.md)                   | Writing any UI text: lingui macros, catalogs, dates by locale.            |
 
 ## Hard rules
 
