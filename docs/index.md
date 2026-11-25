@@ -139,6 +139,11 @@ is only the overview.
   flows through the TanStack Query cache (see the skill's `references/data-layer.md`).
   `src/routes/(lists)/articles.tsx` is the working example; `src/server/cofacts.server.ts`
   (`cofactsExec`) is server-only and enforced by import protection.
+- **UI language:** lingui, with English source text as the message id and gettext catalogs in
+  `src/locales/` (en, zh-TW, ja), so rumors-site's translations carry over. The root route reads
+  the host (`en.cofacts.tw` → en, `ja.cofacts.tw` → ja, anything else → zh-TW), loads that
+  catalog before the first render, and sets `<html lang>`. Components translate with
+  `useLingui()` (see the skill's `references/i18n.md`).
 - **Site shell:** `__root.tsx` renders the nav (`SiteNav`, and later the footer) around every
   page, and the document scrolls with the nav stuck to the top. A route opts out of the nav or
   footer with `staticData: { hideGlobalNav, hideGlobalFooter }`; `fillViewport` pins it to the
