@@ -1,3 +1,4 @@
+import { Trans } from '@lingui/react/macro'
 import { useState } from 'react'
 
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
@@ -96,7 +97,9 @@ export function HyperlinkPreview({
       )}
     >
       {content}
-      <span className="sr-only">（另開新分頁）</span>
+      <span className="sr-only">
+        <Trans>(opens in a new tab)</Trans>
+      </span>
     </a>
   ) : (
     <div className={classes}>{content}</div>
