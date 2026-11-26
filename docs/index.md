@@ -143,7 +143,8 @@ is only the overview.
   `src/locales/` (en, zh-TW, ja), so rumors-site's translations carry over. The root route reads
   the host (`en.cofacts.tw` → en, `ja.cofacts.tw` → ja, anything else → zh-TW), loads that
   catalog before the first render, and sets `<html lang>`. Components translate with
-  `useLingui()` (see the skill's `references/i18n.md`).
+  `useLingui()` (see the skill's `references/i18n.md`). Why it is built this way:
+  [`20261126-lingui-host-locale`](decisions/20261126-lingui-host-locale.md).
 - **Site shell:** `__root.tsx` renders the nav (`SiteNav`, and later the footer) around every
   page, and the document scrolls with the nav stuck to the top. A route opts out of the nav or
   footer with `staticData: { hideGlobalNav, hideGlobalFooter }`; `fillViewport` pins it to the
