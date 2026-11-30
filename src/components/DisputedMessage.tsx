@@ -50,7 +50,7 @@ export type DisputedMessageProps = {
  *
  * The whole card opens the message's page, as on rumors-site. rumors-site wraps the card in the
  * `<a>`, which puts 閱讀全文 (a button) inside a link. Here the link is the 首次回報於 line, and
- * its `::after` covers the card, so a click anywhere opens the page while 閱讀全文 stays a
+ * its `::before` covers the card, so a click anywhere opens the page while 閱讀全文 stays a
  * separate button, drawn above the link's cover. A keyboard reaches the link, then 閱讀全文.
  *
  * It only shows what it's given: data comes in through props.
@@ -87,7 +87,7 @@ export function DisputedMessage({
       <p className="text-type-heading-xs text-text-tertiary md:text-type-heading-s">
         {/*
           The card's link. <Link> navigates inside the app and keeps the Query cache, like
-          ArticleCard's 查核闢謠. Its ::after stretches over the card (the <article> is
+          ArticleCard's 查核闢謠. Its ::before stretches over the card (the <article> is
           `relative`), so the whole card is clickable. Every card in a list starts with
           首次回報於, so the message text (or the line standing in for it) describes which one
           the link opens.
@@ -95,15 +95,22 @@ export function DisputedMessage({
         <Link
           to={href}
           aria-describedby={describedBy}
-          className="after:absolute after:inset-0 after:rounded-radius-10 after:content-['']"
+          className="before:absolute before:inset-0 before:rounded-radius-10 before:content-['']"
         >
           首次回報於
           {hasCreatedAt && (
             <>
               {' '}
+              {/*
+                The cover is the link's ::before, so the `relative` date comes after it and is
+                drawn above it, and hovering the date shows its title. Under the cover, the
+                pointer would land on the <a>, which has no title.
+                It is still inside the link, so a click on it opens the page.
+              */}
               <time
                 dateTime={created.toISOString()}
                 title={formatDateTime(created)}
+                className="relative"
               >
                 {formatDate(created, new Date(now))}
               </time>

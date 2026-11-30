@@ -61,6 +61,16 @@ export const Default: Story = {
     const canvas = within(canvasElement)
     const link = canvas.getByRole('link', { name: '首次回報於 1 天前' })
     await expect(link).toHaveAttribute('href', args.href)
+    // The date sits above the link's cover, so the pointer reaches it and its title (the full
+    // time) shows on hover. A click on it still lands inside the link.
+    const time = link.querySelector('time')!
+    const box = time.getBoundingClientRect()
+    const hit = canvasElement.ownerDocument.elementFromPoint(
+      box.x + box.width / 2,
+      box.y + box.height / 2,
+    )
+    await expect(hit).toBe(time)
+    await expect(time).toHaveAttribute('title')
     // Every card starts with 首次回報於, so the message text says which one this is.
     // Accessible text collapses the line breaks into spaces.
     await expect(link).toHaveAccessibleDescription(
