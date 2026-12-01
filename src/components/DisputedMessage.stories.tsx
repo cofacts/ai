@@ -71,6 +71,22 @@ export const Default: Story = {
     )
     await expect(hit).toBe(time)
     await expect(time).toHaveAttribute('title')
+    // Everywhere else the cover is on top, even over children that are `relative` for their
+    // own reasons: the thumbnail, and the 回報 column with its divider.
+    const centerHit = (el: Element) => {
+      const r = el.getBoundingClientRect()
+      return canvasElement.ownerDocument.elementFromPoint(
+        r.x + r.width / 2,
+        r.y + r.height / 2,
+      )
+    }
+    await expect(centerHit(canvas.getByRole('presentation'))).toBe(link)
+    for (const el of [
+      ...canvas.getAllByRole('term'),
+      ...canvas.getAllByRole('definition'),
+    ]) {
+      await expect(centerHit(el)).toBe(link)
+    }
     // Every card starts with 首次回報於, so the message text says which one this is.
     // Accessible text collapses the line breaks into spaces.
     await expect(link).toHaveAccessibleDescription(

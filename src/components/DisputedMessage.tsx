@@ -53,6 +53,11 @@ export type DisputedMessageProps = {
  * its `::before` covers the card, so a click anywhere opens the page while 閱讀全文 stays a
  * separate button, drawn above the link's cover. A keyboard reaches the link, then 閱讀全文.
  *
+ * The cover is `z-1` inside an `isolate` card, so it sits above every child, including ones
+ * that are `relative` for their own reasons (the thumbnail, the 回報 divider). Only the date
+ * and 閱讀全文 are lifted above it, at `z-2`. The `isolate` keeps these z-indexes inside the
+ * card.
+ *
  * It only shows what it's given: data comes in through props.
  */
 export function DisputedMessage({
@@ -80,7 +85,7 @@ export function DisputedMessage({
   return (
     <article
       className={cn(
-        'relative flex w-full flex-col gap-spacing-20 rounded-radius-10 bg-surface-base p-spacing-20 md:gap-spacing-24 md:p-spacing-32',
+        'relative isolate flex w-full flex-col gap-spacing-20 rounded-radius-10 bg-surface-base p-spacing-20 md:gap-spacing-24 md:p-spacing-32',
         className,
       )}
     >
@@ -95,22 +100,21 @@ export function DisputedMessage({
         <Link
           to={href}
           aria-describedby={describedBy}
-          className="before:absolute before:inset-0 before:rounded-radius-10 before:content-['']"
+          className="before:absolute before:inset-0 before:z-1 before:rounded-radius-10 before:content-['']"
         >
           首次回報於
           {hasCreatedAt && (
             <>
               {' '}
               {/*
-                The cover is the link's ::before, so the `relative` date comes after it and is
-                drawn above it, and hovering the date shows its title. Under the cover, the
-                pointer would land on the <a>, which has no title.
+                The date sits above the link's cover (z-2 over z-1), so hovering it shows its
+                title. Under the cover, the pointer would land on the <a>, which has no title.
                 It is still inside the link, so a click on it opens the page.
               */}
               <time
                 dateTime={created.toISOString()}
                 title={formatDateTime(created)}
-                className="relative"
+                className="relative z-2"
               >
                 {formatDate(created, new Date(now))}
               </time>
@@ -141,11 +145,11 @@ export function DisputedMessage({
         {text && (
           // Penpot's text box is 4 lines on desktop. On mobile it grows with Penpot's sample
           // text; 6 lines matches the mobile board and ArticleCard. 閱讀全文 sits above the
-          // link's cover, so it expands the text instead of opening the page.
+          // link's cover (z-2 over z-1), so a click expands the text instead of opening the page.
           <ExpandableText
             id={textId}
             clampClassName="line-clamp-6 md:line-clamp-4"
-            className="min-w-0 flex-1 [&_button]:relative"
+            className="min-w-0 flex-1 [&_button]:relative [&_button]:z-2"
           >
             {text}
           </ExpandableText>
