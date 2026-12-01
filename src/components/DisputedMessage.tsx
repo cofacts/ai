@@ -93,8 +93,11 @@ export function DisputedMessage({
       className={cn(
         // Hover, anywhere on the card: it rises 2px and the 首次回報於 line darkens (`group`). A
         // move, not a shadow, so it shows in dark too; skipped under reduced motion.
+        // The `after` is an invisible 2px strip under the card, as tall as the rise. It moves with
+        // the card, so after the rise it covers the strip the card left. Without it, a pointer in
+        // that strip lifts the card, ends up outside it, and the card drops again, over and over.
         // Padding equals the gap between blocks: 20 on mobile, 24 on desktop.
-        'group relative isolate flex w-full flex-col gap-spacing-20 rounded-radius-10 p-spacing-20 transition-[transform,box-shadow] motion-safe:hover:-translate-y-spacing-2 md:gap-spacing-24 md:p-spacing-24',
+        "group relative isolate flex w-full flex-col gap-spacing-20 rounded-radius-10 p-spacing-20 transition-[transform,box-shadow] after:absolute after:inset-x-0 after:top-full after:h-spacing-2 after:content-[''] motion-safe:hover:-translate-y-spacing-2 md:gap-spacing-24 md:p-spacing-24",
         // A read card has no fill, only an outline, which darkens on hover as on small cards. The
         // outline is an inset ring, not a border, so it takes no space and the padding stays
         // the same as on an unread card.
