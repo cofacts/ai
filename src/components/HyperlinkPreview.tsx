@@ -78,7 +78,17 @@ export function HyperlinkPreview({
     </>
   )
   return isHttpUrl(url) ? (
-    <a href={url} target="_blank" rel="noopener noreferrer" className={classes}>
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      // Small clickable card: hover darkens the outline (a11y.md, Clickable cards). It has no
+      // outline at rest, so the hover one is an inset ring, which takes no space.
+      className={cn(
+        classes,
+        'transition-shadow hover:inset-ring hover:inset-ring-border-control',
+      )}
+    >
       {content}
       <span className="sr-only">（另開新分頁）</span>
     </a>
