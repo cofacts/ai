@@ -53,7 +53,7 @@ type Story = StoryObj<typeof meta>
 
 /**
  * Penpot `State = default`: an image message. The whole card opens the message's page; the
- * 首次回報於 line is the link. 閱讀全文 opens the whole text instead.
+ * 首次回報於 line is the link. Hovering the card darkens that line; keyboard focus rings the card.
  */
 export const Default: Story = {
   parameters: { penpot: { variant: { State: 'default' } } },
@@ -100,30 +100,35 @@ export const Default: Story = {
     // The text beside the image is its transcript, so the image is decorative.
     await expect(canvas.getByRole('presentation')).toHaveAttribute('alt', '')
 
-    // 閱讀全文 is a button outside the link, drawn above the link's cover: a click expands the
-    // text and doesn't open the page.
-    const button = await canvas.findByRole('button', { name: '閱讀全文' })
-    await expect(link).not.toContainElement(button)
-    await userEvent.click(button)
-    await expect(button).toHaveAttribute('aria-expanded', 'true')
-    await expect(button).toHaveAccessibleName('收合全文')
-
-    // Keyboard: the link first, then 閱讀全文.
+    // A list card doesn't expand: no 閱讀全文, and the link is the card's only stop.
+    await expect(
+      canvas.queryByRole('button', { name: /閱讀全文|收合全文/ }),
+    ).toBeNull()
     await userEvent.click(canvasElement.ownerDocument.body)
     await userEvent.tab()
     await expect(link).toHaveFocus()
-    await userEvent.tab()
-    await expect(button).toHaveFocus()
   },
 }
 
 /**
- * Penpot `State = read`: a message the user has opened. In Penpot it looks the same as
- * `default` (same tokens, same layout), so it renders the same here, until the designer says
- * what should change. rumors-site greyed the card of a visited link.
+ * Penpot `State = read`: a message the user has opened. No white fill, a `border-subtle`
+ * outline instead, so it sits back on the grey list next to the unread cards.
  */
 export const Read: Story = {
   parameters: { penpot: { variant: { State: 'read' } } },
+  args: { read: true },
+}
+
+/** Not in Penpot: an unread and a read card on the list, to compare. */
+export const ReadAndUnread: Story = {
+  tags: ['not-in-penpot'],
+  render: (args) => (
+    <div className="flex flex-col gap-spacing-20">
+      <DisputedMessage {...args} />
+      <DisputedMessage {...args} read />
+      <DisputedMessage {...args} articleType="TEXT" thumbnailUrl={null} />
+    </div>
+  ),
 }
 
 /** Penpot's middle card on both boards: the image hidden, a text message. */
@@ -189,7 +194,7 @@ export const BrokenThumbnail: Story = {
   },
 }
 
-/** Not in Penpot: a text that fits needs no 閱讀全文, so the link is the card's only stop. */
+/** Not in Penpot: a text that fits shows whole, with no … at the end. */
 export const ShortText: Story = {
   tags: ['not-in-penpot'],
   args: {
@@ -199,11 +204,8 @@ export const ShortText: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByText(/千萬不要被雨淋到/)
-    await new Promise((resolve) => requestAnimationFrame(resolve))
-    await expect(
-      canvas.queryByRole('button', { name: /閱讀全文|收合全文/ }),
-    ).toBeNull()
+    const p = await canvas.findByText(/千萬不要被雨淋到/)
+    await expect(p.scrollHeight).toBeLessThanOrEqual(p.clientHeight + 1)
   },
 }
 

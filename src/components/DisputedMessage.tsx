@@ -7,7 +7,6 @@ import {
   mediaFallbackText,
   useArticleThumbnail,
 } from './ArticleMedia'
-import { ExpandableText } from './ExpandableText'
 import type { ArticleTypeEnum } from '@/server/gql/graphql'
 import { formatDate, formatDateTime } from '@/lib/timeAgo'
 import { cn } from '@/lib/utils'
@@ -38,6 +37,12 @@ export type DisputedMessageProps = {
   now: string | Date
   /** The message's page, `/article/:id`. The whole card links there. */
   href: string
+  /**
+   * Penpot `State = read`: the user has opened this message. The card loses its white fill and
+   * keeps a `border-subtle` outline, so it reads as quieter than the unread cards on the grey
+   * list. The counts' box turns white, since its grey is the list's grey. Where "read" comes from (this browser or the account) is up to the list page.
+   */
+  read?: boolean
   className?: string
 }
 
@@ -50,12 +55,12 @@ export type DisputedMessageProps = {
  *
  * The whole card opens the message's page, as on rumors-site. rumors-site wraps the card in the
  * `<a>`, which puts 閱讀全文 (a button) inside a link. Here the link is the 首次回報於 line, and
- * its `::before` covers the card, so a click anywhere opens the page while 閱讀全文 stays a
- * separate button, drawn above the link's cover. A keyboard reaches the link, then 閱讀全文.
+ * its `::before` covers the card, so a click anywhere opens the page. The card has no 閱讀全文:
+ * a long text is clamped and the page shows it whole. A keyboard reaches only the link.
  *
  * The cover is `z-1` inside an `isolate` card, so it sits above every child, including ones
  * that are `relative` for their own reasons (the thumbnail, the 回報 divider). Only the date
- * and 閱讀全文 are lifted above it, at `z-2`. The `isolate` keeps these z-indexes inside the
+ * is lifted above it, at `z-2`. The `isolate` keeps these z-indexes inside the
  * card.
  *
  * It only shows what it's given: data comes in through props.
@@ -69,6 +74,7 @@ export function DisputedMessage({
   createdAt,
   now,
   href,
+  read = false,
   className,
 }: DisputedMessageProps) {
   // An unparseable date drops the date instead of throwing while rendering.
@@ -85,11 +91,20 @@ export function DisputedMessage({
   return (
     <article
       className={cn(
-        'relative isolate flex w-full flex-col gap-spacing-20 rounded-radius-10 bg-surface-base p-spacing-20 md:gap-spacing-24 md:p-spacing-32',
+        // Hover, anywhere on the card: it rises 2px and the 首次回報於 line darkens (`group`). A
+        // move, not a shadow, so it shows in dark too; skipped under reduced motion.
+        // Padding equals the gap between blocks: 20 on mobile, 24 on desktop.
+        'group relative isolate flex w-full flex-col gap-spacing-20 rounded-radius-10 p-spacing-20 transition-[transform,box-shadow] motion-safe:hover:-translate-y-spacing-2 md:gap-spacing-24 md:p-spacing-24',
+        // A read card has no fill, only an outline, which darkens on hover as on small cards. The
+        // outline is an inset ring, not a border, so it takes no space and the padding stays
+        // the same as on an unread card.
+        read
+          ? 'bg-transparent inset-ring inset-ring-border-subtle hover:inset-ring-border-control'
+          : 'bg-surface-base',
         className,
       )}
     >
-      <p className="text-type-heading-xs text-text-tertiary md:text-type-heading-s">
+      <p className="text-type-heading-xs text-text-tertiary transition-colors group-hover:text-text-primary md:text-type-heading-s">
         {/*
           The card's link. <Link> navigates inside the app and keeps the Query cache, like
           ArticleCard's 查核闢謠. Its ::before stretches over the card (the <article> is
@@ -100,7 +115,11 @@ export function DisputedMessage({
         <Link
           to={href}
           aria-describedby={describedBy}
-          className="before:absolute before:inset-0 before:z-1 before:rounded-radius-10 before:content-['']"
+          // Focus: the designer asked for the ring around the whole card, since the whole card
+          // is the link. The link's own ring is turned off and the same global ring (values from
+          // global.css) is drawn on its cover instead, which already spans the card. The link's
+          // name stays the short 首次回報於 line.
+          className="before:absolute before:inset-0 before:z-1 before:rounded-radius-10 before:content-[''] focus-visible:shadow-none focus-visible:outline-none focus-visible:before:shadow-[0_0_0_2px_var(--color-surface-base),0_0_0_8px_var(--color-border-focus-outer)] focus-visible:before:outline-2 focus-visible:before:outline-offset-2 focus-visible:before:outline-border-focus focus-visible:before:outline-solid"
         >
           首次回報於
           {hasCreatedAt && (
@@ -127,6 +146,9 @@ export function DisputedMessage({
         <ArticleStats
           replyCount={replyCount}
           replyRequestCount={replyRequestCount}
+          // The counts' grey box is the list's grey. On a read card, which has no fill, it
+          // turns white so it doesn't vanish into the page.
+          className={read ? 'bg-surface-base' : undefined}
         />
         <ArticleMedia
           articleType={articleType}
@@ -143,16 +165,15 @@ export function DisputedMessage({
           </p>
         )}
         {text && (
-          // Penpot's text box is 4 lines on desktop. On mobile it grows with Penpot's sample
-          // text; 6 lines matches the mobile board and ArticleCard. 閱讀全文 sits above the
-          // link's cover (z-2 over z-1), so a click expands the text instead of opening the page.
-          <ExpandableText
+          // Penpot's text box is 4 lines on desktop; 6 on mobile matches the mobile board and
+          // ArticleCard. A list card doesn't expand: the whole text is on the message's page,
+          // which the card opens. Line breaks read as spaces, so every clamped line holds text.
+          <p
             id={textId}
-            clampClassName="line-clamp-6 md:line-clamp-4"
-            className="min-w-0 flex-1 [&_button]:relative [&_button]:z-2"
+            className="line-clamp-6 min-w-0 flex-1 text-type-body-s wrap-anywhere text-text-primary md:line-clamp-4 md:text-type-body-m"
           >
             {text}
-          </ExpandableText>
+          </p>
         )}
       </div>
     </article>
