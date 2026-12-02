@@ -98,7 +98,7 @@ export function HyperlinkPreview({
     >
       {content}
       <span className="sr-only">
-        <Trans>(opens in a new tab)</Trans>
+        <Trans> (opens in a new tab)</Trans>
       </span>
     </a>
   ) : (

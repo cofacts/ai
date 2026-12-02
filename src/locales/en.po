@@ -4,8 +4,24 @@ msgstr ""
 "Language: en\n"
 
 #: src/components/HyperlinkPreview.tsx
-msgid "(opens in a new tab)"
-msgstr "(opens in a new tab)"
+msgid " (opens in a new tab)"
+msgstr " (opens in a new tab)"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains misinformation"
+msgstr "{author} thinks it contains misinformation"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains personal perspective"
+msgstr "{author} thinks it contains personal perspective"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains true information"
+msgstr "{author} thinks it contains true information"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it is outside the scope of fact-checking"
+msgstr "{author} thinks it is outside the scope of fact-checking"
 
 #: src/components/FactCheckReply.tsx
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
@@ -30,6 +46,18 @@ msgstr "Audio"
 #: src/components/ArticleCard.tsx
 msgid "Bust Hoaxes"
 msgstr "Bust Hoaxes"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains misinformation"
+msgstr "Contains misinformation"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains personal perspective"
+msgstr "Contains personal perspective"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains true information"
+msgstr "Contains true information"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to load."
@@ -57,9 +85,13 @@ msgstr "Image"
 msgid "Image message"
 msgstr "Image message"
 
+#: src/components/FactCheckReplyTitle.tsx
+msgid "invalid request"
+msgstr "Outside the scope of fact-checking"
+
 #: src/components/ReplyFeedback.tsx
-msgid "Load more"
-msgstr "Load more"
+msgid "Load More"
+msgstr "Load More"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Loading…"
