@@ -53,8 +53,8 @@ type Story = StoryObj<typeof meta>
 
 /**
  * Penpot `State = default`: an image message. The whole card is the link to the message's page,
- * named by its 首次回報於 line. Hovering the card raises it and darkens that line; keyboard focus
- * rings the card.
+ * named by the card's whole text. Hovering the card raises it and darkens the 首次回報於 line;
+ * keyboard focus rings the card.
  */
 export const Default: Story = {
   parameters: { penpot: { variant: { State: 'default' } } },

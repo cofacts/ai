@@ -61,7 +61,6 @@ export type DisputedMessageProps = {
  * colors, and only opaque ones, so the read outline is a real border whose color changes,
  * white on an unread card, `border-subtle` on a read one. An inset ring can't be used there.
  *
-
  * It only shows what it's given: data comes in through props.
  */
 export function DisputedMessage({
