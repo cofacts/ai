@@ -4,8 +4,24 @@ msgstr ""
 "Language: zh-TW\n"
 
 #: src/components/HyperlinkPreview.tsx
-msgid "(opens in a new tab)"
+msgid " (opens in a new tab)"
 msgstr "（另開新分頁）"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains misinformation"
+msgstr "{author} 認為含有不實訊息"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains personal perspective"
+msgstr "{author} 認為含有個人意見"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains true information"
+msgstr "{author} 認為含有正確訊息"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it is outside the scope of fact-checking"
+msgstr "{author} 認為不在查證範圍"
 
 #: src/components/FactCheckReply.tsx
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
@@ -30,6 +46,18 @@ msgstr "語音訊息"
 #: src/components/ArticleCard.tsx
 msgid "Bust Hoaxes"
 msgstr "查核闢謠"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains misinformation"
+msgstr "含有不實訊息"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains personal perspective"
+msgstr "含有個人意見"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains true information"
+msgstr "含有正確訊息"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to load."
@@ -57,8 +85,12 @@ msgstr "圖片"
 msgid "Image message"
 msgstr "圖片訊息"
 
+#: src/components/FactCheckReplyTitle.tsx
+msgid "invalid request"
+msgstr "不在查證範圍"
+
 #: src/components/ReplyFeedback.tsx
-msgid "Load more"
+msgid "Load More"
 msgstr "載入更多"
 
 #: src/components/ReplyFeedback.tsx

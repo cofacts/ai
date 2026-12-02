@@ -82,7 +82,7 @@ export function HyperlinkPreview({
     <a href={url} target="_blank" rel="noopener noreferrer" className={classes}>
       {content}
       <span className="sr-only">
-        <Trans>(opens in a new tab)</Trans>
+        <Trans> (opens in a new tab)</Trans>
       </span>
     </a>
   ) : (

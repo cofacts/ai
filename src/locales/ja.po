@@ -4,16 +4,32 @@ msgstr ""
 "Language: ja\n"
 
 #: src/components/HyperlinkPreview.tsx
-msgid "(opens in a new tab)"
+msgid " (opens in a new tab)"
+msgstr ""
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains misinformation"
+msgstr ""
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains personal perspective"
+msgstr ""
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains true information"
+msgstr ""
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it is outside the scope of fact-checking"
 msgstr ""
 
 #: src/components/FactCheckReply.tsx
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
-msgstr ""
+msgstr "{citationCount, plural, other {# 回引用されました}}"
 
 #: src/components/ArticleCard.tsx
 msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
-msgstr ""
+msgstr "{replyRequestCount, plural, other {# 回報告されました}}"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Anonymous user"
@@ -30,6 +46,18 @@ msgstr ""
 #: src/components/ArticleCard.tsx
 msgid "Bust Hoaxes"
 msgstr "デマを検証します"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains misinformation"
+msgstr "間違いの情報が含まれています"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains personal perspective"
+msgstr "個人の意見が含まれています"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains true information"
+msgstr "正しい情報が含まれています"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to load."
@@ -57,9 +85,13 @@ msgstr ""
 msgid "Image message"
 msgstr ""
 
+#: src/components/FactCheckReplyTitle.tsx
+msgid "invalid request"
+msgstr "検証の範囲外"
+
 #: src/components/ReplyFeedback.tsx
-msgid "Load more"
-msgstr ""
+msgid "Load More"
+msgstr "もっと見る"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Loading…"

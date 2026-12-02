@@ -238,7 +238,7 @@ function ReasonList({
             onExpand()
           }}
         >
-          <Trans>Load more</Trans>
+          <Trans>Load More</Trans>
         </Button>
       )}
     </div>,
