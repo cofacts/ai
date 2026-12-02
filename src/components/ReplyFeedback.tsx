@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { msg } from '@lingui/core/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 
 import type { ReactionGroupProps, ReplyVote } from '@/components/ReactionGroup'
 import type { CofactsUser } from '@/lib/auth'
@@ -79,9 +81,10 @@ export function sortReasons(
     )
 }
 
+// Module-level text is a message descriptor, translated when it renders (`t(descriptor)`).
 const REASON_TITLE = {
-  UPVOTE: '還有什麼想補充的嗎？',
-  DOWNVOTE: '為什麼你覺得沒有幫助？',
+  UPVOTE: msg`Anything else you'd like to add?`,
+  DOWNVOTE: msg`Why do you think it is not useful?`,
 } as const
 
 const THANKS_MS = 4000
@@ -89,7 +92,17 @@ const THANKS_MS = 4000
 /** rumors-site lists 10 reasons per vote, then 載入更多. */
 const REASONS_PAGE = 10
 
-const VOTE_LABEL = { UPVOTE: '有幫助', DOWNVOTE: '沒幫助' } as const
+const VOTE_LABEL = { UPVOTE: msg`Helpful`, DOWNVOTE: msg`Not helpful` } as const
+
+/** One message per vote, not a label spliced into a sentence, so each language can word it. */
+const REASONS_LABEL = {
+  UPVOTE: msg`Reasons it is helpful`,
+  DOWNVOTE: msg`Reasons it is not helpful`,
+} as const
+const NO_REASONS = {
+  UPVOTE: msg`No one has said why it is helpful yet.`,
+  DOWNVOTE: msg`No one has said why it is not helpful yet.`,
+} as const
 
 /** Report links come from the parent; only http(s) is ever a link. */
 const isHttpUrl = (value: string) => {
@@ -113,6 +126,7 @@ function ReasonList({
   onExpand: () => void
   onRetry?: () => void
 }) {
+  const { t } = useLingui()
   // 載入更多 disappears once pressed, so its focus moves to the first reason it revealed.
   const firstMoreRef = useRef<HTMLLIElement>(null)
   const focusMore = useRef(false)
@@ -134,11 +148,11 @@ function ReasonList({
     return panel(
       <div className="flex flex-col items-start gap-spacing-8">
         <p role="alert" className="text-type-body-s text-status-incorrect">
-          載入失敗。
+          <Trans>Failed to load.</Trans>
         </p>
         {onRetry && (
           <Button variant="outline" size="sm" onClick={onRetry}>
-            重試
+            <Trans>Retry</Trans>
           </Button>
         )}
       </div>,
@@ -151,7 +165,7 @@ function ReasonList({
   ) {
     return panel(
       <p role="status" className="text-type-body-s text-text-secondary">
-        載入中…
+        <Trans>Loading…</Trans>
       </p>,
     )
   }
@@ -160,7 +174,7 @@ function ReasonList({
   if (sorted.length === 0) {
     return panel(
       <p className="text-type-body-s text-text-secondary">
-        還沒有人留下{VOTE_LABEL[vote]}的理由。
+        {t(NO_REASONS[vote])}
       </p>,
     )
   }
@@ -171,7 +185,7 @@ function ReasonList({
       {/* A scrolling area has to be reachable by keyboard, so it is focusable. */}
       <div
         role="region"
-        aria-label={`${VOTE_LABEL[vote]}的理由`}
+        aria-label={t(REASONS_LABEL[vote])}
         tabIndex={0}
         className="max-h-[300px] overflow-y-auto overscroll-contain"
       >
@@ -189,7 +203,7 @@ function ReasonList({
                 {reason.user && <UserAvatar user={reason.user} size={36} />}
                 <div className="flex min-w-0 flex-1 flex-col gap-spacing-4">
                   <span className="text-type-ui-s-bold text-text-primary">
-                    {reason.user?.name || '匿名使用者'}
+                    {reason.user?.name || t`Anonymous user`}
                   </span>
                   {text && (
                     <p className="text-type-body-s [overflow-wrap:anywhere] whitespace-pre-wrap text-text-primary">
@@ -203,10 +217,10 @@ function ReasonList({
                         href={reason.reportHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label="檢舉這則理由（另開新分頁）"
+                        aria-label={t`Report this reason (opens in a new tab)`}
                         className="self-start text-type-ui-xs text-text-link underline"
                       >
-                        檢舉
+                        <Trans>Report</Trans>
                       </a>
                     )}
                 </div>
@@ -224,7 +238,7 @@ function ReasonList({
             onExpand()
           }}
         >
-          載入更多
+          <Trans>Load More</Trans>
         </Button>
       )}
     </div>,
@@ -247,6 +261,7 @@ export function ReplyFeedback({
   className,
   ...groupProps
 }: ReplyFeedbackProps) {
+  const { t } = useLingui()
   const anchorRef = useRef<HTMLDivElement>(null)
   const textareaId = useId()
   const titleId = useId()
@@ -316,7 +331,7 @@ export function ReplyFeedback({
 
   const failedMessage = (
     <p role="alert" className="text-type-caption text-status-incorrect">
-      送出失敗，請稍後再試。
+      <Trans>Failed to send. Please try again later.</Trans>
     </p>
   )
 
@@ -340,7 +355,7 @@ export function ReplyFeedback({
           !thanks && 'sr-only',
         )}
       >
-        {thanks ? '感謝你的回饋' : null}
+        {thanks ? t`Thanks for your feedback` : null}
       </div>
       {failed && !pending && failedMessage}
       <Popover
@@ -372,7 +387,7 @@ export function ReplyFeedback({
                 id={titleId}
                 className="text-type-heading-xs text-text-primary"
               >
-                {REASON_TITLE[formVote]}
+                {t(REASON_TITLE[formVote])}
               </PopoverTitle>
               <Textarea
                 id={textareaId}
@@ -382,7 +397,7 @@ export function ReplyFeedback({
               />
               {failed && failedMessage}
               <Button type="submit" disabled={submitting}>
-                送出
+                <Trans>Submit</Trans>
               </Button>
             </form>
           )}
@@ -405,7 +420,7 @@ export function ReplyFeedback({
         <PopoverContent
           anchor={anchorRef}
           align="start"
-          aria-label="大家留下的理由"
+          aria-label={t`Reasons people gave`}
           className="w-[420px] max-w-[90vw]"
         >
           <Tabs
@@ -414,10 +429,10 @@ export function ReplyFeedback({
           >
             <TabsList>
               <TabsTab value="UPVOTE">
-                {VOTE_LABEL.UPVOTE} {groupProps.positiveCount}
+                {t(VOTE_LABEL.UPVOTE)} {groupProps.positiveCount}
               </TabsTab>
               <TabsTab value="DOWNVOTE">
-                {VOTE_LABEL.DOWNVOTE} {groupProps.negativeCount}
+                {t(VOTE_LABEL.DOWNVOTE)} {groupProps.negativeCount}
               </TabsTab>
             </TabsList>
             {(['UPVOTE', 'DOWNVOTE'] as const).map((vote) => (

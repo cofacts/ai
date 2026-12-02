@@ -1,16 +1,37 @@
+import { msg } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
+
 import { StatusIcon } from './icons/StatusIcon'
 import type { ReplyType } from './icons/StatusIcon'
 import { cn } from '@/lib/utils'
 
 export type { ReplyType }
 
-/** Wording from the a11y guide: always 含有不實訊息, never 含有錯誤訊息. */
-export const replyTypeText: Record<ReplyType, string> = {
-  RUMOR: '含有不實訊息',
-  NOT_RUMOR: '含有正確訊息',
-  OPINIONATED: '含有個人意見',
-  NOT_ARTICLE: '不在查證範圍',
-}
+/**
+ * rumors-site's msgids, so ja comes with them. The zh-TW wording follows the a11y guide: always
+ * 含有不實訊息, never rumors-site's 含有錯誤訊息. en.po capitalizes them for a title.
+ */
+const TITLE = {
+  RUMOR: msg`contains misinformation`,
+  NOT_RUMOR: msg`contains true information`,
+  OPINIONATED: msg`contains personal perspective`,
+  NOT_ARTICLE: msg`invalid request`,
+} as const
+
+/**
+ * One whole sentence per result, so each language can word 「{author} 認為…」. `{author}` is an
+ * ICU placeholder, filled in at render.
+ */
+const TITLE_BY_AUTHOR = {
+  RUMOR: msg({ message: '{author} thinks it contains misinformation' }),
+  NOT_RUMOR: msg({ message: '{author} thinks it contains true information' }),
+  OPINIONATED: msg({
+    message: '{author} thinks it contains personal perspective',
+  }),
+  NOT_ARTICLE: msg({
+    message: '{author} thinks it is outside the scope of fact-checking',
+  }),
+} as const
 
 const textClass: Record<ReplyType, string> = {
   RUMOR: 'text-status-incorrect',
@@ -33,6 +54,7 @@ export function FactCheckReplyTitle({
   author?: string
   className?: string
 }) {
+  const { t, i18n } = useLingui()
   return (
     <p
       className={cn(
@@ -43,8 +65,9 @@ export function FactCheckReplyTitle({
     >
       <StatusIcon type={type} />
       <span>
-        {author && <>{author} 認為</>}
-        {replyTypeText[type]}
+        {author
+          ? i18n._({ ...TITLE_BY_AUTHOR[type], values: { author } })
+          : t(TITLE[type])}
       </span>
     </p>
   )

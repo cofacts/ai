@@ -11,8 +11,51 @@ const UNITS: ReadonlyArray<[Intl.RelativeTimeFormatUnit, number]> = [
   ['minute', MINUTE],
 ]
 
-// zh-TW is hard-coded until lingui decides the locale (kb Phase 3 §2.5).
-const rtf = new Intl.RelativeTimeFormat('zh-TW', { numeric: 'always' })
+// Formatters are built once per locale. The locale is the UI language from lingui
+// (`useLingui().i18n.locale`); zh-TW is the default, as on cofacts.tw.
+const DEFAULT_LOCALE = 'zh-TW'
+const cache = new Map<string, Formatters>()
+
+type Formatters = ReturnType<typeof buildFormatters>
+
+// Dates read in Taipei on the server (Cloud Run runs in UTC) and in the browser alike,
+// so both render the same string.
+const timeZone = 'Asia/Taipei'
+
+function buildFormatters(locale: string) {
+  return {
+    rtf: new Intl.RelativeTimeFormat(locale, { numeric: 'always' }),
+    year: new Intl.DateTimeFormat(locale, { timeZone, year: 'numeric' }),
+    day: new Intl.DateTimeFormat(locale, {
+      timeZone,
+      month: 'short',
+      day: 'numeric',
+    }),
+    dayWithYear: new Intl.DateTimeFormat(locale, {
+      timeZone,
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    }),
+    dateTime: new Intl.DateTimeFormat(locale, {
+      timeZone,
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    }),
+  }
+}
+
+function formatters(locale: string): Formatters {
+  let f = cache.get(locale)
+  if (!f) {
+    f = buildFormatters(locale)
+    cache.set(locale, f)
+  }
+  return f
+}
 
 const isValid = (d: Date) => !Number.isNaN(d.getTime())
 
@@ -23,10 +66,15 @@ const isValid = (d: Date) => !Number.isNaN(d.getTime())
  * A date that does not parse reads as the original string; with a `now` that does not parse,
  * there is nothing to count from, so it reads as the date with its year (「2026年11月4日」).
  */
-export function formatTimeAgo(date: Date | string, now: Date = new Date()) {
+export function formatTimeAgo(
+  date: Date | string,
+  now: Date = new Date(),
+  locale: string = DEFAULT_LOCALE,
+) {
+  const { rtf, dayWithYear } = formatters(locale)
   const d = new Date(date)
   if (!isValid(d)) return String(date)
-  if (!isValid(now)) return dayWithYearFormat.format(d)
+  if (!isValid(now)) return dayWithYear.format(d)
   const elapsed = Math.max(0, now.getTime() - d.getTime())
   for (const [unit, ms] of UNITS) {
     if (elapsed >= ms) {
@@ -38,49 +86,31 @@ export function formatTimeAgo(date: Date | string, now: Date = new Date()) {
   return rtf.format(-Math.floor(elapsed / SECOND), 'second')
 }
 
-// Dates read in Taipei on the server (Cloud Run runs in UTC) and in the browser alike,
-// so both render the same string.
-const timeZone = 'Asia/Taipei'
-const yearFormat = new Intl.DateTimeFormat('zh-TW', {
-  timeZone,
-  year: 'numeric',
-})
-const dayFormat = new Intl.DateTimeFormat('zh-TW', {
-  timeZone,
-  month: 'short',
-  day: 'numeric',
-})
-const dayWithYearFormat = new Intl.DateTimeFormat('zh-TW', {
-  timeZone,
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-})
-const dateTimeFormat = new Intl.DateTimeFormat('zh-TW', {
-  timeZone,
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-})
-
 /**
  * Time ago within 48 hours (「3 小時前」), the date after that (「11月4日」), with the year only
  * when it is not the year of `now` (「2024年4月2日」). Users asked for dates instead of 「N 天前」
  * in the 2021 user profile pilot study, and cofacts.tw has read this way since rumors-site#419.
  * Dates that do not parse read as in `formatTimeAgo`.
  */
-export function formatDate(date: Date | string, now: Date = new Date()) {
+export function formatDate(
+  date: Date | string,
+  now: Date = new Date(),
+  locale: string = DEFAULT_LOCALE,
+) {
   const d = new Date(date)
-  if (!isValid(d) || !isValid(now)) return formatTimeAgo(date, now)
-  if (now.getTime() - d.getTime() < 2 * DAY) return formatTimeAgo(d, now)
-  const sameYear = yearFormat.format(d) === yearFormat.format(now)
-  return (sameYear ? dayFormat : dayWithYearFormat).format(d)
+  if (!isValid(d) || !isValid(now)) return formatTimeAgo(date, now, locale)
+  if (now.getTime() - d.getTime() < 2 * DAY)
+    return formatTimeAgo(d, now, locale)
+  const { year, day, dayWithYear } = formatters(locale)
+  const sameYear = year.format(d) === year.format(now)
+  return (sameYear ? day : dayWithYear).format(d)
 }
 
 /** The full date and time, 「2024年4月2日 上午9:05」, for the tooltip of a date from `formatDate`. */
-export function formatDateTime(date: Date | string) {
+export function formatDateTime(
+  date: Date | string,
+  locale: string = DEFAULT_LOCALE,
+) {
   const d = new Date(date)
-  return isValid(d) ? dateTimeFormat.format(d) : String(date)
+  return isValid(d) ? formatters(locale).dateTime.format(d) : String(date)
 }

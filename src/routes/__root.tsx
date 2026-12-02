@@ -7,6 +7,8 @@ import {
   useRouterState,
 } from '@tanstack/react-router'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
+import { use } from 'react'
+import { I18nProvider } from '@lingui/react'
 
 import appCss from '../styles/global.css?url'
 import type { QueryClient } from '@tanstack/react-query'
@@ -15,10 +17,20 @@ import { NAV_LINKS, SiteNav } from '@/components/SiteNav'
 import { AuthProvider, useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import { getCurrentUserServerFn } from '@/server/me.functions'
+import { getI18n } from '@/lib/i18n/i18n'
+import { getLocale } from '@/lib/i18n/getLocale'
 import { materialSymbolsHref } from '@/components/icons/material-symbols'
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
+    // The host picks the UI language (kb Phase 3 §2.5). Route context is serialized for the
+    // browser, so it carries the locale only; awaiting getI18n here loads the catalog before the
+    // first render, and RootDocument reads the cached instance.
+    beforeLoad: async () => {
+      const locale = getLocale()
+      await getI18n(locale)
+      return { locale }
+    },
     loader: async () => ({ serverLoadedUser: await getCurrentUserServerFn() }),
     // SSR renders the logged-in view (the user, and later per-user data, is in the HTML), so a
     // shared cache must never store it.
@@ -76,15 +88,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   const { serverLoadedUser } = Route.useLoaderData()
+  const { locale } = Route.useRouteContext()
+  const i18n = use(getI18n(locale))
   return (
-    <html lang="zh-TW">
+    <html lang={locale}>
       <head>
         <HeadContent />
       </head>
       <body>
-        <AuthProvider serverLoadedUser={serverLoadedUser}>
-          {children}
-        </AuthProvider>
+        <I18nProvider i18n={i18n}>
+          <AuthProvider serverLoadedUser={serverLoadedUser}>
+            {children}
+          </AuthProvider>
+        </I18nProvider>
         <ReactQueryDevtools />
         <Scripts />
       </body>

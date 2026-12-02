@@ -1,7 +1,10 @@
 import { useId, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-
+import { msg } from '@lingui/core/macro'
+import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { ExpandableText } from './ExpandableText'
+import type { MessageDescriptor } from '@lingui/core'
+
 import type { ArticleTypeEnum } from '@/server/gql/graphql'
 import type { MaterialSymbol } from '@/components/icons/material-symbols'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
@@ -62,6 +65,7 @@ export function ArticleCard({
   href,
   className,
 }: ArticleCardProps) {
+  const { t, i18n } = useLingui()
   // An unparseable date drops the date instead of throwing while rendering.
   const created = new Date(createdAt)
   const hasCreatedAt = !Number.isNaN(created.getTime())
@@ -80,9 +84,9 @@ export function ArticleCard({
   const fallback = text
     ? null
     : articleType === 'VIDEO'
-      ? '這則是影片訊息，點開查看原始影片'
+      ? t`This is a video message. Open it to see the original video.`
       : articleType === 'IMAGE' && !shownThumbnail
-        ? '圖片暫時無法顯示'
+        ? t`The image can't be shown right now.`
         : null
   const describedBy = text || fallback ? textId : undefined
 
@@ -94,7 +98,7 @@ export function ArticleCard({
       )}
     >
       <p className="text-type-heading-xs text-text-tertiary md:text-type-heading-s">
-        訊息原文
+        <Trans>Original message</Trans>
       </p>
 
       <div className="flex flex-col gap-spacing-20 md:flex-row md:gap-spacing-24">
@@ -126,16 +130,23 @@ export function ArticleCard({
 
       <div className="flex flex-col gap-spacing-4 md:flex-row md:items-center md:justify-between">
         <p className="text-type-body-s text-text-secondary md:text-type-body-m">
-          被回報 {replyRequestCount} 次
+          <Plural
+            value={replyRequestCount}
+            one="Reported # time"
+            other="Reported # times"
+          />
           {hasCreatedAt && (
             <>
-              ｜最初回報於{' '}
-              <time
-                dateTime={created.toISOString()}
-                title={formatDateTime(created)}
-              >
-                {formatDate(created, new Date(now))}
-              </time>
+              ｜
+              <Trans>
+                First reported{' '}
+                <time
+                  dateTime={created.toISOString()}
+                  title={formatDateTime(created, i18n.locale)}
+                >
+                  {formatDate(created, new Date(now), i18n.locale)}
+                </time>
+              </Trans>
             </>
           )}
         </p>
@@ -154,7 +165,7 @@ export function ArticleCard({
             'w-full md:w-auto',
           )}
         >
-          查核闢謠
+          <Trans>Bust Hoaxes</Trans>
           <MaterialIcon name="arrow_forward" />
         </Link>
       </div>
@@ -170,21 +181,21 @@ export function ArticleCard({
 const MEDIA_PLACEHOLDER: Partial<
   Record<
     ArticleTypeEnum,
-    { icon: MaterialSymbol; label: string; unavailable: boolean }
+    { icon: MaterialSymbol; label: MessageDescriptor; unavailable: boolean }
   >
 > = {
-  IMAGE: { icon: 'image', label: '圖片', unavailable: true },
-  VIDEO: { icon: 'videocam', label: '影片', unavailable: true },
-  AUDIO: { icon: 'graphic_eq', label: '語音訊息', unavailable: false },
+  IMAGE: { icon: 'image', label: msg`Image`, unavailable: true },
+  VIDEO: { icon: 'videocam', label: msg`Video`, unavailable: true },
+  AUDIO: { icon: 'graphic_eq', label: msg`Audio`, unavailable: false },
 }
 
 /**
  * Types that show `thumbnailUrl`, with the image's name. A video's thumbnail is a JPEG frame
  * (cofacts/kb `video-audio-thumbnail-preview.md`), cropped the same way.
  */
-const THUMBNAIL_NAME: Partial<Record<ArticleTypeEnum, string>> = {
-  IMAGE: '圖片訊息',
-  VIDEO: '影片訊息',
+const THUMBNAIL_NAME: Partial<Record<ArticleTypeEnum, MessageDescriptor>> = {
+  IMAGE: msg`Image message`,
+  VIDEO: msg`Video message`,
 }
 
 /** Penpot's 120×120 image. TEXT messages have none. */
@@ -198,6 +209,7 @@ function Media({
   thumbnailUrl: string | null
   onThumbnailError: (url: string) => void
 }) {
+  const { t } = useLingui()
   const thumbnailName = THUMBNAIL_NAME[articleType]
   if (thumbnailName && thumbnailUrl) {
     const isVideo = articleType === 'VIDEO'
@@ -215,7 +227,7 @@ function Media({
           // An image's text is its transcript, so the image only needs a name when there is no
           // text. A video's still frame doesn't show it's a video and its transcript doesn't
           // say so either, so it is always named.
-          alt={isVideo || !text ? thumbnailName : ''}
+          alt={isVideo || !text ? t(thumbnailName) : ''}
           loading="lazy"
           className="size-full rounded-radius-5 object-cover"
         />
@@ -236,10 +248,12 @@ function Media({
     <div className="flex size-[120px] shrink-0 flex-col items-center justify-center gap-spacing-4 rounded-radius-5 bg-surface-raised p-spacing-8 text-center">
       <MaterialIcon name={placeholder.icon} className="text-icon-muted" />
       <p className="text-type-ui-s-bold text-text-primary">
-        {placeholder.label}
+        {t(placeholder.label)}
       </p>
       {placeholder.unavailable && (
-        <p className="text-type-caption text-text-secondary">無法預覽</p>
+        <p className="text-type-caption text-text-secondary">
+          <Trans>No preview</Trans>
+        </p>
       )}
     </div>
   )
