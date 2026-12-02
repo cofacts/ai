@@ -53,6 +53,10 @@ this skill is the current, executable form of it.
 - **No GraphQL in the browser.** `createServerFn` handlers call `cofactsExec`; `*.server` imports
   only inside handlers; loaders only call server functions. Treat an import-protection warning
   in dev as an error.
+- **UI text goes through lingui.** Write the English msgid with `useLingui()`, `Trans` or
+  `Plural`, and put the Chinese in `src/locales/zh-TW.po`; never hard-code Chinese in a
+  component. Chinese copy in Penpot and in these references is the zh-TW translation. See
+  `references/i18n.md`.
 
 ## Workflow
 
@@ -70,7 +74,8 @@ this skill is the current, executable form of it.
    the story's `play` function: `pnpm test` renders every story in Chromium and fails on a story
    that throws or a `play` whose `expect` fails.
 5. **Verify** (all required):
-   - `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm tokens:check`, `pnpm build`
+   - `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm tokens:check`,
+     `pnpm i18n:validate`, `pnpm build`
    - Components in Storybook, pages on the PR preview: 375 and 1440, in light **and** dark,
      compared with Penpot `export_shape`
    - keyboard walk-through; the checklist in `references/a11y.md`
