@@ -8,6 +8,18 @@ export type Incremental<T> =
       [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never
     }
 import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core'
+/** Opt-in hybrid search: also retrieve the nearest neighbors via kNN, in addition to what BM25 matches. Pass `{}` to use the default threshold of each doc type, which depends on the type of the query. kNN runs separately for each doc type (TEXT, IMAGE, VIDEO; AUDIO is never searched by kNN), taking up to `k` nearest neighbors of each doc type. A doc type without a default threshold for the query type is not searched by kNN unless a threshold is given here. Docs only kNN finds come after the BM25 matches. `totalCount` then also counts the nearest neighbors, so it no longer tells how many match the keywords. */
+export type ArticleEmbeddingFilter = {
+  /** Minimum cosine similarity for IMAGE docs to be found by kNN. Defaults to a value that depends on the type of the query (text, image or video); `null` skips kNN on IMAGE docs. */
+  imageDocSimilarity?: number | null | undefined
+  /** How many nearest neighbors kNN takes for each doc type (TEXT, IMAGE and VIDEO each), between 1 and 250. Defaults to 100 (20 for Article.relatedArticles). */
+  k?: number | null | undefined
+  /** Minimum cosine similarity for TEXT docs to be found by kNN. Defaults to a value that depends on the type of the query (text, image or video); `null` skips kNN on TEXT docs. */
+  textDocSimilarity?: number | null | undefined
+  /** Minimum cosine similarity for VIDEO docs to be found by kNN. Defaults to a value that depends on the type of the query (text, image or video); `null` skips kNN on VIDEO docs. */
+  videoDocSimilarity?: number | null | undefined
+}
+
 export type ArticleReferenceInput = {
   permalink?: string | null | undefined
   type: ArticleReferenceTypeEnum
@@ -20,9 +32,122 @@ export type ArticleReferenceTypeEnum =
   /** The article is collected from the Internet, with a link to the article available. */
   | 'URL'
 
+export type ArticleReplyFilterInput = {
+  /** Show only articleReplies created by a specific app. */
+  appId?: string | null | undefined
+  /** List only the articleReplies that were created between the specific time range. */
+  createdAt?: TimeRangeInput | null | undefined
+  replyTypes?: Array<ReplyTypeEnum | null | undefined> | null | undefined
+  /** Only list the articleReplies created by the currently logged in user */
+  selfOnly?: boolean | null | undefined
+  statuses?: Array<ArticleReplyStatusEnum> | null | undefined
+  /** Show only articleReplies created by the specific user. */
+  userId?: string | null | undefined
+  /** Show only articleReplies created by the specified users. */
+  userIds?: Array<string> | null | undefined
+}
+
+export type ArticleReplyStatusEnum =
+  /** Created by a blocked user violating terms of use. */
+  'BLOCKED' | 'DELETED' | 'NORMAL'
+
+export type ArticleStatusEnum =
+  /** Created by a blocked user violating terms of use. */
+  'BLOCKED' | 'NORMAL'
+
 export type ArticleTypeEnum = 'AUDIO' | 'IMAGE' | 'TEXT' | 'VIDEO'
 
 export type AvatarTypeEnum = 'Facebook' | 'Github' | 'Gravatar' | 'OpenPeeps'
+
+export type ListArticleFilter = {
+  /** Show only articles created by a specific app. */
+  appId?: string | null | undefined
+  /** Show only articles with(out) article replies created by specified user */
+  articleRepliesFrom?: UserAndExistInput | null | undefined
+  /** Show articles with article replies matching this criteria */
+  articleReply?: ArticleReplyFilterInput | null | undefined
+  /** List the articles with certain types */
+  articleTypes?: Array<ArticleTypeEnum | null | undefined> | null | undefined
+  /** List only the articles whose number of categories match the criteria. */
+  categoryCount?: RangeInput | null | undefined
+  /** List only articles that match any of the specified categories.ArticleCategories that are deleted or has more negative feedbacks than positive ones are not taken into account. */
+  categoryIds?: Array<string | null | undefined> | null | undefined
+  /** List only the articles that were created between the specific time range. */
+  createdAt?: TimeRangeInput | null | undefined
+  /** Opt-in hybrid search with `moreLikeThis` or `mediaUrl`; pass `{}` for the default thresholds. With `mediaUrl`, the media itself is the kNN query (its embedding is only created when logged in; otherwise only the one made before is used). Without it, the `moreLikeThis` text is the query (created only when logged in, as well). Omit for BM25-only (default). */
+  embedding?: ArticleEmbeddingFilter | null | undefined
+  /** Specify an articleId here to show only articles from the sender of that specified article. */
+  fromUserOfArticleId?: string | null | undefined
+  /**
+   *
+   *             When true, return only articles with any article replies that has more positive feedback than negative.
+   *             When false, return articles with none of its article replies that has more positive feedback, including those with no replies yet.
+   *             In both scenario, deleted article replies are not taken into account.
+   *
+   */
+  hasArticleReplyWithMorePositiveFeedback?: boolean | null | undefined
+  /** If given, only list out articles with specific IDs */
+  ids?: Array<string | number> | null | undefined
+  /** Show the media article similar to the input url. The transcript and embedding of the media are only created when logged in; otherwise only the ones made before are used. */
+  mediaUrl?: string | null | undefined
+  /** List all articles related to a given string. */
+  moreLikeThis?: MoreLikeThisInput | null | undefined
+  /** [Deprecated] use articleReply filter instead. List only the articles that were replied between the specific time range. */
+  repliedAt?: TimeRangeInput | null | undefined
+  /** List only the articles whose number of replies matches the criteria. */
+  replyCount?: RangeInput | null | undefined
+  /** List only the articles whose number of replies matches the criteria. */
+  replyRequestCount?: RangeInput | null | undefined
+  /** [Deprecated] use articleReply filter instead. List the articles with replies of certain types */
+  replyTypes?: Array<ReplyTypeEnum | null | undefined> | null | undefined
+  /** Only list the articles created by the currently logged in user */
+  selfOnly?: boolean | null | undefined
+  /** Returns only articles with the specified statuses */
+  statuses?: Array<ArticleStatusEnum> | null | undefined
+  /** Show only articles with(out) article transcript contributed by specified user */
+  transcribedBy?: UserAndExistInput | null | undefined
+  /** Specifies how the transcript of `mediaUrl` can be used to search. Can only specify `transcript` when `mediaUrl` is specified. */
+  transcript?: TranscriptFilter | null | undefined
+  /** Show only articles created by the specific user. */
+  userId?: string | null | undefined
+  /** Show only articles created by the specified users. */
+  userIds?: Array<string> | null | undefined
+}
+
+/** An entry of orderBy argument. Specifies field name and the sort order. Only one field name is allowd per entry. */
+export type ListArticleOrderBy = {
+  _score?: SortOrderEnum | null | undefined
+  createdAt?: SortOrderEnum | null | undefined
+  lastMatchingArticleReplyCreatedAt?: SortOrderEnum | null | undefined
+  lastRepliedAt?: SortOrderEnum | null | undefined
+  lastRequestedAt?: SortOrderEnum | null | undefined
+  replyCount?: SortOrderEnum | null | undefined
+  replyRequestCount?: SortOrderEnum | null | undefined
+  updatedAt?: SortOrderEnum | null | undefined
+}
+
+/**
+ * Parameters for Elasticsearch more_like_this query.
+ * See: https://www.elastic.co/guide/en/elasticsearch/reference/current/query-dsl-mlt-query.html
+ */
+export type MoreLikeThisInput = {
+  /** The text string to search for. */
+  like?: string | null | undefined
+  /**
+   * more_like_this query's "minimum_should_match" query param.
+   * See https://www.elastic.co/guide/en/elasticsearch/reference/current/query-dsl-minimum-should-match.html for possible values.
+   */
+  minimumShouldMatch?: string | null | undefined
+}
+
+/** List only the entries whose field match the criteria. */
+export type RangeInput = {
+  EQ?: number | null | undefined
+  GT?: number | null | undefined
+  GTE?: number | null | undefined
+  LT?: number | null | undefined
+  LTE?: number | null | undefined
+}
 
 /** Reflects how the replier categories the replied article. */
 export type ReplyTypeEnum =
@@ -35,21 +160,77 @@ export type ReplyTypeEnum =
   /** The replier thinks that the article contains false information. */
   | 'RUMOR'
 
-export type ListArticlesQueryVariables = Exact<{ [key: string]: never }>
+export type SortOrderEnum = 'ASC' | 'DESC'
+
+/** List only the entries that were created between the specific time range. The time range value is in elasticsearch date format (https://www.elastic.co/guide/en/elasticsearch/reference/current/mapping-date-format.html) */
+export type TimeRangeInput = {
+  EQ?: string | null | undefined
+  GT?: string | null | undefined
+  GTE?: string | null | undefined
+  LT?: string | null | undefined
+  LTE?: string | null | undefined
+}
+
+export type TranscriptFilter = {
+  /**
+   * more_like_this query's "minimum_should_match" query param for the transcript of `mediaUrl`
+   * See https://www.elastic.co/guide/en/elasticsearch/reference/current/query-dsl-minimum-should-match.html for possible values.
+   */
+  minimumShouldMatch?: string | null | undefined
+  /** [Deprecated] No longer read. The transcript is always generated when `filter.mediaUrl` is not transcribed previously. */
+  shouldCreate?: boolean | null | undefined
+}
+
+export type UserAndExistInput = {
+  /**
+   *
+   *         When true (or not specified), return only entries with the specified user's involvement.
+   *         When false, return only entries that the specified user did not involve.
+   *
+   */
+  exists?: boolean | null | undefined
+  userId: string
+}
+
+export type ListArticlesQueryVariables = Exact<{
+  filter?: ListArticleFilter | null | undefined
+  orderBy?:
+    | Array<ListArticleOrderBy | null | undefined>
+    | ListArticleOrderBy
+    | null
+    | undefined
+  after?: string | null | undefined
+}>
 
 export type ListArticlesQuery = {
   ListArticles: {
     totalCount: number
     edges: Array<{
+      cursor: string
       node: {
         id: string
         text: string | null
         articleType: ArticleTypeEnum
         createdAt: string | null
+        replyCount: number
         replyRequestCount: number | null
-        articleReplies: Array<{ replyType: ReplyTypeEnum | null }>
+        attachmentUrl: string | null
       }
     }>
+  } | null
+}
+
+export type CountArticlesQueryVariables = Exact<{
+  filter?: ListArticleFilter | null | undefined
+}>
+
+export type CountArticlesQuery = { ListArticles: { totalCount: number } | null }
+
+export type ListTopicsQueryVariables = Exact<{ [key: string]: never }>
+
+export type ListTopicsQuery = {
+  ListCategories: {
+    edges: Array<{ node: { id: string; title: string | null } }>
   } | null
 }
 
@@ -148,6 +329,41 @@ export const ListArticlesDocument = {
       kind: 'OperationDefinition',
       operation: 'query',
       name: { kind: 'Name', value: 'ListArticles' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'filter' },
+          },
+          type: {
+            kind: 'NamedType',
+            name: { kind: 'Name', value: 'ListArticleFilter' },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'orderBy' },
+          },
+          type: {
+            kind: 'ListType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'ListArticleOrderBy' },
+            },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'after' },
+          },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+        },
+      ],
       selectionSet: {
         kind: 'SelectionSet',
         selections: [
@@ -157,27 +373,32 @@ export const ListArticlesDocument = {
             arguments: [
               {
                 kind: 'Argument',
-                name: { kind: 'Name', value: 'first' },
-                value: { kind: 'IntValue', value: '10' },
+                name: { kind: 'Name', value: 'filter' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'filter' },
+                },
               },
               {
                 kind: 'Argument',
                 name: { kind: 'Name', value: 'orderBy' },
                 value: {
-                  kind: 'ListValue',
-                  values: [
-                    {
-                      kind: 'ObjectValue',
-                      fields: [
-                        {
-                          kind: 'ObjectField',
-                          name: { kind: 'Name', value: 'lastRequestedAt' },
-                          value: { kind: 'EnumValue', value: 'DESC' },
-                        },
-                      ],
-                    },
-                  ],
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'orderBy' },
                 },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'after' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'after' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'first' },
+                value: { kind: 'IntValue', value: '25' },
               },
             ],
             selectionSet: {
@@ -190,6 +411,10 @@ export const ListArticlesDocument = {
                   selectionSet: {
                     kind: 'SelectionSet',
                     selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'cursor' },
+                      },
                       {
                         kind: 'Field',
                         name: { kind: 'Name', value: 'node' },
@@ -214,6 +439,10 @@ export const ListArticlesDocument = {
                             },
                             {
                               kind: 'Field',
+                              name: { kind: 'Name', value: 'replyCount' },
+                            },
+                            {
+                              kind: 'Field',
                               name: {
                                 kind: 'Name',
                                 value: 'replyRequestCount',
@@ -221,23 +450,17 @@ export const ListArticlesDocument = {
                             },
                             {
                               kind: 'Field',
-                              name: { kind: 'Name', value: 'articleReplies' },
+                              name: { kind: 'Name', value: 'attachmentUrl' },
                               arguments: [
                                 {
                                   kind: 'Argument',
-                                  name: { kind: 'Name', value: 'status' },
-                                  value: { kind: 'EnumValue', value: 'NORMAL' },
+                                  name: { kind: 'Name', value: 'variant' },
+                                  value: {
+                                    kind: 'EnumValue',
+                                    value: 'THUMBNAIL',
+                                  },
                                 },
                               ],
-                              selectionSet: {
-                                kind: 'SelectionSet',
-                                selections: [
-                                  {
-                                    kind: 'Field',
-                                    name: { kind: 'Name', value: 'replyType' },
-                                  },
-                                ],
-                              },
                             },
                           ],
                         },
@@ -253,6 +476,111 @@ export const ListArticlesDocument = {
     },
   ],
 } as unknown as DocumentNode<ListArticlesQuery, ListArticlesQueryVariables>
+export const CountArticlesDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'CountArticles' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'filter' },
+          },
+          type: {
+            kind: 'NamedType',
+            name: { kind: 'Name', value: 'ListArticleFilter' },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'ListArticles' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'filter' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'filter' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'totalCount' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<CountArticlesQuery, CountArticlesQueryVariables>
+export const ListTopicsDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'ListTopics' },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'ListCategories' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'first' },
+                value: { kind: 'IntValue', value: '50' },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'edges' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'node' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'id' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'title' },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<ListTopicsQuery, ListTopicsQueryVariables>
 export const GetArticleDocument = {
   kind: 'Document',
   definitions: [
