@@ -11,6 +11,10 @@ msgstr ""
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr ""
 
+#: src/components/ArticleCard.tsx
+msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
+msgstr ""
+
 #: src/components/ReplyFeedback.tsx
 msgid "Anonymous user"
 msgstr ""
@@ -18,6 +22,14 @@ msgstr ""
 #: src/components/ReplyFeedback.tsx
 msgid "Anything else you'd like to add?"
 msgstr ""
+
+#: src/components/ArticleMedia.tsx
+msgid "Audio"
+msgstr ""
+
+#: src/components/ArticleCard.tsx
+msgid "Bust Hoaxes"
+msgstr "デマを検証します"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to load."
@@ -27,9 +39,22 @@ msgstr ""
 msgid "Failed to send. Please try again later."
 msgstr ""
 
+#. placeholder {0}: formatDate(created, new Date(now), i18n.locale)
+#: src/components/ArticleCard.tsx
+msgid "First reported <0>{0}</0>"
+msgstr ""
+
 #: src/components/ReactionGroup.tsx
 #: src/components/ReplyFeedback.tsx
 msgid "Helpful"
+msgstr ""
+
+#: src/components/ArticleMedia.tsx
+msgid "Image"
+msgstr ""
+
+#: src/components/ArticleMedia.tsx
+msgid "Image message"
 msgstr ""
 
 #: src/components/ReplyFeedback.tsx
@@ -48,9 +73,17 @@ msgstr ""
 msgid "No one has said why it is not helpful yet."
 msgstr ""
 
+#: src/components/ArticleMedia.tsx
+msgid "No preview"
+msgstr ""
+
 #: src/components/ReactionGroup.tsx
 #: src/components/ReplyFeedback.tsx
 msgid "Not helpful"
+msgstr ""
+
+#: src/components/ArticleCard.tsx
+msgid "Original message"
 msgstr ""
 
 #: src/components/ReactionGroup.tsx
@@ -103,11 +136,11 @@ msgstr "理由を見る"
 msgid "Share"
 msgstr "シェア"
 
-#: src/components/FactCheckReply.tsx
+#: src/components/ExpandableText.tsx
 msgid "Show Less"
 msgstr "一部のみ開く"
 
-#: src/components/FactCheckReply.tsx
+#: src/components/ExpandableText.tsx
 msgid "Show More"
 msgstr "全文を読む"
 
@@ -117,6 +150,22 @@ msgstr "送信"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Thanks for your feedback"
+msgstr ""
+
+#: src/components/ArticleMedia.tsx
+msgid "The image can't be shown right now."
+msgstr ""
+
+#: src/components/ArticleMedia.tsx
+msgid "This is a video message. Open it to see the original video."
+msgstr ""
+
+#: src/components/ArticleMedia.tsx
+msgid "Video"
+msgstr ""
+
+#: src/components/ArticleMedia.tsx
+msgid "Video message"
 msgstr ""
 
 #: src/components/ReplyFeedback.tsx

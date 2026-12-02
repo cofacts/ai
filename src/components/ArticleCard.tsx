@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { Link } from '@tanstack/react-router'
-
+import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import {
   ArticleMedia,
   mediaFallbackText,
@@ -66,6 +66,7 @@ export function ArticleCard({
   href,
   className,
 }: ArticleCardProps) {
+  const { t, i18n } = useLingui()
   // An unparseable date drops the date instead of throwing while rendering.
   const created = new Date(createdAt)
   const hasCreatedAt = !Number.isNaN(created.getTime())
@@ -74,7 +75,8 @@ export function ArticleCard({
     articleType,
     thumbnailUrl,
   )
-  const fallback = mediaFallbackText(articleType, text, shownThumbnail)
+  const fallbackMessage = mediaFallbackText(articleType, text, shownThumbnail)
+  const fallback = fallbackMessage && t(fallbackMessage)
   const describedBy = text || fallback ? textId : undefined
 
   return (
@@ -85,7 +87,7 @@ export function ArticleCard({
       )}
     >
       <p className="text-type-heading-xs text-text-tertiary md:text-type-heading-s">
-        訊息原文
+        <Trans>Original message</Trans>
       </p>
 
       <div className="flex flex-col gap-spacing-20 md:flex-row md:gap-spacing-24">
@@ -117,16 +119,23 @@ export function ArticleCard({
 
       <div className="flex flex-col gap-spacing-4 md:flex-row md:items-center md:justify-between">
         <p className="text-type-body-s text-text-secondary md:text-type-body-m">
-          被回報 {replyRequestCount} 次
+          <Plural
+            value={replyRequestCount}
+            one="Reported # time"
+            other="Reported # times"
+          />
           {hasCreatedAt && (
             <>
-              ｜最初回報於{' '}
-              <time
-                dateTime={created.toISOString()}
-                title={formatDateTime(created)}
-              >
-                {formatDate(created, new Date(now))}
-              </time>
+              ｜
+              <Trans>
+                First reported{' '}
+                <time
+                  dateTime={created.toISOString()}
+                  title={formatDateTime(created, i18n.locale)}
+                >
+                  {formatDate(created, new Date(now), i18n.locale)}
+                </time>
+              </Trans>
             </>
           )}
         </p>
@@ -145,7 +154,7 @@ export function ArticleCard({
             'w-full md:w-auto',
           )}
         >
-          查核闢謠
+          <Trans>Bust Hoaxes</Trans>
           <MaterialIcon name="arrow_forward" />
         </Link>
       </div>

@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useLingui } from '@lingui/react/macro'
 
 import { ArticleStats } from './ArticleStats'
 import {
@@ -75,6 +76,7 @@ export function DisputedMessage({
   forceRead = false,
   className,
 }: DisputedMessageProps) {
+  const { t } = useLingui()
   // An unparseable date drops the date instead of throwing while rendering.
   const created = new Date(createdAt)
   const hasCreatedAt = !Number.isNaN(created.getTime())
@@ -82,7 +84,8 @@ export function DisputedMessage({
     articleType,
     thumbnailUrl,
   )
-  const fallback = mediaFallbackText(articleType, text, shownThumbnail)
+  const fallbackMessage = mediaFallbackText(articleType, text, shownThumbnail)
+  const fallback = fallbackMessage && t(fallbackMessage)
 
   return (
     // The <article> stays put and takes the hover; the link inside it is the card and rises. A
