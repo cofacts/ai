@@ -168,6 +168,7 @@ The following scripts can also be run using pnpm:
 - `storybook` - Starts Storybook (component catalog) on port 6006
 - `build-storybook` - Builds static Storybook; deployed images serve it at `/storybook/`
 - `i18n:extract` - Adds new UI strings to the catalogs in `src/locales/`; fill in the zh-TW translations after running it
+- `i18n:validate` - Fails if the catalogs miss a string in the code or zh-TW lacks a translation; CI runs it
 - `codegen` - Regenerates `src/server/gql/` from the rumors-api GraphQL schema. Run after editing any `graphql(\`...\`)` document so the generated types stay in sync.
 
 ### GraphQL Codegen

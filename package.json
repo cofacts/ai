@@ -22,7 +22,8 @@
     "tokens:check": "node scripts/build-tokens.ts --check",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "i18n:extract": "lingui extract"
+    "i18n:extract": "lingui extract",
+    "i18n:validate": "lingui check sync --clean && lingui check missing --mode catalog --locale zh-TW"
   },
   "dependencies": {
     "@base-ui/react": "^1.2.0",
