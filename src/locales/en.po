@@ -11,6 +11,10 @@ msgstr "(opens in a new tab)"
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, one {Used # time} other {Used # times}}"
 
+#: src/components/ArticleCard.tsx
+msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
+msgstr "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Anonymous user"
 msgstr "Anonymous user"
@@ -18,6 +22,14 @@ msgstr "Anonymous user"
 #: src/components/ReplyFeedback.tsx
 msgid "Anything else you'd like to add?"
 msgstr "Anything else you'd like to add?"
+
+#: src/components/ArticleCard.tsx
+msgid "Audio"
+msgstr "Audio"
+
+#: src/components/ArticleCard.tsx
+msgid "Bust Hoaxes"
+msgstr "Bust Hoaxes"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to load."
@@ -27,10 +39,23 @@ msgstr "Failed to load."
 msgid "Failed to send. Please try again later."
 msgstr "Failed to send. Please try again later."
 
+#. placeholder {0}: formatDate(created, new Date(now), i18n.locale)
+#: src/components/ArticleCard.tsx
+msgid "First reported <0>{0}</0>"
+msgstr "First reported <0>{0}</0>"
+
 #: src/components/ReactionGroup.tsx
 #: src/components/ReplyFeedback.tsx
 msgid "Helpful"
 msgstr "Helpful"
+
+#: src/components/ArticleCard.tsx
+msgid "Image"
+msgstr "Image"
+
+#: src/components/ArticleCard.tsx
+msgid "Image message"
+msgstr "Image message"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Load more"
@@ -48,10 +73,18 @@ msgstr "No one has said why it is helpful yet."
 msgid "No one has said why it is not helpful yet."
 msgstr "No one has said why it is not helpful yet."
 
+#: src/components/ArticleCard.tsx
+msgid "No preview"
+msgstr "No preview"
+
 #: src/components/ReactionGroup.tsx
 #: src/components/ReplyFeedback.tsx
 msgid "Not helpful"
 msgstr "Not helpful"
+
+#: src/components/ArticleCard.tsx
+msgid "Original message"
+msgstr "Original message"
 
 #: src/components/ReactionGroup.tsx
 msgid "Rate this reply"
@@ -103,11 +136,11 @@ msgstr "See Reasons"
 msgid "Share"
 msgstr "Share"
 
-#: src/components/FactCheckReply.tsx
+#: src/components/ExpandableText.tsx
 msgid "Show Less"
 msgstr "Show Less"
 
-#: src/components/FactCheckReply.tsx
+#: src/components/ExpandableText.tsx
 msgid "Show More"
 msgstr "Show More"
 
@@ -118,6 +151,22 @@ msgstr "Submit"
 #: src/components/ReplyFeedback.tsx
 msgid "Thanks for your feedback"
 msgstr "Thanks for your feedback"
+
+#: src/components/ArticleCard.tsx
+msgid "The image can't be shown right now."
+msgstr "The image can't be shown right now."
+
+#: src/components/ArticleCard.tsx
+msgid "This is a video message. Open it to see the original video."
+msgstr "This is a video message. Open it to see the original video."
+
+#: src/components/ArticleCard.tsx
+msgid "Video"
+msgstr "Video"
+
+#: src/components/ArticleCard.tsx
+msgid "Video message"
+msgstr "Video message"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Why do you think it is not useful?"
