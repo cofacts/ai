@@ -1,4 +1,3 @@
-import { useId } from 'react'
 import { Link } from '@tanstack/react-router'
 
 import { ArticleStats } from './ArticleStats'
@@ -14,7 +13,7 @@ import { cn } from '@/lib/utils'
 export type DisputedMessageProps = {
   /** rumors-api `articleType`. Decides what shows next to the text. */
   articleType: ArticleTypeEnum
-  /** The message text. Collapsed to a few lines behind 閱讀全文 when it's long. */
+  /** The message text. Clamped to 6 lines on mobile and 4 on desktop. */
   text: string
   /**
    * IMAGE and VIDEO: the thumbnail, as in ArticleCard. Until rumors-api#326, don't pass one for
@@ -38,11 +37,10 @@ export type DisputedMessageProps = {
   /** The message's page, `/article/:id`. The whole card links there. */
   href: string
   /**
-   * Penpot `State = read`: the user has opened this message. The card loses its white fill and
-   * keeps a `border-subtle` outline, so it reads as quieter than the unread cards on the grey
-   * list. The counts' box turns white, since its grey is the list's grey. Where "read" comes from (this browser or the account) is up to the list page.
+   * Draws Penpot `State = read` whatever the browser's history says. For Storybook and tests
+   * only: in the app, a card looks read when its link is `:visited`.
    */
-  read?: boolean
+  forceRead?: boolean
   className?: string
 }
 
@@ -53,16 +51,17 @@ export type DisputedMessageProps = {
  * replies and reports it has, its image and its text. rumors-site's
  * `ListPageDisplays/ArticleCard`.
  *
- * The whole card opens the message's page, as on rumors-site. rumors-site wraps the card in the
- * `<a>`, which puts 閱讀全文 (a button) inside a link. Here the link is the 首次回報於 line, and
- * its `::before` covers the card, so a click anywhere opens the page. The card has no 閱讀全文:
- * a long text is clamped and the page shows it whole. A keyboard reaches only the link.
+ * The whole card is the link to the message's page, as on rumors-site. The card has no
+ * 閱讀全文: a long text is clamped and the page shows it whole, so nothing interactive sits
+ * inside the link, and a keyboard reaches only the link. Its name is the card's whole text, as
+ * on rumors-site: a shorter name would leave out text that shows inside the link (WCAG 2.5.3).
  *
- * The cover is `z-1` inside an `isolate` card, so it sits above every child, including ones
- * that are `relative` for their own reasons (the thumbnail, the 回報 divider). Only the date
- * is lifted above it, at `z-2`. The `isolate` keeps these z-indexes inside the
- * card.
+ * Read (Penpot `State = read`) is the link's `:visited`, so the browser's history decides it:
+ * no script, no storage, and the server render already shows it. `:visited` may only change
+ * colors, and only opaque ones, so the read outline is a real border whose color changes,
+ * white on an unread card, `border-subtle` on a read one. An inset ring can't be used there.
  *
+
  * It only shows what it's given: data comes in through props.
  */
 export function DisputedMessage({
@@ -74,111 +73,88 @@ export function DisputedMessage({
   createdAt,
   now,
   href,
-  read = false,
+  forceRead = false,
   className,
 }: DisputedMessageProps) {
   // An unparseable date drops the date instead of throwing while rendering.
   const created = new Date(createdAt)
   const hasCreatedAt = !Number.isNaN(created.getTime())
-  const textId = useId()
   const { shownThumbnail, onThumbnailError } = useArticleThumbnail(
     articleType,
     thumbnailUrl,
   )
   const fallback = mediaFallbackText(articleType, text, shownThumbnail)
-  const describedBy = text || fallback ? textId : undefined
 
   return (
-    <article
-      className={cn(
-        // Hover, anywhere on the card: it rises 2px and the 首次回報於 line darkens (`group`). A
-        // move, not a shadow, so it shows in dark too; skipped under reduced motion.
-        // The `after` is an invisible 2px strip under the card, as tall as the rise. It moves with
-        // the card, so after the rise it covers the strip the card left. Without it, a pointer in
-        // that strip lifts the card, ends up outside it, and the card drops again, over and over.
-        // Padding equals the gap between blocks: 20 on mobile, 24 on desktop.
-        "group relative isolate flex w-full flex-col gap-spacing-20 rounded-radius-10 p-spacing-20 transition-[transform,box-shadow] after:absolute after:inset-x-0 after:top-full after:h-spacing-2 after:content-[''] motion-safe:hover:-translate-y-spacing-2 md:gap-spacing-24 md:p-spacing-24",
-        // A read card has no fill, only an outline, which darkens on hover as on small cards. The
-        // outline is an inset ring, not a border, so it takes no space and the padding stays
-        // the same as on an unread card.
-        read
-          ? 'bg-transparent inset-ring inset-ring-border-subtle hover:inset-ring-border-control'
-          : 'bg-surface-base',
-        className,
-      )}
-    >
-      <p className="text-type-heading-xs text-text-tertiary transition-colors group-hover:text-text-primary md:text-type-heading-s">
-        {/*
-          The card's link. <Link> navigates inside the app and keeps the Query cache, like
-          ArticleCard's 查核闢謠. Its ::before stretches over the card (the <article> is
-          `relative`), so the whole card is clickable. Every card in a list starts with
-          首次回報於, so the message text (or the line standing in for it) describes which one
-          the link opens.
-        */}
-        <Link
-          to={href}
-          aria-describedby={describedBy}
-          // Focus: the designer asked for the ring around the whole card, since the whole card
-          // is the link. The link's own ring is turned off and the same global ring (values from
-          // global.css) is drawn on its cover instead, which already spans the card. The link's
-          // name stays the short 首次回報於 line.
-          className="before:absolute before:inset-0 before:z-1 before:rounded-radius-10 before:content-[''] focus-visible:shadow-none focus-visible:outline-none focus-visible:before:shadow-[0_0_0_2px_var(--color-surface-base),0_0_0_8px_var(--color-border-focus-outer)] focus-visible:before:outline-2 focus-visible:before:outline-offset-2 focus-visible:before:outline-border-focus focus-visible:before:outline-solid"
-        >
+    // The <article> stays put and takes the hover; the link inside it is the card and rises. A
+    // pointer in the strip the risen card leaves is still on the <article>, so the card doesn't
+    // drop and rise again under it.
+    <article className={cn('group/item w-full', className)}>
+      {/*
+        <Link> navigates inside the app and keeps the Query cache, like ArticleCard's 查核闢謠.
+        Focus is the global ring, around the card.
+      */}
+      <Link
+        to={href}
+        data-read={forceRead || undefined}
+        className={cn(
+          // Hover, anywhere on the card: it rises 2px and the 首次回報於 line darkens. A move,
+          // not a shadow, so it shows in dark too; skipped under reduced motion.
+          // Padding equals the gap between blocks: 20 on mobile, 24 on desktop. The 1px border
+          // adds to it on both states alike.
+          'group flex flex-col gap-spacing-20 rounded-radius-10 border bg-surface-base p-spacing-20 transition-[translate,border-color] motion-safe:group-hover/item:-translate-y-spacing-2 md:gap-spacing-24 md:p-spacing-24',
+          // Unread: the border is the fill's white and doesn't show. Read: the fill is the
+          // list's grey (opaque, since `:visited` keeps the unread alpha), and the border shows
+          // as the outline, darker on hover as on small cards.
+          'border-surface-base',
+          'visited:border-border-subtle visited:bg-surface-raised visited:group-hover/item:border-border-control',
+          'data-read:border-border-subtle data-read:bg-surface-raised data-read:group-hover/item:border-border-control',
+        )}
+      >
+        <p className="text-type-heading-xs text-text-tertiary transition-colors group-hover/item:text-text-primary md:text-type-heading-s">
           首次回報於
           {hasCreatedAt && (
             <>
               {' '}
-              {/*
-                The date sits above the link's cover (z-2 over z-1), so hovering it shows its
-                title. Under the cover, the pointer would land on the <a>, which has no title.
-                It is still inside the link, so a click on it opens the page.
-              */}
               <time
                 dateTime={created.toISOString()}
                 title={formatDateTime(created)}
-                className="relative z-2"
               >
                 {formatDate(created, new Date(now))}
               </time>
             </>
           )}
-        </Link>
-      </p>
+        </p>
 
-      <div className="flex flex-col gap-spacing-20 md:flex-row md:items-start md:gap-spacing-24">
-        <ArticleStats
-          replyCount={replyCount}
-          replyRequestCount={replyRequestCount}
-          // The counts' grey box is the list's grey. On a read card, which has no fill, it
-          // turns white so it doesn't vanish into the page.
-          className={read ? 'bg-surface-base' : undefined}
-        />
-        <ArticleMedia
-          articleType={articleType}
-          text={text}
-          thumbnailUrl={shownThumbnail}
-          onThumbnailError={onThumbnailError}
-        />
-        {fallback && (
-          <p
-            id={textId}
-            className="min-w-0 flex-1 text-type-body-s text-text-tertiary md:text-type-body-m"
-          >
-            {fallback}
-          </p>
-        )}
-        {text && (
-          // Penpot's text box is 4 lines on desktop; 6 on mobile matches the mobile board and
-          // ArticleCard. A list card doesn't expand: the whole text is on the message's page,
-          // which the card opens. Line breaks read as spaces, so every clamped line holds text.
-          <p
-            id={textId}
-            className="line-clamp-6 min-w-0 flex-1 text-type-body-s wrap-anywhere text-text-primary md:line-clamp-4 md:text-type-body-m"
-          >
-            {text}
-          </p>
-        )}
-      </div>
+        <div className="flex flex-col gap-spacing-20 md:flex-row md:items-start md:gap-spacing-24">
+          <ArticleStats
+            replyCount={replyCount}
+            replyRequestCount={replyRequestCount}
+            // The counts' grey box is the list's grey. On a read card, whose fill is that grey
+            // too, it turns white so it doesn't vanish.
+            className="group-visited:bg-surface-base group-data-read:bg-surface-base"
+          />
+          <ArticleMedia
+            articleType={articleType}
+            text={text}
+            thumbnailUrl={shownThumbnail}
+            onThumbnailError={onThumbnailError}
+          />
+          {fallback && (
+            <p className="min-w-0 flex-1 text-type-body-s text-text-tertiary md:text-type-body-m">
+              {fallback}
+            </p>
+          )}
+          {text && (
+            // Penpot's text box is 4 lines on desktop; 6 on mobile matches the mobile board and
+            // ArticleCard. A list card doesn't expand: the whole text is on the message's page,
+            // which the card opens. Line breaks read as spaces, so every clamped line holds text.
+            <p className="line-clamp-6 min-w-0 flex-1 text-type-body-s wrap-anywhere text-text-primary md:line-clamp-4 md:text-type-body-m">
+              {text}
+            </p>
+          )}
+        </div>
+      </Link>
     </article>
   )
 }

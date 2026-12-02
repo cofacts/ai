@@ -52,27 +52,21 @@ type Story = StoryObj<typeof meta>
 // ── Penpot ──
 
 /**
- * Penpot `State = default`: an image message. The whole card opens the message's page; the
- * 首次回報於 line is the link. Hovering the card darkens that line; keyboard focus rings the card.
+ * Penpot `State = default`: an image message. The whole card is the link to the message's page,
+ * named by its 首次回報於 line. Hovering the card raises it and darkens that line; keyboard focus
+ * rings the card.
  */
 export const Default: Story = {
   parameters: { penpot: { variant: { State: 'default' } } },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
-    const link = canvas.getByRole('link', { name: '首次回報於 1 天前' })
+    // The link's name is the card's whole text, starting with 首次回報於.
+    const link = canvas.getByRole('link', { name: /^首次回報於 1 天前/ })
     await expect(link).toHaveAttribute('href', args.href)
-    // The date sits above the link's cover, so the pointer reaches it and its title (the full
-    // time) shows on hover. A click on it still lands inside the link.
+    // The link is the card, so a click anywhere on it, the thumbnail and the counts included,
+    // lands inside the link. The date's title (the full time) shows on hover.
     const time = link.querySelector('time')!
-    const box = time.getBoundingClientRect()
-    const hit = canvasElement.ownerDocument.elementFromPoint(
-      box.x + box.width / 2,
-      box.y + box.height / 2,
-    )
-    await expect(hit).toBe(time)
     await expect(time).toHaveAttribute('title')
-    // Everywhere else the cover is on top, even over children that are `relative` for their
-    // own reasons: the thumbnail, and the 回報 column with its divider.
     const centerHit = (el: Element) => {
       const r = el.getBoundingClientRect()
       return canvasElement.ownerDocument.elementFromPoint(
@@ -80,18 +74,16 @@ export const Default: Story = {
         r.y + r.height / 2,
       )
     }
-    await expect(centerHit(canvas.getByRole('presentation'))).toBe(link)
     for (const el of [
+      time,
+      canvas.getByRole('presentation'),
       ...canvas.getAllByRole('term'),
       ...canvas.getAllByRole('definition'),
     ]) {
-      await expect(centerHit(el)).toBe(link)
+      await expect(link.contains(centerHit(el))).toBe(true)
     }
-    // Every card starts with 首次回報於, so the message text says which one this is.
-    // Accessible text collapses the line breaks into spaces.
-    await expect(link).toHaveAccessibleDescription(
-      args.text.replace(/\s+/g, ' '),
-    )
+    // Every card starts with 首次回報於, so the message text in the name says which one this is.
+    await expect(link).toHaveAccessibleName(/這幾天會下雨，千萬不要被雨淋到/)
     // The counts read label first: 「回應 0」「回報 23」.
     const terms = canvas.getAllByRole('term')
     await expect(terms.map((t) => t.textContent)).toEqual(['回應', '回報'])
@@ -112,11 +104,25 @@ export const Default: Story = {
 
 /**
  * Penpot `State = read`: a message the user has opened. No white fill, a `border-subtle`
- * outline instead, so it sits back on the grey list next to the unread cards.
+ * outline instead, so it sits back on the grey list next to the unread cards. In the app the
+ * link's `:visited` draws it; a story can't visit a link, so this one forces it.
  */
 export const Read: Story = {
   parameters: { penpot: { variant: { State: 'read' } } },
-  args: { read: true },
+  args: { forceRead: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const link = canvas.getByRole('link')
+    const list = canvasElement.querySelector('.bg-surface-raised')!
+    const stats = canvasElement.querySelector('dl')!
+    // The card's fill is the list's grey, and the counts' box turns white against it.
+    await expect(getComputedStyle(link).backgroundColor).toBe(
+      getComputedStyle(list).backgroundColor,
+    )
+    await expect(getComputedStyle(stats).backgroundColor).not.toBe(
+      getComputedStyle(list).backgroundColor,
+    )
+  },
 }
 
 /** Not in Penpot: an unread and a read card on the list, to compare. */
@@ -125,7 +131,7 @@ export const ReadAndUnread: Story = {
   render: (args) => (
     <div className="flex flex-col gap-spacing-20">
       <DisputedMessage {...args} />
-      <DisputedMessage {...args} read />
+      <DisputedMessage {...args} forceRead />
       <DisputedMessage {...args} articleType="TEXT" thumbnailUrl={null} />
     </div>
   ),
@@ -159,15 +165,15 @@ export const Video: Story = {
 
 /**
  * Not in Penpot: a video without a transcript. A muted line says what the message is, and
- * describes the link in place of the text.
+ * names the link in place of the text.
  */
 export const VideoWithoutText: Story = {
   tags: ['not-in-penpot'],
   args: { articleType: 'VIDEO', thumbnailUrl: null, text: '' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('link')).toHaveAccessibleDescription(
-      '這則是影片訊息，點開查看原始影片',
+    await expect(canvas.getByRole('link')).toHaveAccessibleName(
+      /這則是影片訊息，點開查看原始影片/,
     )
   },
 }
@@ -225,7 +231,7 @@ export const OlderThanTwoDays: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('link')).toHaveAccessibleName(
-      '首次回報於 10月27日',
+      /^首次回報於 10月27日/,
     )
   },
 }
