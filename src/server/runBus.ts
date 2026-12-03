@@ -280,6 +280,8 @@ interface Run {
   controller: AbortController
   end: RunEnd | null
   done: Promise<void>
+  /** Epoch seconds, as ADK's event timestamps. */
+  startedAt: number
 }
 
 export class RunBusUnavailable extends Error {}
@@ -371,6 +373,7 @@ export class RunBus {
     }
 
     const controller = new AbortController()
+    const startedAt = Date.now() / 1000
     let response: Response
     try {
       // shutdown() may have begun while we took the lock; it won't see us.
@@ -395,6 +398,7 @@ export class RunBus {
       controller,
       end: null,
       done: Promise.resolve(),
+      startedAt,
     }
     this.runs.set(RunBus.k(userId, sessionId), run)
     run.done = this.drain(run, response.body)
@@ -408,11 +412,8 @@ export class RunBus {
    * the feeds' catch-up at that end, must come after it. Holding the lock
    * until then also keeps a new run from starting while ADK still writes.
    */
-  private async abortMarker(
-    userId: string,
-    sessionId: string,
-    invocationId: string,
-  ) {
+  private async abortMarker(run: Run, invocationId: string | undefined) {
+    const { userId, sessionId } = run
     const deadline = Date.now() + LIMITS.abortMarkerWaitMs
     while (Date.now() < deadline) {
       const stored = await this.adk
@@ -421,8 +422,13 @@ export class RunBus {
       if (
         stored?.some(
           (e) =>
-            e.invocationId === invocationId &&
-            e.errorCode === 'INVOCATION_ABORTED',
+            e.errorCode === 'INVOCATION_ABORTED' &&
+            // Stopped before the first frame named the invocation: any
+            // marker stored since this run started is its own (a run holds
+            // the session, so no other invocation can abort meanwhile).
+            (invocationId
+              ? e.invocationId === invocationId
+              : (e.timestamp ?? 0) >= run.startedAt),
         )
       ) {
         return
@@ -503,8 +509,8 @@ export class RunBus {
       clearTimeout(timeout)
       clearInterval(keeper)
       await writer.close()
-      if (run.controller.signal.aborted && invocationId) {
-        await this.abortMarker(userId, sessionId, invocationId)
+      if (run.controller.signal.aborted) {
+        await this.abortMarker(run, invocationId)
       }
       try {
         await this.redis
@@ -594,13 +600,14 @@ export class RunBus {
    */
   async shutdown() {
     this.closing = true
-    this.hub.close()
     const runs = [...this.runs.values()]
     for (const run of runs) this.stop(run, 'interrupted')
     await Promise.race([
       Promise.allSettled(runs.map((r) => r.done)),
       new Promise((r) => setTimeout(r, 2_500)),
     ])
+    // Only now: this process's feeds read each run's end through the hub.
+    this.hub.close()
   }
 
   /** Read through a method: it changes while start() awaits. */
@@ -783,21 +790,22 @@ class Feed {
    * write, MAXLEN trimming, ADK's abort marker), then the end.
    */
   async *finish(outcome: RunEnd): AsyncGenerator<string> {
-    if (this.invocationId) {
-      const stored = await this.bus.adk
-        .sessionEvents(this.userId, this.sessionId)
-        .catch(() => null)
-      const missed = (stored ?? []).filter(
-        (e) =>
-          e.invocationId === this.invocationId &&
-          !e.partial &&
-          e.id &&
-          !this.sent.has(e.id),
-      )
-      for (const e of stored ?? []) if (e.id) this.sent.add(e.id)
-      if (missed.length) {
-        yield missed.map((e) => historyFrame(JSON.stringify(e))).join('')
-      }
+    const stored = await this.bus.adk
+      .sessionEvents(this.userId, this.sessionId)
+      .catch(() => null)
+    // A run stopped before its first frame never named its invocation; the
+    // events this feed hasn't sent are then the run's (it held the session),
+    // such as the question and ADK's abort marker.
+    const missed = (stored ?? []).filter(
+      (e) =>
+        (!this.invocationId || e.invocationId === this.invocationId) &&
+        !e.partial &&
+        e.id &&
+        !this.sent.has(e.id),
+    )
+    for (const e of stored ?? []) if (e.id) this.sent.add(e.id)
+    if (missed.length) {
+      yield missed.map((e) => historyFrame(JSON.stringify(e))).join('')
     }
     this.runId = null
     this.invocationId = null

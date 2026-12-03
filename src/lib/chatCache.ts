@@ -60,6 +60,14 @@ export function chatCacheKey(sessionId?: string) {
 /** Legacy /api/run-sse streams per session (background runs off). */
 export const abortControllers = new Map<string, AbortController>()
 const legacyStreams = new Set<string>()
+
+/**
+ * Whether a run of this session lives only as long as this tab: the old
+ * /api/run-sse stream, used when background runs are off.
+ */
+export function hasTabBoundRun(sessionId: string) {
+  return legacyStreams.has(sessionId)
+}
 /**
  * Sessions with a send in flight: between the click and the start request's
  * answer (reading attachments, the request). The feed must not decide the
@@ -351,8 +359,9 @@ async function sendParts(
       body: JSON.stringify({ newMessage }),
     })
   } catch (err) {
+    // Nothing started: show the error and give the draft back.
     failStream(queryClient, sessionId, err)
-    return true
+    return false
   }
 
   if (await isRunsDisabled(response)) {
@@ -397,12 +406,14 @@ async function sendParts(
   }
 
   if (!response.ok) {
+    // Nothing started (e.g. 503 during a redeploy): show the error and give
+    // the draft back.
     failStream(
       queryClient,
       sessionId,
       new Error(`ADK request failed: HTTP ${response.status}`),
     )
-    return true
+    return false
   }
 
   const { invocationId } = (await response.json()) as {
@@ -726,8 +737,17 @@ export async function startChatStream({
   abortControllers.set(sessionId, controller)
   legacyStreams.add(sessionId)
 
+  // /run_sse doesn't send the user's message back: keep it in history, or
+  // the next rebuild from history drops it from the screen.
+  const asked = payload.newMessage
   setChat(queryClient, sessionId, (prev) => ({
     ...prev,
+    historyEvents: asked
+      ? [
+          ...prev.historyEvents,
+          { invocationId: '', author: 'user', content: asked } as AdkEvent,
+        ]
+      : prev.historyEvents,
     isStreaming: true,
     error: null,
   }))

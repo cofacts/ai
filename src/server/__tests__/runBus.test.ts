@@ -32,6 +32,8 @@ const SID = 's1'
 type Step = { delay: number; event: (inv: string) => StoredEvent }
 
 let clock = 0
+/** Epoch seconds like ADK's, strictly increasing. */
+const ts = () => Date.now() / 1000 + clock / 1e6
 function textEvent(inv: string, text: string, partial: boolean): StoredEvent {
   clock++
   return {
@@ -39,7 +41,7 @@ function textEvent(inv: string, text: string, partial: boolean): StoredEvent {
     invocationId: inv,
     author: 'writer',
     partial,
-    timestamp: clock,
+    timestamp: ts(),
     content: { role: 'model', parts: [{ text }] } as StoredEvent['content'],
   }
 }
@@ -87,7 +89,7 @@ class FakeAdk implements AdkAccess {
       id: `${inv}-user-${clock}`,
       invocationId: inv,
       author: 'user',
-      timestamp: clock,
+      timestamp: ts(),
       content: newMessage as StoredEvent['content'],
     })
     const script = this.script
@@ -102,7 +104,7 @@ class FakeAdk implements AdkAccess {
               id: `${inv}-aborted-${clock}`,
               invocationId: inv,
               author: 'writer',
-              timestamp: clock,
+              timestamp: ts(),
               errorCode: 'INVOCATION_ABORTED',
               ...(adk.abortText
                 ? {
@@ -392,6 +394,34 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
     expect(text(frames[marker]![1])).toBe('half')
   })
 
+  test('a run stopped before its first frame still waits for the marker', async () => {
+    const adk = new FakeAdk([
+      { delay: 2000, event: (inv) => textEvent(inv, 'late', false) },
+    ])
+    adk.abortMarkerDelayMs = 300
+    const bus = await makeBus(adk)
+    const feed = await open(bus)
+    await readUntil(feed.reader, synced)
+    await bus.start({
+      userId: USER,
+      sessionId: SID,
+      newMessage: msg(),
+      token: 't',
+    })
+    expect(await bus.cancel(USER, SID)).toBe(true)
+    const frames = await readUntil(feed.reader, (f) => ends(f).length === 1)
+    await feed.close()
+    await idle(bus)
+    // The end, and the lock's release, come only once ADK has stored the
+    // marker; the catch-up at the end carries it.
+    const endAt = frames.findIndex(([k]) => k === 'end')
+    const marker = frames.findIndex(
+      ([k, p]) => k === 'history' && p.errorCode === 'INVOCATION_ABORTED',
+    )
+    expect(marker).toBeGreaterThanOrEqual(0)
+    expect(marker).toBeLessThan(endAt)
+  })
+
   test('cancel on the owner aborts the run and ends it as cancelled', async () => {
     const adk = new FakeAdk([
       { delay: 10, event: (inv) => textEvent(inv, 'half', true) },
@@ -625,6 +655,11 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
       { delay: 10, event: (inv) => textEvent(inv, 'x', true) },
       { delay: 5000, event: (inv) => textEvent(inv, 'never', false) },
     ])
+    // Longer than the hub's blocking read: the end is written after the
+    // read in flight at shutdown has returned.
+    adk.abortMarkerDelayMs = 1500
+    // Long enough that the feed's own lock check can't end the run first.
+    LIMITS.feedBlockMs = 10_000
     const bus = await makeBus(adk)
     const feed = await open(bus)
     await readUntil(feed.reader, synced)
@@ -635,10 +670,13 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
       token: 't',
     })
     await readUntil(feed.reader, (f) => datas(f).length >= 2)
+    const t0 = Date.now()
     await bus.shutdown()
     const frames = await readUntil(feed.reader, (f) => ends(f).length === 1)
     await feed.close()
     expect(ends(frames)).toEqual(['interrupted'])
+    // Through the hub, not after the feed's next lock check.
+    expect(Date.now() - t0).toBeLessThan(4_000)
     await expect(
       bus.start({
         userId: USER,

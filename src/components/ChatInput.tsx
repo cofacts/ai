@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBlocker } from '@tanstack/react-router'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
+import { hasTabBoundRun } from '@/lib/chatCache'
 
 // Map of draft messages by sessionId
 const drafts = new Map<string, string>()
@@ -132,9 +133,10 @@ export function ChatInput({
 
   useBlocker({
     shouldBlockFn: () => false,
-    // A run goes on in the background after the page closes, so only an
-    // unsent draft is worth a warning.
-    enableBeforeUnload: () => !!value.trim() || files.length > 0,
+    // A background run goes on after the page closes, so only an unsent
+    // draft is worth a warning, or a run tied to this tab (no Redis).
+    enableBeforeUnload: () =>
+      !!value.trim() || files.length > 0 || hasTabBoundRun(sessionId),
   })
 
   const canSend = !!value.trim() || files.length > 0

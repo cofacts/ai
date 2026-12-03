@@ -399,10 +399,20 @@ describe('the session feed', () => {
       '/api/runs/s/start': () =>
         json({ detail: { reason: 'shutting_down' } }, 503),
     })
-    await sendChatMessage(qc, 's', 'hello')
+    // Not sent: the draft goes back to the input.
+    expect(await sendChatMessage(qc, 's', 'hello')).toBe(false)
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/runs/s/start'])
     expect(state()?.isStreaming).toBe(false)
     expect(state()?.error).toMatch(/503/)
+  })
+
+  test('a start that never reaches the server gives the draft back', async () => {
+    route([], {
+      '/api/runs/s/start': () => Promise.reject(new TypeError('offline')),
+    })
+    expect(await sendChatMessage(qc, 's', 'hello')).toBe(false)
+    expect(state()?.isStreaming).toBe(false)
+    expect(state()?.error).toMatch(/offline/)
   })
 
   test('background runs off: history loads once, sends use /api/run-sse', async () => {
@@ -418,6 +428,10 @@ describe('the session feed', () => {
     await vi.waitFor(() => expect(texts(state())).toEqual(['old']))
     await sendChatMessage(qc, 's', 'hello')
     await vi.waitFor(() => expect(state()?.isStreaming).toBe(false))
+    expect(texts(state())).toEqual(['old', 'hello', 'answer'])
+    // The question stays through a rebuild from history (here: a failed send).
+    fetchMock.mockRejectedValueOnce(new TypeError('offline'))
+    expect(await sendChatMessage(qc, 's', 'again')).toBe(false)
     expect(texts(state())).toEqual(['old', 'hello', 'answer'])
     expect(
       fetchMock.mock.calls.filter((c) => c[0].startsWith('/api/runs/s/events')),
