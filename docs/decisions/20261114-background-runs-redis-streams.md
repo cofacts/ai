@@ -1,0 +1,268 @@
+---
+status: 'accepted'
+date: 2026-11-24
+decision-makers: Johnson Liang
+---
+
+# Keep runs going after the browser leaves, with Redis Streams
+
+## Context and Problem Statement
+
+A turn of the AI assistant (one "run") can take minutes: the writer calls the investigator and
+verifier as `AgentTool`s, and a single model call has run for 195s. Users close the tab, the
+phone sleeps, the network changes. They should come back to a finished answer, and every window
+on the session should show the same run live.
+
+### How a run worked before: one request produces and consumes
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant S as BFF (TanStack Start route)
+    participant A as ADK
+    B->>S: POST /api/run-sse {newMessage}
+    S->>A: POST /run_sse (proxied, request.signal forwarded)
+    loop agent loop
+        A-->>S: SSE event (partial text, tool call, ...)
+        S-->>B: same event
+    end
+    Note over B,A: The tab closes → the browser's request ends →<br/>the BFF's /run_sse request ends → ADK cancels the run
+```
+
+ADK's `/run_sse` is the producer, and the browser, through the BFF, is its only consumer, in the
+same HTTP request. Two facts make that a problem:
+
+- **The agent loop only advances while someone drains `/run_sse`.** It is an async generator:
+  the next model call or tool call happens when the consumer reads the next event.
+- **When the connection closes, ADK cancels the run.** Since ADK 2.11 `/run_sse` always does
+  this, with no option to turn it off (google/adk-python#4029). It then stores an
+  `INVOCATION_ABORTED` marker, and the message that was streaming is lost.
+
+So closing the tab ends the run. ADK's resume (`resumeRun(invocationId)`) doesn't help: the
+resumed model sees "Invocation was aborted" as tool results and doesn't finish the work. A
+second window had no way to see a run going on elsewhere either.
+
+We want the agent loop to keep going after the browser leaves. Something that outlives the
+browser's request has to drain `/run_sse`: **the BFF**. Once the BFF drains, the browser needs
+another way to see the run, which is what Redis is for below.
+
+## Decision Drivers
+
+- A run must survive its viewer: closing the tab only stops watching.
+- Any number of windows, on any device, see the same run live, including one opened mid-run,
+  and see a message sent from another window without a reload.
+- dev.cofacts.ai and PR previews run on Cloud Run with up to 3 instances, so a viewer's request
+  can land on a different process than the run.
+- No new infrastructure. Production's GCE docker compose already runs a `redis` container (for
+  rumors-line-bot); the staging LINE bot uses a free Redis Cloud instance.
+- ADK stays as shipped: no dependence on its internals, so upgrades stay easy.
+
+## Considered Options
+
+- **BFF drains `/run_sse`, Redis Streams carry the run to viewers** (this PR, cofacts/ai#213)
+- ADK drains its own run in a background task, with our routes on ADK's app (cofacts/ai#197)
+- Keep the run registry in the ADK process's memory, no Redis
+- Keep `/run_sse` per request and use ADK's resume
+- For waking idle windows: a separate notification channel (Pub/Sub, Postgres
+  `LISTEN/NOTIFY`, Cloudflare Queues), or polling
+
+## Decision Outcome
+
+Chosen: **the BFF drains `/run_sse`, Redis Streams carry the run to viewers.** ADK's server is
+unchanged; one ADK plugin keeps the text of a stopped message.
+
+The producer is still ADK's `/run_sse`, but its consumer is now a BFF task that no browser
+request owns. That task writes every event to Redis. Browsers are consumers of Redis, not of
+ADK. Below, there is one window; more windows are more readers of the same Redis Stream, so
+they all show the same thing.
+
+### Sending a message
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant S as BFF
+    participant R as Redis
+    participant A as ADK
+    B->>S: POST /api/runs/:sid/start {newMessage}
+    S->>R: SET run lock NX (30s, renewed every 10s)
+    S->>R: DEL stream (the previous run's leftovers)
+    S->>A: POST /run_sse
+    S-->>B: 202 started
+    Note over S: drain task (owned by no request)
+    loop until /run_sse ends
+        A-->>S: SSE event
+        S->>R: XADD stream {runId, event, partial} (50ms batches)
+    end
+    S->>R: XADD stream {type: done, completed | cancelled | interrupted}
+    S->>R: release lock
+    Note over B: Closing the tab here changes nothing:<br/>the BFF, not the browser, holds /run_sse
+```
+
+The browser doesn't read the run from this POST: it already has the session's feed open (next
+section), which picks the run up from Redis. If another window's run holds the lock, `start`
+answers 409 and the window just watches that run.
+
+Two details:
+
+- `/run_sse` doesn't send the user's message, so when the first event names the invocation the
+  BFF reads the stored user message from ADK's session API and writes it to the stream first;
+  other windows see the question too.
+- Stop is `POST .../cancel`. The owner aborts its `/run_sse` request; ADK cancels the run and
+  stores `INVOCATION_ABORTED`. A cancel landing on another BFF process sets a Redis flag the
+  owner checks every second. ADK stores none of the partial events of the message being typed,
+  so `KeepPartialOnAbortPlugin` remembers their text and puts it on the abort marker
+  (`on_event_callback` sees every event before ADK stores it). The owner waits up to 2s for
+  that marker before writing `done`, so a window catching up at the end gets the kept text.
+
+### Loading a session
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant S as BFF
+    participant R as Redis
+    participant A as ADK
+    B->>S: GET /api/runs/:sid/events?since=<last event id>
+    S->>A: GET session
+    S-->>B: event: history (stored events after since)
+    S->>R: XRANGE stream
+    S-->>B: replay of the latest run (partials a stored event covers are dropped)
+    S->>R: GET run lock (is a run still going?)
+    S-->>B: event: synced {running}
+    loop while the window is open
+        S->>R: XREAD BLOCK (one per BFF process, all watched streams)
+        R-->>S: new entries
+        S-->>B: data: event ... / event: end
+    end
+```
+
+ADK's session has everything stored; Redis has the run in progress, partial text included,
+from its first event. Together they bring a window that opens mid-run up to the same screen as
+one that watched from the start. The feed never ends by itself: when any window starts the next
+run, it writes to the same stream key this feed is already waiting on. That is how a message
+sent in one window shows up in the others.
+
+The rest follows from these two flows:
+
+- Each open session page keeps one feed. On a dropped connection (network change, Cloud Run's
+  900s request limit) it reconnects with `since`; the client keeps events by ADK event id, so
+  repeats are harmless. Heartbeats every 20s keep Cloudflare from cutting a quiet feed.
+- At a run's end the feed also sends stored events it didn't stream (a failed batch write,
+  entries trimmed by `MAXLEN`, the abort marker), so the window ends with the full record.
+- `StreamHub` serves all of a process's feeds with one `XREAD BLOCK` over every watched key,
+  so Redis connections grow with BFF processes, not with tabs.
+- A feed that sees the lock gone without a `done` entry ends the run as `interrupted` (its
+  owner died). The window offers 重新提問 for `interrupted`, as any window does for a turn
+  whose history ends without an answer.
+- Writing session state during a run kills the run (`StaleSessionError`). Opening a session
+  (`lastOpenedAt`) and renaming take the same lock briefly while they write, skip
+  `lastOpenedAt` while a run holds it, and refuse a rename then.
+- On SIGTERM the BFF interrupts its runs at once. The BFF and ADK are deployed together, so a
+  redeploy interrupts runs either way.
+- Without `REDIS_URL`, or while Redis is unreachable, the routes answer 503
+  `{"reason": "disabled"}` and the client falls back to `/api/run-sse`, where closing the tab
+  stops the run. Redis commands don't queue while it is down, so nothing hangs on it.
+- If the agent raises, `/run_sse` sends an `error` frame and ends normally; the run ends as
+  `interrupted`.
+
+### What Redis stores, and why each key is needed
+
+All keys are per session, prefixed `cofacts-ai:` and expiring, because the production Redis is
+shared with rumors-line-bot and has no `maxmemory`. Redis holds only runs in progress; ADK's
+database stays the record.
+
+| Key                           | Holds                                                        | Written when                                                            | Expires                                              | Why it's needed                                                                                                                                                                                            |
+| ----------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cofacts-ai:run:{u}:{sid}`    | the lock: `{runId, owner}`, or `{stateWrite}` during a write | `start`; renewed by the owner every 10s; deleted at the run's end       | 30s unless renewed                                   | One run per session across processes (a second `start` gets 409). Tells a feed whether a run is still going, so a run whose owner died is ended as `interrupted`. Keeps state writes from killing a run.   |
+| `cofacts-ai:stream:{u}:{sid}` | entries `{runId, type: event \| done, partial, data}`        | every `/run_sse` event (50ms batches), then one `done` with the outcome | 60s after the owner's last renewal; 30s after `done` | The only place partial text exists before ADK stores the message: a window opening mid-run replays it from here. Every feed waits on this key, which is how all windows see the same run and the next one. |
+| `cofacts-ai:cancel:{u}:{sid}` | the `runId` to stop                                          | `POST .../cancel` on a process that doesn't own the run                 | 10 min; deleted at the run's end                     | Only the owner can abort its `/run_sse` request; this is how a stop reaches it from another process.                                                                                                       |
+
+The stream is capped with `XADD MAXLEN ~ 20000`; what that trims is still sent at the run's end
+from ADK's stored events.
+
+### Consequences
+
+- Good, because closing the tab, a phone going to sleep or a network change no longer loses
+  the turn, and every window shows the same live output, including messages sent elsewhere.
+- Good, because ADK is used through its public HTTP API and a documented plugin hook only.
+- Good, because Cloud Run doesn't need to be limited to one instance.
+- Bad, because a run left unwatched runs to the end and costs model calls; a 15-minute limit
+  bounds it. There is no per-user concurrency limit.
+- Bad, because a redeploy interrupts the turns in progress; users are asked to ask again.
+- Bad, because Cloud Run needs CPU throttling off (instance-based billing) when Redis is set,
+  since the drain task works after its HTTP response has ended.
+- Bad, because on Cloud Run (dev.cofacts.ai and PR previews, not production) a run can be cut
+  short once every window is closed: with no open request, Cloud Run may scale the instance in
+  ([instance autoscaling](https://cloud.google.com/run/docs/about-instance-autoscaling)).
+  Scale-in sends SIGTERM, so the run ends as `interrupted`. We accept this rather than set
+  `minScale: 1`; production on GCE doesn't scale in.
+- Bad, because stored history can't tell a user's stop from an interruption (ADK stores the
+  same marker), so only a window that watched the end knows which it was.
+
+## Confirmation
+
+- `src/server/__tests__/runBus.test.ts` (a real Redis via `TEST_REDIS_URL`, which CI provides,
+  and a fake ADK): viewers from the start and mid-run, disconnects, 409, cancel on and off the
+  owner, owner death, state writes, shutdown, the abort-marker wait; one feed across runs from
+  different processes, `since`, catch-up at a run's end, feeds sharing the hub.
+- `src/lib/__tests__/chatCache.runs.test.ts`: the client's merge, dedupe and reconnect rules.
+- `adk/cofacts_ai/tests/test_keep_partial_plugin.py`: the plugin against a real ADK `Runner`
+  and its abort path.
+
+## Pros and Cons of the Options
+
+### BFF drains `/run_sse`, Redis Streams carry the run (chosen)
+
+- Good, because ADK is unchanged: no routes of ours on ADK's app, nothing reaching into
+  `get_fast_api_app()`.
+- Good, because everything about Redis lives in one language, next to the client it serves.
+- Neutral, because a BFF restart now interrupts runs too; the BFF and ADK are always deployed
+  together, so a redeploy already did.
+- Bad, because of the workarounds for what ADK's HTTP API doesn't give: fetching the user
+  message, and waiting for the abort marker before ending a stopped run.
+
+### ADK drains its own run (cofacts/ai#197)
+
+Built side by side with this one and closed in its favour.
+
+- Good, because the owner can store how the run ended (stop or interruption) with the typed
+  text, via ADK's own session service.
+- Bad, because it adds our routes to ADK's app and shares its `Runner`, found through
+  `get_fast_api_app()`'s internals, which an ADK upgrade could break; about 1,000 lines of
+  Python next to ADK.
+
+### Run registry in the ADK process's memory
+
+- Good, because there is nothing new to deploy.
+- Bad, because viewers must reach the owning process: Cloud Run would have to run a single
+  instance.
+- Bad, because we would write our own fan-out, and viewers learn nothing when the owner dies.
+
+### Keep `/run_sse` per request and resume
+
+- Good, because it's ADK's own mechanism.
+- Bad, because, tried in practice, the resumed model sees "Invocation was aborted" and doesn't
+  finish the work; and a second window still can't watch.
+
+### A separate notification channel or polling, to wake idle windows
+
+- Bad, because none of them replays what a window missed: the partial text of a run in
+  progress, which only Redis holds, still needs Redis. The stream key a feed already waits on
+  wakes it for the next run with nothing new to run.
+- Bad, because `LISTEN` moves per-listener connections to Cloud SQL and caps payloads at 8KB;
+  Pub/Sub is built for a subscription per service, not per tab; Cloudflare Queues deliver each
+  message to one consumer; polling adds latency or load.
+
+## More Information
+
+- Design write-up (Chinese, with the same diagrams):
+  <https://claude.ai/code/artifact/476433b8-0352-4ab0-9148-796630816d41>
+- Not yet measured: the event loop, SQLAlchemy's pool and Vertex quotas under many simultaneous
+  runs; Redis Cloud free-plan memory (30 MB, shared with the staging LINE bot) under load. If
+  the free plan is too small, a `redis:alpine` sidecar with `maxScale 1` works with no code
+  change.
+- Production (GCE) needs `REDIS_URL=redis://redis:6379` in the frontend (`cofacts-ai`)
+  service's env (cofacts/rumors-deploy#47).
+- The BFF uses `redis` (node-redis), the client Redis recommends for new projects; ioredis is
+  in best-effort maintenance.
