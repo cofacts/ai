@@ -99,13 +99,6 @@ describe('end of a run', () => {
     expect(isRunEndEvent(ev('a', 'model', 'x', { partial: true }))).toBe(false)
     expect(isRunEndEvent(toolCall('a'))).toBe(false)
     expect(isRunEndEvent(ev('a', 'user', 'q'))).toBe(false)
-    expect(
-      isRunEndEvent({
-        invocationId: 'a',
-        author: 'writer',
-        customMetadata: { cofacts_run_end: 'cancelled' },
-      } as unknown as AdkEvent),
-    ).toBe(true)
   })
 
   test('interrupted: no answer, unless the user stopped it', () => {
@@ -114,11 +107,7 @@ describe('end of a run', () => {
     expect(isTurnInterrupted([q, ev('a', 'model', 'answer')])).toBe(false)
     expect(isTurnInterrupted([q])).toBe(true) // owner died
     expect(isTurnInterrupted([q, toolCall('a')])).toBe(true)
-    const stopped = (how: string) =>
-      ev('a', 'model', 'half', { customMetadata: { cofacts_run_end: how } })
-    expect(isTurnInterrupted([q, stopped('interrupted')])).toBe(true)
-    expect(isTurnInterrupted([q, stopped('cancelled')])).toBe(false)
-    // Stopped through the old /run_sse.
+    // Stopped (by the user, or interrupted: history can't tell).
     const aborted = {
       invocationId: 'a',
       author: 'writer',

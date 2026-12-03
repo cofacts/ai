@@ -65,9 +65,18 @@ const adkAccess = (): AdkAccess => ({
   },
 })
 
-/** The RunBus, or null when REDIS_URL is unset (background runs off). */
-export function runBus(): RunBus | null {
-  return getRunBus(adkAccess)
+/**
+ * The RunBus, or null when background runs are off: REDIS_URL unset, or
+ * Redis unreachable right now (then the chat works as without Redis rather
+ * than hang on it).
+ */
+export async function runBus(): Promise<RunBus | null> {
+  const bus = getRunBus(adkAccess)
+  if (bus && !(await bus.available())) {
+    console.error('[runBus] Redis is unreachable; background runs are off')
+    return null
+  }
+  return bus
 }
 
 /**
@@ -88,7 +97,7 @@ export async function runRoute(): Promise<
     }
     throw err
   }
-  const bus = runBus()
+  const bus = await runBus()
   if (!bus) return { response: json({ detail: { reason: 'disabled' } }, 503) }
   return { userId, bus }
 }

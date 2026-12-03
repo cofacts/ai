@@ -160,8 +160,11 @@ The rest follows from these two flows:
   `lastOpenedAt` while a run holds it, and refuse a rename then.
 - On SIGTERM the BFF interrupts its runs at once. The BFF and ADK are deployed together, so a
   redeploy interrupts runs either way.
-- Without `REDIS_URL` the routes answer 503 `{"reason": "disabled"}` and the client falls back
-  to `/api/run-sse`, where closing the tab stops the run.
+- Without `REDIS_URL`, or while Redis is unreachable, the routes answer 503
+  `{"reason": "disabled"}` and the client falls back to `/api/run-sse`, where closing the tab
+  stops the run. Redis commands don't queue while it is down, so nothing hangs on it.
+- If the agent raises, `/run_sse` sends an `error` frame and ends normally; the run ends as
+  `interrupted`.
 
 ### What Redis stores, and why each key is needed
 

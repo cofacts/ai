@@ -48,9 +48,6 @@ export const INITIAL_CHAT_STATE: ChatSessionState = {
   interrupted: false,
 }
 
-/** customMetadata key the backend sets on the last event of a stopped run. */
-export const RUN_END_KEY = 'cofacts_run_end'
-
 export function chatCacheKey(): readonly ['chat']
 export function chatCacheKey(sessionId: string): readonly ['chat', string]
 export function chatCacheKey(sessionId?: string) {
@@ -211,7 +208,6 @@ export function rebuildChatState(
 /** True when the event ends a run: the writer's answer, or a stopped run. */
 export function isRunEndEvent(event: AdkEvent): boolean {
   if (event.partial) return false
-  if (event.customMetadata?.[RUN_END_KEY]) return true
   const parts = event.content?.parts ?? []
   return (
     event.content?.role === 'model' &&
@@ -228,9 +224,9 @@ export function isRunEndEvent(event: AdkEvent): boolean {
 export function isTurnInterrupted(events: Array<AdkEvent>): boolean {
   for (let i = events.length - 1; i >= 0; i--) {
     const event = events[i] as AdkEvent
-    const end = event.customMetadata?.[RUN_END_KEY]
-    if (end) return end === 'interrupted'
-    // Stopped through the old /run_sse (the browser closed the connection).
+    // A stopped run. ADK stores the same marker for a user's stop and an
+    // interruption (redeploy, timeout), so history reads both as a stop;
+    // only a window that watched the run's end knows it was interrupted.
     if (event.errorCode === 'INVOCATION_ABORTED') return false
     if (!event.content?.parts?.length) continue // state-only events
     return !isRunEndEvent(event)

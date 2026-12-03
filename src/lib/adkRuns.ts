@@ -1,5 +1,5 @@
 /**
- * Whether an ADK /runs response says background runs are off (no Redis).
+ * Whether an /api/runs/* response says background runs are off (no Redis).
  *
  * Only then do callers fall back to the old /run_sse behaviour. Any other
  * 503 (ADK shutting down for a redeploy, Cloud Run itself) means "try again":

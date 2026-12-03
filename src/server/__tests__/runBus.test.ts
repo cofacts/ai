@@ -139,9 +139,14 @@ class FakeAdk implements AdkAccess {
   sessionEvents: AdkAccess['sessionEvents'] = (_u, sessionId) =>
     Promise.resolve(this.sessions.get(sessionId)?.slice() ?? null)
 
-  patchState: AdkAccess['patchState'] = (_u, _s, delta) => {
+  /** How long a state write takes; a slow database. */
+  patchDelayMs = 0
+
+  patchState: AdkAccess['patchState'] = async (_u, _s, delta) => {
+    if (this.patchDelayMs) {
+      await new Promise((r) => setTimeout(r, this.patchDelayMs))
+    }
     Object.assign(this.state, delta)
-    return Promise.resolve()
   }
 }
 
@@ -648,6 +653,57 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
     expect(await bus.writeState(USER, SID, { title: 'y' })).toBe(true)
     expect(adk.state.title).toBe('x')
     await idle(bus)
+  })
+
+  test('a slow state write keeps the session from a new run', async () => {
+    const adk = new FakeAdk(answer(1, 10))
+    adk.patchDelayMs = 1000
+    LIMITS.stateWriteLockMs = 200
+    const bus = await makeBus(adk)
+    const write = bus.writeState(USER, SID, { title: 'x' })
+    await new Promise((r) => setTimeout(r, 400)) // past the lock's first TTL
+    const started = await bus.start({
+      userId: USER,
+      sessionId: SID,
+      newMessage: msg(),
+      token: 't',
+    })
+    expect(started.started).toBe(false)
+    expect(await write).toBe(false)
+    expect(adk.calls).toBe(0)
+  })
+
+  test('an error from ADK ends the run as interrupted', async () => {
+    const adk = new FakeAdk([
+      { delay: 10, event: (inv) => textEvent(inv, 'part', true) },
+      {
+        delay: 10,
+        event: () => ({ error: 'ResourceExhausted: 429' }) as StoredEvent,
+      },
+    ])
+    const bus = await makeBus(adk)
+    const feed = await open(bus)
+    await readUntil(feed.reader, synced)
+    await bus.start({
+      userId: USER,
+      sessionId: SID,
+      newMessage: msg(),
+      token: 't',
+    })
+    const frames = await readUntil(feed.reader, (f) => ends(f).length === 1)
+    await feed.close()
+    expect(ends(frames)).toEqual(['interrupted'])
+    expect(datas(frames).some((p) => 'error' in p)).toBe(false)
+  })
+
+  test('an unreachable Redis reads as unavailable, not a hang', async () => {
+    const down = createClient({
+      url: 'redis://127.0.0.1:1',
+      disableOfflineQueue: true,
+    })
+    const bus = new RunBus(down, down, new FakeAdk([]))
+    expect(await bus.available(100)).toBe(false)
+    expect(await (await makeBus(new FakeAdk([]))).available()).toBe(true)
   })
 
   test('shutdown interrupts runs and refuses new ones', async () => {

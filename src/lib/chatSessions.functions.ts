@@ -127,7 +127,7 @@ export const updateSessionTitle = createServerFn({ method: 'POST' })
     const userId = await resolveAdkUserIdOrThrow()
     // Writing session state while a run is going makes the run's next write
     // fail with StaleSessionError, killing it: a rename waits for the run.
-    const bus = runBus()
+    const bus = await runBus()
     if (bus) {
       if (
         await bus.writeState(userId, sessionId, { [SESSION_TITLE_KEY]: title })
@@ -201,7 +201,7 @@ export const markSessionOpened = createServerFn({ method: 'POST' })
     const opened = { [SESSION_LAST_OPENED_KEY]: Date.now() / 1000 }
     // Skipped while a run holds the session ({deferred: true}); the session
     // page calls again once the run ends.
-    const bus = runBus()
+    const bus = await runBus()
     if (bus) {
       return {
         ok: true,

@@ -181,6 +181,8 @@ export interface StoredEvent {
   errorCode?: string | null
   timestamp?: number
   content?: { role?: string | null } | null
+  /** /run_sse's last frame when the agent raised; not an ADK event. */
+  error?: string
 }
 
 export interface AdkAccess {
@@ -481,6 +483,13 @@ export class RunBus {
         } catch {
           continue
         }
+        if (typeof event.error === 'string') {
+          // The agent raised (e.g. Vertex 429); ADK then ends the stream
+          // normally. Not an event: the run ends as interrupted.
+          console.error(`[runBus] run ${run.runId} failed in ADK`, event.error)
+          run.end ??= 'interrupted'
+          continue
+        }
         if (first && event.invocationId) {
           first = false
           invocationId = event.invocationId
@@ -586,9 +595,20 @@ export class RunBus {
       if (Date.now() > deadline) return true
       await new Promise((r) => setTimeout(r, 50))
     }
+    // Renewed while the write is out: if the lock expired first, a run could
+    // start and then be killed by this write landing.
+    const renew = setInterval(() => {
+      void this.redis
+        .eval(RENEW_LOCK, {
+          keys: [key],
+          arguments: [token, String(LIMITS.stateWriteLockMs)],
+        })
+        .catch(() => {})
+    }, LIMITS.stateWriteLockMs / 2)
     try {
       await this.adk.patchState(userId, sessionId, stateDelta)
     } finally {
+      clearInterval(renew)
       await this.release(key, token).catch(() => {})
     }
     return false
@@ -617,6 +637,25 @@ export class RunBus {
 
   runningCount() {
     return this.runs.size
+  }
+
+  /**
+   * Whether Redis is connected, waiting up to `waitMs` for a connection in
+   * progress. Commands fail fast while it is down (no offline queue), so
+   * callers check this and fall back to working without background runs.
+   */
+  available(waitMs = 1_000): Promise<boolean> {
+    if (this.redis.isReady) return Promise.resolve(true)
+    return new Promise((resolve) => {
+      const done = (ok: boolean) => {
+        clearTimeout(timer)
+        this.redis.off('ready', onReady)
+        resolve(ok)
+      }
+      const onReady = () => done(true)
+      const timer = setTimeout(() => done(false), waitMs)
+      this.redis.on('ready', onReady)
+    })
   }
 
   // ---- the feed ------------------------------------------------------------
@@ -975,7 +1014,12 @@ export function getRunBus(adk: () => AdkAccess): RunBus | null {
   if (bus !== undefined) return bus
   const url = process.env.REDIS_URL
   if (!url) return (bus = null)
-  const redis = connect(createClient({ url }), 'commands')
+  // Without an offline queue, a command sent while Redis is down fails at
+  // once instead of hanging the request that waits on it.
+  const redis = connect(
+    createClient({ url, disableOfflineQueue: true }),
+    'commands',
+  )
   // XREAD BLOCK holds its connection; the hub gets one of its own.
   const hubRedis = connect(redis.duplicate(), 'stream reader')
   bus = new RunBus(redis, hubRedis, adk())
