@@ -21,7 +21,15 @@ import {
   removeArticleCategory,
   voteArticleCategory,
 } from './-categories.functions'
-import { ARTICLE_SECTION_IDS, getQuickNavItems, replyAnchorId } from './-lib'
+import {
+  ARTICLE_SECTION_IDS,
+  getArticleHead,
+  getQuickNavItems,
+  ogImageVersion,
+  ogReplyTypeCounts,
+  replyAnchorId,
+  summarizeText,
+} from './-lib'
 import type { CategoryVote } from './-categories.functions'
 import type { CategoryOptionData } from './-components/CategoryDialog'
 import type { ReplyType } from '@/components/FactCheckReplyTitle'
@@ -29,6 +37,7 @@ import type { GetArticleQuery } from '@/server/gql/graphql'
 
 import { FactCheckReplyTitle } from '@/components/FactCheckReplyTitle'
 import { useAuth } from '@/lib/auth'
+import { getPageOrigin } from '@/lib/pageOrigin'
 import { cofactsExec } from '@/server/cofacts.server'
 import { graphql } from '@/server/gql'
 
@@ -52,6 +61,7 @@ const getArticle = createServerFn({ method: 'GET' })
             id
             text
             articleType
+            status
             createdAt
             replyRequestCount
             attachmentUrl(variant: PREVIEW)
@@ -108,27 +118,23 @@ export const Route = createFileRoute('/article/$id/')({
       articleQuery(params.id),
     )
     if (!article) throw notFound()
-    const text = article.text?.trim() ?? ''
+    const replyTypes = article.articleReplies.map((reply) => reply.replyType)
+    const url = `${getPageOrigin()}/article/${encodeURIComponent(params.id)}`
+    const version = ogImageVersion({
+      status: article.status,
+      replyTypes,
+      replyRequestCount: article.replyRequestCount,
+    })
     return {
-      title: text.slice(0, TITLE_LENGTH),
-      description: text.slice(0, DESCRIPTION_LENGTH),
+      title: summarizeText(article.text, TITLE_LENGTH),
+      description: summarizeText(article.text, DESCRIPTION_LENGTH),
+      url,
+      imageUrl: `${url}/og.png?v=${version}`,
+      replyTypeCounts: ogReplyTypeCounts(replyTypes),
+      blocked: article.status === 'BLOCKED',
     }
   },
-  head: ({ loaderData }) => {
-    const title = `${loaderData?.title || '可疑訊息'} | Cofacts 真的假的`
-    return {
-      meta: [
-        { title },
-        { property: 'og:title', content: title },
-        ...(loaderData?.description
-          ? [
-              { name: 'description', content: loaderData.description },
-              { property: 'og:description', content: loaderData.description },
-            ]
-          : []),
-      ],
-    }
-  },
+  head: ({ loaderData }) => (loaderData ? getArticleHead(loaderData) : {}),
   component: ArticlePage,
 })
 
