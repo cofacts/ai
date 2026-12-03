@@ -153,22 +153,18 @@ Design record: the kb doc
 
 ## Background runs
 
-A turn keeps running after the browser leaves. The browser starts it with
-`POST /api/runs/:sessionId/start`; the BFF (`src/server/runBus.ts`) opens ADK's own
-`/run_sse` in a task no browser request owns, so ADK doesn't cancel the run when the tab closes,
-and appends every frame to a per-session Redis Stream. Each open session page keeps one feed,
-`GET /api/runs/:sessionId/events?since=<event id>`, which never ends by itself: the stored events,
-then every run as it happens, from this window or any other, so a message sent in one window
-shows up in the others without a reload. One blocking Redis read per BFF process serves all open
-feeds. Stop is `POST .../cancel`: the BFF aborts its `/run_sse` request. Nothing polls.
-Session-state writes (`lastOpenedAt`, renames) wait while a run holds the session, since they
-would kill it. ADK's server is unchanged; one plugin (`KeepPartialOnAbortPlugin`) keeps the text a
-stopped run had streamed on ADK's abort marker. Redis is the rumors-line-bot container on GCE and Redis Cloud on
-Cloud Run (`REDIS_URL`, read by the BFF); without it, the frontend falls back to `/api/run-sse`,
-where closing the tab stops the run. On Cloud Run (dev.cofacts.ai, PR previews) an instance with
-no open request may be scaled in, which interrupts its runs once every window is closed (an open
-feed counts as a request); production on GCE has no such limit.
-→ decision: [background runs on Redis Streams](decisions/20261114-background-runs-redis-streams.md).
+A turn keeps running after the browser leaves. ADK's `/run_sse` only advances while someone
+drains it and cancels the run when its connection closes, so the browser can't be the one
+draining. Instead `POST /api/runs/:sessionId/start` makes the BFF (`src/server/runBus.ts`) open
+`/run_sse` in a task no browser request owns and append every event to a per-session Redis
+Stream. Each open session page keeps one feed, `GET /api/runs/:sessionId/events?since=<event id>`:
+ADK's stored events, then the run in progress replayed from Redis, then every run live as it is
+written, from this window or any other. Stop is `POST .../cancel`. ADK's server is unchanged; one
+plugin (`KeepPartialOnAbortPlugin`) keeps the text a stopped run had streamed. Redis is the
+rumors-line-bot container on GCE and Redis Cloud on Cloud Run (`REDIS_URL`, read by the BFF);
+without it the frontend falls back to `/api/run-sse`, where closing the tab stops the run.
+→ decision, with sequence diagrams and the Redis keys:
+[background runs on Redis Streams](decisions/20261114-background-runs-redis-streams.md).
 
 ## Data & sessions
 
