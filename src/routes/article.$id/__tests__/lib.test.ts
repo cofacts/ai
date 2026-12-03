@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { getQuickNavItems, replyAnchorId } from '../-lib'
+import {
+  categoryVoteShares,
+  getQuickNavItems,
+  isCategoryDisputed,
+  replyAnchorId,
+} from '../-lib'
 
 describe('getQuickNavItems', () => {
   it('lists AI 自動分析 only while there is no reply', () => {
@@ -36,5 +41,38 @@ describe('getQuickNavItems', () => {
 describe('replyAnchorId', () => {
   it('is the #reply-:replyId anchor', () => {
     expect(replyAnchorId('abc')).toBe('reply-abc')
+  })
+})
+
+describe('isCategoryDisputed', () => {
+  it('is true only when disagreements outnumber agreements', () => {
+    expect(
+      isCategoryDisputed({
+        positiveFeedbackCount: 1,
+        negativeFeedbackCount: 2,
+      }),
+    ).toBe(true)
+    expect(
+      isCategoryDisputed({
+        positiveFeedbackCount: 2,
+        negativeFeedbackCount: 2,
+      }),
+    ).toBe(false)
+    expect(isCategoryDisputed({})).toBe(false)
+  })
+})
+
+describe('categoryVoteShares', () => {
+  it('is null before anyone votes', () => {
+    expect(categoryVoteShares({ positiveFeedbackCount: 0 })).toBeNull()
+  })
+
+  it('rounds each share down, as rumors-site does', () => {
+    expect(
+      categoryVoteShares({
+        positiveFeedbackCount: 2,
+        negativeFeedbackCount: 1,
+      }),
+    ).toEqual({ agree: 66, disagree: 33 })
   })
 })

@@ -46,3 +46,34 @@ export function getQuickNavItems({
     },
   ]
 }
+
+export type CategoryVotes = {
+  positiveFeedbackCount?: number | null
+  negativeFeedbackCount?: number | null
+}
+
+/**
+ * More people disagree with the category than agree: rumors-site still lists it,
+ * struck through.
+ */
+export function isCategoryDisputed({
+  positiveFeedbackCount,
+  negativeFeedbackCount,
+}: CategoryVotes) {
+  return (negativeFeedbackCount ?? 0) > (positiveFeedbackCount ?? 0)
+}
+
+/** Agree / disagree shares in whole percent, or null when nobody has voted. */
+export function categoryVoteShares({
+  positiveFeedbackCount,
+  negativeFeedbackCount,
+}: CategoryVotes): { agree: number; disagree: number } | null {
+  const agree = positiveFeedbackCount ?? 0
+  const disagree = negativeFeedbackCount ?? 0
+  const total = agree + disagree
+  if (total === 0) return null
+  return {
+    agree: Math.floor((agree / total) * 100),
+    disagree: Math.floor((disagree / total) * 100),
+  }
+}
