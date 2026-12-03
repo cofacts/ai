@@ -1,3 +1,5 @@
+import { replyTypeText } from '@/components/FactCheckReplyTitle'
+
 // Shared by the article page and its -components: the section anchors of
 // /article/:id (Phase 3 design doc §2.4), so links into the page keep working.
 
@@ -45,4 +47,161 @@ export function getQuickNavItems({
       mobileOnly: true,
     },
   ]
+}
+
+const SITE_NAME = 'Cofacts 真的假的'
+
+/** The size of /article/:id/og.png. */
+export const OG_IMAGE_WIDTH = 1200
+export const OG_IMAGE_HEIGHT = 630
+const FALLBACK_TITLE = '可疑訊息'
+
+/**
+ * The <head> of /article/:id: title, description, canonical URL and Open Graph
+ * / Twitter tags for share previews. og:image comes later (cofacts/ai#210).
+ */
+export function getArticleHead({
+  title,
+  description,
+  url,
+  imageUrl,
+  replyTypeCounts,
+  blocked,
+}: {
+  /** The start of the message; empty for a media message without text. */
+  title: string
+  description: string
+  /** Absolute URL of the page, without a hash or query. */
+  url: string
+  /** Absolute URL of /article/:id/og.png, with its ?v=. */
+  imageUrl: string
+  /** What the card says about the replies (ogReplyTypeCounts). */
+  replyTypeCounts: ReadonlyArray<OgReplyTypeCount>
+  /**
+   * A BLOCKED article (often a scam ad with a LINE ID): its text stays out of the
+   * head, as it stays off the og.png card.
+   */
+  blocked: boolean
+}) {
+  if (blocked) {
+    title = ''
+    description = ''
+  }
+  const ogTitle = title || FALLBACK_TITLE
+  const imageAlt = `${ogTitle}（${replyTypeCountsText(replyTypeCounts)}）`
+  return {
+    meta: [
+      { title: `${ogTitle} | ${SITE_NAME}` },
+      ...(description ? [{ name: 'description', content: description }] : []),
+      { property: 'og:type', content: 'article' },
+      { property: 'og:site_name', content: SITE_NAME },
+      { property: 'og:locale', content: 'zh_TW' },
+      { property: 'og:url', content: url },
+      { property: 'og:title', content: ogTitle },
+      ...(description
+        ? [{ property: 'og:description', content: description }]
+        : []),
+      { property: 'og:image', content: imageUrl },
+      { property: 'og:image:type', content: 'image/png' },
+      { property: 'og:image:width', content: String(OG_IMAGE_WIDTH) },
+      { property: 'og:image:height', content: String(OG_IMAGE_HEIGHT) },
+      { property: 'og:image:alt', content: imageAlt },
+      { name: 'twitter:card', content: 'summary_large_image' },
+    ],
+    links: [{ rel: 'canonical', href: url }],
+  }
+}
+
+/**
+ * The start of a message as one line, for <title> and descriptions: runs of
+ * whitespace (an OCR'd image is many short lines) become one space, and it is
+ * cut by character, so an emoji isn't split in half.
+ */
+export function summarizeText(text: string | null | undefined, length: number) {
+  return Array.from((text ?? '').replace(/\s+/g, ' ').trim())
+    .slice(0, length)
+    .join('')
+}
+
+export type OgReplyType = 'RUMOR' | 'NOT_RUMOR' | 'OPINIONATED' | 'NOT_ARTICLE'
+
+/** The data /article/:id/og.png is drawn from; the version and the card depend on nothing else. */
+export type OgCardData = {
+  status: string | null | undefined
+  replyTypes: ReadonlyArray<string | null | undefined>
+  replyRequestCount: number | null | undefined
+}
+
+/**
+ * Bump when the card's layout changes, so every og.png URL changes and share
+ * previews fetch the new look instead of their cached copy.
+ */
+const OG_CARD_LAYOUT = 2
+
+export type OgReplyTypeCount = { type: OgReplyType; count: number }
+
+// Ties go to the type listed first.
+const REPLY_TYPE_ORDER: ReadonlyArray<OgReplyType> = [
+  'RUMOR',
+  'NOT_RUMOR',
+  'OPINIONATED',
+  'NOT_ARTICLE',
+]
+
+/**
+ * How many replies say each reply type, most first (ties go to RUMOR first); empty
+ * while there is no reply. The card lists every type rather than a majority: each
+ * reply is one editor's call, not a Cofacts verdict (cofacts/ai#210).
+ */
+export function ogReplyTypeCounts(
+  replyTypes: OgCardData['replyTypes'],
+): Array<OgReplyTypeCount> {
+  return REPLY_TYPE_ORDER.map((type) => ({
+    type,
+    count: replyTypes.filter((t) => t === type).length,
+  }))
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => b.count - a.count) // stable: ties keep REPLY_TYPE_ORDER
+}
+
+/** One reply type's count as the card writes it: 「2 人認為含有不實訊息」. */
+export function replyTypeCountText({ type, count }: OgReplyTypeCount) {
+  return `${count} 人認為${replyTypeText[type]}`
+}
+
+export const NO_REPLY_TEXT = '還沒有人回應這則訊息'
+
+/** All of ogReplyTypeCounts as one line, for og:image:alt. */
+export function replyTypeCountsText(counts: ReadonlyArray<OgReplyTypeCount>) {
+  return counts.length
+    ? counts.map(replyTypeCountText).join('、')
+    : NO_REPLY_TEXT
+}
+
+/**
+ * A short, URL-safe version of the og.png card: it changes whenever what the card
+ * shows changes (or OG_CARD_LAYOUT is bumped). og:image carries it as ?v=, so a
+ * share preview fetches a new image when, say, the first reply comes in; the
+ * route sends it as the ETag.
+ */
+export function ogImageVersion({
+  status,
+  replyTypes,
+  replyRequestCount,
+}: OgCardData) {
+  const key = [
+    OG_CARD_LAYOUT,
+    status ?? '',
+    ogReplyTypeCounts(replyTypes)
+      .map(({ type, count }) => `${type}:${count}`)
+      .join(','),
+    replyRequestCount ?? 0,
+  ].join('|')
+  // FNV-1a, 32-bit: only needs to change with the key, not to be secret.
+  let hash = 0x811c9dc5
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return (hash >>> 0).toString(36)
 }
