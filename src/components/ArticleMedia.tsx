@@ -22,7 +22,7 @@ const MEDIA_PLACEHOLDER: Partial<
 
 /**
  * Types that show `thumbnailUrl`, with the image's name. A video's thumbnail is a JPEG frame
- * (cofacts/kb `video-audio-thumbnail-preview.md`), cropped the same way.
+ * from the video, cropped the same way.
  */
 const THUMBNAIL_NAME: Partial<Record<ArticleTypeEnum, string>> = {
   IMAGE: '圖片訊息',
@@ -38,8 +38,7 @@ export function useArticleThumbnail(
   thumbnailUrl: string | null | undefined,
 ) {
   // The URL that failed to load, so a new URL gets its own try. rumors-api hands out a
-  // thumbnail URL without checking the file exists, and a broken attachment never gets one
-  // (cofacts/kb video-audio-thumbnail-preview.md).
+  // thumbnail URL without checking the file exists, and a broken attachment never gets one.
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const shownThumbnail =
     articleType in THUMBNAIL_NAME && thumbnailUrl && thumbnailUrl !== failedUrl
