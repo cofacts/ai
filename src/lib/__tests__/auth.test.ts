@@ -38,6 +38,23 @@ describe('clearUserScopedCache', () => {
     ).toBeUndefined()
   })
 
+  test('resets the message lists, whose 我… filters depend on the session', () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
+    })
+    const search = { status: ['reported-by-me'] }
+    queryClient.setQueryData(['ListArticles', search], {
+      pages: [{ items: ['mine'] }],
+      pageParams: [undefined],
+    })
+    queryClient.setQueryData(['CountArticles', search], 3)
+
+    clearUserScopedCache(queryClient)
+
+    expect(queryClient.getQueryData(['ListArticles', search])).toBeUndefined()
+    expect(queryClient.getQueryData(['CountArticles', search])).toBeUndefined()
+  })
+
   test('leaves unrelated caches untouched', () => {
     const queryClient = new QueryClient()
     queryClient.setQueryData(['something-else'], { keep: true })
