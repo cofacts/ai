@@ -2,7 +2,7 @@ import { defineConfig } from '@lingui/cli'
 import { formatter } from '@lingui/format-po'
 
 /**
- * kb Phase 3 §2.5: English source text is the message id, and the catalogs are gettext `.po`
+ * English source text is the message id, and the catalogs are gettext `.po`
  * files, so rumors-site's existing translations carry over. `pnpm i18n:extract` adds new
  * strings to every catalog; translators fill in zh-TW and ja.
  */

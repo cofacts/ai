@@ -1,5 +1,5 @@
 /**
- * The UI languages and the host each one is served on (kb Phase 3 §2.5). URLs carry no locale
+ * The UI languages and the host each one is served on. URLs carry no locale
  * prefix: the host decides, so cofacts.tw/articles and en.cofacts.tw/articles are the same page
  * in two languages.
  */

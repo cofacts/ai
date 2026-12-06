@@ -23,7 +23,7 @@ import { materialSymbolsHref } from '@/components/icons/material-symbols'
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
-    // The host picks the UI language (kb Phase 3 §2.5). Route context is serialized for the
+    // The host picks the UI language. Route context is serialized for the
     // browser, so it carries the locale only; awaiting getI18n here loads the catalog before the
     // first render, and RootDocument reads the cached instance.
     beforeLoad: async () => {
