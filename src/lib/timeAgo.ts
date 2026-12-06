@@ -1,3 +1,6 @@
+import type { Locale } from '@/lib/i18n/locale'
+import { DEFAULT_LOCALE } from '@/lib/i18n/locale'
+
 const SECOND = 1000
 const MINUTE = 60 * SECOND
 const HOUR = 60 * MINUTE
@@ -11,10 +14,8 @@ const UNITS: ReadonlyArray<[Intl.RelativeTimeFormatUnit, number]> = [
   ['minute', MINUTE],
 ]
 
-// Formatters are built once per locale. The locale is the UI language from lingui
-// (`useLingui().i18n.locale`); zh-TW is the default, as on cofacts.tw.
-const DEFAULT_LOCALE = 'zh-TW'
-const cache = new Map<string, Formatters>()
+// Formatters are built once per locale. The locale is the UI language (`useLocale()`).
+const cache = new Map<Locale, Formatters>()
 
 type Formatters = ReturnType<typeof buildFormatters>
 
@@ -22,7 +23,7 @@ type Formatters = ReturnType<typeof buildFormatters>
 // so both render the same string.
 const timeZone = 'Asia/Taipei'
 
-function buildFormatters(locale: string) {
+function buildFormatters(locale: Locale) {
   return {
     rtf: new Intl.RelativeTimeFormat(locale, { numeric: 'always' }),
     year: new Intl.DateTimeFormat(locale, { timeZone, year: 'numeric' }),
@@ -48,7 +49,7 @@ function buildFormatters(locale: string) {
   }
 }
 
-function formatters(locale: string): Formatters {
+function formatters(locale: Locale): Formatters {
   let f = cache.get(locale)
   if (!f) {
     f = buildFormatters(locale)
@@ -69,7 +70,7 @@ const isValid = (d: Date) => !Number.isNaN(d.getTime())
 export function formatTimeAgo(
   date: Date | string,
   now: Date = new Date(),
-  locale: string = DEFAULT_LOCALE,
+  locale: Locale = DEFAULT_LOCALE,
 ) {
   const { rtf, dayWithYear } = formatters(locale)
   const d = new Date(date)
@@ -95,7 +96,7 @@ export function formatTimeAgo(
 export function formatDate(
   date: Date | string,
   now: Date = new Date(),
-  locale: string = DEFAULT_LOCALE,
+  locale: Locale = DEFAULT_LOCALE,
 ) {
   const d = new Date(date)
   if (!isValid(d) || !isValid(now)) return formatTimeAgo(date, now, locale)
@@ -109,7 +110,7 @@ export function formatDate(
 /** The full date and time, 「2024年4月2日 上午9:05」, for the tooltip of a date from `formatDate`. */
 export function formatDateTime(
   date: Date | string,
-  locale: string = DEFAULT_LOCALE,
+  locale: Locale = DEFAULT_LOCALE,
 ) {
   const d = new Date(date)
   return isValid(d) ? formatters(locale).dateTime.format(d) : String(date)

@@ -8,6 +8,10 @@ export type Locale = (typeof LOCALES)[number]
 
 export const DEFAULT_LOCALE: Locale = 'zh-TW'
 
+export function isLocale(value: string): value is Locale {
+  return (LOCALES as ReadonlyArray<string>).includes(value)
+}
+
 /** The first label of the host picks the language: en.cofacts.tw → en, ja.localhost → ja. */
 const HOST_PREFIX: Partial<Record<string, Locale>> = { en: 'en', ja: 'ja' }
 

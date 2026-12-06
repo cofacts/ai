@@ -14,6 +14,7 @@ import type { CofactsUser } from '@/lib/auth'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { Button } from '@/components/ui/button'
 import { splitLinks } from '@/lib/linkify'
+import { useLocale } from '@/lib/i18n/useLocale'
 import { formatDate, formatDateTime } from '@/lib/timeAgo'
 import { cn } from '@/lib/utils'
 
@@ -96,7 +97,8 @@ export function FactCheckReply({
   onReport,
   className,
 }: FactCheckReplyProps) {
-  const { t, i18n } = useLingui()
+  const { t } = useLingui()
+  const locale = useLocale()
   const withLink = variant === 'with-link'
   const titleId = useId()
   const hasReferences = Boolean(reference || hyperlinks?.length)
@@ -172,9 +174,9 @@ export function FactCheckReply({
                   Replied{' '}
                   <time
                     dateTime={created.toISOString()}
-                    title={formatDateTime(created, i18n.locale)}
+                    title={formatDateTime(created, locale)}
                   >
-                    {formatDate(created, new Date(now), i18n.locale)}
+                    {formatDate(created, new Date(now), locale)}
                   </time>
                 </Trans>
                 ｜

@@ -10,6 +10,7 @@ import { ExpandableText } from './ExpandableText'
 import type { ArticleTypeEnum } from '@/server/gql/graphql'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { buttonVariants } from '@/components/ui/button'
+import { useLocale } from '@/lib/i18n/useLocale'
 import { formatDate, formatDateTime } from '@/lib/timeAgo'
 import { cn } from '@/lib/utils'
 
@@ -66,7 +67,8 @@ export function ArticleCard({
   href,
   className,
 }: ArticleCardProps) {
-  const { t, i18n } = useLingui()
+  const { t } = useLingui()
+  const locale = useLocale()
   // An unparseable date drops the date instead of throwing while rendering.
   const created = new Date(createdAt)
   const hasCreatedAt = !Number.isNaN(created.getTime())
@@ -131,9 +133,9 @@ export function ArticleCard({
                 First reported{' '}
                 <time
                   dateTime={created.toISOString()}
-                  title={formatDateTime(created, i18n.locale)}
+                  title={formatDateTime(created, locale)}
                 >
-                  {formatDate(created, new Date(now), i18n.locale)}
+                  {formatDate(created, new Date(now), locale)}
                 </time>
               </Trans>
             </>

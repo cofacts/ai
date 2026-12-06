@@ -67,7 +67,7 @@ msgstr "載入失敗。"
 msgid "Failed to send. Please try again later."
 msgstr "送出失敗，請稍後再試。"
 
-#. placeholder {0}: formatDate(created, new Date(now), i18n.locale)
+#. placeholder {0}: formatDate(created, new Date(now), locale)
 #: src/components/ArticleCard.tsx
 msgid "First reported <0>{0}</0>"
 msgstr "最初回報於 <0>{0}</0>"
@@ -138,7 +138,7 @@ msgstr "大家留下的理由"
 msgid "References"
 msgstr "資料佐證"
 
-#. placeholder {0}: formatDate(created, new Date(now), i18n.locale)
+#. placeholder {0}: formatDate(created, new Date(now), locale)
 #: src/components/FactCheckReply.tsx
 msgid "Replied <0>{0}</0>"
 msgstr "回應於 <0>{0}</0>"
