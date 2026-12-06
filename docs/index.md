@@ -104,6 +104,12 @@ that call's `request` string. So every tool result is stamped with a footnote id
 text to the top of the request as a block tagged with the same id — both halves in
 `adk/cofacts_ai/writer_citations.py`, one in an after-tool callback and one in a before-tool
 callback.
+
+No agent's instruction carries a date. Instead a before-model callback on every agent
+(`adk/cofacts_ai/message_dates.py`) appends to each human message a `[SYSTEM]` note with the
+date it was sent (Asia/Taipei, from the session event's timestamp), so the newest message tells
+the agent today's date. A note never changes once written, so the cached prompt prefix (system
+instruction, tools, earlier turns) stays the same from day to day.
 → decisions:
 [source-integrity contract](decisions/20260515-agent-source-integrity-contract.md),
 [footnote citations for stateless sub-agent calls](decisions/20260722-subagent-context-citations.md),

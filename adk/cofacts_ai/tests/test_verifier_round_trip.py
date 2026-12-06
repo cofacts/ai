@@ -55,6 +55,7 @@ from google.adk.events import Event
 from google.adk.models.base_llm import BaseLlm
 from google.adk.models.llm_request import LlmRequest
 from google.adk.models.llm_response import LlmResponse
+from google.adk.platform import time as platform_time
 from google.adk.runners import Runner
 from google.adk.sessions.in_memory_session_service import InMemorySessionService
 from google.adk.tools.agent_tool import AgentTool
@@ -321,13 +322,20 @@ async def test_one_verifier_call():
 
     # --- Run ---
 
-    with patch("cofacts_ai.resolved_pages.resolve_urls", resolver):
-        async for _ in runner.run_async(
-            user_id="u",
-            session_id=session.id,
-            new_message=genai_types.UserContent(parts=[genai_types.Part(text="Go on")]),
-        ):
-            pass
+    # 2026-12-07 10:00 in Taipei, so the date note below is a fixed literal.
+    platform_time.set_time_provider(lambda: 1796608800.0)
+    try:
+        with patch("cofacts_ai.resolved_pages.resolve_urls", resolver):
+            async for _ in runner.run_async(
+                user_id="u",
+                session_id=session.id,
+                new_message=genai_types.UserContent(
+                    parts=[genai_types.Part(text="Go on")]
+                ),
+            ):
+                pass
+    finally:
+        platform_time.reset_time_provider()
 
     # --- Assert ---
 
@@ -419,6 +427,11 @@ async def test_one_verifier_call():
                     "that can still read the page.\n"
                     "---\n"
                     "Page text Cofacts crawled back then"
+                ),
+                # Last, the date the writer sent this request, which tells the
+                # verifier what today is.
+                genai_types.Part(
+                    text="[SYSTEM] This message was sent on 2026-12-07 (Asia/Taipei)."
                 ),
             ],
         )

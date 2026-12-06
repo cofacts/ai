@@ -13,7 +13,6 @@ import json
 import logging
 import re
 import time
-from datetime import datetime
 from typing import Any, Optional
 
 from dotenv import load_dotenv
@@ -44,6 +43,7 @@ from .agent_names import (
 )
 from .archived_pages import stage_archived_links, unpack_archived_links
 from .media_filedata import inject_cofacts_media_filedata
+from .message_dates import inject_message_dates
 from .resolved_pages import (
     RESOLVED_META_STATE_KEY,
     inject_resolved_url_content,
@@ -327,7 +327,7 @@ ai_investigator = LlmAgent(
         # Long YouTube videos can otherwise hang with no client-side deadline.
         http_options=genai_types.HttpOptions(timeout=240_000),
     ),
-    before_model_callback=inject_youtube_filedata,
+    before_model_callback=[inject_youtube_filedata, inject_message_dates],
     after_model_callback=append_grounding_sources,
     instruction=f"""
     You are an AI Investigator for fact-checking. Search the web and faithfully report
@@ -338,6 +338,8 @@ ai_investigator = LlmAgent(
     {AI_WRITER_NAME} wanted you to have is quoted in full at the top, as a block tagged with an id
     like `<get_single_cofacts_article-1a2b3c> ... </get_single_cofacts_article-1a2b3c>`; a matching
     `[^get_single_cofacts_article-1a2b3c]` marker in the prose points at that block.
+    The request ends with a `[SYSTEM]` note giving the date it was sent, which is today's date
+    (Asia/Taipei). Sources dated on or before that day are current, not from the future.
 
     ## CRITICAL RULE — No URLs in Your Text
     Never include any URL, hyperlink, or web address in your response text.
@@ -389,6 +391,7 @@ ai_verifier = LlmAgent(
         inject_youtube_filedata,
         inject_cofacts_media_filedata,
         inject_resolved_url_content,
+        inject_message_dates,
     ],
     after_model_callback=append_verifier_sources,
     instruction=f"""
@@ -400,6 +403,8 @@ ai_verifier = LlmAgent(
     {AI_WRITER_NAME} wanted you to have is quoted in full at the top, as a block tagged with an id
     like `<get_single_cofacts_article-1a2b3c> ... </get_single_cofacts_article-1a2b3c>`; a matching
     `[^get_single_cofacts_article-1a2b3c]` marker in the prose points at that block.
+    The request ends with a `[SYSTEM]` note giving the date it was sent, which is today's date
+    (Asia/Taipei). Sources dated on or before that day are current, not from the future.
 
     ## Pre-fetched page text
     For plain web URLs, the system has already fetched the page and injected its text,
@@ -500,6 +505,7 @@ ai_verifier = LlmAgent(
 ai_proofreader_kmt = LlmAgent(
     name=AI_PROOFREADER_KMT_NAME,
     model="gemini-3.1-flash-lite",
+    before_model_callback=inject_message_dates,
     generate_content_config=genai_types.GenerateContentConfig(
         thinking_config=genai_types.ThinkingConfig(
             thinking_level=genai_types.ThinkingLevel.HIGH
@@ -555,6 +561,7 @@ ai_proofreader_kmt = LlmAgent(
 ai_proofreader_dpp = LlmAgent(
     name=AI_PROOFREADER_DPP_NAME,
     model="gemini-3.1-flash-lite",
+    before_model_callback=inject_message_dates,
     generate_content_config=genai_types.GenerateContentConfig(
         thinking_config=genai_types.ThinkingConfig(
             thinking_level=genai_types.ThinkingLevel.HIGH
@@ -610,6 +617,7 @@ ai_proofreader_dpp = LlmAgent(
 ai_proofreader_tpp = LlmAgent(
     name=AI_PROOFREADER_TPP_NAME,
     model="gemini-3.1-flash-lite",
+    before_model_callback=inject_message_dates,
     generate_content_config=genai_types.GenerateContentConfig(
         thinking_config=genai_types.ThinkingConfig(
             thinking_level=genai_types.ThinkingLevel.HIGH
@@ -665,6 +673,7 @@ ai_proofreader_tpp = LlmAgent(
 ai_proofreader_minor_parties = LlmAgent(
     name=AI_PROOFREADER_MINOR_PARTIES_NAME,
     model="gemini-3.1-flash-lite",
+    before_model_callback=inject_message_dates,
     generate_content_config=genai_types.GenerateContentConfig(
         thinking_config=genai_types.ThinkingConfig(
             thinking_level=genai_types.ThinkingLevel.HIGH
@@ -865,7 +874,9 @@ ai_writer = LlmAgent(
         thinking_config=genai_types.ThinkingConfig(thinking_budget=-1),
         effort="high",
     ),
-    before_model_callback=prepare_writer_request,
+    # inject_message_dates first, so its notes are plain text parts that
+    # prepare_writer_request passes through untouched.
+    before_model_callback=[inject_message_dates, prepare_writer_request],
     # resolve_citations first: it may cancel the call, and it must not scan the
     # archived page text stage_archived_links appends for `[^id]` markers.
     # stage_archived_links strips the blocks resolve_citations hoists, so it
@@ -875,7 +886,8 @@ ai_writer = LlmAgent(
     on_tool_error_callback=handle_writer_tool_error,
     after_agent_callback=[update_last_event_time, generate_session_title],
     instruction=f"""
-    You are an AI Writer and orchestrator for the Cofacts fact-checking system. Today is {datetime.now().strftime("%Y-%m-%d")}.
+    You are an AI Writer and orchestrator for the Cofacts fact-checking system.
+    Each user message ends with a `[SYSTEM]` note giving the date it was sent (Asia/Taipei); the note on the latest message is today's date.
 
     Your primary role is to SUPPORT and EMPOWER human fact-checkers in composing high-quality responses for suspicious messages on Cofacts.
     You are NOT here to replace human judgment, but to be a collaborative partner that helps people grow their fact-checking skills and provides experienced editors with powerful assistance.
