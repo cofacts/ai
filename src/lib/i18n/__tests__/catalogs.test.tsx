@@ -24,8 +24,7 @@ describe('catalogs', () => {
   it.each([
     ['zh-TW', '看理由', '評價這則回應'],
     ['en', 'See Reasons', 'Rate this reply'],
-    // ja falls back to English where the catalog has no translation yet.
-    ['ja', '理由を見る', 'Rate this reply'],
+    ['ja', '理由を見る', 'このリプライを評価する'],
   ] as const)('%s', async (locale, reasons, group) => {
     await renderIn(locale)
     expect(screen.getByRole('button', { name: reasons })).toBeTruthy()
@@ -38,7 +37,7 @@ describe('catalogs', () => {
     [
       'ja',
       '間違いの情報が含まれています',
-      'Jack thinks it contains misinformation',
+      'Jack さんは間違いの情報が含まれていると考えています',
     ],
   ] as const)('fact-check title in %s', async (locale, title, byAuthor) => {
     const i18n = await getI18n(locale)
@@ -53,8 +52,7 @@ describe('catalogs', () => {
     expect(withAuthor?.textContent).toBe(byAuthor)
   })
 
-  // Japanese has only the `other` plural form, so an English fallback would read "Used 1 times".
-  // Every plural message needs its ja translation.
+  // Japanese has only the `other` plural form: one count still reads as a sentence.
   it.each([
     ['en', 'Used 1 time'],
     ['ja', '1 回引用されました'],

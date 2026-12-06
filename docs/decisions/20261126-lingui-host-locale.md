@@ -82,7 +82,8 @@ Chosen options:
 - Good, because adding a language is a host prefix in `src/lib/i18n/locale.ts`, an entry in
   `lingui.config.ts` and a catalog import in `src/lib/i18n/i18n.ts`.
 - Good, because each catalog is its own chunk: a page downloads only its language.
-- Good, because a ja string without a translation falls back to English, not to a blank.
+- Good, because `pnpm i18n:validate` fails CI when a zh-TW or ja translation is missing, so a
+  plural can't fall back to English (Japanese has only the `other` form: 「Used 1 times」).
 - Bad, because the macros need the transform everywhere code runs: the app, the Vitest projects
   and Storybook. A new build entry point must add `lingui({ macroTransform: true })`.
 - Bad, because module-level text has to be a `msg` descriptor translated at render, which is
@@ -93,8 +94,7 @@ Chosen options:
 ## Confirmation
 
 - `src/lib/i18n/__tests__/locale.test.ts` covers the host → locale mapping.
-- `src/lib/i18n/__tests__/catalogs.test.tsx` renders a component in all three locales,
-  including the ja fallback to English.
+- `src/lib/i18n/__tests__/catalogs.test.tsx` renders components in all three locales.
 - Every Storybook story renders through the same `getI18n` and `I18nProvider` (zh-TW by
   default), so `pnpm test` exercises the catalogs.
 - Checked by hand: SSR returns `<html lang="zh-TW|en|ja">` for `localhost`, `en.localhost` and
