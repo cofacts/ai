@@ -1,5 +1,5 @@
 import { Toggle as TogglePrimitive } from '@base-ui/react/toggle'
-import { Trans, useLingui } from '@lingui/react/macro'
+import { useLingui } from '@lingui/react/macro'
 
 import type { MaterialSymbol } from '@/components/icons/material-symbols'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
@@ -100,7 +100,7 @@ export function ReactionGroup({
           className={cn(segment, 'md:px-spacing-12')}
           onClick={onShowReasons}
         >
-          <Trans>See Reasons</Trans>
+          {t`See Reasons`}
         </button>
       ) : (
         <button

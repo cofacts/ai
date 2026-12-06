@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { msg } from '@lingui/core/macro'
-import { Trans, useLingui } from '@lingui/react/macro'
+import { useLingui } from '@lingui/react/macro'
 
 import type { ReactionGroupProps, ReplyVote } from '@/components/ReactionGroup'
 import type { CofactsUser } from '@/lib/auth'
@@ -148,11 +148,11 @@ function ReasonList({
     return panel(
       <div className="flex flex-col items-start gap-spacing-8">
         <p role="alert" className="text-type-body-s text-status-incorrect">
-          <Trans>Failed to load.</Trans>
+          {t`Failed to load.`}
         </p>
         {onRetry && (
           <Button variant="outline" size="sm" onClick={onRetry}>
-            <Trans>Retry</Trans>
+            {t`Retry`}
           </Button>
         )}
       </div>,
@@ -165,7 +165,7 @@ function ReasonList({
   ) {
     return panel(
       <p role="status" className="text-type-body-s text-text-secondary">
-        <Trans>Loading…</Trans>
+        {t`Loading…`}
       </p>,
     )
   }
@@ -220,7 +220,7 @@ function ReasonList({
                         aria-label={t`Report this reason (opens in a new tab)`}
                         className="self-start text-type-ui-xs text-text-link underline"
                       >
-                        <Trans>Report</Trans>
+                        {t`Report`}
                       </a>
                     )}
                 </div>
@@ -238,7 +238,7 @@ function ReasonList({
             onExpand()
           }}
         >
-          <Trans>Load More</Trans>
+          {t`Load More`}
         </Button>
       )}
     </div>,
@@ -331,7 +331,7 @@ export function ReplyFeedback({
 
   const failedMessage = (
     <p role="alert" className="text-type-caption text-status-incorrect">
-      <Trans>Failed to send. Please try again later.</Trans>
+      {t`Failed to send. Please try again later.`}
     </p>
   )
 
@@ -397,7 +397,7 @@ export function ReplyFeedback({
               />
               {failed && failedMessage}
               <Button type="submit" disabled={submitting}>
-                <Trans>Submit</Trans>
+                {t`Submit`}
               </Button>
             </form>
           )}

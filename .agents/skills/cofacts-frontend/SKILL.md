@@ -53,8 +53,8 @@ this skill is the current, executable form of it.
 - **No GraphQL in the browser.** `createServerFn` handlers call `cofactsExec`; `*.server` imports
   only inside handlers; loaders only call server functions. Treat an import-protection warning
   in dev as an error.
-- **UI text goes through lingui.** Write the English msgid with `useLingui()`, `Trans` or
-  `Plural`, and put the Chinese in `src/locales/zh-TW.po`; never hard-code Chinese in a
+- **UI text goes through lingui.** Write the English msgid with `t` from `useLingui()` (`Trans`
+  only when the message has markup inside, `Plural` for counts), and put the Chinese in `src/locales/zh-TW.po`; never hard-code Chinese in a
   component. Chinese copy in Penpot and in these references is the zh-TW translation. See
   `references/i18n.md`.
 

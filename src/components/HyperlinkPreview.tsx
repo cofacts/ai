@@ -1,4 +1,4 @@
-import { Trans } from '@lingui/react/macro'
+import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
@@ -33,6 +33,7 @@ export function HyperlinkPreview({
   rel?: string
   className?: string
 }) {
+  const { t } = useLingui()
   const [imageFailed, setImageFailed] = useState(false)
   const imageUrl =
     topImageUrl && isHttpUrl(topImageUrl) && !imageFailed ? topImageUrl : null
@@ -97,9 +98,7 @@ export function HyperlinkPreview({
       )}
     >
       {content}
-      <span className="sr-only">
-        <Trans> (opens in a new tab)</Trans>
-      </span>
+      <span className="sr-only">{t` (opens in a new tab)`}</span>
     </a>
   ) : (
     <div className={classes}>{content}</div>

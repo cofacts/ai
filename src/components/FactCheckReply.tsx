@@ -150,7 +150,7 @@ export function FactCheckReply({
           <>
             <hr className="border-t border-dashed border-border-control" />
             <p className="text-type-heading-xs text-text-primary">
-              <Trans>References</Trans>
+              {t`References`}
             </p>
             {reference && (
               <p className="text-type-body-m whitespace-pre-line wrap-anywhere text-text-primary">
@@ -202,7 +202,7 @@ export function FactCheckReply({
                   className="hidden md:inline-flex"
                   onClick={onShare}
                 >
-                  <Trans>Share</Trans>
+                  {t`Share`}
                 </Button>
                 {/*
                   Base/Button Icon = Only with Penpot's solid flag (flag_2, filled). Button's

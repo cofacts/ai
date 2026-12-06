@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { msg } from '@lingui/core/macro'
-import { Trans, useLingui } from '@lingui/react/macro'
+import { useLingui } from '@lingui/react/macro'
 import type { MessageDescriptor } from '@lingui/core'
 
 import type { ArticleTypeEnum } from '@/server/gql/graphql'
@@ -130,9 +130,7 @@ export function ArticleMedia({
         {t(placeholder.label)}
       </p>
       {placeholder.unavailable && (
-        <p className="text-type-caption text-text-secondary">
-          <Trans>No preview</Trans>
-        </p>
+        <p className="text-type-caption text-text-secondary">{t`No preview`}</p>
       )}
     </div>
   )

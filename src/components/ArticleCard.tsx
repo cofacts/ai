@@ -89,7 +89,7 @@ export function ArticleCard({
       )}
     >
       <p className="text-type-heading-xs text-text-tertiary md:text-type-heading-s">
-        <Trans>Original message</Trans>
+        {t`Original message`}
       </p>
 
       <div className="flex flex-col gap-spacing-20 md:flex-row md:gap-spacing-24">
@@ -156,7 +156,7 @@ export function ArticleCard({
             'w-full md:w-auto',
           )}
         >
-          <Trans>Bust Hoaxes</Trans>
+          {t`Bust Hoaxes`}
           <MaterialIcon name="arrow_forward" />
         </Link>
       </div>
