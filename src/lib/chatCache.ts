@@ -252,7 +252,8 @@ export async function sendChatMessage(
     payload: {
       newMessage: {
         role: 'user',
-        parts,
+        // The date goes to ADK only; the message shown above has none.
+        parts: [...parts, dateNotePart()],
       },
     },
   })
@@ -263,6 +264,24 @@ export async function sendChatMessage(
  * content is this placeholder — the file is already shown via AttachmentPart.
  */
 const ARTIFACT_PLACEHOLDER = /^\[Uploaded Artifact: ".*"\]$/
+
+/**
+ * The date part sendChatMessage adds to every message it sends, so the writer
+ * knows today's date (cofacts/ai#217). It is the user's own date and time
+ * zone: they are the one sitting at the computer. The part is sent to ADK but
+ * never shown; applyEventToState strips it from history like the placeholder.
+ */
+const DATE_NOTE =
+  /^\[SYSTEM\] This message was sent on \d{4}-\d{2}-\d{2}( \([^)]*\))?\.$/
+
+export function dateNotePart(now: Date = new Date()): AdkPart {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  return {
+    text: `[SYSTEM] This message was sent on ${date}${timeZone ? ` (${timeZone})` : ''}.`,
+  }
+}
 
 /**
  * Applies a single ADK event to the chat session state.
@@ -325,9 +344,15 @@ export function applyEventToState(
 
   if (event.content.role === 'user') {
     // Strip artifact placeholder parts inserted by SaveFilesAsArtifactsPlugin —
-    // the file is already present as a fileData part rendered by AttachmentPart.
+    // the file is already present as a fileData part rendered by AttachmentPart —
+    // and the date part sendChatMessage adds for the writer.
     const userParts = eventParts.filter(
-      (p) => !p.text || !ARTIFACT_PLACEHOLDER.test(p.text.trim()),
+      (p) =>
+        !p.text ||
+        !(
+          ARTIFACT_PLACEHOLDER.test(p.text.trim()) ||
+          DATE_NOTE.test(p.text.trim())
+        ),
     )
 
     // Don't insert user message if it's just function responses / placeholders
