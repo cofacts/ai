@@ -53,12 +53,15 @@ Chosen option: 5, because it is the smallest change that gives the writer the da
 moment without touching anything Claude has cached. The date is stored with the message, so an
 earlier turn never changes. The ADK side keeps no date logic at all.
 
-`sendChatMessage` appends `[SYSTEM] This message was sent on YYYY-MM-DD (<IANA time zone>).` to
-the parts it sends. The date and time zone are the user's own: the user is the one sitting at the
-computer, and "today" in the chat means their today. Only the date is sent, never the time.
+`sendChatMessage` appends `[SYSTEM] This message was sent at <Date.prototype.toString()>.` to the
+parts it sends, e.g. `… sent at Tue Dec 08 2026 01:52:52 GMT+0800 (台北標準時間).` The clock and
+time zone are the user's own: the user is the one sitting at the computer, and "today" in the chat
+means their today. The format is left to the browser: the note is written once and stored with its
+message, so neither the time of day nor the wording can disturb the cache, and the UI recognises
+the part by its fixed prefix alone.
 The message shown in the chat has no such part, and `applyEventToState` strips it when history is
 loaded, next to the `SaveFilesAsArtifactsPlugin` placeholder it already strips. The writer's
-instruction says what the note means.
+instruction just loses its date; it does not explain the note, which the model reads on its own.
 
 ### Consequences
 
@@ -78,9 +81,8 @@ instruction says what the note means.
 
 ## Confirmation
 
-`src/lib/__tests__/chatCache.test.ts` checks the part's format (local date, no time of day) and
-that it is removed from a user message loaded from history, while a user's own text that only
-resembles it is kept.
+`src/lib/__tests__/chatCache.test.ts` checks the part's text and that it is removed from a user
+message loaded from history, while user text that only mentions it is kept.
 
 ## Pros and Cons of the Options
 

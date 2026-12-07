@@ -266,21 +266,18 @@ export async function sendChatMessage(
 const ARTIFACT_PLACEHOLDER = /^\[Uploaded Artifact: ".*"\]$/
 
 /**
- * The date part sendChatMessage adds to every message it sends, so the writer
- * knows today's date (cofacts/ai#217). It is the user's own date and time
+ * The part sendChatMessage adds to every message it sends, so the writer
+ * knows today's date (cofacts/ai#217). It is the user's own clock and time
  * zone: they are the one sitting at the computer. The part is sent to ADK but
  * never shown; applyEventToState strips it from history like the placeholder.
  */
-const DATE_NOTE =
-  /^\[SYSTEM\] This message was sent on \d{4}-\d{2}-\d{2}( \([^)]*\))?\.$/
+const DATE_NOTE_PREFIX = '[SYSTEM] This message was sent at '
 
 export function dateNotePart(now: Date = new Date()): AdkPart {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  return {
-    text: `[SYSTEM] This message was sent on ${date}${timeZone ? ` (${timeZone})` : ''}.`,
-  }
+  // toString() carries the date, time and the browser's time zone, e.g.
+  // "Tue Dec 08 2026 01:52:52 GMT+0800 (台北標準時間)". The note is stored with
+  // its message and never changes, so the exact format does not matter.
+  return { text: `${DATE_NOTE_PREFIX}${now.toString()}.` }
 }
 
 /**
@@ -351,7 +348,7 @@ export function applyEventToState(
         !p.text ||
         !(
           ARTIFACT_PLACEHOLDER.test(p.text.trim()) ||
-          DATE_NOTE.test(p.text.trim())
+          p.text.startsWith(DATE_NOTE_PREFIX)
         ),
     )
 

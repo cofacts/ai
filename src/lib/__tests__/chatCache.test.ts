@@ -139,15 +139,11 @@ describe('applyEventToState / lastReplyDraftId', () => {
  * date (cofacts/ai#217). It reaches ADK but must never be shown in the chat.
  */
 describe('dateNotePart', () => {
-  test("is the user's local date, with no time of day", () => {
-    // Built from local fields, so it is 12-08 in whatever zone the test runs.
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-    expect(dateNotePart(new Date(2026, 11, 8, 0, 30))).toEqual({
-      text: `[SYSTEM] This message was sent on 2026-12-08 (${timeZone}).`,
+  test("is the browser's own rendering of the current time", () => {
+    const now = new Date(2026, 11, 8, 0, 30)
+    expect(dateNotePart(now)).toEqual({
+      text: `[SYSTEM] This message was sent at ${now.toString()}.`,
     })
-    expect(dateNotePart(new Date(2026, 11, 8, 23, 59))).toEqual(
-      dateNotePart(new Date(2026, 11, 8, 0, 0)),
-    )
   })
 
   test('is hidden when the message comes back from session history', () => {
@@ -163,7 +159,7 @@ describe('dateNotePart', () => {
     expect(state.messages[0]?.parts).toEqual([{ text: '這是真的嗎？' }])
   })
 
-  test('keeps a user message that merely looks like a date note', () => {
+  test('keeps user text that only mentions the note', () => {
     const state = applyEventToState(INITIAL_CHAT_STATE, {
       author: 'user',
       content: {
