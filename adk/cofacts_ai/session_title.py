@@ -66,13 +66,23 @@ def _last_writer_text(events) -> str:
     return ""
 
 
+# The part the chat UI appends to each message it sends (dateNotePart in
+# src/lib/chatCache.ts). It is not what the user wrote, so it stays out of the
+# title prompt.
+_SENT_AT_NOTE_PREFIX = "[SYSTEM] This message was sent at "
+
+
 def _content_text(content) -> str:
     if not content or not content.parts:
         return ""
     texts = []
     for part in content.parts:
         text = getattr(part, "text", None)
-        if isinstance(text, str) and not getattr(part, "thought", False):
+        if (
+            isinstance(text, str)
+            and not getattr(part, "thought", False)
+            and not text.startswith(_SENT_AT_NOTE_PREFIX)
+        ):
             texts.append(text)
     return "".join(texts).strip()
 
