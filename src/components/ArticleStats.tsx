@@ -1,3 +1,6 @@
+import { msg } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
+
 import { cn } from '@/lib/utils'
 
 export type ArticleStatsProps = {
@@ -19,9 +22,10 @@ export function ArticleStats({
   replyRequestCount,
   className,
 }: ArticleStatsProps) {
+  const { t } = useLingui()
   const stats = [
-    { label: '回應', count: replyCount },
-    { label: '回報', count: replyRequestCount },
+    { key: 'replies', label: msg`replies`, count: replyCount },
+    { key: 'reports', label: msg`reports`, count: replyRequestCount },
   ]
   return (
     <dl
@@ -30,9 +34,9 @@ export function ArticleStats({
         className,
       )}
     >
-      {stats.map(({ label, count }, i) => (
+      {stats.map(({ key, label, count }, i) => (
         <div
-          key={label}
+          key={key}
           className={cn(
             'flex flex-1 flex-row-reverse items-center justify-center gap-spacing-8 md:min-w-[46px] md:flex-none md:flex-col-reverse md:gap-spacing-2',
             // Penpot's divider: a 1px border-control line, the full height, with the 20px gap on
@@ -42,7 +46,7 @@ export function ArticleStats({
           )}
         >
           <dt className="text-type-ui-m-bold whitespace-nowrap text-text-primary">
-            {label}
+            {t(label)}
           </dt>
           <dd className="text-type-heading-l text-text-primary">{count}</dd>
         </div>

@@ -67,8 +67,19 @@ msgstr "読み込めませんでした。"
 msgid "Failed to send. Please try again later."
 msgstr "送信できませんでした。しばらくしてからもう一度お試しください。"
 
+#: src/components/DisputedMessage.tsx
+msgctxt "disputed message"
+msgid "First reported"
+msgstr "最初の報告"
+
 #. placeholder {0}: formatDate(created, new Date(now), locale)
 #: src/components/ArticleCard.tsx
+msgid "First reported <0>{0}</0>"
+msgstr "<0>{0}</0>に最初の報告"
+
+#. placeholder {0}: formatDate(created, new Date(now), locale)
+#: src/components/DisputedMessage.tsx
+msgctxt "disputed message"
 msgid "First reported <0>{0}</0>"
 msgstr "<0>{0}</0>に最初の報告"
 
@@ -143,6 +154,10 @@ msgstr "情報源"
 msgid "Replied <0>{0}</0>"
 msgstr "<0>{0}</0>にリプライ"
 
+#: src/components/ArticleStats.tsx
+msgid "replies"
+msgstr "リプライ"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Report"
 msgstr "通報"
@@ -155,6 +170,10 @@ msgstr "この理由を通報する（新しいタブで開きます）"
 #: src/components/ReactionGroup.tsx
 msgid "Report this reply"
 msgstr "このリプライを通報する"
+
+#: src/components/ArticleStats.tsx
+msgid "reports"
+msgstr "報告"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Retry"

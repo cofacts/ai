@@ -67,10 +67,21 @@ msgstr "載入失敗。"
 msgid "Failed to send. Please try again later."
 msgstr "送出失敗，請稍後再試。"
 
+#: src/components/DisputedMessage.tsx
+msgctxt "disputed message"
+msgid "First reported"
+msgstr "首次回報於"
+
 #. placeholder {0}: formatDate(created, new Date(now), locale)
 #: src/components/ArticleCard.tsx
 msgid "First reported <0>{0}</0>"
 msgstr "最初回報於 <0>{0}</0>"
+
+#. placeholder {0}: formatDate(created, new Date(now), locale)
+#: src/components/DisputedMessage.tsx
+msgctxt "disputed message"
+msgid "First reported <0>{0}</0>"
+msgstr "首次回報於 <0>{0}</0>"
 
 #: src/components/ReactionGroup.tsx
 #: src/components/ReplyFeedback.tsx
@@ -143,6 +154,10 @@ msgstr "資料佐證"
 msgid "Replied <0>{0}</0>"
 msgstr "回應於 <0>{0}</0>"
 
+#: src/components/ArticleStats.tsx
+msgid "replies"
+msgstr "回應"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Report"
 msgstr "檢舉"
@@ -155,6 +170,10 @@ msgstr "檢舉這則理由（另開新分頁）"
 #: src/components/ReactionGroup.tsx
 msgid "Report this reply"
 msgstr "檢舉這則回應"
+
+#: src/components/ArticleStats.tsx
+msgid "reports"
+msgstr "回報"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Retry"

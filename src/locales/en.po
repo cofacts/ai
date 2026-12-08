@@ -67,8 +67,19 @@ msgstr "Failed to load."
 msgid "Failed to send. Please try again later."
 msgstr "Failed to send. Please try again later."
 
+#: src/components/DisputedMessage.tsx
+msgctxt "disputed message"
+msgid "First reported"
+msgstr "First reported"
+
 #. placeholder {0}: formatDate(created, new Date(now), locale)
 #: src/components/ArticleCard.tsx
+msgid "First reported <0>{0}</0>"
+msgstr "First reported <0>{0}</0>"
+
+#. placeholder {0}: formatDate(created, new Date(now), locale)
+#: src/components/DisputedMessage.tsx
+msgctxt "disputed message"
 msgid "First reported <0>{0}</0>"
 msgstr "First reported <0>{0}</0>"
 
@@ -143,6 +154,10 @@ msgstr "References"
 msgid "Replied <0>{0}</0>"
 msgstr "Replied <0>{0}</0>"
 
+#: src/components/ArticleStats.tsx
+msgid "replies"
+msgstr "Replies"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Report"
 msgstr "Report"
@@ -155,6 +170,10 @@ msgstr "Report this reason (opens in a new tab)"
 #: src/components/ReactionGroup.tsx
 msgid "Report this reply"
 msgstr "Report this reply"
+
+#: src/components/ArticleStats.tsx
+msgid "reports"
+msgstr "Reports"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Retry"
