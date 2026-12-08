@@ -97,7 +97,8 @@ export function SuspiciousMessageCard({
         rel="noopener noreferrer"
         className={cn(
           shared,
-          'w-[210px] shrink-0 hover:bg-surface-selected',
+          // Small clickable card: hover darkens the outline (a11y.md, Clickable cards).
+          'w-[210px] shrink-0 hover:border-border-control',
           className,
         )}
       >

@@ -182,7 +182,14 @@ function MarkdownSection({ content }: { content: string }) {
   )
 }
 
-function SourceCard({ source, index }: { source: ToolSource; index: number }) {
+/** One source the AI cited, in the drawer's 資料來源 list. Exported for its story. */
+export function SourceCard({
+  source,
+  index,
+}: {
+  source: ToolSource
+  index: number
+}) {
   const domain = source.url
     ? (() => {
         try {
@@ -198,7 +205,8 @@ function SourceCard({ source, index }: { source: ToolSource; index: number }) {
       href={source.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="block bg-surface-raised rounded-radius-10 p-spacing-12 hover:bg-surface-selected transition-colors border border-border-subtle"
+      // Small clickable card: hover darkens the outline (a11y.md, Clickable cards).
+      className="block rounded-radius-10 border border-border-subtle bg-surface-raised p-spacing-12 transition-colors hover:border-border-control"
     >
       <div className="flex items-center gap-[6px] mb-spacing-4">
         <MaterialIcon
