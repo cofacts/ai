@@ -19,12 +19,17 @@ import { topicsQuery } from './-topics.functions'
 import type { ReplyListReply } from './-components/ReplyList'
 import type { ArticleListSearch, ReplyListSearch } from '@/lib/search-params'
 import type { ReplyFeedbackVote } from '@/components/ReplyFeedback'
+import type {
+  ArticleReplyKey,
+  listReplyFeedbacks,
+} from '@/server/replyFeedback.functions'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'
 import { getVisitorId } from '@/server/visitor.server'
 import { getFeedUrl } from '@/server/feed.server'
 import { ReplyFeedback } from '@/components/ReplyFeedback'
 import { useAuth } from '@/lib/auth'
+import { getSpamReportUrl } from '@/lib/spamReport'
 import {
   replyFeedbacksQuery,
   voteOnReply,
@@ -332,6 +337,36 @@ function RepliesPage() {
   )
 }
 
+type ReplyReason = Awaited<ReturnType<typeof listReplyFeedbacks>>[number]
+
+/**
+ * Gives each reason a 檢舉 link, as rumors-site does: only for a logged-in viewer, and never on
+ * the viewer's own reason or one whose author is unknown. ReplyFeedback shows it only on a reason with a comment.
+ */
+export function withReportLinks(
+  feedbacks: ReadonlyArray<ReplyReason>,
+  {
+    viewerId,
+    articleId,
+    replyId,
+    url,
+  }: ArticleReplyKey & { viewerId: string | undefined; url: string },
+): Array<ReplyReason & { reportHref?: string }> {
+  return feedbacks.map((feedback) =>
+    viewerId && feedback.userId && feedback.userId !== viewerId
+      ? {
+          ...feedback,
+          reportHref: getSpamReportUrl({
+            userId: feedback.userId,
+            itemType: 'articleReplyFeedback',
+            itemId: `${articleId},${replyId}`,
+            url,
+          }),
+        }
+      : feedback,
+  )
+}
+
 /**
  * The votes under one reply: ReplyFeedback, saving votes to rumors-api and loading the reasons
  * when 看理由 opens. Nobody logged in: a vote opens the login, which comes back to this page.
@@ -385,7 +420,14 @@ function ReplyVotes({
             : reasons.isError
               ? 'error'
               : 'success',
-        feedbacks: reasons.data ?? [],
+        // Reasons load only in the browser, after 看理由 opens, so location is there.
+        feedbacks: reasons.data
+          ? withReportLinks(reasons.data, {
+              ...key,
+              viewerId: user?.id,
+              url: location.href,
+            })
+          : [],
       }}
       onLoadReasons={() => {
         // Reopened (or 重試): loads again only if the reasons are stale or the last load failed.

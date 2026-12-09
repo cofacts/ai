@@ -10,6 +10,7 @@ const {
   listReplies,
   countReplies,
   repliesQuery,
+  withReportLinks,
   PAGE_SIZE,
   REPLIES_PER_MESSAGE,
 } = await import('../replies')
@@ -342,5 +343,42 @@ describe("the user's vote", () => {
         ownVote: null,
       })
     })
+  })
+
+  it('withReportLinks gives a 檢舉 link to a logged-in viewer, never on their own reason', () => {
+    const reason = (id: string, userId: string | null) => ({
+      id,
+      vote: 'DOWNVOTE' as const,
+      comment: '來源不足',
+      createdAt: '2026-12-01T00:00:00Z',
+      userId,
+      user: null,
+    })
+    const feedbacks = [
+      reason('f1', 'u-other'),
+      reason('f2', 'u-me'),
+      reason('f3', null),
+    ]
+    const where = {
+      articleId: 'a1',
+      replyId: 'r1',
+      url: 'https://cofacts.tw/replies',
+    }
+
+    const loggedIn = withReportLinks(feedbacks, { ...where, viewerId: 'u-me' })
+    const href = new URL(loggedIn[0]?.reportHref ?? '')
+    expect(JSON.parse(href.searchParams.get('entry.1302713624')!)).toEqual({
+      userId: 'u-other',
+      itemId: 'a1,r1',
+      url: 'https://cofacts.tw/replies',
+    })
+    expect(loggedIn[1]).not.toHaveProperty('reportHref')
+    expect(loggedIn[2]).not.toHaveProperty('reportHref')
+
+    const loggedOut = withReportLinks(feedbacks, {
+      ...where,
+      viewerId: undefined,
+    })
+    expect(loggedOut.some((f) => 'reportHref' in f)).toBe(false)
   })
 })

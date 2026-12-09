@@ -84,6 +84,7 @@ describe('listReplyFeedbacks', () => {
               vote: 'DOWNVOTE',
               comment: '來源不足',
               createdAt: '2026-12-01T00:00:00Z',
+              userId: 'u-v',
               user: {
                 name: 'v',
                 avatarUrl: null,
@@ -98,6 +99,7 @@ describe('listReplyFeedbacks', () => {
               vote: 'NEUTRAL',
               comment: null,
               createdAt: null,
+              userId: 'u-w',
               user: null,
             },
           },
@@ -112,6 +114,7 @@ describe('listReplyFeedbacks', () => {
         vote: 'DOWNVOTE',
         comment: '來源不足',
         createdAt: '2026-12-01T00:00:00Z',
+        userId: 'u-v',
         user: {
           name: 'v',
           avatarUrl: null,
