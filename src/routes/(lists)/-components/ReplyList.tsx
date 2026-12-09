@@ -1,4 +1,5 @@
 import { Plural, useLingui } from '@lingui/react/macro'
+import type { ReactNode } from 'react'
 
 import type { ArticleCardProps } from '@/components/ArticleCard'
 import type { FactCheckReplyProps } from '@/components/FactCheckReply'
@@ -19,6 +20,10 @@ export type ReplyListReply = Pick<
   id: string
   positiveCount: number
   negativeCount: number
+  /** The logged-in user's vote. */
+  ownVote: 'UPVOTE' | 'DOWNVOTE' | null
+  /** The user who added the reply to this message. */
+  authorId: string
 }
 
 export type ReplyListItem = Pick<
@@ -34,7 +39,8 @@ export type ReplyListItem = Pick<
  * replies / Mobile`): each message is an ArticleCard with its FactCheckReply cards right under
  * it, 64px between messages on desktop and 32px on mobile.
  *
- * Votes are not taken here yet: the counts show, and the buttons are disabled.
+ * Each reply's votes come from `renderFeedback`, which the route fills with a ReplyFeedback
+ * wired to rumors-api.
  */
 export function ReplyList({
   items,
@@ -43,6 +49,7 @@ export function ReplyList({
   hasMore,
   loadingMore,
   onLoadMore,
+  renderFeedback,
 }: {
   items: ReadonlyArray<ReplyListItem>
   /** All the messages that match, not only the loaded ones. */
@@ -52,6 +59,8 @@ export function ReplyList({
   hasMore: boolean
   loadingMore: boolean
   onLoadMore: () => void
+  /** The votes under one reply of the message `articleId`. */
+  renderFeedback: (articleId: string, reply: ReplyListReply) => ReactNode
 }) {
   const { t } = useLingui()
   const shown = items.length
@@ -100,8 +109,9 @@ export function ReplyList({
                     feedback={{
                       positiveCount: reply.positiveCount,
                       negativeCount: reply.negativeCount,
-                      voteDisabled: true,
+                      ownVote: reply.ownVote,
                     }}
+                    feedbackSlot={renderFeedback(item.id, reply)}
                     // One line between two replies, not two.
                     className={cn(i > 0 && 'border-t-0')}
                   />
