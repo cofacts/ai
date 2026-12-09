@@ -100,6 +100,7 @@ export const listReplyFeedbacks = createServerFn({ method: 'GET' })
                 vote
                 comment
                 createdAt
+                userId
                 user {
                   name
                   avatarUrl
@@ -121,6 +122,7 @@ export const listReplyFeedbacks = createServerFn({ method: 'GET' })
               vote: node.vote,
               comment: node.comment,
               createdAt: node.createdAt ?? '',
+              userId: node.userId,
               user: node.user
                 ? {
                     name: node.user.name ?? null,

@@ -637,6 +637,7 @@ export type ListReplyFeedbacksQuery = {
         vote: FeedbackVote | null
         comment: string | null
         createdAt: string | null
+        userId: string | null
         user: {
           name: string | null
           avatarUrl: string | null
@@ -3522,6 +3523,10 @@ export const ListReplyFeedbacksDocument = {
                             {
                               kind: 'Field',
                               name: { kind: 'Name', value: 'createdAt' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'userId' },
                             },
                             {
                               kind: 'Field',
