@@ -238,6 +238,24 @@ export const SendFails: Story = {
   },
 }
 
+/**
+ * Not in Penpot. Nobody logged in: a vote asks for a login instead of a reason, since it could
+ * not be sent.
+ */
+export const LoggedOut: Story = {
+  tags: ['not-in-penpot'],
+  args: { onLoginRequired: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: '有幫助 100' }))
+    await expect(args.onLoginRequired).toHaveBeenCalledTimes(1)
+    await expect(
+      popoverOf(canvasElement).queryByRole('textbox'),
+    ).not.toBeInTheDocument()
+    await expect(args.onSubmitVote).not.toHaveBeenCalled()
+  },
+}
+
 /** Not in Penpot. Your own reply: you can't vote on it, so both votes are disabled. */
 export const OwnReply: Story = {
   tags: ['not-in-penpot'],
