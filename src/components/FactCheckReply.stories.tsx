@@ -154,6 +154,71 @@ export const WithLink: Story = {
   },
 }
 
+/**
+ * with-link as on /article/:id: votes go through ReplyFeedback, which asks for a reason before
+ * sending, and 看理由 lists everyone's.
+ */
+export const WithReasonForm: Story = {
+  args: {
+    variant: 'with-link',
+    onSubmitVote: fn(() => Promise.resolve()),
+    onLoadReasons: fn(),
+    reasons: {
+      status: 'success',
+      feedbacks: [
+        {
+          id: 'f1',
+          vote: 'UPVOTE',
+          comment: '有附上氣象局的資料，很清楚。',
+          createdAt: '2026-11-05T10:00:00+08:00',
+          user: {
+            name: '小明',
+            avatarUrl: null,
+            avatarType: null,
+            avatarData: null,
+          },
+        },
+      ],
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(canvas.getByRole('button', { name: '有幫助 100' }))
+    // The vote waits for its reason; onVote is not used.
+    const textbox = await body.findByRole('textbox', {
+      name: '還有什麼想補充的嗎？',
+    })
+    await expect(args.onSubmitVote).not.toHaveBeenCalled()
+    await userEvent.type(textbox, '說明清楚')
+    await userEvent.click(body.getByRole('button', { name: '送出' }))
+    await expect(args.onSubmitVote).toHaveBeenCalledWith({
+      vote: 'UPVOTE',
+      comment: '說明清楚',
+    })
+    await expect(args.onVote).not.toHaveBeenCalled()
+
+    await userEvent.click(canvas.getByRole('button', { name: '看理由' }))
+    await expect(args.onLoadReasons).toHaveBeenCalled()
+    // The popover fades in.
+    await waitFor(() =>
+      expect(body.getByText('有附上氣象局的資料，很清楚。')).toBeVisible(),
+    )
+  },
+}
+
+/** with-link without onShare and onReport, e.g. a logged-out visitor: no 分享, no 檢舉. */
+export const WithLinkWithoutActions: Story = {
+  args: { variant: 'with-link', onShare: undefined, onReport: undefined },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.queryByRole('button', { name: '分享' })).toBeNull()
+    await expect(
+      canvas.queryByRole('button', { name: '檢舉這則回應' }),
+    ).toBeNull()
+  },
+}
+
 // ── Not in Penpot ──
 
 /** A reply many screens long, as some on cofacts.tw are. */

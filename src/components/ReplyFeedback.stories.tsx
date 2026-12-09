@@ -258,6 +258,21 @@ export const OwnReply: Story = {
   },
 }
 
+/** Not in Penpot. Logged out: a vote asks to log in instead of for a reason. */
+export const LoggedOut: Story = {
+  tags: ['not-in-penpot'],
+  args: { onLoginRequired: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: '沒幫助 100' }))
+    await expect(args.onLoginRequired).toHaveBeenCalledTimes(1)
+    await expect(
+      popoverOf(canvasElement).queryByRole('textbox'),
+    ).not.toBeInTheDocument()
+    await expect(args.onSubmitVote).not.toHaveBeenCalled()
+  },
+}
+
 /** A user without a network request: OpenPeeps draws the avatar in the browser. */
 const peep = (name: string): ReplyFeedbackReason['user'] => ({
   name,
