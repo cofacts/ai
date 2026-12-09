@@ -224,8 +224,9 @@ function RepliesPage() {
   })
 
   return (
-    <main className="flex w-full flex-1 flex-col bg-surface-raised">
-      <div className="mx-auto flex w-full max-w-[1040px] flex-col px-spacing-20 md:px-0">
+    // Desktop: 4px between the page's sections (nav, title, filters, list, footer), as in Penpot.
+    <main className="flex w-full flex-1 flex-col bg-surface-raised md:py-spacing-4">
+      <div className="mx-auto flex w-full max-w-[1040px] flex-col px-spacing-20 md:gap-spacing-4 md:px-0">
         <h1 className="pt-spacing-24 pb-spacing-16 text-type-heading-m text-text-primary md:pt-spacing-48 md:pb-spacing-20">
           最新查核訊息
         </h1>
