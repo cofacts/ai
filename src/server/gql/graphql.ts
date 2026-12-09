@@ -206,6 +206,7 @@ export type ListArticlesQueryVariables = Exact<{
     | null
     | undefined
   after?: string | null | undefined
+  first?: number | null | undefined
 }>
 
 export type ListArticlesQuery = {
@@ -466,6 +467,14 @@ export const ListArticlesDocument = {
           },
           type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
         },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'first' },
+          },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+        },
       ],
       selectionSet: {
         kind: 'SelectionSet',
@@ -501,7 +510,10 @@ export const ListArticlesDocument = {
               {
                 kind: 'Argument',
                 name: { kind: 'Name', value: 'first' },
-                value: { kind: 'IntValue', value: '25' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'first' },
+                },
               },
             ],
             selectionSet: {
