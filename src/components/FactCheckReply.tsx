@@ -69,6 +69,12 @@ export type FactCheckReplyProps = {
   >
   /** See ReactionGroup: pressing your own vote again sends NEUTRAL. */
   onVote?: (vote: ReplyVote) => void
+  /**
+   * Shown in place of the ReactionGroup, for a page that takes votes with reasons: a
+   * ReplyFeedback. `feedback`, `onVote`, `onShowReasons` and the `onSubmitVote` props are then
+   * unused.
+   */
+  feedbackSlot?: ReactNode
   /** 看理由. */
   onShowReasons?: () => void
   /**
@@ -115,6 +121,7 @@ export function FactCheckReply({
   feedback,
   onVote,
   onShowReasons,
+  feedbackSlot,
   onSubmitVote,
   reasons,
   onLoadReasons,
@@ -226,22 +233,23 @@ export function FactCheckReply({
             )}
           </p>
           <div className="flex w-full md:w-auto md:gap-spacing-20">
-            {onSubmitVote ? (
-              <ReplyFeedback
-                {...feedback}
-                onSubmitVote={onSubmitVote}
-                reasons={reasons}
-                onLoadReasons={onLoadReasons}
-                onLoginRequired={onLoginRequired}
-                className="w-full md:w-auto"
-              />
-            ) : (
-              <ReactionGroup
-                {...feedback}
-                onVote={onVote}
-                onShowReasons={onShowReasons}
-              />
-            )}
+            {feedbackSlot ??
+              (onSubmitVote ? (
+                <ReplyFeedback
+                  {...feedback}
+                  onSubmitVote={onSubmitVote}
+                  reasons={reasons}
+                  onLoadReasons={onLoadReasons}
+                  onLoginRequired={onLoginRequired}
+                  className="w-full md:w-auto"
+                />
+              ) : (
+                <ReactionGroup
+                  {...feedback}
+                  onVote={onVote}
+                  onShowReasons={onShowReasons}
+                />
+              ))}
             {/* Penpot ReplyCard-Mobile has no 分享 or 檢舉. */}
             {withLink && onShare && (
               <Button
