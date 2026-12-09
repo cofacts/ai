@@ -24,7 +24,7 @@ export type ReactionGroupProps = {
    * the vote state: the buttons show `ownVote`, not what was pressed.
    */
   onVote?: (vote: ReplyVote) => void
-  /** 看理由 (`type="reason"`). */
+  /** 看理由 (`type="reason"`). Without it, 看理由 is disabled. */
   onShowReasons?: () => void
   /** The flag button (`type="report"`). */
   onReport?: () => void
@@ -97,6 +97,7 @@ export function ReactionGroup({
           type="button"
           className={cn(segment, 'md:px-spacing-12')}
           onClick={onShowReasons}
+          disabled={!onShowReasons}
         >
           看理由
         </button>

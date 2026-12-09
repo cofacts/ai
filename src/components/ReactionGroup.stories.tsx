@@ -120,3 +120,15 @@ export const VoteDisabled: Story = {
     await expect(args.onShowReasons).toHaveBeenCalled()
   },
 }
+
+/** Read only: no votes and no reasons to show, as on a list that does not take votes yet. */
+export const ReadOnly: Story = {
+  args: { voteDisabled: true, onShowReasons: undefined },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.getByRole('button', { name: '有幫助 100' }),
+    ).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: '看理由' })).toBeDisabled()
+  },
+}
