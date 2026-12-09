@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils'
  */
 export const NAV_LINKS = {
   articles: { label: '可疑訊息', href: '/articles' },
-  replies: { label: '最新查核', href: 'https://cofacts.tw/replies' },
+  replies: { label: '最新查核', href: '/replies' },
   hoaxForYou: { label: '等你來答', href: 'https://cofacts.tw/hoax-for-you' },
   ai: { label: '問問 AI', href: '/' },
   tutorial: { label: '使用教學', href: 'https://cofacts.tw/tutorial' },
