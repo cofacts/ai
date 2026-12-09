@@ -68,6 +68,7 @@ describe('listReplies', () => {
       filter: { replyCount: { GTE: 1 } },
       orderBy: [{ lastRepliedAt: 'DESC' }],
       after: undefined,
+      first: PAGE_SIZE,
     })
   })
 
@@ -157,7 +158,7 @@ describe('listReplies', () => {
     expect(page.nextCursor).toBe(`cursor-${PAGE_SIZE - 1}`)
     expect(exec).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ after: 'c0' }),
+      expect.objectContaining({ after: 'c0', first: PAGE_SIZE }),
     )
   })
 })

@@ -249,6 +249,7 @@ export type ListRepliesQueryVariables = Exact<{
     | null
     | undefined
   after?: string | null | undefined
+  first?: number | null | undefined
 }>
 
 export type ListRepliesQuery = {
@@ -788,6 +789,14 @@ export const ListRepliesDocument = {
           },
           type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
         },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'first' },
+          },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+        },
       ],
       selectionSet: {
         kind: 'SelectionSet',
@@ -823,7 +832,10 @@ export const ListRepliesDocument = {
               {
                 kind: 'Argument',
                 name: { kind: 'Name', value: 'first' },
-                value: { kind: 'IntValue', value: '15' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'first' },
+                },
               },
             ],
             selectionSet: {
