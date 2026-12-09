@@ -2,6 +2,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 
 import { IntroHero } from './-components/IntroHero'
 import { LineTutorial } from './-components/LineTutorial'
+import styles from './-about.module.css'
 import discussImg from './-images/discuss.webp'
 import fakeMessageImg from './-images/fakeMessage.webp'
 import freedomImg from './-images/freedom.webp'
@@ -94,7 +95,10 @@ function AboutPage() {
                 <img
                   src={image}
                   alt=""
-                  className="aspect-[4/3] w-full object-contain"
+                  className={cn(
+                    'aspect-[4/3] w-full object-contain',
+                    styles.invertInDark,
+                  )}
                 />
               </li>
             ))}
