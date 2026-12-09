@@ -31,7 +31,7 @@ export function QACard({
         <Flag tone={tone} className="absolute top-[15px] left-0">
           {number}
         </Flag>
-        <div className="flex flex-col gap-spacing-2">
+        <div className="flex flex-col gap-spacing-8">
           <h2 className="text-type-heading-m text-text-primary">
             {article.title}
           </h2>
@@ -52,7 +52,7 @@ export function QACard({
             onClick={() => setOpen((o) => !o)}
             className="-mx-spacing-16 -mb-spacing-32 flex items-center justify-center gap-spacing-20 border-t border-border-subtle py-spacing-8 text-type-ui-m text-text-tertiary md:-mx-spacing-32"
           >
-            {open ? '收起詳細' : '展開詳細'}
+            {open ? '關閉' : '詳細說明'}
             <MaterialIcon
               name="keyboard_arrow_down"
               className={cn(
@@ -75,7 +75,7 @@ export function QACard({
           <div className="overflow-hidden">
             <div
               aria-hidden="true"
-              className="ml-spacing-32 h-[48px] border-l border-border-subtle"
+              className="ml-spacing-32 h-spacing-16 border-l border-border-subtle md:h-[48px]"
             />
             <ol className="flex flex-col gap-spacing-24 rounded-radius-10 bg-surface-base p-spacing-16 md:p-spacing-32">
               {steps.map((step, i) => (

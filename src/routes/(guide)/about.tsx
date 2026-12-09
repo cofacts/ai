@@ -115,11 +115,11 @@ function AboutPage() {
           <h2 className="text-center text-type-heading-m text-text-on-dark">
             Cofacts 的核心價值是?
           </h2>
-          <ul className="grid w-full max-w-[1025px] gap-spacing-32 md:grid-cols-3">
+          <ul className="grid w-full max-w-[1025px] gap-spacing-16 md:grid-cols-3 md:gap-spacing-24">
             {CORE_VALUES.map(({ title, text, image }) => (
               <li
                 key={title}
-                className="flex flex-col items-center gap-spacing-12 text-center"
+                className="flex flex-col items-center gap-spacing-12 rounded-radius-10 border border-border-on-dark bg-surface-dark p-spacing-24 text-center md:p-spacing-32"
               >
                 <img src={image} alt="" className="size-[120px]" />
                 <h3 className="text-type-heading-xs text-text-on-dark">

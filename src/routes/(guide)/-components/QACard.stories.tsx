@@ -22,11 +22,11 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Closed: the steps are out of the tab order until 展開詳細 opens them. */
+/** Closed: the steps are out of the tab order until 詳細說明 opens them. */
 export const Closed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const toggle = canvas.getByRole('button', { name: '展開詳細' })
+    const toggle = canvas.getByRole('button', { name: '詳細說明' })
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     const steps = canvasElement.querySelector(
       `#${CSS.escape(toggle.getAttribute('aria-controls') ?? '')}`,
@@ -35,14 +35,15 @@ export const Closed: Story = {
   },
 }
 
-/** Content/QACard-Answer: 展開詳細 opens the steps under a joining line. */
+/** Content/QACard-Answer: 詳細說明 opens the steps under a joining line. */
 export const Open: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: '展開詳細' }))
-    await expect(
-      canvas.getByRole('button', { name: '收起詳細' }),
-    ).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(canvas.getByRole('button', { name: '詳細說明' }))
+    await expect(canvas.getByRole('button', { name: '關閉' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
     await expect(
       canvas.getAllByRole('heading', { level: 3 }).length,
     ).toBeGreaterThan(0)
