@@ -57,12 +57,13 @@ export const listReplies = createServerFn({ method: 'GET' })
           $filter: ListArticleFilter
           $orderBy: [ListArticleOrderBy]
           $after: String
+          $first: Int
         ) {
           ListArticles(
             filter: $filter
             orderBy: $orderBy
             after: $after
-            first: 15
+            first: $first
           ) {
             totalCount
             edges {
@@ -99,7 +100,7 @@ export const listReplies = createServerFn({ method: 'GET' })
           }
         }
       `),
-      { ...replyListVariables(search, { userId }), after },
+      { ...replyListVariables(search, { userId }), after, first: PAGE_SIZE },
     )
     const edges = list?.edges ?? []
     return {
