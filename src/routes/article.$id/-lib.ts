@@ -77,3 +77,44 @@ export function categoryVoteShares({
     disagree: Math.floor((disagree / total) * 100),
   }
 }
+
+/**
+ * How long a 補充 must be before 送出 works, in characters (rumors-site's
+ * CreateReplyRequestForm), so it says more than 「這是假的」.
+ */
+export const MIN_REPLY_REQUEST_REASON_LENGTH = 80
+
+export type ReplyRequestSummary = {
+  reason?: string | null
+  positiveFeedbackCount?: number | null
+  negativeFeedbackCount?: number | null
+  user?: { id: string } | null
+}
+
+/**
+ * The 網友補充 the page lists, in rumors-api's order: only those with a reason.
+ * A logged-out visitor sees only those with more 有幫助 than 沒幫助, so spam
+ * and abuse that nobody vetted stay hidden from the public (rumors-site).
+ */
+export function visibleReplyRequests<T extends ReplyRequestSummary>(
+  replyRequests: ReadonlyArray<T | null> | null | undefined,
+  { loggedIn }: { loggedIn: boolean },
+): Array<T> {
+  return (replyRequests ?? []).filter(
+    (request): request is T =>
+      !!request?.reason?.trim() &&
+      (loggedIn ||
+        (request.positiveFeedbackCount ?? 0) -
+          (request.negativeFeedbackCount ?? 0) >
+          0),
+  )
+}
+
+/** The viewer's own 補充, which the form edits; undefined when logged out or without one. */
+export function findOwnReplyRequest<T extends ReplyRequestSummary>(
+  replyRequests: ReadonlyArray<T>,
+  userId: string | null | undefined,
+): T | undefined {
+  if (!userId) return undefined
+  return replyRequests.find((request) => request.user?.id === userId)
+}

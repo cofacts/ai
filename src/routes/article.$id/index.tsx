@@ -74,6 +74,28 @@ const getArticle = createServerFn({ method: 'GET' })
               ownVote
               canUpdateStatus
             }
+            # The author, for 檢舉 on the message: one can't report one's own.
+            user {
+              id
+            }
+            # 網友補充. rumors-site also lists BLOCKED ones to a blocked user, so
+            # they don't notice; not done here, like articleCategories.
+            replyRequests(statuses: [NORMAL]) {
+              id
+              reason
+              positiveFeedbackCount
+              negativeFeedbackCount
+              ownVote
+              createdAt
+              updatedAt
+              user {
+                id
+                name
+                avatarUrl
+                avatarType
+                avatarData
+              }
+            }
             articleReplies(statuses: [NORMAL]) {
               replyId
               replyType

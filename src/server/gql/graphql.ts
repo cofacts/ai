@@ -116,6 +116,29 @@ export type ListArticleCategoryDisagreementsQuery = {
   } | null
 }
 
+export type SaveReplyRequestMutationVariables = Exact<{
+  articleId: string
+  reason: string
+}>
+
+export type SaveReplyRequestMutation = {
+  CreateOrUpdateReplyRequest: { id: string } | null
+}
+
+export type VoteReplyRequestMutationVariables = Exact<{
+  replyRequestId: string
+  vote: FeedbackVote
+}>
+
+export type VoteReplyRequestMutation = {
+  CreateOrUpdateReplyRequestFeedback: {
+    id: string
+    positiveFeedbackCount: number | null
+    negativeFeedbackCount: number | null
+    ownVote: FeedbackVote | null
+  } | null
+}
+
 export type GetArticleQueryVariables = Exact<{
   id: string
 }>
@@ -143,6 +166,23 @@ export type GetArticleQuery = {
       canUpdateStatus: boolean | null
       category: { title: string | null; description: string | null } | null
     }>
+    user: { id: string } | null
+    replyRequests: Array<{
+      id: string
+      reason: string | null
+      positiveFeedbackCount: number | null
+      negativeFeedbackCount: number | null
+      ownVote: FeedbackVote | null
+      createdAt: string | null
+      updatedAt: string | null
+      user: {
+        id: string
+        name: string | null
+        avatarUrl: string | null
+        avatarType: AvatarTypeEnum | null
+        avatarData: string | null
+      } | null
+    } | null> | null
     articleReplies: Array<{
       replyId: string
       replyType: ReplyTypeEnum | null
@@ -780,6 +820,164 @@ export const ListArticleCategoryDisagreementsDocument = {
   ListArticleCategoryDisagreementsQuery,
   ListArticleCategoryDisagreementsQueryVariables
 >
+export const SaveReplyRequestDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'SaveReplyRequest' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'articleId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'reason' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'CreateOrUpdateReplyRequest' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'articleId' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'articleId' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'reason' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'reason' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  SaveReplyRequestMutation,
+  SaveReplyRequestMutationVariables
+>
+export const VoteReplyRequestDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'VoteReplyRequest' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'replyRequestId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'vote' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'FeedbackVote' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'CreateOrUpdateReplyRequestFeedback' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'replyRequestId' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'replyRequestId' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'vote' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'vote' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'positiveFeedbackCount' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'negativeFeedbackCount' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'ownVote' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  VoteReplyRequestMutation,
+  VoteReplyRequestMutationVariables
+>
 export const GetArticleDocument = {
   kind: 'Document',
   definitions: [
@@ -921,6 +1119,89 @@ export const GetArticleDocument = {
                       {
                         kind: 'Field',
                         name: { kind: 'Name', value: 'canUpdateStatus' },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'user' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'replyRequests' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'statuses' },
+                      value: {
+                        kind: 'ListValue',
+                        values: [{ kind: 'EnumValue', value: 'NORMAL' }],
+                      },
+                    },
+                  ],
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'reason' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'positiveFeedbackCount' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'negativeFeedbackCount' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'ownVote' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'createdAt' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'updatedAt' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'user' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'id' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'name' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'avatarUrl' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'avatarType' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'avatarData' },
+                            },
+                          ],
+                        },
                       },
                     ],
                   },

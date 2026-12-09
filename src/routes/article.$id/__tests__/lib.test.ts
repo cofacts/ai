@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import {
   categoryVoteShares,
+  findOwnReplyRequest,
   getQuickNavItems,
   isCategoryDisputed,
   replyAnchorId,
+  visibleReplyRequests,
 } from '../-lib'
 
 describe('getQuickNavItems', () => {
@@ -74,5 +76,57 @@ describe('categoryVoteShares', () => {
         negativeFeedbackCount: 1,
       }),
     ).toEqual({ agree: 66, disagree: 33 })
+  })
+})
+
+describe('visibleReplyRequests', () => {
+  const vetted = {
+    reason: '有人查過了',
+    positiveFeedbackCount: 2,
+    negativeFeedbackCount: 1,
+  }
+  const unvetted = {
+    reason: '沒人評價',
+    positiveFeedbackCount: 0,
+    negativeFeedbackCount: 0,
+  }
+  const disliked = {
+    reason: '廣告',
+    positiveFeedbackCount: 1,
+    negativeFeedbackCount: 3,
+  }
+  const blank = { reason: '  \n ', positiveFeedbackCount: 5 }
+
+  it('shows a logged-out visitor only those with more 有幫助 than 沒幫助', () => {
+    expect(
+      visibleReplyRequests([unvetted, vetted, disliked, blank, null], {
+        loggedIn: false,
+      }),
+    ).toEqual([vetted])
+  })
+
+  it('shows a logged-in user every one with a reason, in order', () => {
+    expect(
+      visibleReplyRequests([unvetted, vetted, disliked, blank, null], {
+        loggedIn: true,
+      }),
+    ).toEqual([unvetted, vetted, disliked])
+  })
+
+  it('is empty without any', () => {
+    expect(visibleReplyRequests(null, { loggedIn: true })).toEqual([])
+  })
+})
+
+describe('findOwnReplyRequest', () => {
+  const mine = { reason: '我的', user: { id: 'me' } }
+  const theirs = { reason: '別人的', user: { id: 'other' } }
+
+  it('finds the one the viewer wrote', () => {
+    expect(findOwnReplyRequest([theirs, mine], 'me')).toBe(mine)
+  })
+
+  it('finds nothing when logged out', () => {
+    expect(findOwnReplyRequest([theirs, mine], null)).toBeUndefined()
   })
 })
