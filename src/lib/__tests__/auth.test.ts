@@ -48,11 +48,21 @@ describe('clearUserScopedCache', () => {
       pageParams: [undefined],
     })
     queryClient.setQueryData(['CountArticles', search], 3)
+    queryClient.setQueryData(['ListReplies', search], {
+      pages: [{ items: ['mine'] }],
+      pageParams: [undefined],
+    })
+    queryClient.setQueryData(['CountReplies', search], 3)
 
     clearUserScopedCache(queryClient)
 
-    expect(queryClient.getQueryData(['ListArticles', search])).toBeUndefined()
-    expect(queryClient.getQueryData(['CountArticles', search])).toBeUndefined()
+    for (const key of [
+      'ListArticles',
+      'CountArticles',
+      'ListReplies',
+      'CountReplies',
+    ])
+      expect(queryClient.getQueryData([key, search])).toBeUndefined()
   })
 
   test('leaves unrelated caches untouched', () => {
