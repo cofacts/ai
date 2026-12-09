@@ -48,18 +48,24 @@ const MEDIA_LABEL: Record<string, string> = {
   IMAGE: '（圖片訊息）',
 }
 
-// Emoji, with their variation selectors, ZWJs, keycaps, skin tones and flag letters
-// (regional indicators, tag characters): Noto Sans TC has none of them, so satori
-// would draw each as □ (「💋1.」→「□1.」). 「1️⃣」 keeps its 1.
+// Emoji, with their variation selectors, keycaps, skin tones and flag letters
+// (regional indicators): the card's fonts have none of them, so satori would draw
+// each as □ (「💋1.」→「□1.」). 「1️⃣」 keeps its 1.
 const EMOJI =
-  /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\uFE0F|\u200D|\u20E3|[\u{E0020}-\u{E007F}]/gu
+  /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\uFE0F|\u20E3/gu
+
+// Format characters (\p{Cf}): zero-width spaces, BOMs, direction marks, soft
+// hyphens, and the ZWJs and tag characters inside emoji. They take no space in
+// text, but satori would draw each as □.
+const FORMAT = /\p{Cf}/gu
 
 /**
- * The message as the card draws it: on one line, without the emoji the card's font
- * can't draw. Letters outside the font (e.g. Ukrainian І) are rare and still □.
+ * The message as the card draws it: on one line, without the emoji and format
+ * characters the card's fonts can't draw. Letters outside the fonts (e.g.
+ * Ukrainian І) are rare and still □.
  */
 export function cardMessageText(text: string) {
-  return text.replace(EMOJI, '').replace(/\s+/g, ' ').trim()
+  return text.replace(EMOJI, '').replace(FORMAT, '').replace(/\s+/g, ' ').trim()
 }
 
 function ArticleCard({
