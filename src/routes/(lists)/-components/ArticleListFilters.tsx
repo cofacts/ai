@@ -192,9 +192,10 @@ function TimeAndSort({
 
   return (
     <>
+      {/* 48px between 時間 and 排序 on desktop, as in Penpot; on mobile the two share the row. */}
       <div
         className={cn(
-          'flex flex-wrap items-center gap-spacing-20',
+          'flex flex-wrap items-center gap-x-spacing-48 gap-y-spacing-16',
           stretch && 'gap-spacing-12',
         )}
       >
