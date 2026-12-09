@@ -39,6 +39,7 @@ describe('listArticles', () => {
       filter: { replyRequestCount: { EQ: 1 } },
       orderBy: [{ lastRequestedAt: 'DESC' }],
       after: undefined,
+      first: PAGE_SIZE,
     })
   })
 
@@ -80,7 +81,7 @@ describe('listArticles', () => {
     expect(page.nextCursor).toBe(`cursor-${PAGE_SIZE - 1}`)
     expect(exec).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ after: 'c0' }),
+      expect.objectContaining({ after: 'c0', first: PAGE_SIZE }),
     )
   })
 })
