@@ -13,6 +13,7 @@ import type { ReactNode } from 'react'
 
 import type {
   ArticleListSearch,
+  ArticleSort,
   ArticleStatus,
   Period,
 } from '@/lib/search-params'
@@ -40,29 +41,12 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  ARTICLE_SORTS,
   LOGIN_ONLY_STATUSES,
   MEDIA_TYPES,
   PERIODS,
   articleListDefaults,
 } from '@/lib/search-params'
 import { cn } from '@/lib/utils'
-
-/**
- * 篩選條件 on /articles: Penpot's, plus 尚無回應 (`no-reply`) and 我送出的 (`reported-by-me`), which
- * Penpot does not show yet. Order as on rumors-site, 我送出的 last.
- */
-const SHOWN_STATUSES: ReadonlyArray<ArticleStatus> = [
-  'asked-once',
-  'asked-many',
-  'no-reply',
-  'replied-many',
-  'no-useful-reply',
-  'has-useful-reply',
-  'replied-by-me',
-  'not-replied-by-me',
-  'reported-by-me',
-]
 
 export type Topic = { id: string; title: string }
 
@@ -72,7 +56,15 @@ export type SearchUpdate = (
 ) => Partial<ArticleListSearch>
 
 type FiltersProps = {
+  /**
+   * The page's search. /replies' search fits this type too: it has the same fields, with fewer
+   * statuses and sorts.
+   */
   search: ArticleListSearch
+  /** The 篩選條件 badges this page offers, in order. */
+  statuses: ReadonlyArray<ArticleStatus>
+  /** The 排序 choices this page offers, in order. */
+  sorts: ReadonlyArray<ArticleSort>
   /** 主題's choices. Empty while they load: the 主題 control is then disabled. */
   topics: ReadonlyArray<Topic>
   /**
@@ -96,7 +88,7 @@ type FiltersProps = {
 }
 
 /**
- * The filters of /articles. On desktop, Penpot `Doubious Message-1440`: 時間 and 排序, then rows
+ * The filters of /articles and /replies. On desktop, Penpot `Doubious Message-1440`: 時間 and 排序, then rows
  * of badges (格式, 篩選條件, 被認為) and 主題, applied on click. On mobile, `Doubious
  * Message-Mobile` shows only 時間 and 排序; the other filters are in a panel (Penpot `Latest
  * replies` › `filter=mobile`) opened by a 篩選 button that floats at the bottom right, as on
@@ -104,6 +96,8 @@ type FiltersProps = {
  */
 export function ArticleListFilters({
   search,
+  statuses,
+  sorts,
   topics,
   loggedIn,
   onChange,
@@ -114,7 +108,12 @@ export function ArticleListFilters({
     <>
       {/* Mobile: 時間 and 排序 under the title, with a line under them. */}
       <div className="border-b border-border-subtle pb-spacing-16 md:hidden">
-        <TimeAndSort search={search} onChange={onChange} stretch />
+        <TimeAndSort
+          search={search}
+          sorts={sorts}
+          onChange={onChange}
+          stretch
+        />
       </div>
 
       <section
@@ -122,11 +121,17 @@ export function ArticleListFilters({
         className="hidden flex-col gap-spacing-16 py-spacing-24 md:flex"
       >
         <div className="flex flex-wrap items-center gap-x-spacing-48 gap-y-spacing-16">
-          <TimeAndSort search={search} onChange={onChange} labelled />
+          <TimeAndSort
+            search={search}
+            sorts={sorts}
+            onChange={onChange}
+            labelled
+          />
         </div>
         <hr className="border-border-subtle" />
         <BadgeFilters
           value={search}
+          statuses={statuses}
           onChange={onChange}
           topics={topics}
           loggedIn={loggedIn}
@@ -136,6 +141,7 @@ export function ArticleListFilters({
 
       <MobileFilterPanel
         search={search}
+        statuses={statuses}
         topics={topics}
         loggedIn={loggedIn}
         // Only the panel's own filters: 時間 and 排序 stay as the URL has them now, even if they
@@ -169,11 +175,13 @@ const TIME_LABELS: Record<TimeChoice, string> = {
 /** 時間 (with the days of a custom range) and 排序. */
 function TimeAndSort({
   search,
+  sorts,
   onChange,
   labelled = false,
   stretch = false,
 }: {
   search: ArticleListSearch
+  sorts: ReadonlyArray<ArticleSort>
   onChange: (update: SearchUpdate) => void
   /** Desktop shows 時間 / 排序 beside the controls; mobile names them only for screen readers. */
   labelled?: boolean
@@ -254,11 +262,21 @@ function TimeAndSort({
         </div>
 
         {!stretch && (
-          <SortSelect search={search} onChange={onChange} labelled={labelled} />
+          <SortSelect
+            search={search}
+            sorts={sorts}
+            onChange={onChange}
+            labelled={labelled}
+          />
         )}
         {stretch && (
           <div className="flex flex-1">
-            <SortSelect search={search} onChange={onChange} stretch />
+            <SortSelect
+              search={search}
+              sorts={sorts}
+              onChange={onChange}
+              stretch
+            />
           </div>
         )}
       </div>
@@ -278,11 +296,13 @@ function TimeAndSort({
 
 function SortSelect({
   search,
+  sorts,
   onChange,
   labelled = false,
   stretch = false,
 }: {
   search: ArticleListSearch
+  sorts: ReadonlyArray<ArticleSort>
   onChange: (update: SearchUpdate) => void
   labelled?: boolean
   stretch?: boolean
@@ -298,7 +318,7 @@ function SortSelect({
         </span>
       )}
       <Select
-        items={ARTICLE_SORTS.map((s) => ({
+        items={sorts.map((s) => ({
           value: s,
           label: ARTICLE_SORT_LABELS[s],
         }))}
@@ -315,7 +335,7 @@ function SortSelect({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {ARTICLE_SORTS.map((s) => (
+          {sorts.map((s) => (
             <SelectItem key={s} value={s}>
               {ARTICLE_SORT_LABELS[s]}
             </SelectItem>
@@ -404,12 +424,14 @@ function CustomDays({
  */
 function BadgeFilters({
   value,
+  statuses,
   onChange,
   topics,
   loggedIn,
   layout,
 }: {
   value: ArticleListSearch
+  statuses: ReadonlyArray<ArticleStatus>
   onChange: (update: SearchUpdate) => void
   topics: ReadonlyArray<Topic>
   loggedIn: boolean
@@ -431,7 +453,7 @@ function BadgeFilters({
       ))}
     </Group>,
     <Group key="status" title="篩選條件">
-      {SHOWN_STATUSES.map((s) => (
+      {statuses.map((s) => (
         <Badge
           key={s}
           pressed={value.status.includes(s)}
@@ -625,6 +647,7 @@ const cleared = (search: ArticleListSearch): ArticleListSearch => ({
  */
 function MobileFilterPanel({
   search,
+  statuses,
   topics,
   loggedIn,
   onApply,
@@ -632,6 +655,7 @@ function MobileFilterPanel({
   draftCount,
 }: {
   search: ArticleListSearch
+  statuses: ReadonlyArray<ArticleStatus>
   topics: ReadonlyArray<Topic>
   loggedIn: boolean
   onApply: (next: ArticleListSearch) => void
@@ -685,6 +709,7 @@ function MobileFilterPanel({
             <div className="flex-1 overflow-y-auto pb-[68px]">
               <BadgeFilters
                 value={draft}
+                statuses={statuses}
                 onChange={(change) =>
                   setDraft((prev) => prev && { ...prev, ...change(prev) })
                 }

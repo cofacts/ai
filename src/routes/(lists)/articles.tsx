@@ -11,13 +11,22 @@ import {
 
 import { ArticleList } from './-components/ArticleList'
 import { ArticleListFilters } from './-components/ArticleListFilters'
-import { articleListVariables, needsVisitor } from './-lib'
+import { topicsQuery } from './-topics.functions'
+import {
+  ARTICLE_LIST_STATUSES,
+  articleListVariables,
+  needsVisitor,
+} from './-lib'
 import type { ArticleListSearch } from '@/lib/search-params'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'
 import { getVisitorId } from '@/server/visitor.server'
 import { useAuth } from '@/lib/auth'
-import { articleListSearch, articleListSearchSchema } from '@/lib/search-params'
+import {
+  ARTICLE_SORTS,
+  articleListSearch,
+  articleListSearchSchema,
+} from '@/lib/search-params'
 
 /**
  * /articles — 可疑訊息 (Penpot `Doubious Message-1440` / `Doubious Message-Mobile`): the messages
@@ -114,29 +123,6 @@ export const countArticles = createServerFn({ method: 'GET' })
     return data.ListArticles?.totalCount ?? 0
   })
 
-export const listTopics = createServerFn({ method: 'GET' }).handler(
-  async () => {
-    const data = await cofactsExec(
-      graphql(`
-        query ListTopics {
-          ListCategories(first: 50) {
-            edges {
-              node {
-                id
-                title
-              }
-            }
-          }
-        }
-      `),
-    )
-    return (data.ListCategories?.edges ?? []).map(({ node }) => ({
-      id: node.id,
-      title: node.title ?? '',
-    }))
-  },
-)
-
 // queryKey = [GraphQL operation name, variables]; key and queryFn live together.
 export const articlesQuery = (search: ArticleListSearch) =>
   infiniteQueryOptions({
@@ -154,13 +140,6 @@ export const articleCountQuery = (search: ArticleListSearch) =>
     queryFn: () => countArticles({ data: { search } }),
     staleTime: 60_000,
   })
-
-export const topicsQuery = queryOptions({
-  queryKey: ['ListTopics'],
-  queryFn: () => listTopics(),
-  // Topics change rarely.
-  staleTime: 60 * 60_000,
-})
 
 export const Route = createFileRoute('/(lists)/articles')({
   ...articleListSearch,
@@ -211,6 +190,8 @@ function ArticlesPage() {
         </h1>
         <ArticleListFilters
           search={search}
+          statuses={ARTICLE_LIST_STATUSES}
+          sorts={ARTICLE_SORTS}
           topics={topics}
           loggedIn={!!user}
           onChange={(update) =>

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AiRouteImport } from './routes/_ai'
 import { Route as listsArticlesRouteImport } from './routes/(lists)/articles'
+import { Route as listsRepliesRouteImport } from './routes/(lists)/replies'
 import { Route as AiIndexRouteImport } from './routes/_ai/index'
 import { Route as ApiRunSseRouteImport } from './routes/api/run-sse'
 import { Route as ReportIndexRouteImport } from './routes/report/index'
@@ -29,6 +30,11 @@ const AiRoute = AiRouteImport.update({
 const listsArticlesRoute = listsArticlesRouteImport.update({
   id: '/(lists)/articles',
   path: '/articles',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const listsRepliesRoute = listsRepliesRouteImport.update({
+  id: '/(lists)/replies',
+  path: '/replies',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AiIndexRoute = AiIndexRouteImport.update({
@@ -86,6 +92,7 @@ const AiSessionSessionIdToolToolCallIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AiIndexRoute
   '/articles': typeof listsArticlesRoute
+  '/replies': typeof listsRepliesRoute
   '/api/run-sse': typeof ApiRunSseRoute
   '/report/$articleId': typeof ReportArticleIdRoute
   '/report/check': typeof ReportCheckRoute
@@ -98,6 +105,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/articles': typeof listsArticlesRoute
+  '/replies': typeof listsRepliesRoute
   '/api/run-sse': typeof ApiRunSseRoute
   '/report/$articleId': typeof ReportArticleIdRoute
   '/report/check': typeof ReportCheckRoute
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_ai': typeof AiRouteWithChildren
   '/(lists)/articles': typeof listsArticlesRoute
+  '/(lists)/replies': typeof listsRepliesRoute
   '/api/run-sse': typeof ApiRunSseRoute
   '/report/$articleId': typeof ReportArticleIdRoute
   '/report/check': typeof ReportCheckRoute
@@ -129,6 +138,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/articles'
+    | '/replies'
     | '/api/run-sse'
     | '/report/$articleId'
     | '/report/check'
@@ -141,6 +151,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/articles'
+    | '/replies'
     | '/api/run-sse'
     | '/report/$articleId'
     | '/report/check'
@@ -155,6 +166,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_ai'
     | '/(lists)/articles'
+    | '/(lists)/replies'
     | '/api/run-sse'
     | '/report/$articleId'
     | '/report/check'
@@ -170,6 +182,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AiRoute: typeof AiRouteWithChildren
   listsArticlesRoute: typeof listsArticlesRoute
+  listsRepliesRoute: typeof listsRepliesRoute
   ApiRunSseRoute: typeof ApiRunSseRoute
   ReportArticleIdRoute: typeof ReportArticleIdRoute
   ReportCheckRoute: typeof ReportCheckRoute
@@ -193,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/articles'
       fullPath: '/articles'
       preLoaderRoute: typeof listsArticlesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(lists)/replies': {
+      id: '/(lists)/replies'
+      path: '/replies'
+      fullPath: '/replies'
+      preLoaderRoute: typeof listsRepliesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_ai/': {
@@ -294,6 +314,7 @@ const AiRouteWithChildren = AiRoute._addFileChildren(AiRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AiRoute: AiRouteWithChildren,
   listsArticlesRoute: listsArticlesRoute,
+  listsRepliesRoute: listsRepliesRoute,
   ApiRunSseRoute: ApiRunSseRoute,
   ReportArticleIdRoute: ReportArticleIdRoute,
   ReportCheckRoute: ReportCheckRoute,
