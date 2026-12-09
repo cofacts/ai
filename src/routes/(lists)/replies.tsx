@@ -5,26 +5,40 @@ import {
   infiniteQueryOptions,
   keepPreviousData,
   queryOptions,
+  useMutation,
   useQuery,
+  useQueryClient,
   useSuspenseInfiniteQuery,
 } from '@tanstack/react-query'
-
 import { ArticleListFilters } from './-components/ArticleListFilters'
 import { ReplyList } from './-components/ReplyList'
 import { SubscribeMenu } from './-components/SubscribeMenu'
 import { REPLY_LIST_STATUSES, needsVisitor, replyListVariables } from './-lib'
 import { topicsQuery } from './-topics.functions'
+
+import type { ReplyListReply } from './-components/ReplyList'
 import type { ArticleListSearch, ReplyListSearch } from '@/lib/search-params'
+import type { ReplyFeedbackVote } from '@/components/ReplyFeedback'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'
 import { getVisitorId } from '@/server/visitor.server'
 import { getFeedUrl } from '@/server/feed.server'
+import { ReplyFeedback } from '@/components/ReplyFeedback'
 import { useAuth } from '@/lib/auth'
+import {
+  replyFeedbacksQuery,
+  voteOnReply,
+} from '@/server/replyFeedback.functions'
 import {
   REPLY_LIST_SORTS,
   replyListSearch,
   replyListSearchSchema,
 } from '@/lib/search-params'
+import {
+  seedArticleReplyVote,
+  useArticleReplyVote,
+  writeArticleReplyVote,
+} from '@/lib/articleReplyVote'
 
 /**
  * /replies — 最新查核 (Penpot `Latest replies` / `Latest replies / Mobile`): the messages that have
@@ -79,8 +93,10 @@ export const listReplies = createServerFn({ method: 'GET' })
                 attachmentUrl(variant: THUMBNAIL)
                 articleReplies(statuses: [NORMAL]) {
                   createdAt
+                  userId
                   positiveFeedbackCount
                   negativeFeedbackCount
+                  ownVote
                   user {
                     name
                     avatarUrl
@@ -131,6 +147,14 @@ export const listReplies = createServerFn({ method: 'GET' })
                     citationCount: reply.articleReplies.length,
                     positiveCount: articleReply.positiveFeedbackCount,
                     negativeCount: articleReply.negativeFeedbackCount,
+                    // The logged-in user's vote; rumors-api reads the session token.
+                    ownVote:
+                      articleReply.ownVote === 'UPVOTE' ||
+                      articleReply.ownVote === 'DOWNVOTE'
+                        ? articleReply.ownVote
+                        : null,
+                    // Who added the reply to this message: they can't vote on it.
+                    authorId: articleReply.userId,
                     author: {
                       name: user?.name ?? null,
                       avatarUrl: user?.avatarUrl ?? null,
@@ -179,8 +203,22 @@ export const repliesFeedUrl = createServerFn({ method: 'GET' })
 export const repliesQuery = (search: ReplyListSearch) =>
   infiniteQueryOptions({
     queryKey: ['ListReplies', search],
-    queryFn: ({ pageParam }) =>
-      listReplies({ data: { search, after: pageParam } }),
+    queryFn: async ({ pageParam, client }) => {
+      const startedAt = Date.now()
+      const page = await listReplies({ data: { search, after: pageParam } })
+      // Only in the browser. The server's cache is serialized into the HTML, where a copy per
+      // reply would carry each vote twice; until a list seeds them, the page reads the list's.
+      if (typeof window !== 'undefined')
+        for (const item of page.items)
+          for (const reply of item.replies)
+            seedArticleReplyVote(
+              client,
+              { articleId: item.id, replyId: reply.id },
+              reply,
+              startedAt,
+            )
+      return page
+    },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor,
     staleTime: 60_000,
@@ -285,8 +323,76 @@ function RepliesPage() {
           hasMore={hasNextPage}
           loadingMore={isFetchingNextPage}
           onLoadMore={() => void fetchNextPage()}
+          renderFeedback={(articleId, reply) => (
+            <ReplyVotes articleId={articleId} reply={reply} />
+          )}
         />
       </div>
     </main>
+  )
+}
+
+/**
+ * The votes under one reply: ReplyFeedback, saving votes to rumors-api and loading the reasons
+ * when 看理由 opens. Nobody logged in: a vote opens the login, which comes back to this page.
+ * You can't vote on a reply you added yourself, as on rumors-site.
+ */
+function ReplyVotes({
+  articleId,
+  reply,
+}: {
+  articleId: string
+  reply: ReplyListReply
+}) {
+  const { user, login } = useAuth()
+  const queryClient = useQueryClient()
+  const key = { articleId, replyId: reply.id }
+  const vote = useMutation({
+    mutationFn: (input: ReplyFeedbackVote) =>
+      voteOnReply({ data: { ...key, ...input } }),
+    onSuccess: (saved) => {
+      writeArticleReplyVote(queryClient, key, saved)
+      void queryClient.invalidateQueries({
+        queryKey: replyFeedbacksQuery(key).queryKey,
+      })
+    },
+  })
+  // Every list showing this reply shares these, and a vote changes only them.
+  const votes = useArticleReplyVote(key, reply)
+  const [reasonsWanted, setReasonsWanted] = useState(false)
+  const reasons = useQuery({
+    ...replyFeedbacksQuery(key),
+    enabled: reasonsWanted,
+  })
+
+  return (
+    <ReplyFeedback
+      className="w-full md:w-auto"
+      positiveCount={votes.positiveCount}
+      negativeCount={votes.negativeCount}
+      ownVote={votes.ownVote}
+      voteDisabled={!!user && user.id === reply.authorId}
+      onSubmitVote={async (input) => {
+        await vote.mutateAsync(input)
+      }}
+      onLoginRequired={user ? undefined : () => login()}
+      reasons={{
+        status: !reasonsWanted
+          ? 'idle'
+          : // 重試 after a failure: still an error until the new answer comes.
+            reasons.isPending || (reasons.isError && reasons.isFetching)
+            ? 'loading'
+            : reasons.isError
+              ? 'error'
+              : 'success',
+        feedbacks: reasons.data ?? [],
+      }}
+      onLoadReasons={() => {
+        // Reopened (or 重試): loads again only if the reasons are stale or the last load failed.
+        if (reasonsWanted) {
+          if (reasons.isStale || reasons.isError) void reasons.refetch()
+        } else setReasonsWanted(true)
+      }}
+    />
   )
 }

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@tanstack/react-start', () => import('@/test/createServerFnMock'))
 vi.mock('@/server/cofacts.server', () => ({ cofactsExec: vi.fn() }))
@@ -6,16 +6,26 @@ vi.mock('@/server/visitor.server', () => ({ getVisitorId: vi.fn() }))
 
 const { cofactsExec } = await import('@/server/cofacts.server')
 const { getVisitorId } = await import('@/server/visitor.server')
-const { listReplies, countReplies, PAGE_SIZE, REPLIES_PER_MESSAGE } =
-  await import('../replies')
+const {
+  listReplies,
+  countReplies,
+  repliesQuery,
+  PAGE_SIZE,
+  REPLIES_PER_MESSAGE,
+} = await import('../replies')
+const { QueryClient } = await import('@tanstack/react-query')
+const { articleReplyVoteQuery, writeArticleReplyVote } =
+  await import('@/lib/articleReplyVote')
 
 const exec = vi.mocked(cofactsExec)
 const visitor = vi.mocked(getVisitorId)
 
-const articleReply = (replyId: string) => ({
+const articleReply = (replyId: string, ownVote: string | null = null) => ({
   createdAt: '2026-12-02T00:00:00Z',
+  userId: 'author-1',
   positiveFeedbackCount: 3,
   negativeFeedbackCount: 1,
+  ownVote,
   user: {
     name: 'editor',
     avatarUrl: null,
@@ -111,6 +121,8 @@ describe('listReplies', () => {
           citationCount: 2,
           positiveCount: 3,
           negativeCount: 1,
+          ownVote: null,
+          authorId: 'author-1',
           author: { name: 'editor', avatarType: 'OpenPeeps', level: 4 },
         },
       ],
@@ -130,7 +142,7 @@ describe('listReplies', () => {
       },
     })
     const page = await listReplies({ data: { search: {} } })
-    expect(page.items[0]?.replies.map((r) => r.id)).toEqual([
+    expect(page.items[0]?.replies.map((r: { id: string }) => r.id)).toEqual([
       'r0',
       'r1',
       'r2',
@@ -171,6 +183,164 @@ describe('countReplies', () => {
     ).resolves.toBe(23)
     expect(exec).toHaveBeenCalledWith(expect.anything(), {
       filter: { replyCount: { GTE: 1 }, repliedAt: { GTE: 'now+8h-7d/d-8h' } },
+    })
+  })
+})
+
+describe("the user's vote", () => {
+  it('keeps UPVOTE and DOWNVOTE, and reads anything else as no vote', async () => {
+    exec.mockResolvedValue({
+      ListArticles: {
+        totalCount: 1,
+        edges: [
+          node('a', {
+            articleReplies: [
+              articleReply('up', 'UPVOTE'),
+              articleReply('down', 'DOWNVOTE'),
+              articleReply('neutral', 'NEUTRAL'),
+            ],
+          }),
+        ],
+      },
+    })
+    const page = await listReplies({ data: { search: {} } })
+    expect(
+      page.items[0]?.replies.map((r: { ownVote: unknown }) => r.ownVote),
+    ).toEqual(['UPVOTE', 'DOWNVOTE', null])
+  })
+
+  describe("each reply's votes, kept apart from the lists", () => {
+    // A list request rumors-api has not answered yet.
+    function pendingList() {
+      let answer: (edges: Array<unknown>) => void = () => {}
+      exec.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = (edges) =>
+            resolve({ ListArticles: { totalCount: edges.length, edges } })
+        }) as never,
+      )
+      return (edges: Array<unknown>) => answer(edges)
+    }
+    const votesOf = (
+      queryClient: InstanceType<typeof QueryClient>,
+      articleId: string,
+      replyId: string,
+    ) =>
+      queryClient.getQueryData(
+        articleReplyVoteQuery({ articleId, replyId }).queryKey,
+      )
+    const saved = {
+      positiveCount: 4,
+      negativeCount: 1,
+      ownVote: 'UPVOTE' as const,
+    }
+
+    // In the browser, where lists seed the votes. A test that needs the server stubs it again.
+    beforeEach(() => {
+      vi.stubGlobal('window', {})
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    })
+
+    it('a list loaded on the server seeds nothing, so the HTML carries the votes once', async () => {
+      vi.stubGlobal('window', undefined)
+      exec.mockResolvedValue({
+        ListArticles: { totalCount: 1, edges: [node('a')] },
+      })
+      const queryClient = new QueryClient()
+      await queryClient.fetchInfiniteQuery(repliesQuery({} as never))
+
+      expect(votesOf(queryClient, 'a', 'a-r')).toBeUndefined()
+    })
+
+    it('a loaded list seeds the votes of every reply it shows', async () => {
+      exec.mockResolvedValue({
+        ListArticles: {
+          totalCount: 2,
+          edges: [
+            node('a', {
+              articleReplies: [
+                articleReply('r1', 'DOWNVOTE'),
+                articleReply('r2'),
+              ],
+            }),
+            node('b', { articleReplies: [articleReply('r1')] }),
+          ],
+        },
+      })
+      const queryClient = new QueryClient()
+      await queryClient.fetchInfiniteQuery(repliesQuery({} as never))
+
+      expect(votesOf(queryClient, 'a', 'r1')).toEqual({
+        positiveCount: 3,
+        negativeCount: 1,
+        ownVote: 'DOWNVOTE',
+      })
+      expect(votesOf(queryClient, 'a', 'r2')).toMatchObject({ ownVote: null })
+      expect(votesOf(queryClient, 'b', 'r1')).toMatchObject({ ownVote: null })
+    })
+
+    it('a vote saved while a list loads for the first time does not fail that load', async () => {
+      const answer = pendingList()
+      const queryClient = new QueryClient()
+      const load = queryClient.ensureInfiniteQueryData(
+        repliesQuery({} as never),
+      )
+
+      writeArticleReplyVote(
+        queryClient,
+        { articleId: 'a', replyId: 'a-r' },
+        saved,
+      )
+      answer([node('a')])
+
+      await expect(load).resolves.toMatchObject({
+        pages: [{ items: [{ id: 'a' }] }],
+      })
+    })
+
+    it('a list answered after a vote, but asked before it, does not undo the vote', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(1_000)
+      const answer = pendingList()
+      const queryClient = new QueryClient()
+      const load = queryClient.fetchInfiniteQuery(repliesQuery({} as never))
+
+      vi.setSystemTime(2_000)
+      writeArticleReplyVote(
+        queryClient,
+        { articleId: 'a', replyId: 'a-r' },
+        saved,
+      )
+      answer([node('a')])
+      await load
+
+      expect(votesOf(queryClient, 'a', 'a-r')).toEqual(saved)
+    })
+
+    it('a list asked after the vote updates it, with votes others left since', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(1_000)
+      const queryClient = new QueryClient()
+      writeArticleReplyVote(
+        queryClient,
+        { articleId: 'a', replyId: 'a-r' },
+        saved,
+      )
+
+      vi.setSystemTime(2_000)
+      exec.mockResolvedValue({
+        ListArticles: { totalCount: 1, edges: [node('a')] },
+      })
+      await queryClient.fetchInfiniteQuery(repliesQuery({} as never))
+
+      expect(votesOf(queryClient, 'a', 'a-r')).toEqual({
+        positiveCount: 3,
+        negativeCount: 1,
+        ownVote: null,
+      })
     })
   })
 })

@@ -266,8 +266,10 @@ export type ListRepliesQuery = {
         attachmentUrl: string | null
         articleReplies: Array<{
           createdAt: string | null
+          userId: string
           positiveFeedbackCount: number
           negativeFeedbackCount: number
+          ownVote: FeedbackVote | null
           user: {
             name: string | null
             avatarUrl: string | null
@@ -475,6 +477,45 @@ export type GetCurrentUserQuery = {
     avatarUrl: string | null
     avatarType: AvatarTypeEnum | null
     avatarData: string | null
+  } | null
+}
+
+export type VoteOnReplyMutationVariables = Exact<{
+  articleId: string
+  replyId: string
+  vote: FeedbackVote
+  comment?: string | null | undefined
+}>
+
+export type VoteOnReplyMutation = {
+  CreateOrUpdateArticleReplyFeedback: {
+    positiveFeedbackCount: number
+    negativeFeedbackCount: number
+    ownVote: FeedbackVote | null
+  } | null
+}
+
+export type ListReplyFeedbacksQueryVariables = Exact<{
+  articleId: string
+  replyId: string
+}>
+
+export type ListReplyFeedbacksQuery = {
+  ListArticleReplyFeedbacks: {
+    edges: Array<{
+      node: {
+        id: string
+        vote: FeedbackVote | null
+        comment: string | null
+        createdAt: string | null
+        user: {
+          name: string | null
+          avatarUrl: string | null
+          avatarType: AvatarTypeEnum | null
+          avatarData: string | null
+        } | null
+      }
+    }>
   } | null
 }
 
@@ -919,6 +960,10 @@ export const ListRepliesDocument = {
                                   },
                                   {
                                     kind: 'Field',
+                                    name: { kind: 'Name', value: 'userId' },
+                                  },
+                                  {
+                                    kind: 'Field',
                                     name: {
                                       kind: 'Name',
                                       value: 'positiveFeedbackCount',
@@ -930,6 +975,10 @@ export const ListRepliesDocument = {
                                       kind: 'Name',
                                       value: 'negativeFeedbackCount',
                                     },
+                                  },
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'ownVote' },
                                   },
                                   {
                                     kind: 'Field',
@@ -2288,3 +2337,275 @@ export const GetCurrentUserDocument = {
     },
   ],
 } as unknown as DocumentNode<GetCurrentUserQuery, GetCurrentUserQueryVariables>
+export const VoteOnReplyDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'VoteOnReply' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'articleId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'replyId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'vote' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'FeedbackVote' },
+            },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'comment' },
+          },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'CreateOrUpdateArticleReplyFeedback' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'articleId' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'articleId' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'replyId' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'replyId' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'vote' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'vote' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'comment' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'comment' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'positiveFeedbackCount' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'negativeFeedbackCount' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'ownVote' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<VoteOnReplyMutation, VoteOnReplyMutationVariables>
+export const ListReplyFeedbacksDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'ListReplyFeedbacks' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'articleId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'replyId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'ListArticleReplyFeedbacks' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'filter' },
+                value: {
+                  kind: 'ObjectValue',
+                  fields: [
+                    {
+                      kind: 'ObjectField',
+                      name: { kind: 'Name', value: 'articleId' },
+                      value: {
+                        kind: 'Variable',
+                        name: { kind: 'Name', value: 'articleId' },
+                      },
+                    },
+                    {
+                      kind: 'ObjectField',
+                      name: { kind: 'Name', value: 'replyId' },
+                      value: {
+                        kind: 'Variable',
+                        name: { kind: 'Name', value: 'replyId' },
+                      },
+                    },
+                    {
+                      kind: 'ObjectField',
+                      name: { kind: 'Name', value: 'statuses' },
+                      value: {
+                        kind: 'ListValue',
+                        values: [{ kind: 'EnumValue', value: 'NORMAL' }],
+                      },
+                    },
+                  ],
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'first' },
+                value: { kind: 'IntValue', value: '1000' },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'edges' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'node' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'id' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'vote' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'comment' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'createdAt' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'user' },
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'name' },
+                                  },
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'avatarUrl' },
+                                  },
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'avatarType' },
+                                  },
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'avatarData' },
+                                  },
+                                ],
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  ListReplyFeedbacksQuery,
+  ListReplyFeedbacksQueryVariables
+>
