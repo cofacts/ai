@@ -11,12 +11,14 @@ import {
 
 import { ArticleListFilters } from './-components/ArticleListFilters'
 import { ReplyList } from './-components/ReplyList'
+import { SubscribeMenu } from './-components/SubscribeMenu'
 import { REPLY_LIST_STATUSES, needsVisitor, replyListVariables } from './-lib'
 import { topicsQuery } from './-topics.functions'
 import type { ArticleListSearch, ReplyListSearch } from '@/lib/search-params'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'
 import { getVisitorId } from '@/server/visitor.server'
+import { getFeedUrl } from '@/server/feed.server'
 import { useAuth } from '@/lib/auth'
 import {
   REPLY_LIST_SORTS,
@@ -166,6 +168,13 @@ export const countReplies = createServerFn({ method: 'GET' })
     return data.ListArticles?.totalCount ?? 0
   })
 
+// The RSS feed of the list as filtered. Feeds are read by anyone, so 我… filters are left out.
+export const repliesFeedUrl = createServerFn({ method: 'GET' })
+  .validator(readSearch)
+  .handler(({ data: { search } }) =>
+    getFeedUrl(replyListVariables(search, { userId: undefined })),
+  )
+
 // queryKey = [GraphQL operation name, variables]; key and queryFn live together.
 export const repliesQuery = (search: ReplyListSearch) =>
   infiniteQueryOptions({
@@ -182,6 +191,13 @@ export const replyCountQuery = (search: ReplyListSearch) =>
     queryKey: ['CountReplies', search],
     queryFn: () => countReplies({ data: { search } }),
     staleTime: 60_000,
+  })
+
+export const repliesFeedQuery = (search: ReplyListSearch) =>
+  queryOptions({
+    queryKey: ['RepliesFeedUrl', search],
+    queryFn: () => repliesFeedUrl({ data: { search } }),
+    staleTime: Infinity,
   })
 
 export const Route = createFileRoute('/(lists)/replies')({
@@ -222,14 +238,23 @@ function RepliesPage() {
     enabled: draft !== null,
     placeholderData: keepPreviousData,
   })
+  // Loaded once 訂閱本頁 is opened.
+  const [subscribeOpen, setSubscribeOpen] = useState(false)
+  const feedUrl = useQuery({
+    ...repliesFeedQuery(search),
+    enabled: subscribeOpen,
+  }).data
 
   return (
     // Desktop: 4px between the page's sections (nav, title, filters, list, footer), as in Penpot.
     <main className="flex w-full flex-1 flex-col bg-surface-raised md:py-spacing-4">
       <div className="mx-auto flex w-full max-w-[1040px] flex-col px-spacing-20 md:gap-spacing-4 md:px-0">
-        <h1 className="pt-spacing-24 pb-spacing-16 text-type-heading-m text-text-primary md:pt-spacing-48 md:pb-spacing-20">
-          最新查核訊息
-        </h1>
+        <div className="flex items-center justify-between gap-spacing-16 pt-spacing-24 pb-spacing-16 md:pt-spacing-48 md:pb-spacing-20">
+          <h1 className="text-type-heading-m text-text-primary">
+            最新查核訊息
+          </h1>
+          <SubscribeMenu feedUrl={feedUrl} onOpenChange={setSubscribeOpen} />
+        </div>
         <ArticleListFilters
           search={search}
           statuses={REPLY_LIST_STATUSES}
