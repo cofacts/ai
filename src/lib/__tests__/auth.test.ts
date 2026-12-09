@@ -65,6 +65,22 @@ describe('clearUserScopedCache', () => {
       expect(queryClient.getQueryData([key, search])).toBeUndefined()
   })
 
+  test("resets each reply's votes, which hold the user's own vote", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
+    })
+    const queryKey = ['ArticleReplyVote', { articleId: 'a', replyId: 'r' }]
+    queryClient.setQueryData(queryKey, {
+      positiveCount: 1,
+      negativeCount: 0,
+      ownVote: 'UPVOTE',
+    })
+
+    clearUserScopedCache(queryClient)
+
+    expect(queryClient.getQueryData(queryKey)).toBeUndefined()
+  })
+
   test('leaves unrelated caches untouched', () => {
     const queryClient = new QueryClient()
     queryClient.setQueryData(['something-else'], { keep: true })
