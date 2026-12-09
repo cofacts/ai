@@ -167,7 +167,7 @@ export type OgCardData = {
  * Bump when the card's layout changes, so every og.png URL changes and share
  * previews fetch the new look instead of their cached copy.
  */
-const OG_CARD_LAYOUT = 2
+const OG_CARD_LAYOUT = 3
 
 export type OgReplyTypeCount = { type: OgReplyType; count: number }
 

@@ -23,3 +23,9 @@ describe('cardMessageText', () => {
     expect(cardMessageText('😀😀')).toBe('')
   })
 })
+
+describe('cardMessageText format characters', () => {
+  it('drops zero-width spaces, BOMs and direction marks', () => {
+    expect(cardMessageText('﻿快​轉‎發­')).toBe('快轉發')
+  })
+})
