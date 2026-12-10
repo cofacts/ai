@@ -1,6 +1,10 @@
 // Shared by the article page and its -components: the section anchors of
 // /article/:id (Phase 3 design doc §2.4), so links into the page keep working.
 
+import type { ReplyType } from '@/components/FactCheckReplyTitle'
+import { replyTypeText } from '@/components/FactCheckReplyTitle'
+import { termsText } from '@/lib/terms'
+
 export const ARTICLE_SECTION_IDS = {
   replies: 'replies',
   aiAnalysis: 'ai-analysis',
@@ -76,4 +80,55 @@ export function categoryVoteShares({
     agree: Math.floor((agree / total) * 100),
     disagree: Math.floor((disagree / total) * 100),
   }
+}
+
+/**
+ * The replies the 查核回應 section lists, and those their authors deleted, which
+ * rumors-site keeps behind 「有 N 則回應被作者自行刪除」. A reply in neither
+ * NORMAL nor DELETED (e.g. BLOCKED) is not listed.
+ */
+export function splitArticleReplies<T extends { status?: string | null }>(
+  articleReplies: ReadonlyArray<T>,
+): { normal: Array<T>; deleted: Array<T> } {
+  return {
+    normal: articleReplies.filter((reply) => reply.status === 'NORMAL'),
+    deleted: articleReplies.filter((reply) => reply.status === 'DELETED'),
+  }
+}
+
+/** The heading above a reply's references (rumors-site TYPE_REFERENCE_TITLE). NOT_ARTICLE has none. */
+export const REFERENCE_TITLE: Partial<Record<ReplyType, string>> = {
+  RUMOR: '資料佐證',
+  NOT_RUMOR: '資料佐證',
+  OPINIONATED: '不同意見出處',
+}
+
+/**
+ * What 分享 sends or copies for one reply, as rumors-site's ReplyShare: the
+ * result, the reason, the page link, the references, and the license.
+ */
+export function replyShareText({
+  type,
+  text,
+  reference,
+  articleUrl,
+}: {
+  type: ReplyType
+  text: string | null | undefined
+  reference: string | null | undefined
+  /** The article page, without its query or hash. */
+  articleUrl: string
+}) {
+  const referenceTitle = REFERENCE_TITLE[type]
+  return (
+    `${replyTypeText[type]}\n` +
+    `【理由】${(text ?? '').trim()}\n` +
+    `↓詳細解釋↓\n` +
+    `${articleUrl}\n` +
+    (referenceTitle
+      ? `↓${referenceTitle}↓\n${(reference ?? '').trim()}\n`
+      : '') +
+    `--\n` +
+    `ℹ️ ${termsText('此資訊')}\n`
+  )
 }

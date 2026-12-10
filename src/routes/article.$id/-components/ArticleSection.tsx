@@ -11,11 +11,14 @@ export function ArticleSection({
   title,
   children,
   className,
+  headingClassName,
 }: {
   id: string
   title: string
   children: ReactNode
   className?: string
+  /** Restyles the heading, e.g. 查核回應's banner; merged over the default. */
+  headingClassName?: string
 }) {
   const headingId = `${id}-heading`
   return (
@@ -29,7 +32,13 @@ export function ArticleSection({
         className,
       )}
     >
-      <h2 id={headingId} className="text-type-heading-m text-text-primary">
+      <h2
+        id={headingId}
+        className={cn(
+          'text-type-heading-m text-text-primary',
+          headingClassName,
+        )}
+      >
         {title}
       </h2>
       {children}
