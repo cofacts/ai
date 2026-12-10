@@ -237,7 +237,11 @@ function ArticlePage() {
 
         <ArticleSection
           id={ARTICLE_SECTION_IDS.replies}
-          title={`查核回應 (${replies.length})`}
+          title={`本訊息有${replies.length}則查核回應`}
+          // Penpot MessagePage: the heading is a yellow banner, and the replies
+          // hang from it with no gap.
+          className="gap-0"
+          headingClassName="rounded-t-radius-10 border border-border-accent bg-surface-accent-subtle p-spacing-20 text-type-heading-xs text-text-on-accent md:px-spacing-32 md:text-type-heading-s"
         >
           <ArticleRepliesPanel
             articleId={article.id}
@@ -476,28 +480,39 @@ function ArticleRepliesPanel({
     )
 
   return (
-    <div className="flex flex-col gap-spacing-24">
+    // Penpot: the license sits 12px (mobile) / 20px (desktop) under the replies.
+    <div className="flex flex-col gap-spacing-12 md:gap-spacing-20">
       {replies.length === 0 ? (
-        <p className="text-type-body-m text-text-secondary">
+        // Not in Penpot: framed like a reply so the banner above does not hang open.
+        <p className="border border-t-0 border-border-accent bg-surface-base p-spacing-20 text-type-body-m text-text-secondary md:px-spacing-32">
           目前沒有已撰寫的回應，建議對其抱持健康的懷疑。
         </p>
       ) : (
-        <ul className="flex flex-col gap-spacing-24">
-          {replies.map((articleReply) => (
-            <li
-              key={articleReply.replyId}
-              id={replyAnchorId(articleReply.replyId)}
-              className="flex scroll-mt-[124px] flex-col gap-spacing-8 lg:scroll-mt-[88px]"
-            >
-              <ArticleReplyItem
-                articleId={articleId}
-                articleReply={articleReply}
-                now={now}
-                onStatusMessage={setStatusMessage}
-              />
-              {statusButton(articleReply)}
-            </li>
-          ))}
+        // Penpot: the replies are stacked with no gap, under the banner.
+        <ul className="flex flex-col">
+          {replies.map((articleReply) => {
+            const button = statusButton(articleReply)
+            return (
+              <li
+                key={articleReply.replyId}
+                id={replyAnchorId(articleReply.replyId)}
+                className="flex scroll-mt-[124px] flex-col lg:scroll-mt-[88px]"
+              >
+                <ArticleReplyItem
+                  articleId={articleId}
+                  articleReply={articleReply}
+                  now={now}
+                  onStatusMessage={setStatusMessage}
+                />
+                {button && (
+                  // Not in Penpot: a strip under one's own reply, inside the same frame.
+                  <div className="flex border border-t-0 border-border-accent bg-surface-base px-spacing-20 pb-spacing-20 md:px-spacing-32 md:pb-spacing-24">
+                    {button}
+                  </div>
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
 
@@ -527,7 +542,7 @@ function ArticleRepliesPanel({
       </p>
 
       {replies.length > 0 && (
-        <p className="text-type-body-s text-text-secondary">
+        <p className="text-type-caption text-text-secondary md:text-type-body-s">
           以上內容由
           <a href={TERMS_AUTHOR_URL} className="underline">
             {TERMS_AUTHOR}
