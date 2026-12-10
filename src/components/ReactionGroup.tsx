@@ -26,8 +26,13 @@ export type ReactionGroupProps = {
   onVote?: (vote: ReplyVote) => void
   /** 看理由 (`type="reason"`). */
   onShowReasons?: () => void
-  /** The flag button (`type="report"`). */
+  /** The flag button (`type="report"`). Without it there is no flag, e.g. for one's own item. */
   onReport?: () => void
+  /**
+   * What is rated, for the accessible names: 「評價{itemLabel}」 on the group and
+   * 「檢舉{itemLabel}」 on the flag. Defaults to 這則回應.
+   */
+  itemLabel?: string
   /** Disables both vote buttons (R5), e.g. while a vote is being saved. */
   voteDisabled?: boolean
   className?: string
@@ -64,6 +69,7 @@ export function ReactionGroup({
   onShowReasons,
   onReport,
   voteDisabled,
+  itemLabel = '這則回應',
   className,
 }: ReactionGroupProps) {
   const vote = (value: 'UPVOTE' | 'DOWNVOTE') => () =>
@@ -72,7 +78,7 @@ export function ReactionGroup({
   return (
     <div
       role="group"
-      aria-label="評價這則回應"
+      aria-label={`評價${itemLabel}`}
       data-slot="reaction-group"
       className={cn('flex w-full md:inline-flex md:w-auto', className)}
     >
@@ -101,20 +107,25 @@ export function ReactionGroup({
           看理由
         </button>
       ) : (
-        <button
-          type="button"
-          aria-label="檢舉這則回應"
-          className={cn(segment, 'group/action md:px-spacing-12')}
-          onClick={onReport}
-        >
-          {/* While pressed, the flag turns solid. */}
-          <MaterialIcon name="flag_2" className="group-active/action:hidden" />
-          <MaterialIcon
-            name="flag_2"
-            filled
-            className="hidden group-active/action:inline-flex"
-          />
-        </button>
+        onReport && (
+          <button
+            type="button"
+            aria-label={`檢舉${itemLabel}`}
+            className={cn(segment, 'group/action md:px-spacing-12')}
+            onClick={onReport}
+          >
+            {/* While pressed, the flag turns solid. */}
+            <MaterialIcon
+              name="flag_2"
+              className="group-active/action:hidden"
+            />
+            <MaterialIcon
+              name="flag_2"
+              filled
+              className="hidden group-active/action:inline-flex"
+            />
+          </button>
+        )
       )}
     </div>
   )

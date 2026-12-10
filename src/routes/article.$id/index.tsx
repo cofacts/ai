@@ -9,11 +9,14 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query'
 
+import { ArticleActions } from './-components/ArticleActions'
 import { ArticleCategories } from './-components/ArticleCategories'
 import { ArticleOriginal } from './-components/ArticleOriginal'
 import { ArticleQuickNav } from './-components/ArticleQuickNav'
 import { ArticleSection } from './-components/ArticleSection'
 import { CategoryDialog } from './-components/CategoryDialog'
+import { ReplyRequestForm } from './-components/ReplyRequestForm'
+import { ReplyRequests } from './-components/ReplyRequests'
 import {
   addArticleCategory,
   categoriesQuery,
@@ -21,14 +24,23 @@ import {
   removeArticleCategory,
   voteArticleCategory,
 } from './-categories.functions'
-import { ARTICLE_SECTION_IDS, getQuickNavItems, replyAnchorId } from './-lib'
+import { saveReplyRequest, voteReplyRequest } from './-replyRequests.functions'
+import {
+  ARTICLE_SECTION_IDS,
+  findOwnReplyRequest,
+  getQuickNavItems,
+  replyAnchorId,
+  visibleReplyRequests,
+} from './-lib'
 import type { CategoryVote } from './-categories.functions'
 import type { CategoryOptionData } from './-components/CategoryDialog'
+import type { ReplyRequestVote } from './-replyRequests.functions'
 import type { ReplyType } from '@/components/FactCheckReplyTitle'
 import type { GetArticleQuery } from '@/server/gql/graphql'
 
 import { FactCheckReplyTitle } from '@/components/FactCheckReplyTitle'
 import { useAuth } from '@/lib/auth'
+import { canReportAbuse, getSpamReportUrl } from '@/lib/spamReport'
 import { cofactsExec } from '@/server/cofacts.server'
 import { graphql } from '@/server/gql'
 
@@ -192,6 +204,14 @@ function ArticlePage() {
           <ArticleCategoriesPanel
             articleId={article.id}
             articleCategories={article.articleCategories}
+          />
+          <ArticleActionsPanel
+            articleId={article.id}
+            authorId={article.user?.id}
+          />
+          <ReplyRequestsPanel
+            articleId={article.id}
+            replyRequests={article.replyRequests}
           />
         </ArticleSection>
 
@@ -378,5 +398,147 @@ function ArticleCategoriesPanel({
         }
       />
     </>
+  )
+}
+
+/** The page's address without the #anchor, for 分享 and the 檢舉 form. */
+function pageUrl() {
+  const url = new URL(window.location.href)
+  url.hash = ''
+  return url.toString()
+}
+
+function openSpamReport(item: Parameters<typeof getSpamReportUrl>[0]) {
+  window.open(getSpamReportUrl(item), '_blank', 'noopener,noreferrer')
+}
+
+/** 分享 and 檢舉 for the message (rumors-site; not in Penpot). */
+function ArticleActionsPanel({
+  articleId,
+  authorId,
+}: {
+  articleId: string
+  authorId: string | null | undefined
+}) {
+  const { user } = useAuth()
+  const [statusMessage, setStatusMessage] = useState<string | null>(null)
+
+  const share = async () => {
+    setStatusMessage(null)
+    const url = pageUrl()
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ url })
+      } else {
+        await navigator.clipboard.writeText(url)
+        setStatusMessage('已複製這則訊息的連結。')
+      }
+    } catch (error) {
+      // Closing the share sheet is not a failure.
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      setStatusMessage('沒有成功，請稍後再試。')
+    }
+  }
+
+  return (
+    <ArticleActions
+      onShare={() => void share()}
+      onReport={
+        authorId && canReportAbuse(user?.id, authorId)
+          ? () =>
+              openSpamReport({
+                itemType: 'article',
+                itemId: articleId,
+                userId: authorId,
+                pageUrl: pageUrl(),
+              })
+          : undefined
+      }
+      statusMessage={statusMessage}
+    />
+  )
+}
+
+type ReplyRequestRows = NonNullable<
+  GetArticleQuery['GetArticle']
+>['replyRequests']
+
+/**
+ * 網友回報補充 and the 補充 form. A logged-out visitor sees only the 補充 that more people
+ * found helpful than not; voting, reporting and writing need a login.
+ */
+function ReplyRequestsPanel({
+  articleId,
+  replyRequests,
+}: {
+  articleId: string
+  replyRequests: ReplyRequestRows
+}) {
+  const { user, login } = useAuth()
+  const location = useLocation()
+  const queryClient = useQueryClient()
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ['GetArticle', articleId] })
+
+  const vote = useMutation({
+    mutationFn: (input: { replyRequestId: string; vote: ReplyRequestVote }) =>
+      voteReplyRequest({ data: input }),
+    // Keep the votes disabled until the page shows the new counts: the buttons show ownVote.
+    onSuccess: refresh,
+  })
+
+  const visible = visibleReplyRequests(replyRequests, { loggedIn: !!user })
+  const own = findOwnReplyRequest(visible, user?.id)
+
+  return (
+    <ReplyRequests
+      replyRequests={visible.map((request) => {
+        const author = request.user
+        const isOwn = !!user && author?.id === user.id
+        return {
+          id: request.id,
+          user: author ?? null,
+          reason: request.reason ?? '',
+          date: request.updatedAt ?? request.createdAt,
+          positiveCount: request.positiveFeedbackCount ?? 0,
+          negativeCount: request.negativeFeedbackCount ?? 0,
+          // A cached GetArticle may still hold the previous user's vote after logout.
+          ownVote:
+            user &&
+            (request.ownVote === 'UPVOTE' || request.ownVote === 'DOWNVOTE')
+              ? request.ownVote
+              : null,
+          isOwn,
+          voteDisabled:
+            vote.isPending && vote.variables.replyRequestId === request.id,
+          onVote: (value) =>
+            user
+              ? vote.mutate({ replyRequestId: request.id, vote: value })
+              : login(location.pathname),
+          onReport:
+            author && canReportAbuse(user?.id, author.id)
+              ? () =>
+                  openSpamReport({
+                    // rumors-site reports a 補充 by its article.
+                    itemType: 'replyRequest',
+                    itemId: articleId,
+                    userId: author.id,
+                    pageUrl: pageUrl(),
+                  })
+              : undefined,
+        }
+      })}
+      form={
+        <ReplyRequestForm
+          user={user}
+          ownReason={own?.reason}
+          onSubmit={async (reason) => {
+            await saveReplyRequest({ data: { articleId, reason } })
+            await refresh()
+          }}
+          onLogin={() => login(location.pathname)}
+        />
+      }
+    />
   )
 }
