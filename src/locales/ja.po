@@ -41,7 +41,7 @@ msgstr "ほかに付け加えたいことはありますか？"
 
 #: src/components/ArticleMedia.tsx
 msgid "Audio"
-msgstr "音声メッセージ"
+msgstr "音声"
 
 #: src/components/ArticleCard.tsx
 msgid "Bust Hoaxes"
@@ -94,7 +94,7 @@ msgstr "画像"
 
 #: src/components/ArticleMedia.tsx
 msgid "Image message"
-msgstr "画像メッセージ"
+msgstr "画像"
 
 #: src/components/FactCheckReplyTitle.tsx
 msgid "invalid request"
@@ -127,7 +127,7 @@ msgstr "役に立たなかった"
 
 #: src/components/ArticleCard.tsx
 msgid "Original message"
-msgstr "元のメッセージ"
+msgstr "元の情報"
 
 #: src/components/ReactionGroup.tsx
 msgid "Rate this reply"
@@ -209,7 +209,7 @@ msgstr "現在、画像を表示できません。"
 
 #: src/components/ArticleMedia.tsx
 msgid "This is a video message. Open it to see the original video."
-msgstr "動画メッセージです。開いて元の動画をご覧ください。"
+msgstr "動画です。開いて元の動画をご覧ください。"
 
 #: src/components/ArticleMedia.tsx
 msgid "Video"
@@ -217,7 +217,7 @@ msgstr "動画"
 
 #: src/components/ArticleMedia.tsx
 msgid "Video message"
-msgstr "動画メッセージ"
+msgstr "動画"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Why do you think it is not useful?"
