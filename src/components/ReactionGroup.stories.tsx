@@ -104,6 +104,32 @@ export const Report: Story = {
   },
 }
 
+/**
+ * Type = report on something other than a reply, here a 網友補充: `itemLabel` names it in the
+ * group's and the flag's accessible names.
+ */
+export const ReportItemLabel: Story = {
+  args: { type: 'report', itemLabel: '這則補充' },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.getByRole('group', { name: '評價這則補充' }),
+    ).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: '檢舉這則補充' }))
+    await expect(args.onReport).toHaveBeenCalled()
+  },
+}
+
+/** Type = report without `onReport`, e.g. one's own item or a logged-out visitor: no flag. */
+export const ReportUnavailable: Story = {
+  args: { type: 'report', onReport: undefined },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).queryByRole('button', { name: /檢舉/ }),
+    ).not.toBeInTheDocument()
+  },
+}
+
 /** Votes disabled (R5: default look at 50% opacity, `disabled`). */
 export const VoteDisabled: Story = {
   args: { voteDisabled: true },
