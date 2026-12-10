@@ -9,6 +9,7 @@ import step3B from '../-images/line-step-3-2.webp'
 import step4A from '../-images/line-step-4-1.webp'
 import step5A from '../-images/line-step-5-1.webp'
 import step5B from '../-images/line-step-5-2.webp'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 // Ported from rumors-site components/Tutorial/LineTutorial.js (content unchanged).
@@ -48,8 +49,9 @@ const STEPS = [
 /**
  * 可疑訊息怎麼被查核的？ on /about. Penpot draws it as a screenshot of rumors-site's version:
  * a phone showing the LINE screen for the open step, and the five steps beside it, one open at a
- * time. rumors-site auto-advanced the screenshots; here the dots under the phone switch them, so
- * nothing moves on its own (WCAG 2.2.2).
+ * time. rumors-site auto-advanced the screenshots; here the arrows under the phone switch them, so
+ * nothing moves on its own (WCAG 2.2.2). Every screenshot is cropped to step 1's 750:776 screen from
+ * the top, so the taller ones stay inside the phone; the status bar is trimmed from the image files.
  */
 export function LineTutorial() {
   const [active, setActive] = useState(0)
@@ -59,31 +61,42 @@ export function LineTutorial() {
 
   return (
     <div className="flex flex-col items-center gap-spacing-24 md:flex-row md:items-start md:justify-center md:gap-spacing-32">
-      <figure className="relative w-[280px] max-w-full shrink-0 md:w-[320px]">
-        <img src={device} alt="" className="w-full" />
-        <img
-          src={step.images[shot]}
-          alt={`${step.title}的 LINE 畫面`}
-          className="absolute right-[5%] bottom-0 w-[90%]"
-        />
+      <div className="flex shrink-0 flex-col items-center gap-spacing-8">
+        <figure className="relative w-[280px] max-w-full md:w-[320px]">
+          <img src={device} alt="" className="w-full" />
+          <img
+            src={step.images[shot]}
+            alt={`${step.title}的 LINE 畫面`}
+            className="absolute right-[5%] bottom-0 aspect-[750/776] w-[90%] object-cover object-top"
+          />
+        </figure>
         {step.images.length > 1 && (
-          <div className="absolute bottom-spacing-8 flex w-full justify-center gap-spacing-12">
-            {step.images.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                aria-label={`第 ${i + 1} 張畫面`}
-                aria-pressed={i === shot}
-                onClick={() => setShot(i)}
-                className={cn(
-                  'h-spacing-8 w-[32px] rounded-radius-2',
-                  i === shot ? 'bg-surface-accent' : 'bg-surface-secondary',
-                )}
-              />
-            ))}
+          <div className="flex items-center gap-spacing-12">
+            <Button
+              variant="outline"
+              size="md"
+              iconStart="keyboard_arrow_left"
+              aria-label="上一張"
+              disabled={shot === 0}
+              onClick={() => setShot((s) => s - 1)}
+            />
+            <span
+              aria-live="polite"
+              className="min-w-[40px] text-center text-type-ui-s text-text-secondary"
+            >
+              {shot + 1} / {step.images.length}
+            </span>
+            <Button
+              variant="outline"
+              size="md"
+              iconStart="keyboard_arrow_right"
+              aria-label="下一張"
+              disabled={shot === step.images.length - 1}
+              onClick={() => setShot((s) => s + 1)}
+            />
           </div>
         )}
-      </figure>
+      </div>
       <ol className="flex w-full max-w-[404px] flex-col gap-spacing-12">
         {STEPS.map((s, i) => {
           const open = i === active
