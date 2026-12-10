@@ -75,7 +75,8 @@ Chosen options:
   browser, and an I18n instance holds functions, so it can't go there. `beforeLoad` awaits
   `getI18n(locale)` to load the catalog before the first render, and `RootDocument` reads the
   cached promise with `use()`. The locale comes from `getLocale()`, an isomorphic function: the
-  server reads `X-Forwarded-Host` then `Host`, the browser reads `location.hostname`.
+  server reads `Host` (never `X-Forwarded-Host`, which any client could send), the browser
+  reads `location.hostname`.
 
 ### Consequences
 
@@ -98,8 +99,7 @@ Chosen options:
 - Every Storybook story renders through the same `getI18n` and `I18nProvider` (zh-TW by
   default), so `pnpm test` exercises the catalogs.
 - Checked by hand: SSR returns `<html lang="zh-TW|en|ja">` for `localhost`, `en.localhost` and
-  `ja.localhost`, and `X-Forwarded-Host: en.cofacts.tw` gives `en`; the pages hydrate without
-  console errors.
+  `ja.localhost`; the pages hydrate without console errors.
 
 ## Pros and Cons of the Options
 
