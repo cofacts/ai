@@ -43,6 +43,7 @@ import { FactCheckReply } from '@/components/FactCheckReply'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -440,6 +441,7 @@ function ArticleRepliesPanel({
   deletedReplies: Array<ArticleReplyRow>
   now: string
 }) {
+  const { user } = useAuth()
   const queryClient = useQueryClient()
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [deletedOpen, setDeletedOpen] = useState(false)
@@ -462,6 +464,8 @@ function ArticleRepliesPanel({
   })
 
   const statusButton = (articleReply: ArticleReplyRow) =>
+    // A cached GetArticle may still say so after logout; rumors-api would refuse.
+    user &&
     articleReply.canUpdateStatus && (
       <Button
         variant="outline"
@@ -518,7 +522,7 @@ function ArticleRepliesPanel({
 
       {deletedReplies.length > 0 && (
         <p className="text-type-body-m text-text-secondary">
-          有
+          有{' '}
           <button
             type="button"
             className="cursor-pointer text-text-link underline"
@@ -577,6 +581,13 @@ function ArticleRepliesPanel({
               </li>
             ))}
           </ul>
+          <DialogClose
+            render={
+              <Button variant="outline" className="self-end">
+                關閉
+              </Button>
+            }
+          />
         </DialogContent>
       </Dialog>
     </div>
@@ -683,28 +694,36 @@ function ArticleReplyItem({
         else setReasonsWanted(true)
       }}
       onLoginRequired={user ? undefined : () => login(location.pathname)}
-      onShare={async () => {
-        const text = replyShareText({
-          type: replyType,
-          text: reply?.text,
-          reference: reply?.reference,
-          articleUrl: pageUrl(),
-        })
-        try {
-          if (typeof navigator.share === 'function') {
-            await navigator.share({ text })
-            onStatusMessage('分享成功！')
-          } else {
-            await navigator.clipboard.writeText(text)
-            onStatusMessage('已複製到剪貼簿！')
-          }
-        } catch (error) {
-          // Closing the share sheet is not a failure.
-          if (error instanceof DOMException && error.name === 'AbortError')
-            return
-          onStatusMessage('沒有成功，請稍後再試。')
-        }
-      }}
+      // A deleted reply is not shared.
+      onShare={
+        readOnly
+          ? undefined
+          : async () => {
+              const text = replyShareText({
+                type: replyType,
+                text: reply?.text,
+                reference: reply?.reference,
+                articleUrl: pageUrl(),
+              })
+              try {
+                if (typeof navigator.share === 'function') {
+                  await navigator.share({ text })
+                  onStatusMessage('分享成功！')
+                } else {
+                  await navigator.clipboard.writeText(text)
+                  onStatusMessage('已複製到剪貼簿！')
+                }
+              } catch (error) {
+                // Closing the share sheet is not a failure.
+                if (
+                  error instanceof DOMException &&
+                  error.name === 'AbortError'
+                )
+                  return
+                onStatusMessage('沒有成功，請稍後再試。')
+              }
+            }
+      }
       onReport={
         author && canReportAbuse(user?.id, author.id)
           ? () =>

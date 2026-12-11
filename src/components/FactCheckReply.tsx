@@ -1,7 +1,7 @@
 import { useId } from 'react'
 
 import { ExpandableText } from './ExpandableText'
-import { FactCheckReplyTitle } from './FactCheckReplyTitle'
+import { FactCheckReplyTitle, REFERENCE_TITLE } from './FactCheckReplyTitle'
 import { HyperlinkPreview } from './HyperlinkPreview'
 import { ReactionGroup } from './ReactionGroup'
 import { ReplyFeedback } from './ReplyFeedback'
@@ -22,9 +22,9 @@ export type FactCheckReplyProps = {
   /**
    * Penpot Type, chosen by the page, not by the data. List pages (/replies, the report flow)
    * use `default`; the article and reply pages use `with-link`, which adds the brand-yellow
-   * border, the 資料佐證 section, and 分享 / 檢舉 on desktop, and drops the avatar's level.
-   * 資料佐證 shows only when there is a `reference` or `hyperlinks`, so a NOT_ARTICLE reply
-   * on the article page has no empty section.
+   * border, the references section, and 分享 / 檢舉 on desktop, and drops the avatar's level.
+   * The references are titled by `replyType` (資料佐證, or 不同意見出處 for OPINIONATED), show
+   * only when there is a `reference` or `hyperlinks`, and never for NOT_ARTICLE (rumors-site).
    */
   variant?: 'default' | 'with-link'
   replyType: ReplyType
@@ -117,7 +117,10 @@ export function FactCheckReply({
 }: FactCheckReplyProps) {
   const withLink = variant === 'with-link'
   const titleId = useId()
-  const hasReferences = Boolean(reference || hyperlinks?.length)
+  const referenceTitle = REFERENCE_TITLE[replyType]
+  const hasReferences = Boolean(
+    referenceTitle && (reference || hyperlinks?.length),
+  )
   // An unparseable date drops the date line instead of throwing while rendering.
   const created = new Date(createdAt)
   const hasCreatedAt = !Number.isNaN(created.getTime())
@@ -165,7 +168,9 @@ export function FactCheckReply({
         {withLink && hasReferences && (
           <>
             <hr className="border-t border-dashed border-border-control" />
-            <p className="text-type-heading-xs text-text-primary">資料佐證</p>
+            <p className="text-type-heading-xs text-text-primary">
+              {referenceTitle}
+            </p>
             {reference && (
               <p className="text-type-body-m whitespace-pre-line wrap-anywhere text-text-primary">
                 {linkify(reference)}

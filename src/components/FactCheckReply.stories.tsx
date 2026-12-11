@@ -219,6 +219,34 @@ export const WithLinkWithoutActions: Story = {
   },
 }
 
+/** OPINIONATED titles its references 不同意見出處, as rumors-site does. */
+export const WithLinkOpinionated: Story = {
+  args: {
+    ...WithLink.args,
+    replyType: 'OPINIONATED',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText('不同意見出處')).toBeVisible()
+    await expect(canvas.queryByText('資料佐證')).toBeNull()
+  },
+}
+
+/** NOT_ARTICLE shows no references, even when it has some (rumors-site). */
+export const WithLinkNotArticle: Story = {
+  args: {
+    ...WithLink.args,
+    replyType: 'NOT_ARTICLE',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.queryByText('資料佐證')).toBeNull()
+    await expect(
+      canvas.queryByRole('link', { name: /憂心防疫前線人員口罩/ }),
+    ).toBeNull()
+  },
+}
+
 // ── Not in Penpot ──
 
 /** A reply many screens long, as some on cofacts.tw are. */

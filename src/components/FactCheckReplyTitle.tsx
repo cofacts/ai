@@ -12,6 +12,16 @@ export const replyTypeText: Record<ReplyType, string> = {
   NOT_ARTICLE: '不在查證範圍',
 }
 
+/**
+ * The heading above a reply's references (rumors-site TYPE_REFERENCE_TITLE). NOT_ARTICLE has
+ * none: rumors-site shows no references for it.
+ */
+export const REFERENCE_TITLE: Partial<Record<ReplyType, string>> = {
+  RUMOR: '資料佐證',
+  NOT_RUMOR: '資料佐證',
+  OPINIONATED: '不同意見出處',
+}
+
 const textClass: Record<ReplyType, string> = {
   RUMOR: 'text-status-incorrect',
   NOT_RUMOR: 'text-status-correct',

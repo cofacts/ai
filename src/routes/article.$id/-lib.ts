@@ -2,7 +2,10 @@
 // /article/:id (Phase 3 design doc §2.4), so links into the page keep working.
 
 import type { ReplyType } from '@/components/FactCheckReplyTitle'
-import { replyTypeText } from '@/components/FactCheckReplyTitle'
+import {
+  REFERENCE_TITLE,
+  replyTypeText,
+} from '@/components/FactCheckReplyTitle'
 import { termsText } from '@/lib/terms'
 
 export const ARTICLE_SECTION_IDS = {
@@ -94,13 +97,6 @@ export function splitArticleReplies<T extends { status?: string | null }>(
     normal: articleReplies.filter((reply) => reply.status === 'NORMAL'),
     deleted: articleReplies.filter((reply) => reply.status === 'DELETED'),
   }
-}
-
-/** The heading above a reply's references (rumors-site TYPE_REFERENCE_TITLE). NOT_ARTICLE has none. */
-export const REFERENCE_TITLE: Partial<Record<ReplyType, string>> = {
-  RUMOR: '資料佐證',
-  NOT_RUMOR: '資料佐證',
-  OPINIONATED: '不同意見出處',
 }
 
 /**
