@@ -5,10 +5,7 @@ import type { ChatSessionState } from '@/lib/chatCache'
 import type { SessionListItem } from '@/lib/chatSessions.functions'
 import { chatCacheKey } from '@/lib/chatCache'
 import { useSessions } from '@/hooks/useSessions'
-import {
-  SESSION_BUSY_MESSAGE,
-  updateSessionTitle,
-} from '@/lib/chatSessions.functions'
+import { updateSessionTitle } from '@/lib/chatSessions.functions'
 import { handleAuthExpired, isAuthExpiredError } from '@/lib/authExpired'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 
@@ -76,19 +73,21 @@ function SessionItem({ session, isActive, onClose }: SessionItemProps) {
     }
 
     try {
-      await updateSessionTitle({
+      const result = await updateSessionTitle({
         data: {
           sessionId: session.id,
           title: trimmedTitle,
         },
       })
+      if (!result.ok) {
+        // A run started in another window; renaming now would kill it.
+        window.alert('對話還在執行中，請等回覆完成後再改名。')
+        return
+      }
       await queryClient.invalidateQueries({ queryKey: ['sessions'] })
     } catch (err) {
       if (isAuthExpiredError(err)) {
         handleAuthExpired()
-      } else if (err instanceof Error && err.message === SESSION_BUSY_MESSAGE) {
-        // A run started in another window; renaming now would kill it.
-        window.alert(SESSION_BUSY_MESSAGE)
       } else {
         console.error('Failed to update session title:', err)
       }

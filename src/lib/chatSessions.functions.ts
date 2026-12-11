@@ -106,14 +106,14 @@ export const updateSessionTitle = createServerFn({ method: 'POST' })
   .handler(async ({ data: { sessionId, title } }) => {
     const userId = await resolveAdkUserIdOrThrow()
     // Writing session state while a run is going makes the run's next write
-    // fail with StaleSessionError, killing it: a rename waits for the run.
+    // fail with StaleSessionError, killing it: a rename is refused instead.
     const bus = await runBus()
-    if (
-      await bus.writeState(userId, sessionId, { [SESSION_TITLE_KEY]: title })
-    ) {
-      throw new Error(SESSION_BUSY_MESSAGE)
-    }
-    return { ok: true }
+    const busy = await bus.writeState(userId, sessionId, {
+      [SESSION_TITLE_KEY]: title,
+    })
+    return busy
+      ? { ok: false as const, reason: 'busy' as const }
+      : { ok: true as const }
   })
 
 /**
@@ -166,6 +166,3 @@ export const markSessionOpened = createServerFn({ method: 'POST' })
       deferred: await bus.writeState(userId, sessionId, opened),
     }
   })
-
-/** Thrown by updateSessionTitle while a run holds the session. */
-export const SESSION_BUSY_MESSAGE = '對話還在執行中，請等回覆完成後再改名。'
