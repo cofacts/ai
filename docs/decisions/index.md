@@ -7,6 +7,7 @@ this format is itself a record — the 2026-07-23 entry below.
 
 | Date       | Decision                                                                                                     |
 | ---------- | ------------------------------------------------------------------------------------------------------------ |
+| 2026-12-11 | [Draw article og:images in `ingress` with satori + resvg-wasm](20261211-article-og-image-in-ingress.md)      |
 | 2026-11-25 | [Keep list filters in readable, text-parsed URL search params](20261125-list-page-url-search-params.md)      |
 | 2026-11-14 | [Keep runs going after the browser leaves, with Redis Streams](20261114-background-runs-redis-streams.md)    |
 | 2026-11-01 | [Server-side rendering with a session token that rumors-api rejects](20261101-ssr-rejected-session-token.md) |

@@ -19,6 +19,7 @@ import { Route as ReportCheckRouteImport } from './routes/report/check'
 import { Route as AiSessionSessionIdRouteImport } from './routes/_ai/session.$sessionId'
 import { Route as ApiAuthCallbackRouteImport } from './routes/api/auth/callback'
 import { Route as ArticleIdIndexRouteImport } from './routes/article.$id/index'
+import { Route as ArticleIdOgDotpngRouteImport } from './routes/article.$id/og[.]png'
 import { Route as ApiRunsSessionIdCancelRouteImport } from './routes/api/runs.$sessionId.cancel'
 import { Route as ApiRunsSessionIdEventsRouteImport } from './routes/api/runs.$sessionId.events'
 import { Route as ApiRunsSessionIdStartRouteImport } from './routes/api/runs.$sessionId.start'
@@ -73,6 +74,11 @@ const ArticleIdIndexRoute = ArticleIdIndexRouteImport.update({
   path: '/article/$id/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArticleIdOgDotpngRoute = ArticleIdOgDotpngRouteImport.update({
+  id: '/article/$id/og.png',
+  path: '/article/$id/og.png',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiRunsSessionIdCancelRoute = ApiRunsSessionIdCancelRouteImport.update({
   id: '/api/runs/$sessionId/cancel',
   path: '/api/runs/$sessionId/cancel',
@@ -104,6 +110,7 @@ export interface FileRoutesByFullPath {
   '/report/': typeof ReportIndexRoute
   '/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
+  '/article/$id/og.png': typeof ArticleIdOgDotpngRoute
   '/article/$id/': typeof ArticleIdIndexRoute
   '/api/runs/$sessionId/cancel': typeof ApiRunsSessionIdCancelRoute
   '/api/runs/$sessionId/events': typeof ApiRunsSessionIdEventsRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByTo {
   '/report': typeof ReportIndexRoute
   '/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
+  '/article/$id/og.png': typeof ArticleIdOgDotpngRoute
   '/article/$id': typeof ArticleIdIndexRoute
   '/api/runs/$sessionId/cancel': typeof ApiRunsSessionIdCancelRoute
   '/api/runs/$sessionId/events': typeof ApiRunsSessionIdEventsRoute
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   '/report/': typeof ReportIndexRoute
   '/_ai/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
+  '/article/$id/og.png': typeof ArticleIdOgDotpngRoute
   '/article/$id/': typeof ArticleIdIndexRoute
   '/api/runs/$sessionId/cancel': typeof ApiRunsSessionIdCancelRoute
   '/api/runs/$sessionId/events': typeof ApiRunsSessionIdEventsRoute
@@ -153,6 +162,7 @@ export interface FileRouteTypes {
     | '/report/'
     | '/session/$sessionId'
     | '/api/auth/callback'
+    | '/article/$id/og.png'
     | '/article/$id/'
     | '/api/runs/$sessionId/cancel'
     | '/api/runs/$sessionId/events'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/report'
     | '/session/$sessionId'
     | '/api/auth/callback'
+    | '/article/$id/og.png'
     | '/article/$id'
     | '/api/runs/$sessionId/cancel'
     | '/api/runs/$sessionId/events'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/report/'
     | '/_ai/session/$sessionId'
     | '/api/auth/callback'
+    | '/article/$id/og.png'
     | '/article/$id/'
     | '/api/runs/$sessionId/cancel'
     | '/api/runs/$sessionId/events'
@@ -199,6 +211,7 @@ export interface RootRouteChildren {
   ReportCheckRoute: typeof ReportCheckRoute
   ReportIndexRoute: typeof ReportIndexRoute
   ApiAuthCallbackRoute: typeof ApiAuthCallbackRoute
+  ArticleIdOgDotpngRoute: typeof ArticleIdOgDotpngRoute
   ArticleIdIndexRoute: typeof ArticleIdIndexRoute
   ApiRunsSessionIdCancelRoute: typeof ApiRunsSessionIdCancelRoute
   ApiRunsSessionIdEventsRoute: typeof ApiRunsSessionIdEventsRoute
@@ -277,6 +290,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArticleIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/article/$id/og.png': {
+      id: '/article/$id/og.png'
+      path: '/article/$id/og.png'
+      fullPath: '/article/$id/og.png'
+      preLoaderRoute: typeof ArticleIdOgDotpngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/runs/$sessionId/cancel': {
       id: '/api/runs/$sessionId/cancel'
       path: '/api/runs/$sessionId/cancel'
@@ -339,6 +359,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReportCheckRoute: ReportCheckRoute,
   ReportIndexRoute: ReportIndexRoute,
   ApiAuthCallbackRoute: ApiAuthCallbackRoute,
+  ArticleIdOgDotpngRoute: ArticleIdOgDotpngRoute,
   ArticleIdIndexRoute: ArticleIdIndexRoute,
   ApiRunsSessionIdCancelRoute: ApiRunsSessionIdCancelRoute,
   ApiRunsSessionIdEventsRoute: ApiRunsSessionIdEventsRoute,
