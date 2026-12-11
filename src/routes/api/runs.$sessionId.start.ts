@@ -1,28 +1,29 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { getCookie } from '@tanstack/react-start/server'
+import type { StartRequest } from '@/lib/runsApi'
 import { AdkRunError, RunBusUnavailable } from '@/server/runs/runBus.server'
 import { json, runsMiddleware } from '@/server/runs/index.server'
 import { SESSION_COOKIE_NAME } from '@/server/sessionCookie'
 
-// POST /api/runs/:sessionId/start  {newMessage}
+// POST /api/runs/:sessionId/start  StartRequest (src/lib/runsApi.ts)
 //
 // 202 once ADK has accepted the run, 409 while the session already has one.
-// The run's events, starting with the stored message, come on the events
-// feed; the invocation id isn't known until then.
+// The run's events, starting with a `started` frame, come on the events feed.
 export const Route = createFileRoute('/api/runs/$sessionId/start')({
   server: {
     middleware: [runsMiddleware],
     handlers: {
       POST: async ({ request, params, context }) => {
-        const { newMessage, sendId } = (await request.json()) as {
-          newMessage: unknown
-          sendId?: unknown
-        }
+        // Parsed from the network: sendId is checked, newMessage goes to ADK
+        // (which validates it).
+        const { newMessage, sendId } = (await request.json()) as Partial<
+          Record<keyof StartRequest, unknown>
+        >
         try {
           const { started } = await context.bus.start({
             userId: context.userId,
             sessionId: params.sessionId,
-            newMessage,
+            newMessage: newMessage as StartRequest['newMessage'],
             sendId:
               typeof sendId === 'string' ? sendId.slice(0, 64) : undefined,
             token: getCookie(SESSION_COOKIE_NAME),

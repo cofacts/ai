@@ -27,7 +27,7 @@ export const LIMITS = {
   abortMarkerWaitMs: 2_000,
 }
 
-export type RunEnd = 'completed' | 'cancelled' | 'interrupted'
+export type { RunEnd } from '@/lib/runsApi'
 
 export const lockKey = (u: string, s: string) => `${KEY_PREFIX}:run:${u}:${s}`
 export const streamKey = (u: string, s: string) =>

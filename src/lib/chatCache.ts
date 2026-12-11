@@ -4,6 +4,7 @@ import { UPLOAD_FILENAME_PREFIX } from './adk'
 import type { SseFrame } from './sse'
 import type { QueryClient } from '@tanstack/react-query'
 import type { AdkEvent, AdkPart, ChatMessage, ToolInvocation } from './adk'
+import type { StartRequest, StartedPayload, SyncedPayload } from './runsApi'
 
 export interface ChatSessionState {
   messages: Array<ChatMessage>
@@ -316,7 +317,7 @@ async function sendParts(
     response = await fetch(`/api/runs/${encodeURIComponent(sessionId)}/start`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ newMessage, sendId }),
+      body: JSON.stringify({ newMessage, sendId } satisfies StartRequest),
     })
   } catch (err) {
     // Nothing started: show the error and give the draft back.
@@ -543,7 +544,7 @@ function applyFrame(
 ) {
   switch (frame.type) {
     case 'synced': {
-      const { running } = JSON.parse(frame.data) as { running: boolean }
+      const { running } = JSON.parse(frame.data) as SyncedPayload
       if (running) {
         setChat(queryClient, sessionId, (prev) => ({
           ...prev,
@@ -569,10 +570,9 @@ function applyFrame(
     case 'started': {
       // A run began, from this window or another; its frames come next.
       conn.fresh = false
-      let started: { message?: unknown; startedAt?: number; sendId?: string } =
-        {}
+      let started: Partial<StartedPayload> = {}
       try {
-        started = JSON.parse(frame.data) as typeof started
+        started = JSON.parse(frame.data) as StartedPayload
       } catch {
         // keep the defaults: still a run
       }

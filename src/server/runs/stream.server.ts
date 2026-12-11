@@ -1,6 +1,7 @@
 /** Entries of a session's Redis Stream, and the batched writer. */
 import { LIMITS, trim } from './keys.server'
 import type { Redis, RunEnd } from './keys.server'
+import type { StartedPayload } from '@/lib/runsApi'
 
 /**
  * One entry of a session's Redis Stream: the run's start, our envelope
@@ -16,10 +17,10 @@ export type Entry = {
   | {
       type: 'started'
       /**
-       * JSON of `{message, startedAt, sendId}`: the user's message as sent
-       * (ADK content, `{role, parts}`, attachment bytes left out), the run's
-       * start in epoch seconds, and the sending window's id for the send. /run_sse doesn't echo the message, so this is
-       * how other windows see the question before ADK answers.
+       * JSON of a `StartedPayload` (src/lib/runsApi.ts), passed to the
+       * browser unparsed as the `started` frame. /run_sse doesn't echo the
+       * message, so this is how other windows see the question before ADK
+       * answers.
        */
       data: string
     }
@@ -93,8 +94,12 @@ export class StreamWriter {
   ) {}
 
   /** The run's first entry (see Entry's `started`). */
-  started(data: string) {
-    this.push({ runId: this.runId, type: 'started', data })
+  started(payload: StartedPayload) {
+    this.push({
+      runId: this.runId,
+      type: 'started',
+      data: JSON.stringify(payload),
+    })
   }
 
   put(data: string, partial: boolean) {

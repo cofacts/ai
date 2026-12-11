@@ -61,6 +61,7 @@ import { StreamHub } from './streamHub.server'
 import type { RawEntry } from './stream.server'
 import type { Redis, RunEnd } from './keys.server'
 import type { AdkAccess, AdkEvent, RunSseFrame } from './adk.server'
+import type { StartRequest, StartedPayload } from '@/lib/runsApi'
 import { sseFrames } from '@/lib/sse'
 
 interface Run {
@@ -74,7 +75,7 @@ interface Run {
   /** Epoch seconds, as ADK's event timestamps. */
   startedAt: number
   /** The user's message and the sender's id, for the `started` entry. */
-  newMessage: unknown
+  newMessage: StartRequest['newMessage']
   sendId: string | undefined
 }
 
@@ -94,10 +95,11 @@ export interface StartResult {
  * The user's message without the attachments' bytes (base64 inline data, up
  * to megabytes): windows that didn't send it show those as named files.
  */
-export function withoutAttachmentBytes(message: unknown): unknown {
-  if (!message || typeof message !== 'object') return message
+export function withoutAttachmentBytes(
+  message: StartRequest['newMessage'],
+): StartedPayload['message'] {
   const { parts, ...rest } = message as { parts?: unknown }
-  if (!Array.isArray(parts)) return message
+  if (!Array.isArray(parts)) return message as StartedPayload['message']
   return {
     ...rest,
     parts: parts.map((part: unknown) => {
@@ -107,7 +109,7 @@ export function withoutAttachmentBytes(message: unknown): unknown {
       const { data: _bytes, ...meta } = inline
       return { ...(part as object), inlineData: meta }
     }),
-  }
+  } as StartedPayload['message']
 }
 
 export class RunBus {
@@ -163,7 +165,7 @@ export class RunBus {
   async start(args: {
     userId: string
     sessionId: string
-    newMessage: unknown
+    newMessage: StartRequest['newMessage']
     /** The sending window's id for this send, echoed in `started`. */
     sendId?: string
     token: string | undefined
@@ -268,13 +270,12 @@ export class RunBus {
     // /run_sse never echoes the user's message, and its first frame waits
     // for the model. Other windows learn of the run, and see its question,
     // from this entry; ADK's stored copy reaches them at the run's end.
-    writer.started(
-      JSON.stringify({
-        message: withoutAttachmentBytes(run.newMessage),
-        startedAt: run.startedAt,
-        sendId: run.sendId,
-      }),
-    )
+    const started: StartedPayload = {
+      message: withoutAttachmentBytes(run.newMessage),
+      startedAt: run.startedAt,
+      sendId: run.sendId,
+    }
+    writer.started(started)
     const timeout = setTimeout(
       () => this.stop(run, 'interrupted'),
       LIMITS.runTimeoutMs,
