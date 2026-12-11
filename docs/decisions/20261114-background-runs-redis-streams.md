@@ -197,6 +197,26 @@ The rest follows from these two flows:
 - If the agent raises, `/run_sse` sends an `error` frame and ends normally; the run ends as
   `interrupted`.
 
+### Why API routes, not server functions
+
+The three endpoints (`start`, `events`, `cancel`) are TanStack Start API routes, not server
+functions, because they rely on plain HTTP:
+
+- `events` is a long-lived `text/event-stream` with heartbeats. The client reconnects with
+  `?since=` when Cloud Run's request timeout closes it, and the route watches `request.signal`
+  to stop watching Redis the moment the window goes away. Server functions stream through their
+  own serialization, which hides all of that.
+- The client branches on the status: 202 started, 409 another run holds the session (the draft
+  goes back to the input), 503 `disabled` (fall back to `/api/run-sse`), 401, 404. A server
+  function turns errors into its own thrown shape.
+- They can be read with `curl` or a plain `fetch`, frame by frame, which is how preview
+  problems were diagnosed. The old `/api/run-sse` was an API route too, so both paths read
+  their SSE the same way.
+
+The cost is no end-to-end types: the client's `fetch` calls and frame parsing in `chatCache.ts`
+are written by hand, and each route checks auth itself through `runRoute()`. Calls that are a
+plain request and response, such as writing session state, stay server functions.
+
 ### What Redis stores, and why each key is needed
 
 All keys are per session, prefixed `cofacts-ai:` and expiring, because the production Redis is
