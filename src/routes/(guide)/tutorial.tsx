@@ -53,6 +53,9 @@ function TutorialPage() {
                 key={t.tab}
                 to="/tutorial"
                 search={t.tab === 'bust-hoaxes' ? {} : { tab: t.tab }}
+                // Match search exactly: by default `{}` counts as a subset of
+                // any search, so 我想闢謠 would also get aria-current="page".
+                activeOptions={{ exact: true }}
                 aria-current={active ? 'page' : undefined}
                 className="group flex w-[216px] max-w-[calc(50vw-22px)] flex-col items-center"
               >
