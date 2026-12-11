@@ -51,6 +51,13 @@ spec:
           value: "https://langfuse.cofacts.tw"
         - name: LANGFUSE_TRACING_ENVIRONMENT
           value: "${LANGFUSE_TRACING_ENVIRONMENT}"
+        # 👍 / 👎 on rumors-api's AI replies (/article/:id AI 自動分析) are scores
+        # in rumors-api's own Langfuse project, not the ADK one above. Only its
+        # public key (score-create only). Empty = voting buttons hidden.
+        - name: RUMORS_LANGFUSE_BASE_URL
+          value: "${RUMORS_LANGFUSE_BASE_URL}"
+        - name: RUMORS_LANGFUSE_PUBLIC_KEY
+          value: "${RUMORS_LANGFUSE_PUBLIC_KEY}"
       - name: backend
         image: ${BACKEND_IMAGE}
         resources:

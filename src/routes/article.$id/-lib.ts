@@ -236,3 +236,65 @@ export function ogImageVersion({
   }
   return (hash >>> 0).toString(36)
 }
+
+/**
+ * Where 「我要查核闢謠」 and 「與 Cofacts AI 討論」 go: the AI fact-check page with
+ * this message (Track 5 of cofacts/ai#184 reads `?article=`).
+ */
+export function aiCheckHref(articleId: string) {
+  return `/ai?article=${encodeURIComponent(articleId)}`
+}
+
+type CooccurrenceArticle = { id: string }
+
+export type CooccurrenceGroup<TArticle extends CooccurrenceArticle> = {
+  /** The ids of the messages sent together, sorted and joined. */
+  key: string
+  /** The other messages of the group, without the current one. */
+  articles: Array<TArticle>
+  /** How many times this set of messages was sent together. */
+  count: number
+  /** When it was last sent together (ISO string). */
+  lastCooccurredAt: string
+}
+
+/**
+ * 訊息組合, as rumors-site's CooccurrenceSection groups it: cooccurrences of the
+ * same set of messages count as one group, most often sent first, then the most
+ * recent. A group that is only the current message is left out.
+ */
+export function groupCooccurrences<TArticle extends CooccurrenceArticle>(
+  cooccurrences: ReadonlyArray<{
+    createdAt: string
+    articles: ReadonlyArray<TArticle>
+  }>,
+  currentArticleId: string,
+): Array<CooccurrenceGroup<TArticle>> {
+  const groups = new Map<string, CooccurrenceGroup<TArticle>>()
+  for (const { createdAt, articles } of cooccurrences) {
+    const key = articles
+      .map(({ id }) => id)
+      .sort()
+      .join(',')
+    const group = groups.get(key)
+    if (group) {
+      group.count += 1
+      if (Date.parse(createdAt) > Date.parse(group.lastCooccurredAt))
+        group.lastCooccurredAt = createdAt
+    } else {
+      groups.set(key, {
+        key,
+        articles: articles.filter(({ id }) => id !== currentArticleId),
+        count: 1,
+        lastCooccurredAt: createdAt,
+      })
+    }
+  }
+  return [...groups.values()]
+    .filter((group) => group.articles.length > 0)
+    .sort(
+      (a, b) =>
+        b.count - a.count ||
+        Date.parse(b.lastCooccurredAt) - Date.parse(a.lastCooccurredAt),
+    )
+}

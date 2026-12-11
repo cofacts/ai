@@ -7,7 +7,8 @@ import { cn } from '@/lib/utils'
  * Penpot Layout/ActionPanel (快速索引). One `<nav aria-label="本頁索引">` of
  * anchor links: a column under a visible 「快速索引」 heading on desktop, a row
  * that scrolls sideways under the site nav on mobile. 「我要查核闢謠」 sits
- * outside the row: in the panel on desktop, floating at the bottom on mobile.
+ * outside the row: in the panel on desktop, floating at the bottom left on mobile
+ * (Penpot 開發 Note: 手機版的查核按鈕維持在左下).
  */
 export function ArticleQuickNav({
   items,
@@ -55,7 +56,7 @@ export function ArticleQuickNav({
           href={checkHref}
           className={cn(
             buttonVariants({ variant: 'primary', size: 'lg' }),
-            'fixed right-spacing-20 bottom-spacing-20 z-20 lg:static lg:mt-spacing-16 lg:w-full',
+            'fixed bottom-spacing-20 left-spacing-20 z-20 lg:static lg:mt-spacing-16 lg:w-full',
           )}
         >
           我要查核闢謠

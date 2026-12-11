@@ -177,6 +177,13 @@ Langfuse scores (the secret key stays server-side, proxied through the BFF). Tra
 debugging is the team's standard workflow — most decisions here cite the trace that exposed
 the problem.
 
+A second Langfuse project belongs to rumors-api, which writes the AI replies shown in
+`/article/:id`'s AI 自動分析. 👍 / 👎 on those replies are `user-feedback` scores on the
+reply's trace in that project, sent through the BFF with only its public key
+(`RUMORS_LANGFUSE_BASE_URL` / `RUMORS_LANGFUSE_PUBLIC_KEY`, the values rumors-site uses);
+without them the buttons are hidden.
+→ decision: [AI reply votes to rumors-api's Langfuse](decisions/20261211-ai-reply-votes-to-rumors-langfuse.md).
+
 ## Invariant
 
 `src/lib/adk.ts` (`AllTools`, the frontend's tool-name → args/response map) must be kept in
