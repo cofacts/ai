@@ -249,6 +249,32 @@ are written by hand. Sign-in and the Redis check are a request middleware (`runs
 each route lists, answering 401 or 503 before the handler runs. Calls that are a
 plain request and response, such as writing session state, stay server functions.
 
+### Who may touch a session
+
+The routes don't check whether `sessionId` belongs to the user; each layer is keyed by user
+instead, so another user's session can't be reached:
+
+- **The user comes from the server only.** `runsMiddleware` resolves `userId` from the sign-in
+  cookie. The browser sends only `sessionId`.
+- **ADK keys sessions by user.** `/run_sse` and the session API look the session up by
+  `(app, userId, sessionId)`; another user's session isn't found, and ADK answers 404. This
+  relies on ADK's `auto_create_session` staying off (the default, and `adk/main.py` doesn't set
+  it); with it on, an unknown `sessionId` would create an empty session for the caller instead.
+- **Redis keys include the user** (`run:<user>:<session>`, and the stream and cancel keys), and
+  so does `RunBus`'s map of the runs it holds.
+
+Per route:
+
+| Route    | Another user's `sessionId`                                                                                                                                                      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start`  | Takes the lock and clears the stream under the caller's own keys, then ADK answers 404; the lock is released and the route answers 404. Nothing of the other user's is touched. |
+| `events` | Reads the session from ADK first; not found, so 404 before Redis is read.                                                                                                       |
+| `cancel` | Looks only at the caller's own run map and lock key; no run there, so 404. ADK isn't asked.                                                                                     |
+
+Session-state writes (renames, "opened" times) go through ADK's session API with the caller's
+`userId` too. The tests fake ADK, so they don't cover ADK's 404; checking ownership in the BFF
+as well would cost one more ADK request per send, and isn't needed while the above holds.
+
 ### What Redis stores, and why each key is needed
 
 All keys are per session, prefixed `cofacts-ai:` and expiring, because the production Redis is
