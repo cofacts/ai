@@ -106,7 +106,12 @@ RunBus (one per process)
 ```
 
 - `StreamHub` exists so Redis connections grow with processes, not open windows: without it,
-  each window would hold its own blocking `XREAD`.
+  each window would hold its own blocking `XREAD`. It sends one `XREAD BLOCK` per round over
+  all the keys its windows watch, on a connection of its own, and hands each entry to the
+  windows on that key:
+
+  ![StreamHub: one connection per process reads every watched stream](20261114-background-runs-streamhub.svg)
+
 - `Feed` turns stream entries into SSE frames and, when a run ends, reads ADK's stored events
   once to send what the stream missed (such as the abort marker). It needs only ADK, not the
   bus.
