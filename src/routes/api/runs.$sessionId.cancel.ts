@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { json, runRoute } from '@/server/runs'
+import { json, runsMiddleware } from '@/server/runs'
 
 // POST /api/runs/:sessionId/cancel
 //
@@ -7,11 +7,10 @@ import { json, runRoute } from '@/server/runs'
 // another process holds it), 404 when there is none.
 export const Route = createFileRoute('/api/runs/$sessionId/cancel')({
   server: {
+    middleware: [runsMiddleware],
     handlers: {
-      POST: async ({ params }) => {
-        const ctx = await runRoute()
-        if ('response' in ctx) return ctx.response
-        return (await ctx.bus.cancel(ctx.userId, params.sessionId))
+      POST: async ({ params, context }) => {
+        return (await context.bus.cancel(context.userId, params.sessionId))
           ? json({}, 202)
           : json({ message: 'No run in progress' }, 404)
       },

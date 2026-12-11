@@ -2,6 +2,7 @@
  * The process's RunBus, wired to ADK over HTTP. ADK is used unchanged:
  * /run_sse to run, the session API to read and write the session.
  */
+import { createMiddleware } from '@tanstack/react-start'
 import { RunBusUnavailable, getRunBus } from './runBus'
 import type { AdkAccess } from './adk'
 import type { RunBus } from './runBus'
@@ -81,31 +82,33 @@ export async function runBus(): Promise<RunBus> {
 }
 
 /**
- * What every /api/runs/:sessionId/* route needs first: the signed-in user
- * and the bus. Answers 401 when the login expired and 503 when Redis is
- * unset or unreachable.
+ * Request middleware for the /api/runs/* routes: answers 401 when the user
+ * isn't signed in and 503 when the run bus is unavailable (no Redis);
+ * otherwise hands the route `context.userId` and `context.bus`.
  */
-export async function runRoute(): Promise<
-  { userId: string; bus: RunBus } | { response: Response }
-> {
-  let userId: string
-  try {
-    userId = await resolveAdkUserIdOrThrow()
-  } catch (err) {
-    if (err instanceof Error && err.message === AUTH_EXPIRED_MESSAGE) {
-      return { response: json({ message: 'Authentication required' }, 401) }
+export const runsMiddleware = createMiddleware({ type: 'request' }).server(
+  async ({ next }) => {
+    let userId: string
+    try {
+      userId = await resolveAdkUserIdOrThrow()
+    } catch (err) {
+      if (err instanceof Error && err.message === AUTH_EXPIRED_MESSAGE) {
+        return json({ message: 'Authentication required' }, 401)
+      }
+      throw err
     }
-    throw err
-  }
-  try {
-    return { userId, bus: await runBus() }
-  } catch (err) {
-    if (err instanceof RunBusUnavailable) {
-      return { response: json({ message: err.message }, 503) }
+    let bus: RunBus
+    try {
+      bus = await runBus()
+    } catch (err) {
+      if (err instanceof RunBusUnavailable) {
+        return json({ message: err.message }, 503)
+      }
+      throw err
     }
-    throw err
-  }
-}
+    return next({ context: { userId, bus } })
+  },
+)
 
 export function json(body: unknown, status: number) {
   return new Response(JSON.stringify(body), {

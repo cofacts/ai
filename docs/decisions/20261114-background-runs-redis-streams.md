@@ -245,7 +245,8 @@ functions, because they rely on plain HTTP:
   problems were diagnosed.
 
 The cost is no end-to-end types: the client's `fetch` calls and frame parsing in `chatCache.ts`
-are written by hand, and each route checks auth itself through `runRoute()`. Calls that are a
+are written by hand. Sign-in and the Redis check are a request middleware (`runsMiddleware`) that
+each route lists, answering 401 or 503 before the handler runs. Calls that are a
 plain request and response, such as writing session state, stay server functions.
 
 ### What Redis stores, and why each key is needed

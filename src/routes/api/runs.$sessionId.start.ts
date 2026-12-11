@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { getCookie } from '@tanstack/react-start/server'
 import { AdkRunError, RunBusUnavailable } from '@/server/runs/runBus'
-import { json, runRoute } from '@/server/runs'
+import { json, runsMiddleware } from '@/server/runs'
 import { SESSION_COOKIE_NAME } from '@/server/sessionCookie'
 
 // POST /api/runs/:sessionId/start  {newMessage}
@@ -11,16 +11,15 @@ import { SESSION_COOKIE_NAME } from '@/server/sessionCookie'
 // feed; the invocation id isn't known until then.
 export const Route = createFileRoute('/api/runs/$sessionId/start')({
   server: {
+    middleware: [runsMiddleware],
     handlers: {
-      POST: async ({ request, params }) => {
-        const ctx = await runRoute()
-        if ('response' in ctx) return ctx.response
+      POST: async ({ request, params, context }) => {
         const { newMessage } = (await request.json()) as {
           newMessage: unknown
         }
         try {
-          const { started } = await ctx.bus.start({
-            userId: ctx.userId,
+          const { started } = await context.bus.start({
+            userId: context.userId,
             sessionId: params.sessionId,
             newMessage,
             token: getCookie(SESSION_COOKIE_NAME),

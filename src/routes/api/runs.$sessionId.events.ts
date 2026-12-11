@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { HEARTBEAT_INTERVAL_MS, withHeartbeat } from '@/server/runs/heartbeat'
 import { SessionNotFound } from '@/server/runs/runBus'
-import { json, runRoute } from '@/server/runs'
+import { json, runsMiddleware } from '@/server/runs'
 
 // GET /api/runs/:sessionId/events?since=<event id>
 //
@@ -10,14 +10,13 @@ import { json, runRoute } from '@/server/runs'
 // src/server/runs/sse.ts for the frames.
 export const Route = createFileRoute('/api/runs/$sessionId/events')({
   server: {
+    middleware: [runsMiddleware],
     handlers: {
-      GET: async ({ request, params }) => {
-        const ctx = await runRoute()
-        if ('response' in ctx) return ctx.response
+      GET: async ({ request, params, context }) => {
         const since = new URL(request.url).searchParams.get('since')
         try {
-          const body = await ctx.bus.openEvents(
-            ctx.userId,
+          const body = await context.bus.openEvents(
+            context.userId,
             params.sessionId,
             since,
             request.signal,
