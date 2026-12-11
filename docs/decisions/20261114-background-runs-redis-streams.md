@@ -76,21 +76,38 @@ request owns. That task writes every event to Redis. Browsers are consumers of R
 ADK. Below, there is one window; more windows are more readers of the same Redis Stream, so
 they all show the same thing.
 
+Two kinds of data, two places:
+
+- **ADK's session is the history.** As `/run_sse` runs, ADK appends every complete event (a
+  finished message, a tool call, a tool result) to the session before sending it; it never
+  stores `partial` events. A page load reads history from ADK, not from Redis.
+- **Redis holds only the run in progress**, partial text included, so a window can watch it
+  live or join it halfway. It expires shortly after the run ends.
+
+In the BFF this is `RunBus` (`src/server/runBus.ts`), one per BFF process. Each process's
+`RunBus` drains only the runs it started itself. Processes never talk to each other directly;
+they coordinate through Redis (see the keys below): a per-session lock lets only one of them
+start a run, a cancel key passes a stop to the `RunBus` that holds the run, and each process
+reads the streams of the sessions its viewers have open, so a viewer can be served by any
+instance.
+
 ### Sending a message
 
 ```mermaid
 sequenceDiagram
     participant B as Browser
-    participant S as BFF
+    participant S as BFF (RunBus)
     participant R as Redis
     participant A as ADK
     B->>S: POST /api/runs/:sid/start {newMessage}
     S->>R: SET run lock NX (30s, renewed every 10s)
     S->>R: DEL stream (the previous run's leftovers)
-    S->>A: POST /run_sse
+    S->>A: POST /run_sse {newMessage}
+    A->>A: store the user message in the session
     S-->>B: 202 started
     Note over S: drain task (owned by no request)
     loop until /run_sse ends
+        A->>A: store the event in the session<br/>(complete events only, not partials)
         A-->>S: SSE event
         S->>R: XADD stream {runId, event, partial} (50ms batches)
     end
@@ -103,24 +120,32 @@ The browser doesn't read the run from this POST: it already has the session's fe
 section), which picks the run up from Redis. If another window's run holds the lock, `start`
 answers 409 and the window just watches that run.
 
-Two details:
+Details:
 
-- `/run_sse` doesn't send the user's message, so when the first event names the invocation the
-  BFF reads the stored user message from ADK's session API and writes it to the stream first;
-  other windows see the question too.
-- Stop is `POST .../cancel`. The owner aborts its `/run_sse` request; ADK cancels the run and
-  stores `INVOCATION_ABORTED`. A cancel landing on another BFF process sets a Redis flag the
-  owner checks every second. ADK stores none of the partial events of the message being typed,
-  so `KeepPartialOnAbortPlugin` remembers their text and puts it on the abort marker
-  (`on_event_callback` sees every event before ADK stores it). The owner waits up to 2s for
-  that marker before writing `done`, so a window catching up at the end gets the kept text.
+- **The drain task** is an async function that `RunBus.start()` calls without awaiting:
+  `run.done = this.drain(run, response.body)`. `start()` returns once ADK has accepted the
+  request, the route answers 202, and the promise keeps reading `/run_sse` in Node's event loop
+  until the run ends. The `RunBus` keeps the run (its `AbortController` and that promise) in a
+  map, so only the process that started a run can abort it. On Cloud Run this is why CPU
+  throttling is off: the code keeps working after the response has been sent.
+- **The user's message.** The `/run_sse` request carries the new message, and ADK stores it in
+  the session, but the SSE response doesn't send it back. Windows that only read the stream
+  would miss the question, so when the first event names the invocation, the drain task reads
+  the stored user message from ADK's session API and writes it to the stream first.
+- **Stop** is `POST .../cancel`. The `RunBus` holding the run aborts its `/run_sse` request;
+  ADK cancels the run and stores an `INVOCATION_ABORTED` marker. A cancel that reaches another
+  BFF process sets the cancel key, which the holding `RunBus` checks every second. ADK stores
+  none of the partial events of the message being typed, so `KeepPartialOnAbortPlugin`
+  remembers their text and puts it on the abort marker (`on_event_callback` sees every event
+  before ADK stores it). The drain task waits up to 2s for that marker before writing `done`, so
+  a window catching up at the end gets the kept text.
 
 ### Loading a session
 
 ```mermaid
 sequenceDiagram
     participant B as Browser
-    participant S as BFF
+    participant S as BFF (RunBus)
     participant R as Redis
     participant A as ADK
     B->>S: GET /api/runs/:sid/events?since=<last event id>
@@ -137,8 +162,8 @@ sequenceDiagram
     end
 ```
 
-ADK's session has everything stored; Redis has the run in progress, partial text included,
-from its first event. Together they bring a window that opens mid-run up to the same screen as
+ADK's session has the history: every complete event, including those the run in progress has
+produced so far. Redis has the run in progress from its first event, partial text included. Together they bring a window that opens mid-run up to the same screen as
 one that watched from the start. The feed never ends by itself: when any window starts the next
 run, it writes to the same stream key this feed is already waiting on. That is how a message
 sent in one window shows up in the others.
@@ -153,7 +178,7 @@ The rest follows from these two flows:
 - `StreamHub` serves all of a process's feeds with one `XREAD BLOCK` over every watched key,
   so Redis connections grow with BFF processes, not with tabs.
 - A feed that sees the lock gone without a `done` entry ends the run as `interrupted` (its
-  owner died). The window offers 重新提問 for `interrupted`, as any window does for a turn
+  `RunBus` died). The window offers 重新提問 for `interrupted`, as any window does for a turn
   whose history ends without an answer.
 - Writing session state during a run kills the run (`StaleSessionError`). Opening a session
   (`lastOpenedAt`) and renaming take the same lock briefly while they write, skip
@@ -172,11 +197,11 @@ All keys are per session, prefixed `cofacts-ai:` and expiring, because the produ
 shared with rumors-line-bot and has no `maxmemory`. Redis holds only runs in progress; ADK's
 database stays the record.
 
-| Key                           | Holds                                                        | Written when                                                            | Expires                                              | Why it's needed                                                                                                                                                                                            |
-| ----------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cofacts-ai:run:{u}:{sid}`    | the lock: `{runId, owner}`, or `{stateWrite}` during a write | `start`; renewed by the owner every 10s; deleted at the run's end       | 30s unless renewed                                   | One run per session across processes (a second `start` gets 409). Tells a feed whether a run is still going, so a run whose owner died is ended as `interrupted`. Keeps state writes from killing a run.   |
-| `cofacts-ai:stream:{u}:{sid}` | entries `{runId, type: event \| done, partial, data}`        | every `/run_sse` event (50ms batches), then one `done` with the outcome | 60s after the owner's last renewal; 30s after `done` | The only place partial text exists before ADK stores the message: a window opening mid-run replays it from here. Every feed waits on this key, which is how all windows see the same run and the next one. |
-| `cofacts-ai:cancel:{u}:{sid}` | the `runId` to stop                                          | `POST .../cancel` on a process that doesn't own the run                 | 10 min; deleted at the run's end                     | Only the owner can abort its `/run_sse` request; this is how a stop reaches it from another process.                                                                                                       |
+| Key                           | Holds                                                                                          | Written when                                                                 | Expires                                      | Why it's needed                                                                                                                                                                                             |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cofacts-ai:run:{u}:{sid}`    | the lock: `{runId, owner}` (`owner` is the holding `RunBus`), or `{stateWrite}` during a write | `start`; renewed by the holding `RunBus` every 10s; deleted at the run's end | 30s unless renewed                           | One run per session across processes (a second `start` gets 409). Tells a feed whether a run is still going, so a run whose `RunBus` died is ended as `interrupted`. Keeps state writes from killing a run. |
+| `cofacts-ai:stream:{u}:{sid}` | entries `{runId, type: event \| done, partial, data}`                                          | every `/run_sse` event (50ms batches), then one `done` with the outcome      | 60s after the last renewal; 30s after `done` | The only place partial text exists before ADK stores the message: a window opening mid-run replays it from here. Every feed waits on this key, which is how all windows see the same run and the next one.  |
+| `cofacts-ai:cancel:{u}:{sid}` | the `runId` to stop                                                                            | `POST .../cancel` on a process that doesn't own the run                      | 10 min; deleted at the run's end             | Only the `RunBus` holding the run can abort its `/run_sse` request; this is how a stop reaches it from another process.                                                                                     |
 
 The stream is capped with `XADD MAXLEN ~ 20000`; what that trims is still sent at the run's end
 from ADK's stored events.
@@ -204,7 +229,7 @@ from ADK's stored events.
 
 - `src/server/__tests__/runBus.test.ts` (a real Redis via `TEST_REDIS_URL`, which CI provides,
   and a fake ADK): viewers from the start and mid-run, disconnects, 409, cancel on and off the
-  owner, owner death, state writes, shutdown, the abort-marker wait; one feed across runs from
+  the holding `RunBus`, a dead `RunBus`, state writes, shutdown, the abort-marker wait; one feed across runs from
   different processes, `since`, catch-up at a run's end, feeds sharing the hub.
 - `src/lib/__tests__/chatCache.runs.test.ts`: the client's merge, dedupe and reconnect rules.
 - `adk/cofacts_ai/tests/test_keep_partial_plugin.py`: the plugin against a real ADK `Runner`
@@ -226,7 +251,7 @@ from ADK's stored events.
 
 Built side by side with this one and closed in its favour.
 
-- Good, because the owner can store how the run ended (stop or interruption) with the typed
+- Good, because ADK can store how the run ended (stop or interruption) with the typed
   text, via ADK's own session service.
 - Bad, because it adds our routes to ADK's app and shares its `Runner`, found through
   `get_fast_api_app()`'s internals, which an ADK upgrade could break; about 1,000 lines of
@@ -237,7 +262,7 @@ Built side by side with this one and closed in its favour.
 - Good, because there is nothing new to deploy.
 - Bad, because viewers must reach the owning process: Cloud Run would have to run a single
   instance.
-- Bad, because we would write our own fan-out, and viewers learn nothing when the owner dies.
+- Bad, because we would write our own fan-out, and viewers learn nothing when that process dies.
 
 ### Keep `/run_sse` per request and resume
 
