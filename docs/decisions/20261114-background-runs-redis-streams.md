@@ -59,8 +59,9 @@ another way to see the run, which is what Redis is for below.
 
 ## Considered Options
 
-- **BFF drains `/run_sse`, Redis Streams carry the run to viewers** (this PR, cofacts/ai#213)
-- ADK drains its own run in a background task, with our routes on ADK's app (cofacts/ai#197)
+- **BFF drains `/run_sse`, Redis Streams carry the run to viewers** (cofacts/ai#213)
+- Drain inside the ADK process: our own routes on ADK's FastAPI app run the agent in a
+  background task
 - Keep the run registry in the ADK process's memory, no Redis
 - Keep `/run_sse` per request and use ADK's resume
 - For waking idle windows: a separate notification channel (Pub/Sub, Postgres
@@ -252,15 +253,23 @@ from ADK's stored events.
 - Bad, because of the workarounds for what ADK's HTTP API doesn't give: fetching the user
   message, and waiting for the abort marker before ending a stopped run.
 
-### ADK drains its own run (cofacts/ai#197)
+### Drain inside the ADK process
 
-Built side by side with this one and closed in its favour.
+Instead of the BFF holding `/run_sse`, add our own routes (start, events, cancel) to the
+FastAPI app that ADK's `get_fast_api_app()` builds. A start route runs the agent through ADK's
+`Runner` in an `asyncio` task that no request owns, writes each event to Redis the same way, and
+the feed is served from there too. A prototype of this was built and compared with the chosen
+design.
 
-- Good, because ADK can store how the run ended (stop or interruption) with the typed
-  text, via ADK's own session service.
-- Bad, because it adds our routes to ADK's app and shares its `Runner`, found through
-  `get_fast_api_app()`'s internals, which an ADK upgrade could break; about 1,000 lines of
-  Python next to ADK.
+- Good, because the run and the session service live in one process, so ADK can store how the
+  run ended (a stop or an interruption) together with the text typed so far, without a plugin
+  or the wait for the abort marker.
+- Good, because it needs no BFF code to drain or to fetch the user message.
+- Bad, because ADK's app has no supported way to add routes that share its `Runner`; the
+  prototype reached it through `get_fast_api_app()`'s internals, which an ADK upgrade could
+  break.
+- Bad, because the run logic (about 1,000 lines of Python) would sit inside ADK's server,
+  coupled to how it is put together, rather than in our own server code.
 
 ### Run registry in the ADK process's memory
 
