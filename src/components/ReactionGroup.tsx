@@ -10,9 +10,15 @@ export type ReplyVote = 'UPVOTE' | 'DOWNVOTE' | 'NEUTRAL'
 export type ReactionGroupProps = {
   /**
    * Penpot Type. `reason` ends with 看理由 (the reasons other users gave); `report` ends with a
-   * flag button for 檢舉.
+   * flag button for 檢舉. `none` shows the two votes only (the category votes in CategoryDialog,
+   * where the reasons open with the disagreement form).
    */
-  type?: 'reason' | 'report'
+  type?: 'reason' | 'report' | 'none'
+  /**
+   * The group's and the votes' accessible names. Defaults to a reply's 評價這則回應 / 有幫助 /
+   * 沒幫助; CategoryDialog passes 同意 / 不同意.
+   */
+  labels?: { group?: string; positive?: string; negative?: string }
   /** 有幫助 votes. */
   positiveCount: number
   /** 沒幫助 votes. */
@@ -64,6 +70,7 @@ export function ReactionGroup({
   onShowReasons,
   onReport,
   voteDisabled,
+  labels,
   className,
 }: ReactionGroupProps) {
   const vote = (value: 'UPVOTE' | 'DOWNVOTE') => () =>
@@ -72,13 +79,13 @@ export function ReactionGroup({
   return (
     <div
       role="group"
-      aria-label="評價這則回應"
+      aria-label={labels?.group ?? '評價這則回應'}
       data-slot="reaction-group"
       className={cn('flex w-full md:inline-flex md:w-auto', className)}
     >
       <VoteToggle
         icon="thumb_up"
-        label="有幫助"
+        label={labels?.positive ?? '有幫助'}
         count={positiveCount}
         pressed={ownVote === 'UPVOTE'}
         onPressedChange={vote('UPVOTE')}
@@ -86,13 +93,13 @@ export function ReactionGroup({
       />
       <VoteToggle
         icon="thumb_down"
-        label="沒幫助"
+        label={labels?.negative ?? '沒幫助'}
         count={negativeCount}
         pressed={ownVote === 'DOWNVOTE'}
         onPressedChange={vote('DOWNVOTE')}
         disabled={voteDisabled}
       />
-      {type === 'reason' ? (
+      {type === 'none' ? null : type === 'reason' ? (
         <button
           type="button"
           className={cn(segment, 'md:px-spacing-12')}

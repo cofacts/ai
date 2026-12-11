@@ -1,8 +1,10 @@
 import { useId, useState } from 'react'
 
-import { categoryVoteShares } from '../-lib'
 import type { CategoryVotes } from '../-lib'
 
+import { MaterialIcon } from '@/components/icons/MaterialIcon'
+import { ReactionGroup } from '@/components/ReactionGroup'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,7 +15,6 @@ import {
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { cn } from '@/lib/utils'
 
 export type CategoryOptionData = CategoryVotes & {
   id: string
@@ -55,11 +56,19 @@ export type CategoryDialogProps = {
 }
 
 /**
- * 為這則訊息分類 (rumors-site's AddCategoryDialog + CategoryOption + DownVoteDialog):
- * every category, those on the message first. One marks a category that isn't
- * there, unmarks one they marked, and agrees or disagrees with one someone else
- * marked; a disagreement asks why, showing why others disagreed. The disagreement
- * form opens inside the option instead of in a second dialog.
+ * 為這則訊息分類 (rumors-site's AddCategoryDialog + CategoryOption + DownVoteDialog),
+ * redesigned by the designer in December 2026 from existing components:
+ *
+ * - 目前分類: the categories on the message, one bordered card each, with the
+ *   description first and the votes under it. The votes are ReactionGroup with
+ *   同意 / 不同意 and their counts (counts, not shares: with a handful of votes a
+ *   percentage reads as more certain than it is). The pressed vote is solid
+ *   brand yellow. A category the current user marked shows 取消標記 instead.
+ * - 新增分類: the other categories as Badges; pressing one marks it.
+ *
+ * A disagreement asks why, showing why others disagreed, inside the card. The
+ * write's result (感謝你的回饋, or what went wrong) shows next to the card it
+ * came from, and is also announced from one status region.
  */
 export function CategoryDialog({
   open,
@@ -77,10 +86,18 @@ export function CategoryDialog({
   onCancelDisagree,
   onDisagree,
 }: CategoryDialogProps) {
-  const sorted = categories && [
-    ...categories.filter((category) => category.marked),
-    ...categories.filter((category) => !category.marked),
-  ]
+  // Which card the last write came from, so its result shows next to it.
+  const [lastCategoryId, setLastCategoryId] = useState<string | null>(null)
+  const track =
+    <A extends Array<unknown>>(fn: (categoryId: string, ...args: A) => void) =>
+    (categoryId: string, ...args: A) => {
+      setLastCategoryId(categoryId)
+      fn(categoryId, ...args)
+    }
+  const marked = categories?.filter((category) => category.marked)
+  const unmarked = categories?.filter((category) => !category.marked)
+  const currentId = useId()
+  const addId = useId()
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -93,16 +110,16 @@ export function CategoryDialog({
           </DialogDescription>
         </div>
 
-        <p role="status" className="text-type-body-s text-text-primary">
+        <p role="status" className="sr-only">
           {statusMessage}
         </p>
 
-        <div className="-mx-spacing-24 overflow-y-auto overscroll-contain px-spacing-24">
+        <div className="-mx-spacing-24 flex flex-col gap-spacing-24 overflow-y-auto overscroll-contain px-spacing-24">
           {loadFailed ? (
             <p className="text-type-body-m text-text-secondary">
               分類清單載入失敗，請稍後再試。
             </p>
-          ) : !sorted ? (
+          ) : !marked || !unmarked ? (
             <p
               className="text-type-body-m text-text-secondary"
               aria-busy="true"
@@ -110,25 +127,77 @@ export function CategoryDialog({
               載入分類中…
             </p>
           ) : (
-            <ul className="flex flex-col divide-y divide-border-subtle">
-              {sorted.map((category) => (
-                <CategoryOption
-                  key={category.id}
-                  category={category}
-                  busy={busyCategoryId === category.id}
-                  disagreeing={disagreeingId === category.id}
-                  disagreements={
-                    disagreeingId === category.id ? disagreements : undefined
-                  }
-                  onMark={() => onMark(category.id)}
-                  onUnmark={() => onUnmark(category.id)}
-                  onAgree={() => onAgree(category.id)}
-                  onStartDisagree={() => onStartDisagree(category.id)}
-                  onCancelDisagree={onCancelDisagree}
-                  onDisagree={(reason) => onDisagree(category.id, reason)}
-                />
-              ))}
-            </ul>
+            <>
+              {marked.length > 0 && (
+                <section
+                  aria-labelledby={currentId}
+                  className="flex flex-col gap-spacing-12"
+                >
+                  <h3
+                    id={currentId}
+                    className="text-type-ui-m-bold text-text-primary"
+                  >
+                    目前分類{' '}
+                    <span className="text-type-ui-m text-text-tertiary">
+                      {marked.length}
+                    </span>
+                  </h3>
+                  <ul className="flex flex-col gap-spacing-8">
+                    {marked.map((category) => (
+                      <CategoryCard
+                        key={category.id}
+                        category={category}
+                        busy={busyCategoryId === category.id}
+                        statusMessage={
+                          lastCategoryId === category.id ? statusMessage : null
+                        }
+                        disagreeing={disagreeingId === category.id}
+                        disagreements={
+                          disagreeingId === category.id
+                            ? disagreements
+                            : undefined
+                        }
+                        onUnmark={() => track(onUnmark)(category.id)}
+                        onAgree={() => track(onAgree)(category.id)}
+                        onStartDisagree={() => onStartDisagree(category.id)}
+                        onCancelDisagree={onCancelDisagree}
+                        onDisagree={(reason) =>
+                          track(onDisagree)(category.id, reason)
+                        }
+                      />
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {unmarked.length > 0 && (
+                <section
+                  aria-labelledby={addId}
+                  className="flex flex-col gap-spacing-12"
+                >
+                  <h3
+                    id={addId}
+                    className="text-type-ui-m-bold text-text-primary"
+                  >
+                    新增分類
+                  </h3>
+                  <ul className="flex flex-wrap gap-spacing-8">
+                    {unmarked.map((category) => (
+                      <li key={category.id}>
+                        <Badge
+                          pressed={false}
+                          disabled={busyCategoryId === category.id}
+                          onPressedChange={() => track(onMark)(category.id)}
+                          icon={<MaterialIcon name="add" />}
+                          aria-label={`標記「${category.title}」`}
+                        >
+                          {category.title}
+                        </Badge>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </>
           )}
         </div>
 
@@ -144,12 +213,12 @@ export function CategoryDialog({
   )
 }
 
-function CategoryOption({
+function CategoryCard({
   category,
   busy,
+  statusMessage,
   disagreeing,
   disagreements,
-  onMark,
   onUnmark,
   onAgree,
   onStartDisagree,
@@ -158,9 +227,9 @@ function CategoryOption({
 }: {
   category: CategoryOptionData
   busy: boolean
+  statusMessage: string | null | undefined
   disagreeing: boolean
   disagreements: Array<Disagreement> | undefined
-  onMark: () => void
   onUnmark: () => void
   onAgree: () => void
   onStartDisagree: () => void
@@ -168,71 +237,76 @@ function CategoryOption({
   onDisagree: (reason: string) => void
 }) {
   const titleId = useId()
-  const shares = categoryVoteShares(category)
-  // As on rumors-site, the person who marked a category doesn't vote on it.
-  const canVote = category.marked && !category.canUnmark
+  const ownVote =
+    category.ownVote === 'UPVOTE' || category.ownVote === 'DOWNVOTE'
+      ? category.ownVote
+      : null
 
   return (
     <li
       aria-labelledby={titleId}
-      className="flex flex-col gap-spacing-8 py-spacing-16"
+      className="flex flex-col gap-spacing-12 rounded-radius-10 border border-border-subtle p-spacing-16"
     >
-      <div className="flex flex-wrap items-center gap-spacing-8">
-        <h3
-          id={titleId}
-          className={cn(
-            'rounded-full border px-spacing-12 py-spacing-4 text-type-ui-m-bold text-text-primary',
-            category.marked
-              ? 'border-border-strong bg-surface-selected'
-              : 'border-border-subtle',
-          )}
-        >
+      <div className="flex flex-col gap-spacing-4">
+        <h4 id={titleId} className="text-type-ui-m-bold text-text-primary">
           <span aria-hidden="true"># </span>
           {category.title}
-        </h3>
-        {category.marked && (
-          <span className="text-type-ui-s text-text-secondary">已標記</span>
-        )}
-        {!category.marked && (
-          <Button variant="outline" size="sm" disabled={busy} onClick={onMark}>
-            標記
-          </Button>
-        )}
-        {category.marked && category.canUnmark && (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={onUnmark}
+        </h4>
+        <p className="text-type-body-s text-text-secondary">
+          {category.description && (
+            <span className="whitespace-pre-wrap">{category.description} </span>
+          )}
+          <a
+            href={`/articles?categoryIds=${encodeURIComponent(category.id)}`}
+            className="text-text-link underline"
           >
-            取消標記
-          </Button>
-        )}
+            看範例
+            <span className="sr-only">：{category.title}</span>
+          </a>
+        </p>
       </div>
 
-      {category.marked && (
-        <div className="flex flex-wrap items-center gap-spacing-8">
-          <VoteButton
-            label="同意"
-            icon="thumb_up"
-            pressed={category.ownVote === 'UPVOTE'}
-            disabled={busy || !canVote}
-            onClick={onAgree}
+      <div className="flex flex-wrap items-center gap-spacing-12">
+        {/* As on rumors-site, the person who marked a category doesn't vote on it. */}
+        {category.canUnmark ? (
+          <>
+            <span className="text-type-ui-s text-text-secondary">
+              你標記的分類
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={onUnmark}
+            >
+              取消標記
+            </Button>
+          </>
+        ) : (
+          <ReactionGroup
+            type="none"
+            labels={{
+              group: `你是否同意「${category.title}」`,
+              positive: '同意',
+              negative: '不同意',
+            }}
+            positiveCount={category.positiveFeedbackCount ?? 0}
+            negativeCount={category.negativeFeedbackCount ?? 0}
+            ownVote={ownVote}
+            voteDisabled={busy}
+            // Voting the same way again changes nothing, as on rumors-site.
+            onVote={(vote) => {
+              if (vote === 'UPVOTE') onAgree()
+              else if (vote === 'DOWNVOTE') onStartDisagree()
+            }}
           />
-          <VoteButton
-            label="不同意"
-            icon="thumb_down"
-            pressed={category.ownVote === 'DOWNVOTE'}
-            disabled={busy || !canVote}
-            onClick={onStartDisagree}
-          />
-          <p className="text-type-body-s text-text-secondary">
-            {shares
-              ? `${shares.agree}% 同意、${shares.disagree}% 不同意`
-              : '還沒有人投票'}
+        )}
+        {statusMessage && (
+          <p aria-hidden="true" className="text-type-ui-s text-text-secondary">
+            {statusMessage}
           </p>
-        </div>
-      )}
+        )}
+      </div>
 
       {disagreeing && (
         <DisagreeForm
@@ -243,48 +317,7 @@ function CategoryOption({
           onSubmit={onDisagree}
         />
       )}
-
-      {category.description && (
-        <p className="text-type-body-s whitespace-pre-wrap text-text-secondary">
-          {category.description}
-        </p>
-      )}
-      <a
-        href={`/articles?categoryIds=${encodeURIComponent(category.id)}`}
-        className="self-start text-type-ui-s text-text-link underline"
-      >
-        看「{category.title}」的範例
-      </a>
     </li>
-  )
-}
-
-function VoteButton({
-  label,
-  icon,
-  pressed,
-  disabled,
-  onClick,
-}: {
-  label: string
-  icon: 'thumb_up' | 'thumb_down'
-  pressed: boolean
-  disabled: boolean
-  onClick: () => void
-}) {
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      iconStart={icon}
-      aria-pressed={pressed}
-      disabled={disabled}
-      // Voting the same way again changes nothing, as on rumors-site.
-      onClick={pressed ? undefined : onClick}
-      className={cn(pressed && 'border-border-strong bg-surface-selected')}
-    >
-      {label}
-    </Button>
   )
 }
 
@@ -306,7 +339,7 @@ function DisagreeForm({
 
   return (
     <form
-      className="flex flex-col gap-spacing-12 rounded-radius-5 border border-border-subtle bg-surface-raised p-spacing-16"
+      className="flex flex-col gap-spacing-12 rounded-radius-5 bg-surface-raised p-spacing-16"
       onSubmit={(event) => {
         event.preventDefault()
         onSubmit(reason)

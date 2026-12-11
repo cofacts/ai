@@ -120,3 +120,32 @@ export const VoteDisabled: Story = {
     await expect(args.onShowReasons).toHaveBeenCalled()
   },
 }
+
+/**
+ * Votes only (`type="none"`) with other names: the category votes in CategoryDialog, 同意 /
+ * 不同意. The look is the same; only the accessible names change.
+ */
+export const CategoryVotes: Story = {
+  tags: ['not-in-penpot'],
+  args: {
+    type: 'none',
+    labels: {
+      group: '你是否同意「保健秘訣、食品安全」',
+      positive: '同意',
+      negative: '不同意',
+    },
+    positiveCount: 2,
+    negativeCount: 1,
+    ownVote: 'UPVOTE',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.getByRole('group', { name: '你是否同意「保健秘訣、食品安全」' }),
+    ).toBeInTheDocument()
+    await expect(
+      canvas.getByRole('button', { name: '同意 2' }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    await expect(canvas.queryByRole('button', { name: '看理由' })).toBeNull()
+  },
+}
