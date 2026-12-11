@@ -1,5 +1,7 @@
 import { handleAuthExpired } from './authExpired'
+import { sseFrames } from './sse'
 import { UPLOAD_FILENAME_PREFIX } from './adk'
+import type { SseFrame } from './sse'
 import type { QueryClient } from '@tanstack/react-query'
 import type { AdkEvent, AdkPart, ChatMessage, ToolInvocation } from './adk'
 
@@ -96,50 +98,6 @@ export function fileToInlineDataPart(file: File): Promise<AdkPart> {
     reader.onerror = () => reject(reader.error)
     reader.readAsDataURL(file)
   })
-}
-
-export interface SseFrame {
-  /** The `event:` field; "message" when there is none. */
-  type: string
-  data: string
-}
-
-/**
- * Calls onFrame for each frame of an SSE response body (comments skipped),
- * and onChunkEnd after the frames of each chunk read.
- */
-async function readSse(
-  body: ReadableStream<Uint8Array>,
-  onFrame: (frame: SseFrame) => void,
-  onChunkEnd?: () => void,
-) {
-  const reader = body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  try {
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
-
-      buffer += decoder.decode(value, { stream: true })
-      const parts = buffer.split('\n\n')
-      buffer = parts.pop() ?? ''
-
-      for (const part of parts) {
-        let data = ''
-        let type = 'message'
-        for (const line of part.split('\n')) {
-          if (line.startsWith('data: ')) data += line.slice(6)
-          else if (line.startsWith('event: ')) type = line.slice(7)
-        }
-        if (!data) continue // heartbeat comments
-        onFrame({ type, data })
-      }
-      onChunkEnd?.()
-    }
-  } finally {
-    reader.cancel()
-  }
 }
 
 function setChat(
@@ -510,19 +468,18 @@ async function runFeed(
           ),
         )
       }
-      await readSse(
-        response.body,
-        (frame) => {
+      for await (const frames of sseFrames(response.body)) {
+        for (const frame of frames) {
           if (frame.type === 'history') {
             const event = parseEvent(frame.data)
             if (event) stored.push(event)
-            return
+            continue
           }
           flush()
           applyFrame(queryClient, sessionId, frame, conn)
-        },
-        flush,
-      )
+        }
+        flush()
+      }
       failures = 0 // closed by the server or a proxy (e.g. Cloud Run's timeout)
     } catch (err) {
       if (aborted()) return

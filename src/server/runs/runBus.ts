@@ -55,12 +55,13 @@ import {
   streamKey,
   trim,
 } from './keys'
-import { HEARTBEAT, encoder, historyFrame, sseData, syncedFrame } from './sse'
+import { HEARTBEAT, encoder, historyFrame, syncedFrame } from './sse'
 import { StreamWriter, compactBacklog, idAfter, toEntry } from './stream'
 import { StreamHub } from './streamHub'
 import type { RawEntry } from './stream'
 import type { Redis, RunEnd } from './keys'
 import type { AdkAccess, AdkEvent, RunSseFrame } from './adk'
+import { sseFrames } from '@/lib/sse'
 
 interface Run {
   runId: string
@@ -264,38 +265,43 @@ export class RunBus {
     let invocationId: string | undefined
     try {
       let first = true
-      for await (const data of sseData(body)) {
-        let frame: RunSseFrame
-        try {
-          frame = JSON.parse(data) as RunSseFrame
-        } catch {
-          continue
+      for await (const frames of sseFrames(body)) {
+        for (const { data } of frames) {
+          let frame: RunSseFrame
+          try {
+            frame = JSON.parse(data) as RunSseFrame
+          } catch {
+            continue
+          }
+          if ('error' in frame) {
+            // The agent raised (e.g. Vertex 429); ADK then ends the stream
+            // normally. Not an event: the run ends as interrupted.
+            console.error(
+              `[runBus] run ${run.runId} failed in ADK`,
+              frame.error,
+            )
+            run.end ??= 'interrupted'
+            continue
+          }
+          const event = frame
+          if (first && event.invocationId) {
+            first = false
+            invocationId = event.invocationId
+            // /run_sse doesn't send the user's message. Put the stored one
+            // first, so windows watching from elsewhere see the question.
+            const stored = await this.adk
+              .sessionEvents(userId, sessionId)
+              .catch(() => null)
+            const asked = stored?.find(
+              (e) =>
+                e.invocationId === event.invocationId &&
+                e.author === 'user' &&
+                e.content?.role === 'user',
+            )
+            if (asked) writer.put(JSON.stringify(asked), false)
+          }
+          writer.put(data, event.partial === true)
         }
-        if ('error' in frame) {
-          // The agent raised (e.g. Vertex 429); ADK then ends the stream
-          // normally. Not an event: the run ends as interrupted.
-          console.error(`[runBus] run ${run.runId} failed in ADK`, frame.error)
-          run.end ??= 'interrupted'
-          continue
-        }
-        const event = frame
-        if (first && event.invocationId) {
-          first = false
-          invocationId = event.invocationId
-          // /run_sse doesn't send the user's message. Put the stored one
-          // first, so windows watching from elsewhere see the question.
-          const stored = await this.adk
-            .sessionEvents(userId, sessionId)
-            .catch(() => null)
-          const asked = stored?.find(
-            (e) =>
-              e.invocationId === event.invocationId &&
-              e.author === 'user' &&
-              e.content?.role === 'user',
-          )
-          if (asked) writer.put(JSON.stringify(asked), false)
-        }
-        writer.put(data, event.partial === true)
       }
       run.end ??= 'completed'
     } catch (err) {
