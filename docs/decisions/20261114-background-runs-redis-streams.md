@@ -92,6 +92,27 @@ start a run, a cancel key passes a stop to the `RunBus` that holds the run, and 
 reads the streams of the sessions its viewers have open, so a viewer can be served by any
 instance.
 
+Inside one process, `RunBus` owns the other pieces (each in its own module under
+`src/server/runs/`):
+
+```
+RunBus (one per process)
+├─ start / drain / cancel: runs this process started (writes Redis)
+├─ StreamHub (one per process; created and owned by RunBus)
+│    one XREAD BLOCK over every watched stream key; hands new entries to subscribers
+└─ openEvents() (once per open window)
+     ├─ creates a Feed: this window's view of "which run it's on, which events it has sent"
+     └─ subscribes to StreamHub for this session's key; each entry goes to Feed.take()
+```
+
+- `StreamHub` exists so Redis connections grow with processes, not open windows: without it,
+  each window would hold its own blocking `XREAD`.
+- `Feed` turns stream entries into SSE frames and, when a run ends, reads ADK's stored events
+  once to send what the stream missed (such as the abort marker). It needs only ADK, not the
+  bus.
+- Writing and reading are independent: whichever process holds a run writes its stream, and
+  every process with a window on that session reads it through its own `StreamHub`.
+
 ### Sending a message
 
 ```mermaid
