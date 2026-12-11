@@ -39,6 +39,9 @@ errors and never estimates success from prompt length alone.
 
 Splitting removes only excluded literal URL spans and retains the surrounding
 claim text for each subset. It does not guess claim boundaries or rewrite claims.
+Sources come only from the writer's own text: the archived-links block
+`stage_archived_links` appends is set aside first, since its page summaries quote
+URLs of their own, and each subset carries only the archived entries for its sources.
 Unicode URLs glued to prose or unbalanced URL brackets are ambiguous and are not
 split. A singleton that still fails is never split again. Large claim-only input
 without identifiable sources therefore stays unverified.

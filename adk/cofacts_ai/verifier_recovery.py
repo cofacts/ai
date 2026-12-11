@@ -15,6 +15,7 @@ from google.adk.tools.agent_tool import AgentTool
 from google.adk.tools.tool_context import ToolContext
 from google.genai.errors import APIError
 
+from .archived_pages import attach_archived_links, split_archived_links
 from .media_filedata import signed_url_to_gs
 
 MAX_ATTEMPTS = 12
@@ -193,7 +194,10 @@ class VerifierTool(AgentTool):
                 cached["missing"] = list(budget["missing"])
             return cached["response"]
 
-        sources = _sources(request)
+        # The writer's archived-links block quotes page text with URLs of its own:
+        # sources come only from the writer's text, and each batch gets its share.
+        written, archived = split_archived_links(request)
+        sources = _sources(written)
         pending = deque([sources])
         successes: list[tuple[list[str], dict]] = []
         failures: list[tuple[list[str], str]] = []
@@ -210,7 +214,12 @@ class VerifierTool(AgentTool):
                 if not batch:
                     continue
             batch_request = (
-                request if batch == sources else _batch_request(request, batch)
+                request
+                if batch == sources
+                else attach_archived_links(
+                    _batch_request(written, batch),
+                    {url: entry for url, entry in archived.items() if url in batch},
+                )
             )
             kind = "budget_exhausted"
             succeeded = False

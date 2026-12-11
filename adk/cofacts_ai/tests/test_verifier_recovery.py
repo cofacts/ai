@@ -24,6 +24,7 @@ from google.genai import types
 from pydantic import Field
 
 from cofacts_ai import verifier_recovery as recovery
+from cofacts_ai.archived_pages import attach_archived_links, split_archived_links
 from cofacts_ai.writer_citations import attach_citation
 
 
@@ -154,6 +155,38 @@ async def test_token_limit_splits_eight_sources_and_keeps_every_success(
     assert [source["url"] for source in result["sources"]] == urls
     assert [finding["source_url"] for finding in result["findings"]] == urls
     assert all(url in result["content"] for url in urls)
+
+
+async def test_archived_links_are_not_sources_and_follow_their_batch(
+    monkeypatch, verifier
+):
+    a, b = "https://a.example/1", "https://b.example/2"
+    archived = {
+        a: {"summary": "Quotes https://c.example/other", "title": "A"},
+        b: {"summary": "B text", "title": "B"},
+    }
+    calls = []
+
+    async def run(*, args, tool_context):
+        text, blocks = split_archived_links(args["request"])
+        calls.append((text, blocks))
+        if len(blocks) > 1:
+            raise api_error(400, "Request contains an invalid argument")
+        return json.dumps(report(list(blocks)))
+
+    monkeypatch.setattr(AgentTool, "run_async", AsyncMock(side_effect=run))
+    request = attach_archived_links(f"Claim A: {a}\nClaim B: {b}", archived)
+    result = payload(
+        await verifier.run_async(args={"request": request}, tool_context=context())
+    )
+    # Two sources, not three: the summary's URL is page text, not a source.
+    assert [blocks for _, blocks in calls] == [
+        archived,
+        {a: archived[a]},
+        {b: archived[b]},
+    ]
+    assert b not in calls[1][0] and a not in calls[2][0]
+    assert [source["url"] for source in result["sources"]] == [a, b]
 
 
 async def test_general_400_isolates_sources_and_stops_at_singletons(
