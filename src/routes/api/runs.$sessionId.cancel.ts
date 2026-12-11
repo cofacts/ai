@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { json, runsMiddleware } from '@/server/runs'
+import { json, runsMiddleware } from '@/server/runs/index.server'
 
 // POST /api/runs/:sessionId/cancel
 //

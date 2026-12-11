@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { ADK_APP_NAME, adkClient } from './adkClient'
 import { handleAdkError, handleAdkResponseError } from './adk-errors'
 import { resolveAdkUserIdOrThrow } from '@/server/adkUser'
-import { runBus } from '@/server/runs'
+import { runBus } from '@/server/runs/index.server'
 
 const SESSION_TITLE_KEY = 'title'
 

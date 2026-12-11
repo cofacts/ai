@@ -31,21 +31,21 @@
  *
  * The modules here:
  *
- * - `runBus.ts`: `RunBus`, which starts, drains, stops and serves runs.
- * - `feed.ts`: one viewer's feed, and its catch-up from ADK at a run's end.
- * - `streamHub.ts`: `StreamHub`, the process's one XREAD.
- * - `stream.ts`: stream entries and `StreamWriter`, the batched XADD.
- * - `keys.ts`: key names, `LIMITS` and the lock scripts.
- * - `sse.ts`: SSE frames, and reading /run_sse's.
- * - `adk.ts`: what `RunBus` needs from ADK (`AdkAccess`), so tests can fake it.
- * - `index.ts`: the process's `RunBus`, wired to ADK over HTTP, for routes.
+ * - `runBus.server.ts`: `RunBus`, which starts, drains, stops and serves runs.
+ * - `feed.server.ts`: one viewer's feed, and its catch-up from ADK at a run's end.
+ * - `streamHub.server.ts`: `StreamHub`, the process's one XREAD.
+ * - `stream.server.ts`: stream entries and `StreamWriter`, the batched XADD.
+ * - `keys.server.ts`: key names, `LIMITS` and the lock scripts.
+ * - `sse.server.ts`: the SSE frames a feed sends (parsing SSE is src/lib/sse.ts).
+ * - `adk.server.ts`: what `RunBus` needs from ADK (`AdkAccess`), so tests can fake it.
+ * - `index.server.ts`: the process's `RunBus`, wired to ADK over HTTP, and the routes' middleware.
  *
  * See docs/decisions/20261114-background-runs-redis-streams.md.
  */
 import { randomUUID } from 'node:crypto'
 import { hostname } from 'node:os'
 import { createClient } from 'redis'
-import { Feed } from './feed'
+import { Feed } from './feed.server'
 import {
   LIMITS,
   RELEASE_LOCK,
@@ -54,13 +54,13 @@ import {
   lockKey,
   streamKey,
   trim,
-} from './keys'
-import { HEARTBEAT, encoder, historyFrame, syncedFrame } from './sse'
-import { StreamWriter, compactBacklog, idAfter, toEntry } from './stream'
-import { StreamHub } from './streamHub'
-import type { RawEntry } from './stream'
-import type { Redis, RunEnd } from './keys'
-import type { AdkAccess, AdkEvent, RunSseFrame } from './adk'
+} from './keys.server'
+import { HEARTBEAT, encoder, historyFrame, syncedFrame } from './sse.server'
+import { StreamWriter, compactBacklog, idAfter, toEntry } from './stream.server'
+import { StreamHub } from './streamHub.server'
+import type { RawEntry } from './stream.server'
+import type { Redis, RunEnd } from './keys.server'
+import type { AdkAccess, AdkEvent, RunSseFrame } from './adk.server'
 import { sseFrames } from '@/lib/sse'
 
 interface Run {

@@ -2,10 +2,10 @@
  * One blocking XREAD per process over every watched stream key, fanned out
  * to the feeds that watch them.
  */
-import { LIMITS } from './keys'
-import { idAfter, toEntry } from './stream'
-import type { Redis } from './keys'
-import type { Entry, RawEntry } from './stream'
+import { LIMITS } from './keys.server'
+import { idAfter, toEntry } from './stream.server'
+import type { Redis } from './keys.server'
+import type { Entry, RawEntry } from './stream.server'
 
 export class Watcher {
   private queue: Array<Entry> = []

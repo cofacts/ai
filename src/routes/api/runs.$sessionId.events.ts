@@ -1,13 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { HEARTBEAT_INTERVAL_MS, withHeartbeat } from '@/server/runs/heartbeat'
-import { SessionNotFound } from '@/server/runs/runBus'
-import { json, runsMiddleware } from '@/server/runs'
+import {
+  HEARTBEAT_INTERVAL_MS,
+  withHeartbeat,
+} from '@/server/runs/heartbeat.server'
+import { SessionNotFound } from '@/server/runs/runBus.server'
+import { json, runsMiddleware } from '@/server/runs/index.server'
 
 // GET /api/runs/:sessionId/events?since=<event id>
 //
 // An SSE that stays open: the stored events after `since`, then every run of
 // the session as it happens, started from this window or any other. See
-// src/server/runs/sse.ts for the frames.
+// src/server/runs/sse.server.ts for the frames.
 export const Route = createFileRoute('/api/runs/$sessionId/events')({
   server: {
     middleware: [runsMiddleware],

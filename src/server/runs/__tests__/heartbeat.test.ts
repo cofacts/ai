@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { HEARTBEAT_CHUNK, withHeartbeat } from '../heartbeat'
+import { HEARTBEAT_CHUNK, withHeartbeat } from '../heartbeat.server'
 
 // Cloudflare's browser-facing proxy force-closes a connection after 125s
 // without a byte from the origin (see the comment above withHeartbeat in
-// ../heartbeat.ts). These tests exercise the wrapper in isolation, with a
+// ../heartbeat.server.ts). These tests exercise the wrapper in isolation, with a
 // controllable upstream stream and fake timers standing in for real network
 // delay.
 
