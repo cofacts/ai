@@ -42,5 +42,8 @@ services:
 
   # Background runs (src/server/runs/, in the BFF). Production uses
   # the redis container rumors-line-bot already runs on the same network.
+  # Published on localhost only, for `pnpm dev` (which starts this service).
   redis:
     image: redis:alpine
+    ports:
+      - '127.0.0.1:6379:6379'

@@ -60,13 +60,9 @@ cp .env.example .env
 Edit `.env` to configure your browser-safe variables (e.g. Langfuse keys).
 
 The chat needs Redis (`REDIS_URL`, `redis://localhost:6379` in `.env.example`): a turn keeps
-going after the browser tab closes, and every open window shows every run live. Start one with:
-
-```bash
-docker run -d --name cofacts-ai-redis -p 6379:6379 redis:alpine
-```
-
-(or a local `redis-server`). Without it, the chat answers 503.
+going after the browser tab closes, and every open window shows every run live. `pnpm dev`
+starts it for you with `docker compose up -d redis` (published on `127.0.0.1:6379`), so Docker
+must be running. Without Redis, the chat answers 503.
 
 5. Start the development server:
 

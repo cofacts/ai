@@ -6,7 +6,8 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "concurrently \"pnpm run dev:ui\" \"pnpm run dev:agent\" --names ui,agent --prefix-colors blue,green --kill-others",
+    "dev": "pnpm run dev:redis && concurrently \"pnpm run dev:ui\" \"pnpm run dev:agent\" --names ui,agent --prefix-colors blue,green --kill-others",
+    "dev:redis": "docker compose up -d redis",
     "dev:ui": "vite dev --port 3000",
     "dev:agent": "uv run --directory adk uvicorn main:app --port 8000 --reload --reload-dir cofacts_ai",
     "build": "vite build",
