@@ -81,7 +81,7 @@ export const BUSY_NOTICE =
  * strings. The backend's SaveFilesAsArtifactsPlugin turns this inline data into
  * a gs:// fileData reference in the artifact store.
  */
-export function fileToInlineDataPart(file: File): Promise<AdkPart> {
+function fileToInlineDataPart(file: File): Promise<AdkPart> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => {
@@ -214,16 +214,10 @@ async function buildAndSend(
   text: string,
   files: Array<File>,
 ): Promise<boolean> {
-  // Set isStreaming:true before any async work so that components mounting
-  // during file reading (e.g. after navigate()) don't see isStreaming:false
-  // and trigger other state changes like markSessionOpened.
-  setChat(queryClient, sessionId, (prev) => ({
-    ...prev,
-    isStreaming: true,
-    error: null,
-    notice: null,
-    interrupted: false,
-  }))
+  // Before any async work, so that components mounting during file reading
+  // (e.g. after navigate()) don't see isStreaming:false and trigger other
+  // state changes like markSessionOpened.
+  beginSend(queryClient, sessionId)
 
   // Build the message parts: text first (when present), then one inline-data
   // part per attachment.
@@ -239,6 +233,17 @@ async function buildAndSend(
     }
   }
   return sendParts(queryClient, sessionId, parts)
+}
+
+/** Shows the session as sending: streaming, with the last error and notice cleared. */
+function beginSend(queryClient: QueryClient, sessionId: string) {
+  setChat(queryClient, sessionId, (prev) => ({
+    ...prev,
+    isStreaming: true,
+    error: null,
+    notice: null,
+    interrupted: false,
+  }))
 }
 
 /** Marks a send in flight until `send` has attached (or failed). */
@@ -270,13 +275,7 @@ export function retryInterruptedTurn(
       !(p.text && ARTIFACT_PLACEHOLDER.test(p.text.trim())),
   )
   if (parts.length === 0) return
-  setChat(queryClient, sessionId, (prev) => ({
-    ...prev,
-    isStreaming: true,
-    error: null,
-    notice: null,
-    interrupted: false,
-  }))
+  beginSend(queryClient, sessionId)
   void trackSend(sessionId, () => sendParts(queryClient, sessionId, parts))
 }
 
