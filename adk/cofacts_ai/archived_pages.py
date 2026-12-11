@@ -141,10 +141,29 @@ def stage_archived_links(
 
     written = strip_hoisted_blocks(request)
     wanted = {url: entry for url, entry in found.items() if url in written}
-    if wanted:
-        body = json.dumps(wanted, ensure_ascii=False)
-        args["request"] = f"{request}\n\n<{_TAG}>\n{body}\n</{_TAG}>"
+    args["request"] = attach_archived_links(request, wanted)
     return None
+
+
+def attach_archived_links(request: str, archived: dict[str, dict]) -> str:
+    """Append `archived` to `request` as the block `unpack_archived_links` reads."""
+    if not archived:
+        return request
+    body = json.dumps(archived, ensure_ascii=False)
+    return f"{request}\n\n<{_TAG}>\n{body}\n</{_TAG}>"
+
+
+def split_archived_links(text: str) -> tuple[str, dict[str, dict]]:
+    """Separate the staged blocks from `text`: (text without them, their entries)."""
+    found: dict[str, dict] = {}
+    for match in _BLOCK_RE.finditer(text):
+        try:
+            data = json.loads(match.group(1))
+        except ValueError:
+            continue
+        if isinstance(data, dict):
+            found.update(data)
+    return _BLOCK_RE.sub("", text), found
 
 
 def unpack_archived_links(
@@ -165,12 +184,6 @@ def unpack_archived_links(
         for part in content.parts:
             if not part.text or _TAG not in part.text:
                 continue
-            for match in _BLOCK_RE.finditer(part.text):
-                try:
-                    data = json.loads(match.group(1))
-                except ValueError:
-                    continue
-                if isinstance(data, dict):
-                    found.update(data)
-            part.text = _BLOCK_RE.sub("", part.text)
+            part.text, data = split_archived_links(part.text)
+            found.update(data)
     callback_context.state[ARCHIVED_LINKS_STATE_KEY] = found
