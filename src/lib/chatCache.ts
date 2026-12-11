@@ -1,15 +1,7 @@
 import { handleAuthExpired } from './authExpired'
 import { UPLOAD_FILENAME_PREFIX } from './adk'
-import { isRunsDisabled } from './adkRuns'
-import { getSession } from './chatSessions.functions'
 import type { QueryClient } from '@tanstack/react-query'
-import type {
-  AdkEvent,
-  AdkPart,
-  AdkSession,
-  ChatMessage,
-  ToolInvocation,
-} from './adk'
+import type { AdkEvent, AdkPart, ChatMessage, ToolInvocation } from './adk'
 
 export interface ChatSessionState {
   messages: Array<ChatMessage>
@@ -54,17 +46,6 @@ export function chatCacheKey(sessionId?: string) {
   return sessionId ? (['chat', sessionId] as const) : (['chat'] as const)
 }
 
-/** Legacy /api/run-sse streams per session (background runs off). */
-export const abortControllers = new Map<string, AbortController>()
-const legacyStreams = new Set<string>()
-
-/**
- * Whether a run of this session lives only as long as this tab: the old
- * /api/run-sse stream, used when background runs are off.
- */
-export function hasTabBoundRun(sessionId: string) {
-  return legacyStreams.has(sessionId)
-}
 /**
  * Sessions with a send in flight: between the click and the start request's
  * answer (reading attachments, the request). The feed must not decide the
@@ -79,6 +60,9 @@ const pendingStops = new Set<string>()
 // (when a stream attaches) gives every message the same key it had, and
 // React keeps the rendered messages instead of remounting them.
 const positionalId = (messages: Array<ChatMessage>) => `msg-${messages.length}`
+
+/** Shown while the server can't run chats (Redis or ADK down, a redeploy). */
+export const UNAVAILABLE_MESSAGE = '聊天服務暫時無法使用，請稍後再試。'
 
 /** Text shown when the user sends while another window's run is going. */
 export const BUSY_NOTICE =
@@ -236,8 +220,7 @@ export function isTurnInterrupted(events: Array<AdkEvent>): boolean {
 
 /**
  * Sends a message from the user, updating the cache immediately and starting
- * a background run (or, when the backend has background runs off, the old
- * /api/run-sse stream).
+ * a background run.
  *
  * Attachments are passed as native File objects and converted to base64
  * inline-data parts here, just before sending.
@@ -360,23 +343,6 @@ async function sendParts(
     return false
   }
 
-  if (await isRunsDisabled(response)) {
-    if (pendingStops.has(sessionId)) {
-      // Stopped before anything ran: just don't start.
-      setChat(queryClient, sessionId, (prev) => ({
-        ...rebuildChatState(prev, prev.historyEvents, null),
-        isStreaming: false,
-      }))
-      return true
-    }
-    // Background runs are off (no Redis): the old stream, tied to this tab.
-    void startChatStream({
-      queryClient,
-      sessionId,
-      payload: { newMessage },
-    })
-    return true
-  }
   if (response.status === 401) {
     handleAuthExpired()
     failStream(queryClient, sessionId, new Error('Authentication required'))
@@ -402,12 +368,16 @@ async function sendParts(
   }
 
   if (!response.ok) {
-    // Nothing started (e.g. 503 during a redeploy): show the error and give
-    // the draft back.
+    // Nothing started (e.g. 503 during a redeploy, or Redis down): show the
+    // error and give the draft back.
     failStream(
       queryClient,
       sessionId,
-      new Error(`ADK request failed: HTTP ${response.status}`),
+      new Error(
+        response.status === 503
+          ? UNAVAILABLE_MESSAGE
+          : `ADK request failed: HTTP ${response.status}`,
+      ),
     )
     return false
   }
@@ -504,11 +474,13 @@ async function runFeed(
         handleAuthExpired()
         return
       }
-      if (await isRunsDisabled(response)) {
-        // No Redis: no live feed. Load the history once; sends use the old
-        // /api/run-sse stream, tied to this tab.
-        await loadHistoryOnce(queryClient, sessionId)
-        return
+      if (response.status === 503) {
+        // Redis or ADK is down (or redeploying): say so, and keep retrying.
+        setChat(queryClient, sessionId, (prev) => ({
+          ...prev,
+          error: UNAVAILABLE_MESSAGE,
+        }))
+        throw new Error('Feed unavailable: HTTP 503')
       }
       if (response.status === 404) {
         failStream(queryClient, sessionId, new Error('Session not found'))
@@ -516,6 +488,12 @@ async function runFeed(
       }
       if (!response.ok || !response.body) {
         throw new Error(`Feed request failed: HTTP ${response.status}`)
+      }
+      const shown = queryClient.getQueryData<ChatSessionState>(
+        chatCacheKey(sessionId),
+      )
+      if (shown?.error === UNAVAILABLE_MESSAGE) {
+        setChat(queryClient, sessionId, (prev) => ({ ...prev, error: null }))
       }
       // Stored events come in bursts (the whole history when a feed
       // opens). Rebuilding the screen once per burst, not once per event,
@@ -668,28 +646,8 @@ function withEvent(history: Array<AdkEvent>, event: AdkEvent) {
   return withEvents(history, [event])
 }
 
-async function loadHistoryOnce(queryClient: QueryClient, sessionId: string) {
-  // A send from this tab (e.g. the landing page's, before navigating here) is
-  // already on its way over /api/run-sse; the cache holds it, and replacing
-  // the state would drop it and mark the session idle mid-run.
-  if (pendingSends.has(sessionId) || legacyStreams.has(sessionId)) return
-  try {
-    const session = await getSession({ data: sessionId })
-    setChat(queryClient, sessionId, (prev) => ({
-      ...convertAdkSessionToChatState(session),
-      notice: prev.notice,
-    }))
-  } catch (err) {
-    failStream(queryClient, sessionId, err)
-  }
-}
-
 /** The stop button: asks the server to stop the run. */
 export async function stopRun(sessionId: string) {
-  if (legacyStreams.has(sessionId)) {
-    abortControllers.get(sessionId)?.abort()
-    return
-  }
   if (pendingSends.has(sessionId)) {
     // The run has no lock yet, so a cancel now would find nothing.
     pendingStops.add(sessionId)
@@ -704,108 +662,6 @@ function requestCancel(sessionId: string) {
   return fetch(`/api/runs/${encodeURIComponent(sessionId)}/cancel`, {
     method: 'POST',
   })
-}
-
-function completeEvents(events: Array<AdkEvent> | undefined) {
-  return (events ?? []).filter((e) => !e.partial && e.invocationId)
-}
-
-export interface StartStreamOptions {
-  queryClient: QueryClient
-  sessionId: string
-  payload?: {
-    newMessage?: { role: string; parts: Array<AdkPart> }
-  }
-}
-
-/**
- * The old way, kept for when the backend has no Redis: streams ADK's
- * /run_sse, whose run lives only as long as this connection.
- */
-export async function startChatStream({
-  queryClient,
-  sessionId,
-  payload = {},
-}: StartStreamOptions) {
-  // Abort any existing stream for this session
-  abortControllers.get(sessionId)?.abort()
-  const controller = new AbortController()
-  abortControllers.set(sessionId, controller)
-  legacyStreams.add(sessionId)
-
-  // /run_sse doesn't send the user's message back: keep it in history, or
-  // the next rebuild from history drops it from the screen.
-  const asked = payload.newMessage
-  setChat(queryClient, sessionId, (prev) => ({
-    ...prev,
-    historyEvents: asked
-      ? [
-          ...prev.historyEvents,
-          { invocationId: '', author: 'user', content: asked } as AdkEvent,
-        ]
-      : prev.historyEvents,
-    isStreaming: true,
-    error: null,
-  }))
-
-  try {
-    const response = await fetch('/api/run-sse', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({ sessionId, ...payload }),
-    })
-
-    if (!response.ok) {
-      if (response.status === 401) {
-        handleAuthExpired()
-      }
-      throw new Error(`ADK request failed: HTTP ${response.status}`)
-    }
-
-    await readSse(response.body!, (frame) => {
-      const event = parseEvent(frame.data)
-      if (!event) return
-      setChat(queryClient, sessionId, (prev) => ({
-        ...applyEventToState(prev, event),
-        historyEvents: event.partial
-          ? prev.historyEvents
-          : [...prev.historyEvents, event],
-        live: null,
-      }))
-    })
-  } catch (err) {
-    if (controller.signal.aborted) {
-      return
-    }
-    const errorMessage = err instanceof Error ? err.message : 'Unknown error'
-    setChat(queryClient, sessionId, (prev) => ({
-      ...prev,
-      error: errorMessage,
-    }))
-    console.error(`SSE stream error for session ${sessionId}:`, err)
-  } finally {
-    // Mark all streaming messages as complete.
-    // Guard against the race where a new stream has already started for this
-    // session (e.g. the user sent a new message while this one was streaming):
-    // in that case the new stream owns the state and we must not reset it.
-    setChat(queryClient, sessionId, (prev) => {
-      if (abortControllers.get(sessionId) !== controller) return prev
-      return {
-        ...prev,
-        isStreaming: false,
-        messages: prev.messages.map((m) =>
-          m.isStreaming ? { ...m, isStreaming: false } : m,
-        ),
-      }
-    })
-    if (abortControllers.get(sessionId) === controller) {
-      abortControllers.delete(sessionId)
-      legacyStreams.delete(sessionId)
-      // Refresh session list so lastEventTime (written by agent callback) is picked up immediately.
-      queryClient.invalidateQueries({ queryKey: ['sessions'] })
-    }
-  }
 }
 
 /**
@@ -987,17 +843,4 @@ export function applyEventToState(
   }
 
   return { ...prev, messages, toolInvocations, lastReplyDraftId }
-}
-
-/**
- * Converts a full ADK session (with history) into ChatSessionState.
- */
-export function convertAdkSessionToChatState(
-  session: AdkSession,
-): ChatSessionState {
-  return rebuildChatState(
-    INITIAL_CHAT_STATE,
-    completeEvents(session.events),
-    null,
-  )
 }

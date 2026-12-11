@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { HEARTBEAT_INTERVAL_MS, withHeartbeat } from './run-sse'
+import { HEARTBEAT_INTERVAL_MS, withHeartbeat } from '@/server/runs/heartbeat'
 import { SessionNotFound } from '@/server/runs/runBus'
 import { json, runRoute } from '@/server/runs'
 

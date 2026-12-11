@@ -59,26 +59,6 @@ export const listSessions = createServerFn({ method: 'GET' }).handler(
   },
 )
 
-export const getSession = createServerFn({ method: 'GET' })
-  .validator((sessionId: string) => sessionId)
-  .handler(async ({ data: sessionId }) => {
-    const userId = await resolveAdkUserIdOrThrow()
-    const { data, error } = await adkClient.GET(
-      '/apps/{app_name}/users/{user_id}/sessions/{session_id}',
-      {
-        params: {
-          path: {
-            app_name: ADK_APP_NAME,
-            user_id: userId,
-            session_id: sessionId,
-          },
-        },
-      },
-    )
-    if (error) handleAdkError(error)
-    return data
-  })
-
 interface CreateSessionInput {
   sessionId: string
   name?: string
@@ -128,32 +108,11 @@ export const updateSessionTitle = createServerFn({ method: 'POST' })
     // Writing session state while a run is going makes the run's next write
     // fail with StaleSessionError, killing it: a rename waits for the run.
     const bus = await runBus()
-    if (bus) {
-      if (
-        await bus.writeState(userId, sessionId, { [SESSION_TITLE_KEY]: title })
-      ) {
-        throw new Error(SESSION_BUSY_MESSAGE)
-      }
-      return { ok: true }
+    if (
+      await bus.writeState(userId, sessionId, { [SESSION_TITLE_KEY]: title })
+    ) {
+      throw new Error(SESSION_BUSY_MESSAGE)
     }
-    // Background runs off: a run is tied to its open stream, and the sidebar
-    // hides renaming while one streams.
-    const { error } = await adkClient.PATCH(
-      '/apps/{app_name}/users/{user_id}/sessions/{session_id}',
-      {
-        params: {
-          path: {
-            app_name: ADK_APP_NAME,
-            user_id: userId,
-            session_id: sessionId,
-          },
-        },
-        body: {
-          stateDelta: { [SESSION_TITLE_KEY]: title },
-        },
-      },
-    )
-    if (error) handleAdkError(error)
     return { ok: true }
   })
 
@@ -202,28 +161,10 @@ export const markSessionOpened = createServerFn({ method: 'POST' })
     // Skipped while a run holds the session ({deferred: true}); the session
     // page calls again once the run ends.
     const bus = await runBus()
-    if (bus) {
-      return {
-        ok: true,
-        deferred: await bus.writeState(userId, sessionId, opened),
-      }
+    return {
+      ok: true,
+      deferred: await bus.writeState(userId, sessionId, opened),
     }
-    const { error } = await adkClient.PATCH(
-      '/apps/{app_name}/users/{user_id}/sessions/{session_id}',
-      {
-        params: {
-          path: {
-            app_name: ADK_APP_NAME,
-            user_id: userId,
-            session_id: sessionId,
-          },
-        },
-        // Store as seconds (Date.now()/1000) to match Python's time.time() for comparison.
-        body: { stateDelta: opened },
-      },
-    )
-    if (error) handleAdkError(error)
-    return { ok: true, deferred: false }
   })
 
 /** Thrown by updateSessionTitle while a run holds the session. */

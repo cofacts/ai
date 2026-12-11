@@ -590,13 +590,16 @@ function connect(client: Redis, name: string) {
   return client
 }
 
-let bus: RunBus | null | undefined
+let bus: RunBus | undefined
 
-/** The process's RunBus, or null when REDIS_URL is unset (feature off). */
-export function getRunBus(adk: () => AdkAccess): RunBus | null {
-  if (bus !== undefined) return bus
+/**
+ * The process's RunBus. Background runs need Redis: without REDIS_URL this
+ * throws RunBusUnavailable, and the chat answers 503.
+ */
+export function getRunBus(adk: () => AdkAccess): RunBus {
+  if (bus) return bus
   const url = process.env.REDIS_URL
-  if (!url) return (bus = null)
+  if (!url) throw new RunBusUnavailable('REDIS_URL is not set')
   // Without an offline queue, a command sent while Redis is down fails at
   // once instead of hanging the request that waits on it.
   const redis = connect(

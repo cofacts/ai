@@ -2,7 +2,7 @@
  * The process's RunBus, wired to ADK over HTTP. ADK is used unchanged:
  * /run_sse to run, the session API to read and write the session.
  */
-import { getRunBus } from './runBus'
+import { RunBusUnavailable, getRunBus } from './runBus'
 import type { AdkAccess, StoredEvent } from './adk'
 import type { RunBus } from './runBus'
 import { ADK_APP_NAME, adkClient } from '@/lib/adkClient'
@@ -67,24 +67,23 @@ const adkAccess = (): AdkAccess => ({
 })
 
 /**
- * The RunBus, or null when background runs are off: REDIS_URL unset, or
- * Redis unreachable right now (then the chat works as without Redis rather
- * than hang on it).
+ * The process's RunBus, ready to use. Throws RunBusUnavailable when Redis is
+ * unset or unreachable right now, so a request fails at once instead of
+ * hanging on it.
  */
-export async function runBus(): Promise<RunBus | null> {
+export async function runBus(): Promise<RunBus> {
   const bus = getRunBus(adkAccess)
-  if (bus && !(await bus.available())) {
-    console.error('[runBus] Redis is unreachable; background runs are off')
-    return null
+  if (!(await bus.available())) {
+    console.error('[runBus] Redis is unreachable')
+    throw new RunBusUnavailable('Redis is unreachable')
   }
   return bus
 }
 
 /**
  * What every /api/runs/:sessionId/* route needs first: the signed-in user
- * and the bus. Answers 401 when the login expired and 503
- * {"detail": {"reason": "disabled"}} when background runs are off, which
- * makes the client fall back to /api/run-sse.
+ * and the bus. Answers 401 when the login expired and 503 when Redis is
+ * unset or unreachable.
  */
 export async function runRoute(): Promise<
   { userId: string; bus: RunBus } | { response: Response }
@@ -98,9 +97,14 @@ export async function runRoute(): Promise<
     }
     throw err
   }
-  const bus = await runBus()
-  if (!bus) return { response: json({ detail: { reason: 'disabled' } }, 503) }
-  return { userId, bus }
+  try {
+    return { userId, bus: await runBus() }
+  } catch (err) {
+    if (err instanceof RunBusUnavailable) {
+      return { response: json({ message: err.message }, 503) }
+    }
+    throw err
+  }
 }
 
 export function json(body: unknown, status: number) {

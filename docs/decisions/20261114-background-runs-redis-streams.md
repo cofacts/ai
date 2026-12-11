@@ -191,9 +191,12 @@ The rest follows from these two flows:
   `lastOpenedAt` while a run holds it, and refuse a rename then.
 - On SIGTERM the BFF interrupts its runs at once. The BFF and ADK are deployed together, so a
   redeploy interrupts runs either way.
-- Without `REDIS_URL`, or while Redis is unreachable, the routes answer 503
-  `{"reason": "disabled"}` and the client falls back to `/api/run-sse`, where closing the tab
-  stops the run. Redis commands don't queue while it is down, so nothing hangs on it.
+- Redis is required; there is no path without it. Without `REDIS_URL`, or while Redis is
+  unreachable, the routes answer 503: a send gives the draft back and the page says the chat
+  is unavailable, while the feed keeps retrying. Redis commands don't queue while it is down, so
+  nothing hangs on it. The old tab-bound `/api/run-sse` route was removed rather than kept as a
+  fallback: two send paths that must behave the same, with only one of them exercised by the
+  tests and previews, cost more to maintain than a Redis outage costs the chat.
 - If the agent raises, `/run_sse` sends an `error` frame and ends normally; the run ends as
   `interrupted`.
 
@@ -207,11 +210,13 @@ functions, because they rely on plain HTTP:
   to stop watching Redis the moment the window goes away. Server functions stream through their
   own serialization, which hides all of that.
 - The client branches on the status: 202 started, 409 another run holds the session (the draft
-  goes back to the input), 503 `disabled` (fall back to `/api/run-sse`), 401, 404. A server
-  function turns errors into its own thrown shape.
+  goes back to the input), 503 unavailable, 401, 404. A server function turns errors into its
+  own thrown shape.
+- Closing a feed has to work. TanStack Start's server-function client swallows `AbortError`
+  while it reads a stream, so aborting one never unblocks the reader; with `fetch`, the read
+  throws at once. (This is also why the original `/api/run-sse` was an API route.)
 - They can be read with `curl` or a plain `fetch`, frame by frame, which is how preview
-  problems were diagnosed. The old `/api/run-sse` was an API route too, so both paths read
-  their SSE the same way.
+  problems were diagnosed.
 
 The cost is no end-to-end types: the client's `fetch` calls and frame parsing in `chatCache.ts`
 are written by hand, and each route checks auth itself through `runRoute()`. Calls that are a
@@ -241,8 +246,10 @@ from ADK's stored events.
 - Bad, because a run left unwatched runs to the end and costs model calls; a 15-minute limit
   bounds it. There is no per-user concurrency limit.
 - Bad, because a redeploy interrupts the turns in progress; users are asked to ask again.
-- Bad, because Cloud Run needs CPU throttling off (instance-based billing) when Redis is set,
-  since the drain task works after its HTTP response has ended.
+- Bad, because Cloud Run needs CPU throttling off (instance-based billing), since the drain
+  task works after its HTTP response has ended.
+- Bad, because the chat now depends on Redis: while it is down, nobody can chat. Every
+  environment, local development included, needs one.
 - Bad, because on Cloud Run (dev.cofacts.ai and PR previews, not production) a run can be cut
   short once every window is closed: with no open request, Cloud Run may scale the instance in
   ([instance autoscaling](https://cloud.google.com/run/docs/about-instance-autoscaling)).
@@ -253,9 +260,9 @@ from ADK's stored events.
 
 ## Confirmation
 
-- `src/server/__tests__/runBus.test.ts` (a real Redis via `TEST_REDIS_URL`, which CI provides,
+- `src/server/runs/__tests__/runBus.test.ts` (a real Redis via `TEST_REDIS_URL`, which CI provides,
   and a fake ADK): viewers from the start and mid-run, disconnects, 409, cancel on and off the
-  the holding `RunBus`, a dead `RunBus`, state writes, shutdown, the abort-marker wait; one feed across runs from
+  holding `RunBus`, a dead `RunBus`, state writes, shutdown, the abort-marker wait; one feed across runs from
   different processes, `since`, catch-up at a run's end, feeds sharing the hub.
 - `src/lib/__tests__/chatCache.runs.test.ts`: the client's merge, dedupe and reconnect rules.
 - `adk/cofacts_ai/tests/test_keep_partial_plugin.py`: the plugin against a real ADK `Runner`
@@ -322,6 +329,7 @@ design.
   the free plan is too small, a `redis:alpine` sidecar with `maxScale 1` works with no code
   change.
 - Production (GCE) needs `REDIS_URL=redis://redis:6379` in the frontend (`cofacts-ai`)
-  service's env (cofacts/rumors-deploy#47).
+  service's env (cofacts/rumors-deploy#47), deployed before or with this change: without it
+  the chat answers 503. The Cloud Run deploy fails when the `REDIS_URL` secret is empty.
 - The BFF uses `redis` (node-redis), the client Redis recommends for new projects; ioredis is
   in best-effort maintenance.

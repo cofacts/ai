@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
   BUSY_NOTICE,
   INITIAL_CHAT_STATE,
+  UNAVAILABLE_MESSAGE,
   chatCacheKey,
   connectSessionEvents,
   isRunEndEvent,
@@ -17,12 +18,6 @@ import type { AdkEvent } from '../adk'
 // Background runs: one live feed per session (`/api/runs/:id/events`) brings
 // the stored events, then every run as it happens. The client merges them:
 // complete events by id, the run in progress from its replay.
-
-const getSession = vi.fn()
-vi.mock('../chatSessions.functions', () => ({
-  getSession: (arg: unknown) => getSession(arg),
-  listSessions: vi.fn(),
-}))
 
 let clock = 0
 function ev(
@@ -77,14 +72,6 @@ function openFeed() {
       controller.enqueue(encoder.encode(frames.join(''))),
     close: () => controller.close(),
   }
-}
-
-/** The old /api/run-sse body (background runs off). */
-function sse(events: Array<AdkEvent>) {
-  return new Response(events.map(msg).join(''), {
-    status: 200,
-    headers: { 'Content-Type': 'text/event-stream' },
-  })
 }
 
 const json = (body: unknown, status = 200) =>
@@ -190,7 +177,6 @@ describe('the session feed', () => {
     qc = new QueryClient()
     vi.stubGlobal('fetch', fetchMock)
     fetchMock.mockReset()
-    getSession.mockReset()
   })
   afterEach(() => {
     closers.splice(0).forEach((close) => close())
@@ -383,7 +369,7 @@ describe('the session feed', () => {
     )
   })
 
-  test('503 while ADK shuts down is an error, not a fallback to /run_sse', async () => {
+  test('503 (shutting down, or Redis down) gives the draft back', async () => {
     route([], {
       '/api/runs/s/start': () =>
         json({ detail: { reason: 'shutting_down' } }, 503),
@@ -392,7 +378,7 @@ describe('the session feed', () => {
     expect(await sendChatMessage(qc, 's', 'hello')).toBe(false)
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/runs/s/start'])
     expect(state()?.isStreaming).toBe(false)
-    expect(state()?.error).toMatch(/503/)
+    expect(state()?.error).toBe(UNAVAILABLE_MESSAGE)
   })
 
   test('a start that never reaches the server gives the draft back', async () => {
@@ -404,28 +390,22 @@ describe('the session feed', () => {
     expect(state()?.error).toMatch(/offline/)
   })
 
-  test('background runs off: history loads once, sends use /api/run-sse', async () => {
-    getSession.mockResolvedValue({
-      events: [ev('a', 'user', 'old')],
-      state: {},
-    })
-    route([json({ detail: { reason: 'disabled' } }, 503)], {
-      '/api/runs/s/start': () => json({ detail: { reason: 'disabled' } }, 503),
-      '/api/run-sse': () => sse([ev('x', 'model', 'answer')]),
-    })
-    connect()
-    await vi.waitFor(() => expect(texts(state())).toEqual(['old']))
-    await sendChatMessage(qc, 's', 'hello')
-    await vi.waitFor(() => expect(state()?.isStreaming).toBe(false))
-    expect(texts(state())).toEqual(['old', 'hello', 'answer'])
-    // The question stays through a rebuild from history (here: a failed send).
-    fetchMock.mockRejectedValueOnce(new TypeError('offline'))
-    expect(await sendChatMessage(qc, 's', 'again')).toBe(false)
-    expect(texts(state())).toEqual(['old', 'hello', 'answer'])
-    expect(
-      fetchMock.mock.calls.filter((c) => c[0].startsWith('/api/runs/s/events')),
-    ).toHaveLength(1)
+  test('a feed answering 503 says so, retries, and clears it once it connects', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const feed = openFeed()
+      route([json({ message: 'Redis is unreachable' }, 503), feed.response])
+      connect()
+      await vi.waitFor(() => expect(state()?.error).toBe(UNAVAILABLE_MESSAGE))
+      await vi.advanceTimersByTimeAsync(3_000)
+      feed.push(hist(ev('a', 'user', 'old')), synced(false))
+      await vi.waitFor(() => expect(texts(state())).toEqual(['old']))
+      expect(state()?.error).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
+
   test('409 after the other run already ended leaves the page idle', async () => {
     let releaseStart!: () => void
     const startGate = new Promise<void>((r) => (releaseStart = r))
@@ -447,34 +427,6 @@ describe('the session feed', () => {
     expect(await sent).toBe(false)
     expect(state()?.isStreaming).toBe(false)
     expect(state()?.notice).toBe(BUSY_NOTICE)
-  })
-
-  test('no Redis: the history load leaves a send in flight alone', async () => {
-    let releaseStart!: () => void
-    const startGate = new Promise<void>((r) => (releaseStart = r))
-    getSession.mockResolvedValue({ events: [], state: {} })
-    route([json({ detail: { reason: 'disabled' } }, 503)], {
-      '/api/runs/s/start': async () => {
-        await startGate
-        return json({ detail: { reason: 'disabled' } }, 503)
-      },
-      '/api/run-sse': () => sse([ev('x', 'model', 'answer')]),
-    })
-    const sent = sendChatMessage(qc, 's', 'hello') // landing page's send
-    connect() // then the session page mounts
-    await vi.waitFor(() =>
-      expect(
-        fetchMock.mock.calls.some((c) => c[0].startsWith('/api/runs/s/events')),
-      ).toBe(true),
-    )
-    await new Promise((r) => setTimeout(r, 10))
-    expect(getSession).not.toHaveBeenCalled()
-    expect(texts(state())).toEqual(['hello'])
-    expect(state()?.isStreaming).toBe(true)
-    releaseStart()
-    await sent
-    await vi.waitFor(() => expect(state()?.isStreaming).toBe(false))
-    expect(texts(state())).toEqual(['hello', 'answer'])
   })
 
   test('an attachment that fails to read gives the draft back', async () => {

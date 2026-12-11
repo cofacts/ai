@@ -59,9 +59,14 @@ cp .env.example .env
 
 Edit `.env` to configure your browser-safe variables (e.g. Langfuse keys).
 
-Optionally set `REDIS_URL` there (e.g. `redis://localhost:6379` with a local `redis-server`) to
-turn on background runs: a turn keeps going after the browser tab closes, and every open window
-shows every run live. Without it, closing the tab stops the turn.
+The chat needs Redis (`REDIS_URL`, `redis://localhost:6379` in `.env.example`): a turn keeps
+going after the browser tab closes, and every open window shows every run live. Start one with:
+
+```bash
+docker run -d --name cofacts-ai-redis -p 6379:6379 redis:alpine
+```
+
+(or a local `redis-server`). Without it, the chat answers 503.
 
 5. Start the development server:
 
