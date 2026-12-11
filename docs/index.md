@@ -165,7 +165,7 @@ Design record: the kb doc
 
 A turn keeps running after the browser leaves. ADK's `/run_sse` only advances while someone
 drains it and cancels the run when its connection closes, so the browser can't be the one
-draining. Instead `POST /api/runs/:sessionId/start` makes the BFF (`src/server/runBus.ts`) open
+draining. Instead `POST /api/runs/:sessionId/start` makes the BFF (`src/server/runs/`) open
 `/run_sse` in a task no browser request owns and append every event to a per-session Redis
 Stream. Each open session page keeps one feed, `GET /api/runs/:sessionId/events?since=<event id>`:
 ADK's stored events, then the run in progress replayed from Redis, then every run live as it is

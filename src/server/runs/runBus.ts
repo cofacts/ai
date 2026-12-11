@@ -15,7 +15,7 @@
  *   it through the same stream key.
  * - `StreamHub` serves all of a process's feeds with one blocking XREAD over
  *   every watched key, so Redis connections grow with processes, not tabs.
- * - Stop is a request: the owner aborts its /run_sse request, and ADK
+ * - Stop is a request: the RunBus holding the run aborts its /run_sse request, and ADK
  *   cancels the run (and stores its INVOCATION_ABORTED marker). A cancel
  *   that lands on another process goes through a Redis flag.
  *
@@ -29,250 +29,38 @@
  * - `cofacts-ai:cancel:{user}:{sid}`: a cancel request for the run whose
  *   `runId` it holds.
  *
+ * The modules here:
+ *
+ * - `runBus.ts`: `RunBus`, which starts, drains, stops and serves runs.
+ * - `feed.ts`: one viewer's feed, and its catch-up from ADK at a run's end.
+ * - `streamHub.ts`: `StreamHub`, the process's one XREAD.
+ * - `stream.ts`: stream entries and `StreamWriter`, the batched XADD.
+ * - `keys.ts`: key names, `LIMITS` and the lock scripts.
+ * - `sse.ts`: SSE frames, and reading /run_sse's.
+ * - `adk.ts`: what `RunBus` needs from ADK (`AdkAccess`), so tests can fake it.
+ * - `index.ts`: the process's `RunBus`, wired to ADK over HTTP, for routes.
+ *
  * See docs/decisions/20261114-background-runs-redis-streams.md.
  */
 import { randomUUID } from 'node:crypto'
 import { hostname } from 'node:os'
 import { createClient } from 'redis'
-
-export type Redis = ReturnType<typeof createClient>
-
-const KEY_PREFIX = 'cofacts-ai'
-
-export const LIMITS = {
-  lockTtlMs: 30_000,
-  lockRenewMs: 10_000,
-  /** While a run is going, its stream outlives a dead owner by this long. */
-  streamTtlS: 60,
-  /** After a run ends, slow viewers get this long to read its end. */
-  streamTtlAfterDoneS: 30,
-  streamMaxLen: 20_000,
-  cancelTtlS: 600,
-  cancelPollMs: 1_000,
-  writeBatchMs: 50,
-  /** A feed waits this long before a heartbeat (Cloudflare cuts at 125s). */
-  feedBlockMs: 20_000,
-  /** How long the hub's XREAD waits before taking in newly watched keys. */
-  hubBlockMs: 1_000,
-  /** A session-state write holds the lock this long at most. */
-  stateWriteLockMs: 5_000,
-  runTimeoutMs: Number(process.env.RUN_TIMEOUT_SECONDS || 900) * 1000,
-  /** After aborting a run, how long to wait for ADK to store its marker. */
-  abortMarkerWaitMs: 2_000,
-}
-
-export type RunEnd = 'completed' | 'cancelled' | 'interrupted'
-
-export const lockKey = (u: string, s: string) => `${KEY_PREFIX}:run:${u}:${s}`
-export const streamKey = (u: string, s: string) =>
-  `${KEY_PREFIX}:stream:${u}:${s}`
-export const cancelKey = (u: string, s: string) =>
-  `${KEY_PREFIX}:cancel:${u}:${s}`
-
-// Renews the lock only while it is still ours; takes it back if it is gone
-// (Redis restarted) and nobody else has it.
-const RENEW_LOCK = `
-local v = redis.call('GET', KEYS[1])
-if v == ARGV[1] then
-  return redis.call('PEXPIRE', KEYS[1], ARGV[2])
-elseif not v then
-  redis.call('SET', KEYS[1], ARGV[1], 'PX', ARGV[2])
-  return 2
-end
-return 0`
-
-// Deletes the lock only while it is still ours.
-const RELEASE_LOCK = `
-if redis.call('GET', KEYS[1]) == ARGV[1] then
-  return redis.call('DEL', KEYS[1])
-end
-return 0`
-
-// ---- SSE helpers -----------------------------------------------------------
-
-const encoder = new TextEncoder()
-export const HEARTBEAT = ': heartbeat\n\n'
-export const dataFrame = (data: string) => `data: ${data}\n\n`
-export const historyFrame = (data: string) =>
-  `event: history\ndata: ${data}\n\n`
-export const endFrame = (outcome: string) => `event: end\ndata: ${outcome}\n\n`
-export const syncedFrame = (running: boolean) =>
-  `event: synced\ndata: ${JSON.stringify({ running })}\n\n`
-
-/** The `data:` payloads of an SSE body, one per frame. */
-export async function* sseData(
-  body: ReadableStream<Uint8Array>,
-): AsyncGenerator<string> {
-  const reader = body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  try {
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
-      buffer += decoder.decode(value, { stream: true })
-      const parts = buffer.split('\n\n')
-      buffer = parts.pop() ?? ''
-      for (const part of parts) {
-        let data = ''
-        for (const line of part.split('\n')) {
-          if (line.startsWith('data: ')) data += line.slice(6)
-        }
-        if (data) yield data
-      }
-    }
-  } finally {
-    reader.releaseLock()
-  }
-}
-
-// ---- stream entries --------------------------------------------------------
-
-export interface Entry {
-  id: string
-  runId: string
-  type: 'event' | 'done'
-  partial: boolean
-  data: string
-}
-
-type RawEntry = { id: string; message: Record<string, string> }
-
-function toEntry({ id, message: f }: RawEntry): Entry {
-  return {
-    id,
-    runId: f.runId ?? '',
-    type: f.type === 'done' ? 'done' : 'event',
-    partial: f.partial === '1',
-    data: f.data ?? '',
-  }
-}
-
-/** "ms-seq" as a comparable pair. */
-function streamId(id: string): [number, number] {
-  const [ms, seq] = id.split('-')
-  return [Number(ms), Number(seq ?? 0)]
-}
-export function idAfter(a: string, b: string) {
-  const [am, as] = streamId(a)
-  const [bm, bs] = streamId(b)
-  return am > bm || (am === bm && as > bs)
-}
-
-/**
- * Drops partial entries that a later complete event already covers: only the
- * message still being typed needs its partials.
- */
-export function compactBacklog(entries: Array<Entry>) {
-  let lastComplete = -1
-  entries.forEach((e, i) => {
-    if (e.type === 'event' && !e.partial) lastComplete = i
-  })
-  return entries.filter((e, i) => !e.partial || i > lastComplete)
-}
-
-// ---- ADK access (injected, so tests can fake ADK) ---------------------------
-
-export interface StoredEvent {
-  id?: string
-  invocationId?: string
-  author?: string
-  partial?: boolean | null
-  errorCode?: string | null
-  timestamp?: number
-  content?: { role?: string | null } | null
-  /** /run_sse's last frame when the agent raised; not an ADK event. */
-  error?: string
-}
-
-export interface AdkAccess {
-  /** Opens ADK's /run_sse for a new message. */
-  runSse: (args: {
-    userId: string
-    sessionId: string
-    newMessage: unknown
-    token: string | undefined
-    signal: AbortSignal
-  }) => Promise<Response>
-  /** The session's stored events (null when the session doesn't exist). */
-  sessionEvents: (
-    userId: string,
-    sessionId: string,
-  ) => Promise<Array<StoredEvent> | null>
-  /** Writes session state (ADK's PATCH). */
-  patchState: (
-    userId: string,
-    sessionId: string,
-    stateDelta: Record<string, unknown>,
-  ) => Promise<void>
-}
-
-// ---- the writer ------------------------------------------------------------
-
-/** XADD's MAXLEN ~ cap; a function so tests can lower LIMITS.streamMaxLen. */
-function trim() {
-  return {
-    TRIM: {
-      strategy: 'MAXLEN' as const,
-      strategyModifier: '~' as const,
-      threshold: LIMITS.streamMaxLen,
-    },
-  }
-}
-
-/** Appends entries to a run's stream in batches (see WRITE_BATCH). */
-class StreamWriter {
-  private buf: Array<Record<string, string>> = []
-  private timer: ReturnType<typeof setTimeout> | null = null
-  private flushing: Promise<void> = Promise.resolve()
-
-  constructor(
-    private redis: Redis,
-    private key: string,
-    private runId: string,
-  ) {}
-
-  put(data: string, partial: boolean) {
-    this.buf.push({
-      runId: this.runId,
-      type: 'event',
-      partial: partial ? '1' : '0',
-      data,
-    })
-    this.timer ??= setTimeout(() => {
-      this.timer = null
-      void this.flush()
-    }, LIMITS.writeBatchMs)
-  }
-
-  flush() {
-    const batch = this.buf.splice(0)
-    if (!batch.length) return this.flushing
-    this.flushing = this.flushing.then(async () => {
-      try {
-        const pipe = this.redis.multi()
-        for (const fields of batch) {
-          pipe.xAdd(this.key, '*', fields, trim())
-        }
-        pipe.expire(this.key, LIMITS.streamTtlS)
-        await pipe.execAsPipeline()
-      } catch (err) {
-        // Viewers miss these entries; a feed catches up from the session
-        // store at the run's end. The run itself goes on.
-        console.error(`[runBus] writing ${batch.length} entries failed`, err)
-      }
-    })
-    return this.flushing
-  }
-
-  async close() {
-    if (this.timer) clearTimeout(this.timer)
-    this.timer = null
-    await this.flush()
-  }
-}
-
-// ---- runs ------------------------------------------------------------------
+import { Feed } from './feed'
+import {
+  LIMITS,
+  RELEASE_LOCK,
+  RENEW_LOCK,
+  cancelKey,
+  lockKey,
+  streamKey,
+  trim,
+} from './keys'
+import { HEARTBEAT, encoder, historyFrame, sseData, syncedFrame } from './sse'
+import { StreamWriter, compactBacklog, idAfter, toEntry } from './stream'
+import { StreamHub } from './streamHub'
+import type { RawEntry } from './stream'
+import type { Redis, RunEnd } from './keys'
+import type { AdkAccess, StoredEvent } from './adk'
 
 interface Run {
   runId: string
@@ -722,7 +510,7 @@ export class RunBus {
     if (history.length) yield history.join('')
 
     const key = streamKey(userId, sessionId)
-    const feed = new Feed(this, userId, sessionId, sent)
+    const feed = new Feed(this.adk, userId, sessionId, sent)
     const raw: Array<RawEntry> = await this.redis.xRange(key, '-', '+')
     const entries = raw.map(toEntry)
     let last = entries.at(-1)?.id ?? '0-0'
@@ -739,7 +527,7 @@ export class RunBus {
     const lock = await this.readRunLock(userId, sessionId)
     const lockRun = lock?.runId ?? null
     if (feed.runId !== null && feed.runId !== lockRun) {
-      // The stream's latest run never wrote its end: its owner is gone.
+      // The stream's latest run never wrote its end: the RunBus that held it is gone.
       for await (const f of feed.finish('interrupted')) yield f
     }
     // A run with the lock but no entries yet is running too.
@@ -784,211 +572,6 @@ export class RunBus {
 }
 
 export class SessionNotFound extends Error {}
-
-/** One feed's view of the runs it has seen. */
-class Feed {
-  runId: string | null = null
-  invocationId: string | null = null
-
-  constructor(
-    private bus: RunBus,
-    private userId: string,
-    private sessionId: string,
-    private sent: Set<string>,
-  ) {}
-
-  async *take(e: Entry): AsyncGenerator<string> {
-    if (e.type === 'done') {
-      if (e.runId === this.runId || this.runId === null) {
-        yield* this.finish((e.data || 'completed') as RunEnd)
-      }
-      return
-    }
-    if (e.runId !== this.runId) {
-      if (this.runId !== null && this.invocationId) {
-        // The previous run's end never reached this feed.
-        yield* this.finish('interrupted')
-      }
-      this.runId = e.runId
-      this.invocationId = null
-    }
-    if (!e.partial) {
-      try {
-        const meta = JSON.parse(e.data) as StoredEvent
-        this.invocationId ??= meta.invocationId ?? null
-        if (meta.id) this.sent.add(meta.id)
-      } catch {
-        // not JSON: pass it on as is
-      }
-    }
-    yield dataFrame(e.data)
-  }
-
-  /**
-   * Ends the run: sends its stored events the stream missed (a failed batch
-   * write, MAXLEN trimming, ADK's abort marker), then the end.
-   */
-  async *finish(outcome: RunEnd): AsyncGenerator<string> {
-    const stored = await this.bus.adk
-      .sessionEvents(this.userId, this.sessionId)
-      .catch(() => null)
-    // A run stopped before its first frame never named its invocation; the
-    // events this feed hasn't sent are then the run's (it held the session),
-    // such as the question and ADK's abort marker.
-    const missed = (stored ?? []).filter(
-      (e) =>
-        (!this.invocationId || e.invocationId === this.invocationId) &&
-        !e.partial &&
-        e.id &&
-        !this.sent.has(e.id),
-    )
-    for (const e of stored ?? []) if (e.id) this.sent.add(e.id)
-    if (missed.length) {
-      yield missed.map((e) => historyFrame(JSON.stringify(e))).join('')
-    }
-    this.runId = null
-    this.invocationId = null
-    yield endFrame(outcome)
-  }
-}
-
-// ---- the hub ---------------------------------------------------------------
-
-class Watcher {
-  private queue: Array<Entry> = []
-  private waiting: ((e: Entry | null) => void) | null = null
-
-  constructor(
-    readonly key: string,
-    public last: string,
-  ) {}
-
-  push(e: Entry) {
-    if (this.waiting) {
-      const w = this.waiting
-      this.waiting = null
-      w(e)
-    } else {
-      this.queue.push(e)
-    }
-  }
-
-  /** The next entry, or null after timeoutMs. */
-  next(timeoutMs: number): Promise<Entry | null> {
-    const e = this.queue.shift()
-    if (e) return Promise.resolve(e)
-    return new Promise((resolve) => {
-      const timer = setTimeout(() => {
-        this.waiting = null
-        resolve(null)
-      }, timeoutMs)
-      this.waiting = (entry) => {
-        clearTimeout(timer)
-        resolve(entry)
-      }
-    })
-  }
-}
-
-/**
- * Reads every watched session stream with one blocking Redis connection.
- *
- * Each open feed waits for its session's next entry. One loop per process
- * blocks on all watched keys at once (XREAD takes many) and hands entries to
- * the feeds. A newly watched key joins the next XREAD, within hubBlockMs. If
- * the hub is already past a new feed's starting point, the feed reads the
- * gap itself (see subscribe), so nothing is missed.
- */
-export class StreamHub {
-  private watchers = new Map<string, Set<Watcher>>()
-  private cursors = new Map<string, string>()
-  private running = false
-  private closed = false
-
-  // A method, so a read after an await isn't narrowed away by the linter.
-  private isClosed() {
-    return this.closed
-  }
-
-  constructor(private redis: Redis) {}
-
-  /**
-   * Starts handing the key's entries after `last` to a new watcher. Returns
-   * it, and the id the hub has already reached on this key when that is
-   * past `last` (the caller reads that gap itself).
-   */
-  subscribe(key: string, last: string) {
-    const watcher = new Watcher(key, last)
-    let set = this.watchers.get(key)
-    if (!set) this.watchers.set(key, (set = new Set()))
-    set.add(watcher)
-    const cur = this.cursors.get(key)
-    let gapTo: string | null = null
-    if (cur === undefined) this.cursors.set(key, last)
-    else if (idAfter(cur, last)) gapTo = cur
-    if (!this.running && !this.closed) {
-      this.running = true
-      void this.loop()
-    }
-    return { watcher, gapTo }
-  }
-
-  unsubscribe(w: Watcher) {
-    const set = this.watchers.get(w.key)
-    if (!set) return
-    set.delete(w)
-    if (!set.size) {
-      this.watchers.delete(w.key)
-      this.cursors.delete(w.key)
-    }
-  }
-
-  watching() {
-    let n = 0
-    for (const s of this.watchers.values()) n += s.size
-    return n
-  }
-
-  /** Stops the loop (process shutdown); open feeds end with their server. */
-  close() {
-    this.closed = true
-  }
-
-  private async loop() {
-    try {
-      while (this.cursors.size && !this.closed) {
-        const keys = [...this.cursors.keys()]
-        const ids = keys.map((k) => this.cursors.get(k)!)
-        let res: Array<{ name: string; messages: Array<RawEntry> }> | null
-        try {
-          res = (await this.redis.xRead(
-            keys.map((key, i) => ({ key, id: ids[i]! })),
-            { BLOCK: LIMITS.hubBlockMs },
-          )) as Array<{ name: string; messages: Array<RawEntry> }> | null
-        } catch (err) {
-          if (this.isClosed()) break
-          console.error('[runBus] reading session streams failed', err)
-          await new Promise((r) => setTimeout(r, 1000))
-          continue
-        }
-        for (const { name: key, messages: items } of res ?? []) {
-          for (const raw of items) {
-            const e = toEntry(raw)
-            if (this.cursors.has(key)) this.cursors.set(key, e.id)
-            for (const w of this.watchers.get(key) ?? []) {
-              if (idAfter(e.id, w.last)) {
-                w.last = e.id
-                w.push(e)
-              }
-            }
-          }
-        }
-      }
-    } finally {
-      this.running = false
-    }
-  }
-}
 
 // ---- the process-wide instance ---------------------------------------------
 

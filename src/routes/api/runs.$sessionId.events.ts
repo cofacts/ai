@@ -1,13 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { HEARTBEAT_INTERVAL_MS, withHeartbeat } from './run-sse'
-import { SessionNotFound } from '@/server/runBus'
+import { SessionNotFound } from '@/server/runs/runBus'
 import { json, runRoute } from '@/server/runs'
 
 // GET /api/runs/:sessionId/events?since=<event id>
 //
 // An SSE that stays open: the stored events after `since`, then every run of
 // the session as it happens, started from this window or any other. See
-// src/server/runBus.ts for the frames.
+// src/server/runs/sse.ts for the frames.
 export const Route = createFileRoute('/api/runs/$sessionId/events')({
   server: {
     handlers: {

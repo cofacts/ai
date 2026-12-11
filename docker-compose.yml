@@ -40,7 +40,7 @@ services:
       retries: 6
       start_period: 10s
 
-  # Background runs (src/server/runBus.ts, in the BFF). Production uses
+  # Background runs (src/server/runs/, in the BFF). Production uses
   # the redis container rumors-line-bot already runs on the same network.
   redis:
     image: redis:alpine

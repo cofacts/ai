@@ -3,7 +3,8 @@
  * /run_sse to run, the session API to read and write the session.
  */
 import { getRunBus } from './runBus'
-import type { AdkAccess, RunBus, StoredEvent } from './runBus'
+import type { AdkAccess, StoredEvent } from './adk'
+import type { RunBus } from './runBus'
 import { ADK_APP_NAME, adkClient } from '@/lib/adkClient'
 import { AUTH_EXPIRED_MESSAGE } from '@/lib/authExpired'
 import { resolveAdkUserIdOrThrow } from '@/server/adkUser'

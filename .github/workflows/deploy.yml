@@ -169,7 +169,7 @@ jobs:
           # out, so a wider window buys session reuse with a longer billed idle
           # tail. Cloudflare caps it at 600000.
           CLOUDFLARE_KEEP_ALIVE_MS: ${{ vars.CLOUDFLARE_KEEP_ALIVE_MS }}
-          # Redis for background runs (src/server/runBus.ts, in the BFF), e.g. the
+          # Redis for background runs (src/server/runs/, in the BFF), e.g. the
           # staging LINE bot's Redis Cloud instance: rediss://default:<pw>@<host>:<port>.
           # Unset renders as "": background runs stay off and the frontend
           # uses /run_sse, a run lasting only as long as the browser's

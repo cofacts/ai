@@ -9,18 +9,12 @@ import {
   test,
   vi,
 } from 'vitest'
-import {
-  AdkRunError,
-  LIMITS,
-  RunBus,
-  RunBusUnavailable,
-  cancelKey,
-  lockKey,
-  streamKey,
-} from '../runBus'
-import type { AdkAccess, Redis, StoredEvent } from '../runBus'
+import { LIMITS, cancelKey, lockKey, streamKey } from '../keys'
+import { AdkRunError, RunBus, RunBusUnavailable } from '../runBus'
+import type { AdkAccess, StoredEvent } from '../adk'
+import type { Redis } from '../keys'
 
-// Background runs run from the BFF (runBus.ts), against a real Redis
+// Background runs run from the BFF (RunBus), against a real Redis
 // (TEST_REDIS_URL; CI provides one) and a fake ADK: /run_sse streams scripted
 // frames and stores complete events, like ADK does, and stops when its
 // request is aborted (storing ADK's INVOCATION_ABORTED marker).

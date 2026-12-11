@@ -84,7 +84,7 @@ Two kinds of data, two places:
 - **Redis holds only the run in progress**, partial text included, so a window can watch it
   live or join it halfway. It expires shortly after the run ends.
 
-In the BFF this is `RunBus` (`src/server/runBus.ts`), one per BFF process. Each process's
+In the BFF this is `RunBus` (`src/server/runs/runBus.ts`), one per BFF process. Each process's
 `RunBus` drains only the runs it started itself. Processes never talk to each other directly;
 they coordinate through Redis (see the keys below): a per-session lock lets only one of them
 start a run, a cancel key passes a stop to the `RunBus` that holds the run, and each process
