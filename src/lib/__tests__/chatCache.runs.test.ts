@@ -50,6 +50,13 @@ const toolCall = (inv: string) =>
 // Frames of the /events feed.
 const hist = (e: AdkEvent) => `event: history\ndata: ${JSON.stringify(e)}\n\n`
 const msg = (e: AdkEvent) => `data: ${JSON.stringify(e)}\n\n`
+/** A run's start: its question, before ADK has named the run. */
+const started = (text: string, startedAt: number, sendId?: string) =>
+  `event: started\ndata: ${JSON.stringify({
+    message: { role: 'user', parts: [{ text }] },
+    startedAt,
+    sendId,
+  })}\n\n`
 const end = (outcome = 'completed') => `event: end\ndata: ${outcome}\n\n`
 const synced = (running: boolean) =>
   `event: synced\ndata: ${JSON.stringify({ running })}\n\n`
@@ -190,8 +197,8 @@ describe('the session feed', () => {
     route([feed.response])
     connect()
     feed.push(
-      hist(q),
-      msg(q),
+      hist(q), // ADK stored the question when the run began
+      started('q', q.timestamp!),
       msg(ev('cur', 'model', '一', { partial: true })),
       msg(ev('cur', 'model', '二', { partial: true })),
       synced(true),
@@ -219,11 +226,14 @@ describe('the session feed', () => {
     await vi.waitFor(() => expect(texts(state())).toEqual(['q1', 'a1']))
     expect(state()?.isStreaming).toBe(false)
 
-    // Another window sends: its message comes first on this feed.
-    feed.push(msg(ev('b', 'user', 'q2')))
+    // Another window sends: its run's `started` comes first on this feed,
+    // before ADK has answered anything.
+    const q2 = ev('b', 'user', 'q2')
+    feed.push(started('q2', q2.timestamp!, 'their-send'))
     await vi.waitFor(() => expect(texts(state())).toEqual(['q1', 'a1', 'q2']))
     expect(state()?.isStreaming).toBe(true)
-    feed.push(msg(ev('b', 'model', 'a2')), end())
+    // ADK's stored question comes with the run's catch-up, before its end.
+    feed.push(msg(ev('b', 'model', 'a2')), hist(q2), end())
     await vi.waitFor(() => expect(state()?.isStreaming).toBe(false))
     expect(texts(state())).toEqual(['q1', 'a1', 'q2', 'a2'])
   })
@@ -236,7 +246,7 @@ describe('the session feed', () => {
     connect()
     first.push(
       hist(q),
-      msg(q),
+      started('q', q.timestamp!),
       msg(ev('cur', 'model', '一', { partial: true })),
       synced(true),
     )
@@ -248,8 +258,8 @@ describe('the session feed', () => {
       `/api/runs/s/events?since=${encodeURIComponent(q.id)}`,
     )
     second.push(
+      started('q', q.timestamp!),
       synced(true),
-      msg(q),
       msg(ev('cur', 'model', '一', { partial: true })),
       msg(ev('cur', 'model', '二', { partial: true })),
     )
@@ -306,13 +316,52 @@ describe('the session feed', () => {
     feed.push(synced(false))
     expect(await sendChatMessage(qc, 's', 'hello')).toBe(true)
     expect(texts(state())).toEqual(['hello'])
+    const { sendId } = JSON.parse(fetchMock.mock.calls[1]![1].body as string)
+    const asked = ev('cur', 'user', 'hello')
     feed.push(
-      msg(ev('cur', 'user', 'hello')),
+      started('hello', asked.timestamp!, sendId),
       msg(ev('cur', 'model', 'answer')),
-      end(),
     )
+    await vi.waitFor(() => expect(texts(state())).toEqual(['hello', 'answer']))
+    feed.push(hist(asked), end()) // ADK's stored question, in the catch-up
     await vi.waitFor(() => expect(state()?.isStreaming).toBe(false))
     expect(texts(state())).toEqual(['hello', 'answer'])
+    expect(state()?.historyEvents.map((e) => e.id)[0]).toBe(asked.id)
+  })
+
+  test("another window's run starting during this send wins; 409 keeps it", async () => {
+    let releaseStart!: () => void
+    const startGate = new Promise<void>((r) => (releaseStart = r))
+    const feed = openFeed()
+    route([feed.response], {
+      '/api/runs/s/start': async () => {
+        await startGate
+        return json({ invocationId: null }, 409)
+      },
+    })
+    connect()
+    feed.push(synced(false))
+    const sent = sendChatMessage(qc, 's', 'mine')
+    await vi.waitFor(() => expect(texts(state())).toEqual(['mine']))
+    // The other window's run took the session first.
+    feed.push(started('theirs', clock, 'their-send'))
+    await vi.waitFor(() => expect(texts(state())).toEqual(['theirs']))
+    releaseStart()
+    expect(await sent).toBe(false)
+    expect(texts(state())).toEqual(['theirs'])
+    expect(state()?.isStreaming).toBe(true)
+    expect(state()?.notice).toBe(BUSY_NOTICE)
+  })
+
+  test("ADK's stored copy of a started run's question is not shown twice", async () => {
+    const feed = openFeed()
+    route([feed.response])
+    connect()
+    const q = ev('cur', 'user', 'q')
+    // Joined after ADK stored the question, before its first frame.
+    feed.push(hist(q), started('q', q.timestamp!), synced(true))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    expect(texts(state())).toEqual(['q'])
   })
 
   test('send: 409 hands the draft back; the feed shows the other run', async () => {
@@ -321,7 +370,7 @@ describe('the session feed', () => {
       '/api/runs/s/start': () => json({ invocationId: 'other' }, 409),
     })
     connect()
-    feed.push(synced(true), msg(ev('other', 'user', 'theirs')))
+    feed.push(started('theirs', clock), synced(true))
     await vi.waitFor(() => expect(texts(state())).toEqual(['theirs']))
     expect(await sendChatMessage(qc, 's', 'mine')).toBe(false)
     expect(texts(state())).toEqual(['theirs'])
@@ -417,7 +466,7 @@ describe('the session feed', () => {
       },
     })
     connect()
-    feed.push(synced(true), msg(ev('other', 'user', 'theirs')))
+    feed.push(started('theirs', clock), synced(true))
     await vi.waitFor(() => expect(texts(state())).toEqual(['theirs']))
     const sent = sendChatMessage(qc, 's', 'mine')
     // The other run ends while this send's request is still out.

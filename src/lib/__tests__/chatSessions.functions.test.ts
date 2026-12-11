@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 vi.mock('@tanstack/react-start', () => import('@/test/createServerFnMock'))
 vi.mock('@/server/adkUser', () => ({
-  resolveAdkUserIdOrThrow: vi.fn(async () => 'u1'),
+  resolveAdkUserIdOrThrow: vi.fn(() => Promise.resolve('u1')),
 }))
 const writeState = vi.fn()
 vi.mock('@/server/runs/index.server', () => ({
-  runBus: vi.fn(async () => ({ writeState })),
+  runBus: vi.fn(() => Promise.resolve({ writeState })),
 }))
 
 const { updateSessionTitle } = await import('../chatSessions.functions')

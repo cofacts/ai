@@ -73,6 +73,9 @@ interface Run {
   done: Promise<void>
   /** Epoch seconds, as ADK's event timestamps. */
   startedAt: number
+  /** The user's message and the sender's id, for the `started` entry. */
+  newMessage: unknown
+  sendId: string | undefined
 }
 
 export class RunBusUnavailable extends Error {}
@@ -85,6 +88,26 @@ export class AdkRunError extends Error {
 
 export interface StartResult {
   started: boolean
+}
+
+/**
+ * The user's message without the attachments' bytes (base64 inline data, up
+ * to megabytes): windows that didn't send it show those as named files.
+ */
+export function withoutAttachmentBytes(message: unknown): unknown {
+  if (!message || typeof message !== 'object') return message
+  const { parts, ...rest } = message as { parts?: unknown }
+  if (!Array.isArray(parts)) return message
+  return {
+    ...rest,
+    parts: parts.map((part: unknown) => {
+      const inline = (part as { inlineData?: Record<string, unknown> } | null)
+        ?.inlineData
+      if (!inline) return part
+      const { data: _bytes, ...meta } = inline
+      return { ...(part as object), inlineData: meta }
+    }),
+  }
 }
 
 export class RunBus {
@@ -141,6 +164,8 @@ export class RunBus {
     userId: string
     sessionId: string
     newMessage: unknown
+    /** The sending window's id for this send, echoed in `started`. */
+    sendId?: string
     token: string | undefined
   }): Promise<StartResult> {
     const { userId, sessionId } = args
@@ -190,6 +215,8 @@ export class RunBus {
       end: null,
       done: Promise.resolve(),
       startedAt,
+      newMessage: args.newMessage,
+      sendId: args.sendId,
     }
     this.runs.set(RunBus.k(userId, sessionId), run)
     run.done = this.drain(run, response.body)
@@ -238,6 +265,16 @@ export class RunBus {
     const { userId, sessionId } = run
     const key = streamKey(userId, sessionId)
     const writer = new StreamWriter(this.redis, key, run.runId)
+    // /run_sse never echoes the user's message, and its first frame waits
+    // for the model. Other windows learn of the run, and see its question,
+    // from this entry; ADK's stored copy reaches them at the run's end.
+    writer.started(
+      JSON.stringify({
+        message: withoutAttachmentBytes(run.newMessage),
+        startedAt: run.startedAt,
+        sendId: run.sendId,
+      }),
+    )
     const timeout = setTimeout(
       () => this.stop(run, 'interrupted'),
       LIMITS.runTimeoutMs,
@@ -287,18 +324,6 @@ export class RunBus {
           if (first && event.invocationId) {
             first = false
             invocationId = event.invocationId
-            // /run_sse doesn't send the user's message. Put the stored one
-            // first, so windows watching from elsewhere see the question.
-            const stored = await this.adk
-              .sessionEvents(userId, sessionId)
-              .catch(() => null)
-            const asked = stored?.find(
-              (e) =>
-                e.invocationId === event.invocationId &&
-                e.author === 'user' &&
-                e.content?.role === 'user',
-            )
-            if (asked) writer.put(JSON.stringify(asked), false)
           }
           writer.put(data, event.partial === true)
         }

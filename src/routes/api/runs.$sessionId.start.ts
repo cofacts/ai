@@ -14,14 +14,17 @@ export const Route = createFileRoute('/api/runs/$sessionId/start')({
     middleware: [runsMiddleware],
     handlers: {
       POST: async ({ request, params, context }) => {
-        const { newMessage } = (await request.json()) as {
+        const { newMessage, sendId } = (await request.json()) as {
           newMessage: unknown
+          sendId?: unknown
         }
         try {
           const { started } = await context.bus.start({
             userId: context.userId,
             sessionId: params.sessionId,
             newMessage,
+            sendId:
+              typeof sendId === 'string' ? sendId.slice(0, 64) : undefined,
             token: getCookie(SESSION_COOKIE_NAME),
           })
           return json({ invocationId: null }, started ? 202 : 409)

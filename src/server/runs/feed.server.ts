@@ -1,4 +1,4 @@
-import { dataFrame, endFrame, historyFrame } from './sse.server'
+import { dataFrame, endFrame, historyFrame, startedFrame } from './sse.server'
 import type { AdkAccess, AdkEvent } from './adk.server'
 import type { RunEnd } from './keys.server'
 import type { Entry } from './stream.server'
@@ -29,6 +29,10 @@ export class Feed {
       }
       this.runId = e.runId
       this.invocationId = null
+    }
+    if (e.type === 'started') {
+      yield startedFrame(e.data)
+      return
     }
     if (!e.partial) {
       try {

@@ -195,6 +195,9 @@ const ends = (f: Array<Frame>) =>
 const synced = (f: Array<Frame>) => f.some(([k]) => k === 'synced')
 const datas = (f: Array<Frame>) =>
   f.filter(([k]) => k === 'data').map(([, p]) => p)
+/** The question of each run's `started` frame. */
+const starts = (f: Array<Frame>) =>
+  f.filter(([k]) => k === 'started').map(([, p]) => p.message.parts[0].text)
 const text = (p: any) => p.content?.parts?.[0]?.text
 
 describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
@@ -279,7 +282,7 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
     expect(ttl).toBeLessThanOrEqual(30)
   })
 
-  test('a feed shows the stored question first, then the run, then its end', async () => {
+  test("a feed shows the run's question first, then the run, then its end", async () => {
     const bus = await makeBus(new FakeAdk(answer()))
     const feed = await open(bus)
     expect((await readUntil(feed.reader, synced)).at(-1)).toEqual([
@@ -294,8 +297,49 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
     })
     const frames = await readUntil(feed.reader, (f) => ends(f).length === 1)
     await feed.close()
-    expect(datas(frames).map(text)).toEqual(['hi', 'p0', 'p1', 'p2', 'p0p1p2'])
+    expect(starts(frames)).toEqual(['hi'])
+    expect(datas(frames).map(text)).toEqual(['p0', 'p1', 'p2', 'p0p1p2'])
     expect(ends(frames)).toEqual(['completed'])
+  })
+
+  test('started comes before ADK answers, without attachment bytes', async () => {
+    const bus = await makeBus(
+      new FakeAdk([
+        { delay: 300, event: (inv) => textEvent(inv, 'late', false) },
+      ]),
+    )
+    const feed = await open(bus)
+    await readUntil(feed.reader, synced)
+    await bus.start({
+      userId: USER,
+      sessionId: SID,
+      newMessage: {
+        role: 'user',
+        parts: [
+          { text: 'look' },
+          {
+            inlineData: {
+              mimeType: 'image/png',
+              displayName: 'a.png',
+              data: 'AAAA',
+            },
+          },
+        ],
+      },
+      token: 't',
+    })
+    const frames = await readUntil(feed.reader, (f) =>
+      f.some(([k]) => k === 'started'),
+    )
+    expect(datas(frames)).toEqual([]) // ADK hasn't answered yet
+    const [, started] = frames.find(([k]) => k === 'started')!
+    expect(started.message.parts).toEqual([
+      { text: 'look' },
+      { inlineData: { mimeType: 'image/png', displayName: 'a.png' } },
+    ])
+    expect(typeof started.startedAt).toBe('number')
+    await readUntil(feed.reader, (f) => ends(f).length === 1)
+    await feed.close()
   })
 
   test('a late feed gets the run so far, then live', async () => {
@@ -319,7 +363,8 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
     expect(
       frames.filter(([k]) => k === 'history').map(([, p]) => text(p)),
     ).toEqual(['hi'])
-    expect(datas(frames).map(text)).toEqual(['hi', 'a', 'b', 'c', 'abc'])
+    expect(starts(frames)).toEqual(['hi'])
+    expect(datas(frames).map(text)).toEqual(['a', 'b', 'c', 'abc'])
   })
 
   test('closing a feed does not stop the run', async () => {
@@ -505,7 +550,7 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
     })
     frames = await readUntil(feed.reader, (f) => ends(f).length === 1, 3000)
     await feed.close()
-    expect(text(datas(frames)[0])).toBe('two')
+    expect(starts(frames)).toEqual(['two'])
     expect(new Set(datas(frames).map((p) => p.invocationId))).toEqual(
       new Set(['e-2']),
     )
@@ -608,8 +653,8 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
       const second = await open(bus)
       const frames = await readUntil(second.reader, (f) => ends(f).length === 1)
       await second.close()
+      expect(starts(frames)).toEqual(['hi'])
       expect(datas(frames).map(text)).toEqual([
-        'hi',
         'p0',
         'p1',
         'p2',
@@ -719,7 +764,7 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
       newMessage: msg(),
       token: 't',
     })
-    await readUntil(feed.reader, (f) => datas(f).length >= 2)
+    await readUntil(feed.reader, (f) => datas(f).length >= 1)
     const t0 = Date.now()
     await bus.shutdown()
     const frames = await readUntil(feed.reader, (f) => ends(f).length === 1)
@@ -766,7 +811,7 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
       newMessage: msg(),
       token: 't',
     })
-    await readUntil(feed.reader, (f) => datas(f).length >= 2)
+    await readUntil(feed.reader, (f) => datas(f).length >= 1)
     await redis.del(lockKey(USER, SID)) // its lock expired
     const frames = await readUntil(feed.reader, (f) => ends(f).length === 1)
     await feed.close()

@@ -3,8 +3,8 @@ import { LIMITS, trim } from './keys.server'
 import type { Redis, RunEnd } from './keys.server'
 
 /**
- * One entry of a session's Redis Stream: our envelope around a /run_sse
- * frame, or the run's end. In Redis its fields are all strings
+ * One entry of a session's Redis Stream: the run's start, our envelope
+ * around a /run_sse frame, or the run's end. In Redis its fields are all strings
  * (`{runId, type, partial, data}`); `toEntry` reads them into this.
  */
 export type Entry = {
@@ -13,6 +13,16 @@ export type Entry = {
   /** RunBus's id for the run; ADK's invocationId comes later, inside data. */
   runId: string
 } & (
+  | {
+      type: 'started'
+      /**
+       * JSON of `{message, startedAt, sendId}`: the user's message as sent
+       * (ADK content, `{role, parts}`, attachment bytes left out), the run's
+       * start in epoch seconds, and the sending window's id for the send. /run_sse doesn't echo the message, so this is
+       * how other windows see the question before ADK answers.
+       */
+      data: string
+    }
   | {
       type: 'event'
       /** Copied from the ADK event, so compaction needn't parse `data`. */
@@ -32,6 +42,9 @@ export function toEntry({ id, message: f }: RawEntry): Entry {
   if (f.type === 'done') {
     const outcome = RUN_ENDS.find((o) => o === f.data) ?? 'completed'
     return { id, runId, type: 'done', outcome }
+  }
+  if (f.type === 'started') {
+    return { id, runId, type: 'started', data: f.data ?? '' }
   }
   return {
     id,
@@ -63,7 +76,7 @@ export function compactBacklog(entries: Array<Entry>) {
     if (e.type === 'event' && !e.partial) lastComplete = i
   })
   return entries.filter(
-    (e, i) => e.type === 'done' || !e.partial || i > lastComplete,
+    (e, i) => e.type !== 'event' || !e.partial || i > lastComplete,
   )
 }
 
@@ -79,13 +92,22 @@ export class StreamWriter {
     private runId: string,
   ) {}
 
+  /** The run's first entry (see Entry's `started`). */
+  started(data: string) {
+    this.push({ runId: this.runId, type: 'started', data })
+  }
+
   put(data: string, partial: boolean) {
-    this.buf.push({
+    this.push({
       runId: this.runId,
       type: 'event',
       partial: partial ? '1' : '0',
       data,
     })
+  }
+
+  private push(fields: Record<string, string>) {
+    this.buf.push(fields)
     this.timer ??= setTimeout(() => {
       this.timer = null
       void this.flush()

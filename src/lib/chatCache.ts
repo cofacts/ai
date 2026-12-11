@@ -21,9 +21,17 @@ export interface ChatSessionState {
    * The run being watched and every event received for it, partials
    * included. Its events are trusted over the history's: the stream always
    * replays a run from its first event, so `live` replaces that invocation.
-   * invocationId is null until the server names the run.
+   * invocationId is null until the server names the run; until then,
+   * startedAt (epoch seconds, from the run's `started` frame) hides the
+   * history's copy of its question, which ADK may already have stored.
    */
-  live: { invocationId: string | null; events: Array<AdkEvent> } | null
+  live: {
+    invocationId: string | null
+    startedAt?: number
+    /** Set while the run is this window's send, not yet named. */
+    sendId?: string
+    events: Array<AdkEvent>
+  } | null
   /** One-off message shown above the input. */
   notice: string | null
   /**
@@ -139,8 +147,10 @@ export function rebuildChatState(
     notice: prev.notice,
   }
   const liveId = live?.invocationId
+  const liveSince = liveId ? undefined : live?.startedAt
   for (const event of historyEvents) {
     if (liveId && event.invocationId === liveId) continue
+    if (liveSince !== undefined && (event.timestamp ?? 0) >= liveSince) continue
     state = applyEventToState(state, event)
   }
   state = {
@@ -285,35 +295,44 @@ async function sendParts(
   parts: Array<AdkPart>,
 ): Promise<boolean> {
   const newMessage = { role: 'user', parts }
+  // Comes back in the run's `started` frame, so this window can tell its
+  // own run from one another window started at the same moment.
+  const sendId = crypto.randomUUID()
 
-  // Shown right away; replaced by the stored message when the run's stream
-  // replays it.
-  const optimistic = {
-    invocationId: '',
-    author: 'user',
-    content: newMessage,
-  } as AdkEvent
-  setChat(queryClient, sessionId, (prev) => ({
-    ...applyEventToState(prev, optimistic),
-    live: { invocationId: null, events: [optimistic] },
-  }))
+  // Shown right away; ADK's stored copy replaces it when the run ends.
+  const optimistic = pendingQuestion(newMessage)
+  // What the screen showed before: put back if this send starts nothing.
+  let before: ChatSessionState['live'] = null
+  setChat(queryClient, sessionId, (prev) => {
+    before = prev.live
+    return {
+      ...applyEventToState(prev, optimistic),
+      live: { invocationId: null, sendId, events: [optimistic] },
+    }
+  })
 
   let response: Response
   try {
     response = await fetch(`/api/runs/${encodeURIComponent(sessionId)}/start`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ newMessage }),
+      body: JSON.stringify({ newMessage, sendId }),
     })
   } catch (err) {
     // Nothing started: show the error and give the draft back.
-    failStream(queryClient, sessionId, err)
+    failSend(queryClient, sessionId, sendId, before, err)
     return false
   }
 
   if (response.status === 401) {
     handleAuthExpired()
-    failStream(queryClient, sessionId, new Error('Authentication required'))
+    failSend(
+      queryClient,
+      sessionId,
+      sendId,
+      before,
+      new Error('Authentication required'),
+    )
     return true
   }
 
@@ -321,9 +340,7 @@ async function sendParts(
     // Another window's run holds the session; the feed shows it. Hand the
     // user's draft back.
     setChat(queryClient, sessionId, (prev) => {
-      const live = prev.live?.events.some((e) => !e.invocationId)
-        ? null
-        : prev.live
+      const live = prev.live?.sendId === sendId ? before : prev.live
       return {
         ...rebuildChatState(prev, prev.historyEvents, live),
         // The other run may have ended while this request was out; then
@@ -338,9 +355,11 @@ async function sendParts(
   if (!response.ok) {
     // Nothing started (e.g. 503 during a redeploy, or Redis down): show the
     // error and give the draft back.
-    failStream(
+    failSend(
       queryClient,
       sessionId,
+      sendId,
+      before,
       new Error(
         response.status === 503
           ? UNAVAILABLE_MESSAGE
@@ -350,19 +369,34 @@ async function sendParts(
     return false
   }
 
-  const { invocationId } = (await response.json()) as {
-    invocationId: string | null
-  }
-  setChat(queryClient, sessionId, (prev) => ({
-    ...prev,
-    live:
-      prev.live && !prev.live.invocationId
-        ? { ...prev.live, invocationId }
-        : prev.live,
-  }))
-  // The run's events, starting with the stored message, come on the feed.
+  // The run's `started` frame, then its events, come on the feed.
   if (pendingStops.has(sessionId)) void requestCancel(sessionId)
   return true
+}
+
+/**
+ * A send that started nothing: drop its question, putting back what the
+ * screen showed before it (`before`), and show the error. If another
+ * window's run took over the screen meanwhile, the feed shows that run and
+ * only the error is added.
+ */
+function failSend(
+  queryClient: QueryClient,
+  sessionId: string,
+  sendId: string,
+  before: ChatSessionState['live'],
+  err: unknown,
+) {
+  console.error(`Run error for session ${sessionId}:`, err)
+  const message = err instanceof Error ? err.message : 'Unknown error'
+  setChat(queryClient, sessionId, (prev) => {
+    if (prev.live?.sendId !== sendId) return { ...prev, error: message }
+    return {
+      ...rebuildChatState(prev, prev.historyEvents, before),
+      isStreaming: before !== null,
+      error: message,
+    }
+  })
 }
 
 function failStream(queryClient: QueryClient, sessionId: string, err: unknown) {
@@ -519,12 +553,46 @@ function applyFrame(
         return
       }
       // Nothing running: drop what this window still had as live (a run that
-      // ended while it was disconnected), unless its own send is on the way.
+      // ended while it was disconnected), unless its own send is on the way
+      // or was just accepted (its `started` hasn't come yet).
       if (pendingSends.has(sessionId)) return
-      setChat(queryClient, sessionId, (prev) => ({
-        ...rebuildChatState(prev, prev.historyEvents, null),
-        isStreaming: false,
-      }))
+      setChat(queryClient, sessionId, (prev) =>
+        prev.live?.sendId
+          ? prev
+          : {
+              ...rebuildChatState(prev, prev.historyEvents, null),
+              isStreaming: false,
+            },
+      )
+      return
+    }
+    case 'started': {
+      // A run began, from this window or another; its frames come next.
+      conn.fresh = false
+      let started: { message?: unknown; startedAt?: number; sendId?: string } =
+        {}
+      try {
+        started = JSON.parse(frame.data) as typeof started
+      } catch {
+        // keep the defaults: still a run
+      }
+      setChat(queryClient, sessionId, (prev) => {
+        const own =
+          started.sendId !== undefined && prev.live?.sendId === started.sendId
+        const live = own
+          ? // This window's send: keep its question (it has the previews).
+            { ...prev.live!, startedAt: started.startedAt }
+          : {
+              invocationId: null,
+              startedAt: started.startedAt,
+              events: started.message ? [pendingQuestion(started.message)] : [],
+            }
+        return {
+          ...rebuildChatState(prev, prev.historyEvents, live),
+          isStreaming: true,
+          interrupted: false,
+        }
+      })
       return
     }
     case 'end': {
@@ -558,13 +626,13 @@ function applyFrame(
           fresh ||
           !live ||
           live.invocationId !== event.invocationId ||
-          // The optimistic message of this window's own send.
+          // The question shown before the run was named.
           live.events.some((e) => !e.invocationId)
         if (startsRun) {
           return {
             ...rebuildChatState(prev, historyEvents, {
               invocationId: event.invocationId,
-              events: [event],
+              events: [...askedIn(live, historyEvents, event), event],
             }),
             isStreaming: true,
             interrupted: false,
@@ -580,6 +648,32 @@ function applyFrame(
       return
     }
   }
+}
+
+/** A question shown before ADK has named its run. */
+function pendingQuestion(content: unknown): AdkEvent {
+  return { invocationId: '', author: 'user', content } as AdkEvent
+}
+
+/**
+ * The question to show at the head of a run that `event` starts: /run_sse
+ * never sends it. The one shown before the run was named (this window's
+ * send, or another window's `started`), now named; else ADK's stored copy,
+ * if the history has it.
+ */
+function askedIn(
+  live: ChatSessionState['live'],
+  historyEvents: Array<AdkEvent>,
+  event: AdkEvent,
+): Array<AdkEvent> {
+  const pending =
+    live && !live.invocationId ? live.events.filter((e) => !e.invocationId) : []
+  if (pending.length) {
+    return pending.map((e) => ({ ...e, invocationId: event.invocationId }))
+  }
+  return historyEvents.filter(
+    (e) => e.invocationId === event.invocationId && e.author === 'user',
+  )
 }
 
 function parseEvent(data: string): AdkEvent | null {

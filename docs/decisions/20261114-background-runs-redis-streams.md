@@ -126,13 +126,14 @@ sequenceDiagram
     participant S as BFF (RunBus)
     participant R as Redis
     participant A as ADK
-    B->>S: POST /api/runs/:sid/start {newMessage}
+    B->>S: POST /api/runs/:sid/start {newMessage, sendId}
     S->>R: SET run lock NX (30s, renewed every 10s)
     S->>R: DEL stream (the previous run's leftovers)
     S->>A: POST /run_sse {newMessage}
     A->>A: store the user message in the session
     S-->>B: 202 started
     Note over S: drain task (owned by no request)
+    S->>R: XADD stream {type: started, newMessage, startedAt, sendId}
     loop until /run_sse ends
         A->>A: store the event in the session<br/>(complete events only, not partials)
         A-->>S: SSE event
@@ -155,10 +156,21 @@ Details:
   until the run ends. The `RunBus` keeps the run (its `AbortController` and that promise) in a
   map, so only the process that started a run can abort it. On Cloud Run this is why CPU
   throttling is off: the code keeps working after the response has been sent.
-- **The user's message.** The `/run_sse` request carries the new message, and ADK stores it in
-  the session, but the SSE response doesn't send it back. Windows that only read the stream
-  would miss the question, so when the first event names the invocation, the drain task reads
-  the stored user message from ADK's session API and writes it to the stream first.
+- **The user's message, and the run's start.** The `/run_sse` request carries the new message,
+  and ADK stores it in the session, but the SSE response never sends it back, and its first
+  frame waits for the model (seconds, with thinking and sub-agents). So the drain task's first
+  write is a `started` entry: the message as the browser sent it (attachment bytes left out;
+  other windows show those as named files), the run's start time, and the sender's `sendId`.
+  Every window then sees the question and the stop button at once, not when the agent first
+  answers, and another window can no longer send into a 409 it couldn't see coming.
+  - The sending window already shows its question (with previews); it recognizes its own run by
+    the `sendId` it put in the request and keeps its copy.
+  - The question is shown as a placeholder until the run ends. ADK's stored copy (with its event
+    id) reaches the windows in the catch-up at the run's end and replaces it. A window that
+    joins after ADK stored the question but before the first frame gets that copy in its
+    history; it is hidden by the run's start time until the first frame names the run.
+  - If two windows send at once, the loser's question is replaced by the winner's `started` as
+    soon as it arrives, and its 409 then hands its draft back.
 - **Stop** is `POST .../cancel`. The `RunBus` holding the run aborts its `/run_sse` request;
   ADK cancels the run and stores an `INVOCATION_ABORTED` marker. A cancel that reaches another
   BFF process sets the cancel key, which the holding `RunBus` checks every second. ADK stores
@@ -184,13 +196,13 @@ sequenceDiagram
     S->>A: GET session
     S-->>B: event: history (stored events after since)
     S->>R: XRANGE stream
-    S-->>B: replay of the latest run (partials a stored event covers are dropped)
+    S-->>B: replay of the latest run: event: started, then its events<br/>(partials a stored event covers are dropped)
     S->>R: GET run lock (is a run still going?)
     S-->>B: event: synced {running}
     loop while the window is open
         S->>R: XREAD BLOCK (one per BFF process, all watched streams)
         R-->>S: new entries
-        S-->>B: data: event ... / event: end
+        S-->>B: event: started / data: event ... / event: end
     end
 ```
 
@@ -281,11 +293,11 @@ All keys are per session, prefixed `cofacts-ai:` and expiring, because the produ
 shared with rumors-line-bot and has no `maxmemory`. Redis holds only runs in progress; ADK's
 database stays the record.
 
-| Key                           | Holds                                                                                          | Written when                                                                 | Expires                                      | Why it's needed                                                                                                                                                                                             |
-| ----------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cofacts-ai:run:{u}:{sid}`    | the lock: `{runId, owner}` (`owner` is the holding `RunBus`), or `{stateWrite}` during a write | `start`; renewed by the holding `RunBus` every 10s; deleted at the run's end | 30s unless renewed                           | One run per session across processes (a second `start` gets 409). Tells a feed whether a run is still going, so a run whose `RunBus` died is ended as `interrupted`. Keeps state writes from killing a run. |
-| `cofacts-ai:stream:{u}:{sid}` | entries `{runId, type: event \| done, partial, data}`                                          | every `/run_sse` event (50ms batches), then one `done` with the outcome      | 60s after the last renewal; 30s after `done` | The only place partial text exists before ADK stores the message: a window opening mid-run replays it from here. Every feed waits on this key, which is how all windows see the same run and the next one.  |
-| `cofacts-ai:cancel:{u}:{sid}` | the `runId` to stop                                                                            | `POST .../cancel` on a process that doesn't own the run                      | 10 min; deleted at the run's end             | Only the `RunBus` holding the run can abort its `/run_sse` request; this is how a stop reaches it from another process.                                                                                     |
+| Key                           | Holds                                                                                          | Written when                                                                                                    | Expires                                      | Why it's needed                                                                                                                                                                                             |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cofacts-ai:run:{u}:{sid}`    | the lock: `{runId, owner}` (`owner` is the holding `RunBus`), or `{stateWrite}` during a write | `start`; renewed by the holding `RunBus` every 10s; deleted at the run's end                                    | 30s unless renewed                           | One run per session across processes (a second `start` gets 409). Tells a feed whether a run is still going, so a run whose `RunBus` died is ended as `interrupted`. Keeps state writes from killing a run. |
+| `cofacts-ai:stream:{u}:{sid}` | entries `{runId, type: started \| event \| done, partial, data}`                               | one `started` when ADK accepts the run, every `/run_sse` event (50ms batches), then one `done` with the outcome | 60s after the last renewal; 30s after `done` | The only place partial text exists before ADK stores the message: a window opening mid-run replays it from here. Every feed waits on this key, which is how all windows see the same run and the next one.  |
+| `cofacts-ai:cancel:{u}:{sid}` | the `runId` to stop                                                                            | `POST .../cancel` on a process that doesn't own the run                                                         | 10 min; deleted at the run's end             | Only the `RunBus` holding the run can abort its `/run_sse` request; this is how a stop reaches it from another process.                                                                                     |
 
 The stream is capped with `XADD MAXLEN ~ 20000`; what that trims is still sent at the run's end
 from ADK's stored events.
