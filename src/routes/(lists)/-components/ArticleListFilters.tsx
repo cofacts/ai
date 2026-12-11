@@ -666,16 +666,16 @@ function MobileFilterPanel({
       />
       <DialogPortal>
         <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-overlay-scrim" />
-        {/* Penpot FilterSheet: header surface-inverse, options surface-raised, footer surface-base. */}
+        {/* Penpot FilterSheet: header surface-dark in both modes (surface-inverse flips to white in dark, designer's call), options surface-raised, footer surface-base. */}
         <DialogPrimitive.Popup
           aria-modal="true"
           className="fixed inset-x-0 bottom-0 z-50 flex max-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-t-radius-10 bg-surface-raised outline-none"
         >
-          <div className="flex min-h-[48px] items-center justify-between gap-spacing-4 bg-surface-inverse py-spacing-8 pr-spacing-8 pl-spacing-20 text-text-inverse">
+          <div className="flex min-h-[48px] items-center justify-between gap-spacing-4 bg-surface-dark py-spacing-8 pr-spacing-8 pl-spacing-20 text-text-on-dark">
             <DialogTitle className="text-type-heading-xs">篩選</DialogTitle>
             <DialogClose
               aria-label="關閉"
-              className="flex size-spacing-32 items-center justify-center rounded-radius-5"
+              className="flex size-spacing-32 items-center justify-center rounded-radius-5 text-icon-on-dark"
             >
               <MaterialIcon name="close" />
             </DialogClose>
