@@ -139,6 +139,11 @@ Details:
   remembers their text and puts it on the abort marker (`on_event_callback` sees every event
   before ADK stores it). The drain task waits up to 2s for that marker before writing `done`, so
   a window catching up at the end gets the kept text.
+- **A stopped run's thoughts are not kept.** The plugin keeps answer text only. A thought
+  summary that was streaming when the run stopped disappears once the run ends. That is
+  acceptable: the next message makes the model think again anyway, and a kept thought would have
+  no signature, which Claude (the writer) would likely reject when it is sent back on the next
+  turn.
 
 ### Loading a session
 

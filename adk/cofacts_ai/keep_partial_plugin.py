@@ -14,6 +14,10 @@ cut where the run stopped, and the model sees on the next turn where it was
 interrupted. The event keeps its ``error_code``, so ADK still reads it as an
 abort.
 
+Thought parts are not kept. The next message makes the model think again,
+and a kept thought would have no signature, which Claude would likely reject
+when it is sent back.
+
 An abort that answers dangling function calls already has content (the
 function responses); it is left alone. A process that is killed runs no code
 at all, so its text is not kept.

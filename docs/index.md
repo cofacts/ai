@@ -170,7 +170,7 @@ draining. Instead `POST /api/runs/:sessionId/start` makes the BFF (`src/server/r
 Stream. Each open session page keeps one feed, `GET /api/runs/:sessionId/events?since=<event id>`:
 ADK's stored events, then the run in progress replayed from Redis, then every run live as it is
 written, from this window or any other. Stop is `POST .../cancel`. ADK's server is unchanged; one
-plugin (`KeepPartialOnAbortPlugin`) keeps the text a stopped run had streamed. Redis is the
+plugin (`KeepPartialOnAbortPlugin`) keeps the answer text a stopped run had streamed (not its thoughts). Redis is the
 rumors-line-bot container on GCE and Redis Cloud on Cloud Run (`REDIS_URL`, read by the BFF);
 without it the frontend falls back to `/api/run-sse`, where closing the tab stops the run.
 → decision, with sequence diagrams and the Redis keys:
