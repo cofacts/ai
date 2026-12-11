@@ -26,7 +26,10 @@ export interface ChatSessionState {
   live: { invocationId: string | null; events: Array<AdkEvent> } | null
   /** One-off message shown above the input. */
   notice: string | null
-  /** The last turn ended without an answer and was not stopped by the user. */
+  /**
+   * The last turn ended without an answer and was not stopped by the user,
+   * and nothing runs now. Never true while isStreaming.
+   */
   interrupted: boolean
 }
 
@@ -105,8 +108,16 @@ function setChat(
   sessionId: string,
   update: (prev: ChatSessionState) => ChatSessionState,
 ) {
-  queryClient.setQueryData<ChatSessionState>(chatCacheKey(sessionId), (prev) =>
-    update(prev ?? INITIAL_CHAT_STATE),
+  queryClient.setQueryData<ChatSessionState>(
+    chatCacheKey(sessionId),
+    (prev) => {
+      const next = update(prev ?? INITIAL_CHAT_STATE)
+      // Asking again only makes sense while nothing runs. E.g. an interrupted
+      // run's `end` can arrive while this window's next send is on its way.
+      return next.interrupted && next.isStreaming
+        ? { ...next, interrupted: false }
+        : next
+    },
   )
 }
 

@@ -489,4 +489,25 @@ describe('the session feed', () => {
     await vi.waitFor(() => expect(state()?.isStreaming).toBe(false))
     expect(state()?.interrupted).toBe(true)
   })
+  test("an interrupted end during this window's next send offers nothing", async () => {
+    let releaseStart!: () => void
+    const startGate = new Promise<void>((r) => (releaseStart = r))
+    const feed = openFeed()
+    route([feed.response], {
+      '/api/runs/s/start': async () => {
+        await startGate
+        return json({ invocationId: 'next' }, 202)
+      },
+    })
+    connect()
+    feed.push(synced(true), msg(ev('cur', 'user', 'q')))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    const sent = sendChatMessage(qc, 's', 'again')
+    feed.push(end('interrupted'))
+    await new Promise((r) => setTimeout(r, 10))
+    expect(state()?.isStreaming).toBe(true)
+    expect(state()?.interrupted).toBe(false)
+    releaseStart()
+    await sent
+  })
 })
