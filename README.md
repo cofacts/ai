@@ -70,7 +70,7 @@ must be running. Without Redis, the chat answers 503.
 pnpm dev
 ```
 
-This will start both the UI and agent servers concurrently:
+This starts Redis (`docker compose up -d redis`), then the UI and agent servers concurrently:
 
 - http://localhost:3000 for UI
 - http://localhost:8000 for ADK web
