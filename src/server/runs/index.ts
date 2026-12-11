@@ -3,7 +3,7 @@
  * /run_sse to run, the session API to read and write the session.
  */
 import { RunBusUnavailable, getRunBus } from './runBus'
-import type { AdkAccess, StoredEvent } from './adk'
+import type { AdkAccess } from './adk'
 import type { RunBus } from './runBus'
 import { ADK_APP_NAME, adkClient } from '@/lib/adkClient'
 import { AUTH_EXPIRED_MESSAGE } from '@/lib/authExpired'
@@ -44,7 +44,7 @@ const adkAccess = (): AdkAccess => ({
     )
     if (response.status === 404) return null
     if (!data) throw new Error(`ADK session read failed: ${response.status}`)
-    return (data.events ?? []) as Array<StoredEvent>
+    return data.events ?? []
   },
 
   patchState: async (userId, sessionId, stateDelta) => {

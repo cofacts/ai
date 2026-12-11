@@ -1,16 +1,22 @@
-/** What RunBus needs from ADK; injected, so tests can fake ADK. */
+/**
+ * What RunBus needs from ADK; injected, so tests can fake ADK. Events use
+ * the types generated from ADK's OpenAPI schema (src/lib/adk-types.d.ts).
+ */
+import type { AdkEvent } from '@/lib/adk'
 
-export interface StoredEvent {
-  id?: string
-  invocationId?: string
-  author?: string
-  partial?: boolean | null
-  errorCode?: string | null
-  timestamp?: number
-  content?: { role?: string | null } | null
-  /** /run_sse's last frame when the agent raised; not an ADK event. */
-  error?: string
+export type { AdkEvent }
+
+/**
+ * /run_sse's last frame when the agent raised: ADK's api_server sends it
+ * instead of an event, then ends the stream normally. Not in ADK's OpenAPI
+ * schema, so it is typed here.
+ */
+export interface RunSseError {
+  error: string
 }
+
+/** One `data:` payload of /run_sse. */
+export type RunSseFrame = AdkEvent | RunSseError
 
 export interface AdkAccess {
   /** Opens ADK's /run_sse for a new message. */
@@ -25,7 +31,7 @@ export interface AdkAccess {
   sessionEvents: (
     userId: string,
     sessionId: string,
-  ) => Promise<Array<StoredEvent> | null>
+  ) => Promise<Array<AdkEvent> | null>
   /** Writes session state (ADK's PATCH). */
   patchState: (
     userId: string,

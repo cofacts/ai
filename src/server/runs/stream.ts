@@ -1,22 +1,42 @@
 /** Entries of a session's Redis Stream, and the batched writer. */
 import { LIMITS, trim } from './keys'
-import type { Redis } from './keys'
+import type { Redis, RunEnd } from './keys'
 
-export interface Entry {
+/**
+ * One entry of a session's Redis Stream: our envelope around a /run_sse
+ * frame, or the run's end. In Redis its fields are all strings
+ * (`{runId, type, partial, data}`); `toEntry` reads them into this.
+ */
+export type Entry = {
+  /** Redis stream id ("ms-seq"), not ADK's event id. */
   id: string
+  /** RunBus's id for the run; ADK's invocationId comes later, inside data. */
   runId: string
-  type: 'event' | 'done'
-  partial: boolean
-  data: string
-}
+} & (
+  | {
+      type: 'event'
+      /** Copied from the ADK event, so compaction needn't parse `data`. */
+      partial: boolean
+      /** One /run_sse frame as ADK sent it: JSON of an AdkEvent, unparsed. */
+      data: string
+    }
+  | { type: 'done'; outcome: RunEnd }
+)
+
+const RUN_ENDS: Array<RunEnd> = ['completed', 'cancelled', 'interrupted']
 
 export type RawEntry = { id: string; message: Record<string, string> }
 
 export function toEntry({ id, message: f }: RawEntry): Entry {
+  const runId = f.runId ?? ''
+  if (f.type === 'done') {
+    const outcome = RUN_ENDS.find((o) => o === f.data) ?? 'completed'
+    return { id, runId, type: 'done', outcome }
+  }
   return {
     id,
-    runId: f.runId ?? '',
-    type: f.type === 'done' ? 'done' : 'event',
+    runId,
+    type: 'event',
     partial: f.partial === '1',
     data: f.data ?? '',
   }
@@ -42,7 +62,9 @@ export function compactBacklog(entries: Array<Entry>) {
   entries.forEach((e, i) => {
     if (e.type === 'event' && !e.partial) lastComplete = i
   })
-  return entries.filter((e, i) => !e.partial || i > lastComplete)
+  return entries.filter(
+    (e, i) => e.type === 'done' || !e.partial || i > lastComplete,
+  )
 }
 
 /** Appends entries to a run's stream in batches (see WRITE_BATCH). */

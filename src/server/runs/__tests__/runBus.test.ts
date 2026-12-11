@@ -11,7 +11,7 @@ import {
 } from 'vitest'
 import { LIMITS, cancelKey, lockKey, streamKey } from '../keys'
 import { AdkRunError, RunBus, RunBusUnavailable } from '../runBus'
-import type { AdkAccess, StoredEvent } from '../adk'
+import type { AdkAccess, AdkEvent, RunSseFrame } from '../adk'
 import type { Redis } from '../keys'
 
 // Background runs run from the BFF (RunBus), against a real Redis
@@ -23,12 +23,12 @@ const REDIS_URL = process.env.TEST_REDIS_URL
 const USER = 'u1'
 const SID = 's1'
 
-type Step = { delay: number; event: (inv: string) => StoredEvent }
+type Step = { delay: number; event: (inv: string) => RunSseFrame }
 
 let clock = 0
 /** Epoch seconds like ADK's, strictly increasing. */
 const ts = () => Date.now() / 1000 + clock / 1e6
-function textEvent(inv: string, text: string, partial: boolean): StoredEvent {
+function textEvent(inv: string, text: string, partial: boolean): AdkEvent {
   clock++
   return {
     id: `${inv}-${clock}`,
@@ -36,7 +36,7 @@ function textEvent(inv: string, text: string, partial: boolean): StoredEvent {
     author: 'writer',
     partial,
     timestamp: ts(),
-    content: { role: 'model', parts: [{ text }] } as StoredEvent['content'],
+    content: { role: 'model', parts: [{ text }] } as AdkEvent['content'],
   }
 }
 
@@ -59,7 +59,7 @@ function answer(n = 3, delay = 20): Array<Step> {
 
 /** A fake ADK: a session store and a scripted /run_sse. */
 class FakeAdk implements AdkAccess {
-  sessions = new Map<string, Array<StoredEvent>>([[SID, []]])
+  sessions = new Map<string, Array<AdkEvent>>([[SID, []]])
   state: Record<string, unknown> = {}
   calls = 0
   /** How long after the abort ADK stores its marker; real ADK takes a moment. */
@@ -84,7 +84,7 @@ class FakeAdk implements AdkAccess {
       invocationId: inv,
       author: 'user',
       timestamp: ts(),
-      content: newMessage as StoredEvent['content'],
+      content: newMessage as AdkEvent['content'],
     })
     const script = this.script
     const adk = this
@@ -108,7 +108,7 @@ class FakeAdk implements AdkAccess {
                     },
                   }
                 : {}),
-            } as StoredEvent)
+            } as AdkEvent)
           }
           if (adk.abortMarkerDelayMs) {
             setTimeout(storeMarker, adk.abortMarkerDelayMs)
@@ -120,7 +120,7 @@ class FakeAdk implements AdkAccess {
           await new Promise((r) => setTimeout(r, step.delay))
           if (signal.aborted) return
           const ev = step.event(inv)
-          if (!ev.partial) store.push(ev)
+          if (!('error' in ev) && !ev.partial) store.push(ev)
           controller.enqueue(encoder.encode(`data: ${JSON.stringify(ev)}\n\n`))
         }
         signal.removeEventListener('abort', abort)
@@ -672,7 +672,7 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
       { delay: 10, event: (inv) => textEvent(inv, 'part', true) },
       {
         delay: 10,
-        event: () => ({ error: 'ResourceExhausted: 429' }) as StoredEvent,
+        event: () => ({ error: 'ResourceExhausted: 429' }),
       },
     ])
     const bus = await makeBus(adk)

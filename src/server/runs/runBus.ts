@@ -60,7 +60,7 @@ import { StreamWriter, compactBacklog, idAfter, toEntry } from './stream'
 import { StreamHub } from './streamHub'
 import type { RawEntry } from './stream'
 import type { Redis, RunEnd } from './keys'
-import type { AdkAccess, StoredEvent } from './adk'
+import type { AdkAccess, AdkEvent, RunSseFrame } from './adk'
 
 interface Run {
   runId: string
@@ -265,19 +265,20 @@ export class RunBus {
     try {
       let first = true
       for await (const data of sseData(body)) {
-        let event: StoredEvent = {}
+        let frame: RunSseFrame
         try {
-          event = JSON.parse(data) as StoredEvent
+          frame = JSON.parse(data) as RunSseFrame
         } catch {
           continue
         }
-        if (typeof event.error === 'string') {
+        if ('error' in frame) {
           // The agent raised (e.g. Vertex 429); ADK then ends the stream
           // normally. Not an event: the run ends as interrupted.
-          console.error(`[runBus] run ${run.runId} failed in ADK`, event.error)
+          console.error(`[runBus] run ${run.runId} failed in ADK`, frame.error)
           run.end ??= 'interrupted'
           continue
         }
+        const event = frame
         if (first && event.invocationId) {
           first = false
           invocationId = event.invocationId
@@ -491,7 +492,7 @@ export class RunBus {
   private async *feedFrames(
     userId: string,
     sessionId: string,
-    stored: Array<StoredEvent>,
+    stored: Array<AdkEvent>,
     since: string | null,
     signal: AbortSignal,
   ): AsyncGenerator<string> {
@@ -500,9 +501,7 @@ export class RunBus {
       const idx = stored.findIndex((e) => e.id === since)
       if (idx >= 0) start = idx + 1
     }
-    const sent = new Set(
-      stored.map((e) => e.id).filter(Boolean) as Array<string>,
-    )
+    const sent = new Set(stored.map((e) => e.id).filter(Boolean))
     const history = stored
       .slice(start)
       .filter((e) => !e.partial)

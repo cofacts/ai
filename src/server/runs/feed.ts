@@ -1,5 +1,5 @@
 import { dataFrame, endFrame, historyFrame } from './sse'
-import type { AdkAccess, StoredEvent } from './adk'
+import type { AdkAccess, AdkEvent } from './adk'
 import type { RunEnd } from './keys'
 import type { Entry } from './stream'
 
@@ -18,7 +18,7 @@ export class Feed {
   async *take(e: Entry): AsyncGenerator<string> {
     if (e.type === 'done') {
       if (e.runId === this.runId || this.runId === null) {
-        yield* this.finish((e.data || 'completed') as RunEnd)
+        yield* this.finish(e.outcome)
       }
       return
     }
@@ -32,8 +32,8 @@ export class Feed {
     }
     if (!e.partial) {
       try {
-        const meta = JSON.parse(e.data) as StoredEvent
-        this.invocationId ??= meta.invocationId ?? null
+        const meta = JSON.parse(e.data) as AdkEvent
+        this.invocationId ??= meta.invocationId
         if (meta.id) this.sent.add(meta.id)
       } catch {
         // not JSON: pass it on as is
