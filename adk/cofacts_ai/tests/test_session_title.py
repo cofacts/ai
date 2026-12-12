@@ -17,7 +17,11 @@ from unittest.mock import AsyncMock, patch
 from google.adk.agents.callback_context import CallbackContext
 
 from cofacts_ai.agent_names import AI_WRITER_NAME
-from cofacts_ai.session_title import _normalize_title, generate_session_title
+from cofacts_ai.session_title import (
+    _content_text,
+    _normalize_title,
+    generate_session_title,
+)
 
 
 def make_content(text: str) -> SimpleNamespace:
@@ -147,3 +151,31 @@ class TestNormalizeTitle:
     def test_collapses_whitespace_and_truncates(self):
         assert _normalize_title("  台電   停電  ") == "台電 停電"
         assert len(_normalize_title("字" * 80)) == 60
+
+
+class TestContentText:
+    def test_leaves_out_the_chat_ui_sent_at_note(self):
+        note = (
+            "[SYSTEM] This message was sent at "
+            "Tue Dec 08 2026 01:52:52 GMT+0800 (台北標準時間)."
+        )
+        content = SimpleNamespace(
+            parts=[
+                SimpleNamespace(text="這是真的嗎？", thought=False),
+                SimpleNamespace(text=note, thought=False),
+            ]
+        )
+        assert _content_text(content) == "這是真的嗎？"
+
+    def test_an_upload_only_message_has_no_text(self):
+        # An attachment-only first message had no user text before the note; it
+        # still has none, so the title comes from the writer's reply alone.
+        content = SimpleNamespace(
+            parts=[
+                SimpleNamespace(
+                    text="[SYSTEM] This message was sent at Tue Dec 08 2026.",
+                    thought=False,
+                ),
+            ]
+        )
+        assert _content_text(content) == ""
