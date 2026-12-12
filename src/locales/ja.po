@@ -1,0 +1,224 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: ja\n"
+
+#: src/components/HyperlinkPreview.tsx
+msgid " (opens in a new tab)"
+msgstr "（新しいタブで開きます）"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains misinformation"
+msgstr "{author} さんは間違いの情報が含まれていると考えています"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains personal perspective"
+msgstr "{author} さんは個人の意見が含まれていると考えています"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains true information"
+msgstr "{author} さんは正しい情報が含まれていると考えています"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it is outside the scope of fact-checking"
+msgstr "{author} さんは検証の範囲外と考えています"
+
+#: src/components/FactCheckReply.tsx
+msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
+msgstr "{citationCount, plural, other {# 回引用されました}}"
+
+#: src/components/ArticleCard.tsx
+msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
+msgstr "{replyRequestCount, plural, other {# 回報告されました}}"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Anonymous user"
+msgstr "匿名ユーザー"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Anything else you'd like to add?"
+msgstr "ほかに付け加えたいことはありますか？"
+
+#: src/components/ArticleMedia.tsx
+msgid "Audio"
+msgstr "音声"
+
+#: src/components/ArticleCard.tsx
+msgid "Bust Hoaxes"
+msgstr "デマを検証します"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains misinformation"
+msgstr "間違いの情報が含まれています"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains personal perspective"
+msgstr "個人の意見が含まれています"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains true information"
+msgstr "正しい情報が含まれています"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Failed to load."
+msgstr "読み込めませんでした。"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Failed to send. Please try again later."
+msgstr "送信できませんでした。しばらくしてからもう一度お試しください。"
+
+#: src/components/DisputedMessage.tsx
+msgctxt "disputed message"
+msgid "First reported"
+msgstr "最初の報告"
+
+#. placeholder {0}: formatDate(created, new Date(now), locale)
+#: src/components/ArticleCard.tsx
+msgid "First reported <0>{0}</0>"
+msgstr "<0>{0}</0>に最初の報告"
+
+#. placeholder {0}: formatDate(created, new Date(now), locale)
+#: src/components/DisputedMessage.tsx
+msgctxt "disputed message"
+msgid "First reported <0>{0}</0>"
+msgstr "<0>{0}</0>に最初の報告"
+
+#: src/components/ReactionGroup.tsx
+#: src/components/ReplyFeedback.tsx
+msgid "Helpful"
+msgstr "役に立った"
+
+#: src/components/ArticleMedia.tsx
+msgid "Image"
+msgstr "画像"
+
+#: src/components/ArticleMedia.tsx
+msgid "Image message"
+msgstr "画像"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "invalid request"
+msgstr "検証の範囲外"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Load More"
+msgstr "もっと見る"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Loading…"
+msgstr "読み込み中…"
+
+#: src/components/ReplyFeedback.tsx
+msgid "No one has said why it is helpful yet."
+msgstr "役に立った理由はまだ寄せられていません。"
+
+#: src/components/ReplyFeedback.tsx
+msgid "No one has said why it is not helpful yet."
+msgstr "役に立たなかった理由はまだ寄せられていません。"
+
+#: src/components/ArticleMedia.tsx
+msgid "No preview"
+msgstr "プレビューできません"
+
+#: src/components/ReactionGroup.tsx
+#: src/components/ReplyFeedback.tsx
+msgid "Not helpful"
+msgstr "役に立たなかった"
+
+#: src/components/ArticleCard.tsx
+msgid "Original message"
+msgstr "元の情報"
+
+#: src/components/ReactionGroup.tsx
+msgid "Rate this reply"
+msgstr "このリプライを評価する"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Reasons it is helpful"
+msgstr "役に立った理由"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Reasons it is not helpful"
+msgstr "役に立たなかった理由"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Reasons people gave"
+msgstr "寄せられた理由"
+
+#: src/components/FactCheckReply.tsx
+msgid "References"
+msgstr "情報源"
+
+#. placeholder {0}: formatDate(created, new Date(now), locale)
+#: src/components/FactCheckReply.tsx
+msgid "Replied <0>{0}</0>"
+msgstr "<0>{0}</0>にリプライ"
+
+#: src/components/ArticleStats.tsx
+msgid "replies"
+msgstr "リプライ"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Report"
+msgstr "通報"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Report this reason (opens in a new tab)"
+msgstr "この理由を通報する（新しいタブで開きます）"
+
+#: src/components/FactCheckReply.tsx
+#: src/components/ReactionGroup.tsx
+msgid "Report this reply"
+msgstr "このリプライを通報する"
+
+#: src/components/ArticleStats.tsx
+msgid "reports"
+msgstr "報告"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Retry"
+msgstr "再試行"
+
+#: src/components/ReactionGroup.tsx
+msgid "See Reasons"
+msgstr "理由を見る"
+
+#: src/components/FactCheckReply.tsx
+msgid "Share"
+msgstr "シェア"
+
+#: src/components/ExpandableText.tsx
+msgid "Show Less"
+msgstr "一部のみ開く"
+
+#: src/components/ExpandableText.tsx
+msgid "Show More"
+msgstr "全文を読む"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Submit"
+msgstr "送信"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Thanks for your feedback"
+msgstr "フィードバックありがとうございます"
+
+#: src/components/ArticleMedia.tsx
+msgid "The image can't be shown right now."
+msgstr "現在、画像を表示できません。"
+
+#: src/components/ArticleMedia.tsx
+msgid "This is a video message. Open it to see the original video."
+msgstr "動画です。開いて元の動画をご覧ください。"
+
+#: src/components/ArticleMedia.tsx
+msgid "Video"
+msgstr "動画"
+
+#: src/components/ArticleMedia.tsx
+msgid "Video message"
+msgstr "動画"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Why do you think it is not useful?"
+msgstr "役に立たなかったと思う理由を教えてください。"
