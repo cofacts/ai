@@ -14,7 +14,9 @@ import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
-  '\n      query ListArticles {\n        ListArticles(first: 10, orderBy: [{ lastRequestedAt: DESC }]) {\n          totalCount\n          edges {\n            node {\n              id\n              text\n              articleType\n              createdAt\n              replyRequestCount\n              articleReplies(status: NORMAL) {\n                replyType\n              }\n            }\n          }\n        }\n      }\n    ': typeof types.ListArticlesDocument
+  '\n        query ListArticles(\n          $filter: ListArticleFilter\n          $orderBy: [ListArticleOrderBy]\n          $after: String\n          $first: Int\n        ) {\n          ListArticles(\n            filter: $filter\n            orderBy: $orderBy\n            after: $after\n            first: $first\n          ) {\n            totalCount\n            edges {\n              cursor\n              node {\n                id\n                text\n                articleType\n                createdAt\n                replyCount\n                replyRequestCount\n                attachmentUrl(variant: THUMBNAIL)\n              }\n            }\n          }\n        }\n      ': typeof types.ListArticlesDocument
+  '\n        query CountArticles($filter: ListArticleFilter) {\n          ListArticles(filter: $filter) {\n            totalCount\n          }\n        }\n      ': typeof types.CountArticlesDocument
+  '\n        query ListTopics {\n          ListCategories(first: 50) {\n            edges {\n              node {\n                id\n                title\n              }\n            }\n          }\n        }\n      ': typeof types.ListTopicsDocument
   '\n      query ListCategoriesForArticle {\n        ListCategories(first: 50) {\n          edges {\n            node {\n              id\n              title\n              description\n            }\n          }\n        }\n      }\n    ': typeof types.ListCategoriesForArticleDocument
   '\n        mutation AddArticleCategory($articleId: String!, $categoryId: String!) {\n          CreateArticleCategory(\n            articleId: $articleId\n            categoryId: $categoryId\n          ) {\n            categoryId\n          }\n        }\n      ': typeof types.AddArticleCategoryDocument
   '\n        mutation RemoveArticleCategory(\n          $articleId: String!\n          $categoryId: String!\n        ) {\n          UpdateArticleCategoryStatus(\n            articleId: $articleId\n            categoryId: $categoryId\n            status: DELETED\n          ) {\n            categoryId\n          }\n        }\n      ': typeof types.RemoveArticleCategoryDocument
@@ -29,8 +31,12 @@ type Documents = {
   '\n  query GetCurrentUser {\n    GetUser {\n      id\n      name\n      avatarUrl\n      avatarType\n      avatarData\n    }\n  }\n': typeof types.GetCurrentUserDocument
 }
 const documents: Documents = {
-  '\n      query ListArticles {\n        ListArticles(first: 10, orderBy: [{ lastRequestedAt: DESC }]) {\n          totalCount\n          edges {\n            node {\n              id\n              text\n              articleType\n              createdAt\n              replyRequestCount\n              articleReplies(status: NORMAL) {\n                replyType\n              }\n            }\n          }\n        }\n      }\n    ':
+  '\n        query ListArticles(\n          $filter: ListArticleFilter\n          $orderBy: [ListArticleOrderBy]\n          $after: String\n          $first: Int\n        ) {\n          ListArticles(\n            filter: $filter\n            orderBy: $orderBy\n            after: $after\n            first: $first\n          ) {\n            totalCount\n            edges {\n              cursor\n              node {\n                id\n                text\n                articleType\n                createdAt\n                replyCount\n                replyRequestCount\n                attachmentUrl(variant: THUMBNAIL)\n              }\n            }\n          }\n        }\n      ':
     types.ListArticlesDocument,
+  '\n        query CountArticles($filter: ListArticleFilter) {\n          ListArticles(filter: $filter) {\n            totalCount\n          }\n        }\n      ':
+    types.CountArticlesDocument,
+  '\n        query ListTopics {\n          ListCategories(first: 50) {\n            edges {\n              node {\n                id\n                title\n              }\n            }\n          }\n        }\n      ':
+    types.ListTopicsDocument,
   '\n      query ListCategoriesForArticle {\n        ListCategories(first: 50) {\n          edges {\n            node {\n              id\n              title\n              description\n            }\n          }\n        }\n      }\n    ':
     types.ListCategoriesForArticleDocument,
   '\n        mutation AddArticleCategory($articleId: String!, $categoryId: String!) {\n          CreateArticleCategory(\n            articleId: $articleId\n            categoryId: $categoryId\n          ) {\n            categoryId\n          }\n        }\n      ':
@@ -75,8 +81,20 @@ export function graphql(source: string): unknown
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(
-  source: '\n      query ListArticles {\n        ListArticles(first: 10, orderBy: [{ lastRequestedAt: DESC }]) {\n          totalCount\n          edges {\n            node {\n              id\n              text\n              articleType\n              createdAt\n              replyRequestCount\n              articleReplies(status: NORMAL) {\n                replyType\n              }\n            }\n          }\n        }\n      }\n    ',
-): (typeof documents)['\n      query ListArticles {\n        ListArticles(first: 10, orderBy: [{ lastRequestedAt: DESC }]) {\n          totalCount\n          edges {\n            node {\n              id\n              text\n              articleType\n              createdAt\n              replyRequestCount\n              articleReplies(status: NORMAL) {\n                replyType\n              }\n            }\n          }\n        }\n      }\n    ']
+  source: '\n        query ListArticles(\n          $filter: ListArticleFilter\n          $orderBy: [ListArticleOrderBy]\n          $after: String\n          $first: Int\n        ) {\n          ListArticles(\n            filter: $filter\n            orderBy: $orderBy\n            after: $after\n            first: $first\n          ) {\n            totalCount\n            edges {\n              cursor\n              node {\n                id\n                text\n                articleType\n                createdAt\n                replyCount\n                replyRequestCount\n                attachmentUrl(variant: THUMBNAIL)\n              }\n            }\n          }\n        }\n      ',
+): (typeof documents)['\n        query ListArticles(\n          $filter: ListArticleFilter\n          $orderBy: [ListArticleOrderBy]\n          $after: String\n          $first: Int\n        ) {\n          ListArticles(\n            filter: $filter\n            orderBy: $orderBy\n            after: $after\n            first: $first\n          ) {\n            totalCount\n            edges {\n              cursor\n              node {\n                id\n                text\n                articleType\n                createdAt\n                replyCount\n                replyRequestCount\n                attachmentUrl(variant: THUMBNAIL)\n              }\n            }\n          }\n        }\n      ']
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n        query CountArticles($filter: ListArticleFilter) {\n          ListArticles(filter: $filter) {\n            totalCount\n          }\n        }\n      ',
+): (typeof documents)['\n        query CountArticles($filter: ListArticleFilter) {\n          ListArticles(filter: $filter) {\n            totalCount\n          }\n        }\n      ']
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n        query ListTopics {\n          ListCategories(first: 50) {\n            edges {\n              node {\n                id\n                title\n              }\n            }\n          }\n        }\n      ',
+): (typeof documents)['\n        query ListTopics {\n          ListCategories(first: 50) {\n            edges {\n              node {\n                id\n                title\n              }\n            }\n          }\n        }\n      ']
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
