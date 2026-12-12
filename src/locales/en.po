@@ -1,0 +1,224 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: en\n"
+
+#: src/components/HyperlinkPreview.tsx
+msgid " (opens in a new tab)"
+msgstr " (opens in a new tab)"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains misinformation"
+msgstr "{author} thinks it contains misinformation"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains personal perspective"
+msgstr "{author} thinks it contains personal perspective"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains true information"
+msgstr "{author} thinks it contains true information"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it is outside the scope of fact-checking"
+msgstr "{author} thinks it is outside the scope of fact-checking"
+
+#: src/components/FactCheckReply.tsx
+msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
+msgstr "{citationCount, plural, one {Used # time} other {Used # times}}"
+
+#: src/components/ArticleCard.tsx
+msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
+msgstr "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Anonymous user"
+msgstr "Anonymous user"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Anything else you'd like to add?"
+msgstr "Anything else you'd like to add?"
+
+#: src/components/ArticleMedia.tsx
+msgid "Audio"
+msgstr "Audio"
+
+#: src/components/ArticleCard.tsx
+msgid "Bust Hoaxes"
+msgstr "Bust Hoaxes"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains misinformation"
+msgstr "Contains misinformation"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains personal perspective"
+msgstr "Contains personal perspective"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains true information"
+msgstr "Contains true information"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Failed to load."
+msgstr "Failed to load."
+
+#: src/components/ReplyFeedback.tsx
+msgid "Failed to send. Please try again later."
+msgstr "Failed to send. Please try again later."
+
+#: src/components/DisputedMessage.tsx
+msgctxt "disputed message"
+msgid "First reported"
+msgstr "First reported"
+
+#. placeholder {0}: formatDate(created, new Date(now), locale)
+#: src/components/ArticleCard.tsx
+msgid "First reported <0>{0}</0>"
+msgstr "First reported <0>{0}</0>"
+
+#. placeholder {0}: formatDate(created, new Date(now), locale)
+#: src/components/DisputedMessage.tsx
+msgctxt "disputed message"
+msgid "First reported <0>{0}</0>"
+msgstr "First reported <0>{0}</0>"
+
+#: src/components/ReactionGroup.tsx
+#: src/components/ReplyFeedback.tsx
+msgid "Helpful"
+msgstr "Helpful"
+
+#: src/components/ArticleMedia.tsx
+msgid "Image"
+msgstr "Image"
+
+#: src/components/ArticleMedia.tsx
+msgid "Image message"
+msgstr "Image message"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "invalid request"
+msgstr "Outside the scope of fact-checking"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Load More"
+msgstr "Load More"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Loading…"
+msgstr "Loading…"
+
+#: src/components/ReplyFeedback.tsx
+msgid "No one has said why it is helpful yet."
+msgstr "No one has said why it is helpful yet."
+
+#: src/components/ReplyFeedback.tsx
+msgid "No one has said why it is not helpful yet."
+msgstr "No one has said why it is not helpful yet."
+
+#: src/components/ArticleMedia.tsx
+msgid "No preview"
+msgstr "No preview"
+
+#: src/components/ReactionGroup.tsx
+#: src/components/ReplyFeedback.tsx
+msgid "Not helpful"
+msgstr "Not helpful"
+
+#: src/components/ArticleCard.tsx
+msgid "Original message"
+msgstr "Original message"
+
+#: src/components/ReactionGroup.tsx
+msgid "Rate this reply"
+msgstr "Rate this reply"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Reasons it is helpful"
+msgstr "Reasons it is helpful"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Reasons it is not helpful"
+msgstr "Reasons it is not helpful"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Reasons people gave"
+msgstr "Reasons people gave"
+
+#: src/components/FactCheckReply.tsx
+msgid "References"
+msgstr "References"
+
+#. placeholder {0}: formatDate(created, new Date(now), locale)
+#: src/components/FactCheckReply.tsx
+msgid "Replied <0>{0}</0>"
+msgstr "Replied <0>{0}</0>"
+
+#: src/components/ArticleStats.tsx
+msgid "replies"
+msgstr "Replies"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Report"
+msgstr "Report"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Report this reason (opens in a new tab)"
+msgstr "Report this reason (opens in a new tab)"
+
+#: src/components/FactCheckReply.tsx
+#: src/components/ReactionGroup.tsx
+msgid "Report this reply"
+msgstr "Report this reply"
+
+#: src/components/ArticleStats.tsx
+msgid "reports"
+msgstr "Reports"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Retry"
+msgstr "Retry"
+
+#: src/components/ReactionGroup.tsx
+msgid "See Reasons"
+msgstr "See Reasons"
+
+#: src/components/FactCheckReply.tsx
+msgid "Share"
+msgstr "Share"
+
+#: src/components/ExpandableText.tsx
+msgid "Show Less"
+msgstr "Show Less"
+
+#: src/components/ExpandableText.tsx
+msgid "Show More"
+msgstr "Show More"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Submit"
+msgstr "Submit"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Thanks for your feedback"
+msgstr "Thanks for your feedback"
+
+#: src/components/ArticleMedia.tsx
+msgid "The image can't be shown right now."
+msgstr "The image can't be shown right now."
+
+#: src/components/ArticleMedia.tsx
+msgid "This is a video message. Open it to see the original video."
+msgstr "This is a video message. Open it to see the original video."
+
+#: src/components/ArticleMedia.tsx
+msgid "Video"
+msgstr "Video"
+
+#: src/components/ArticleMedia.tsx
+msgid "Video message"
+msgstr "Video message"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Why do you think it is not useful?"
+msgstr "Why do you think it is not useful?"

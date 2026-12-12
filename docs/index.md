@@ -149,6 +149,12 @@ is only the overview.
   without the page's bad or default values or rumors-site's old params; other params such as
   `utm_source` stay.
   → decision: [List page URL search params](decisions/20261125-list-page-url-search-params.md).
+- **UI language:** lingui, with English source text as the message id and gettext catalogs in
+  `src/locales/` (en, zh-TW, ja), so rumors-site's translations carry over. The root route reads
+  the host (`en.cofacts.tw` → en, `ja.cofacts.tw` → ja, anything else → zh-TW), loads that
+  catalog before the first render, and sets `<html lang>`. Components translate with
+  `useLingui()` (see the skill's `references/i18n.md`). Why it is built this way:
+  [`20261126-lingui-host-locale`](decisions/20261126-lingui-host-locale.md).
 - **Site shell:** `__root.tsx` renders the nav (`SiteNav`, and later the footer) around every
   page, and the document scrolls with the nav stuck to the top. A route opts out of the nav or
   footer with `staticData: { hideGlobalNav, hideGlobalFooter }`; `fillViewport` pins it to the
