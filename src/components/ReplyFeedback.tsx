@@ -58,6 +58,11 @@ export type ReplyFeedbackProps = Pick<
     feedbacks: Array<ReplyFeedbackReason>
   }
   onLoadReasons?: () => void
+  /**
+   * Set when nobody is logged in: a vote press calls it (to ask for a login) instead of opening
+   * the reason form, since the vote could not be sent. 看理由 still works.
+   */
+  onLoginRequired?: () => void
   className?: string
 }
 
@@ -258,6 +263,7 @@ export function ReplyFeedback({
   voteDisabled,
   reasons,
   onLoadReasons,
+  onLoginRequired,
   className,
   ...groupProps
 }: ReplyFeedbackProps) {
@@ -300,6 +306,11 @@ export function ReplyFeedback({
   }
 
   const handleVote = (vote: ReplyVote) => {
+    if (onLoginRequired) {
+      setReasonsOpen(false)
+      onLoginRequired()
+      return
+    }
     if (vote === 'NEUTRAL') {
       void submit({ vote })
       return

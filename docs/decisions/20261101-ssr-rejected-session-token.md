@@ -64,7 +64,8 @@ errors) is thrown unchanged.
 | Token rejected, next navigation                                         | Rejected again on every request                                 | No cookie, so plain anonymous requests                                                                           |
 | Token rejected, root `GetUser`                                          | Throws, then the local JWT fallback returns a minimal user      | Cookie cleared, retry returns `GetUser: null`, user is logged out                                                |
 | Token rejected, page that needs a login (`_ai` shell)                   | Appeared logged in through the fallback, then operations failed | Logged out, so the existing `!user` gate sends the user to log in                                                |
-| Token rejected, mutation                                                | Throws                                                          | Retried without a token; rumors-api answers "login required", which is thrown                                    |
+| Token rejected, mutation                                                | Throws                                                          | Retried without a token; rumors-api's `authError: true` is thrown as `AUTH_EXPIRED` (updated 2026-12-10)         |
+| No cookie (logged out in another tab), mutation                         | Throws rumors-api's "login required"                            | `authError: true` is thrown as `AUTH_EXPIRED` (added 2026-12-10)                                                 |
 | rumors-api down, timing out or rate-limited (valid token)               | `GetUser` throws, local JWT fallback keeps the user logged in   | Unchanged: no cookie cleared, no retry, fallback still applies                                                   |
 | Retry itself fails                                                      | n/a                                                             | The retry's error is thrown; the cookie is already cleared                                                       |
 | Several loaders reject in the same request                              | n/a                                                             | Each retries once and deletes the cookie again; harmless                                                         |
@@ -78,7 +79,8 @@ errors) is thrown unchanged.
 - Good, because the local JWT fallback in `me.functions.ts` stays, now scoped to rumors-api
   outages, where staying logged in is the right call.
 - Bad, because an explicit rejection no longer emits `AUTH_EXPIRED`, so there is no "please log in
-  again" prompt; the user just appears logged out.
+  again" prompt; the user just appears logged out. Since 2026-12-10 this holds for reads only: a
+  write that needs a login emits `AUTH_EXPIRED` (see the update below).
 - Bad, because the decision relies on matching rumors-api's error message text. If the message
   changes, the retry silently stops and pages fail again.
 - Bad, because the retry is invisible to callers: `GetUser: null` can mean "never logged in" or
@@ -89,6 +91,23 @@ errors) is thrown unchanged.
 Unit tests in `src/server/__tests__/cofacts.server.test.ts` cover the retry, the cookie being
 cleared, and other 500s not being retried. After a build, `Cookie: cofacts_session=abc.def.ghi`
 against `/articles` should return 200 with a `Set-Cookie` that clears the session.
+
+## Update 2026-12-10: a write that needs a login emits AUTH_EXPIRED
+
+With the retry above, a mutation sent with a dead token went out anonymously, and rumors-api's
+"login required" error reached the user as a plain failure: the screen still showed them logged
+in, and voting on a reply only ever said 送出失敗. The same happened after logging out in another
+tab, with no cookie at all.
+
+rumors-api marks that error with `authError: true` on the GraphQL error (its `formatError`, for
+the message `userId is not set via query string.` that `assertUser` throws). `cofactsExec` now
+throws `AUTH_EXPIRED` for any error with that flag, which clears the user and opens the login
+dialog through the existing handler. It reads the flag rather than the message, so a wording change
+in rumors-api does not break it. Reads are unaffected: rumors-api raises this only where an
+operation requires a user, which in this app means writes.
+
+Raised in review of [#228](https://github.com/cofacts/ai/pull/228). Confirmed against staging: an
+anonymous `CreateOrUpdateArticleReplyFeedback` returns HTTP 200 with `"authError": true`.
 
 ## Pros and Cons of the Options
 

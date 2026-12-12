@@ -62,6 +62,11 @@ export type FactCheckReplyProps = {
   >
   /** See ReactionGroup: pressing your own vote again sends NEUTRAL. */
   onVote?: (vote: ReplyVote) => void
+  /**
+   * Shown in place of the ReactionGroup, for a page that takes votes with reasons: a
+   * ReplyFeedback. `feedback`, `onVote` and `onShowReasons` are then unused.
+   */
+  feedbackSlot?: ReactNode
   /** 看理由. */
   onShowReasons?: () => void
   /** with-link: 分享. */
@@ -93,6 +98,7 @@ export function FactCheckReply({
   feedback,
   onVote,
   onShowReasons,
+  feedbackSlot,
   onShare,
   onReport,
   className,
@@ -189,11 +195,13 @@ export function FactCheckReply({
             />
           </p>
           <div className="flex w-full md:w-auto md:gap-spacing-20">
-            <ReactionGroup
-              {...feedback}
-              onVote={onVote}
-              onShowReasons={onShowReasons}
-            />
+            {feedbackSlot ?? (
+              <ReactionGroup
+                {...feedback}
+                onVote={onVote}
+                onShowReasons={onShowReasons}
+              />
+            )}
             {withLink && (
               <>
                 {/* Penpot ReplyCard-Mobile has no 分享 or 檢舉. */}

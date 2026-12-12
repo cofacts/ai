@@ -51,6 +51,9 @@ export function clearUserScopedCache(queryClient: QueryClient) {
     ['CountReplies'],
   ])
     void queryClient.resetQueries({ queryKey })
+  // Each reply's votes hold the previous user's own vote. Reset them, so each reply shows the
+  // votes in its list until the lists, loading as the anonymous viewer, seed them again.
+  void queryClient.resetQueries({ queryKey: ['ArticleReplyVote'] })
 }
 
 interface AuthState {
