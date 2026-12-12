@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils'
  */
 export const NAV_LINKS = {
   articles: { label: '可疑訊息', href: '/articles' },
-  replies: { label: '最新查核', href: 'https://cofacts.tw/replies' },
+  replies: { label: '最新查核', href: '/replies' },
   hoaxForYou: { label: '等你來答', href: 'https://cofacts.tw/hoax-for-you' },
   ai: { label: '問問 AI', href: '/' },
   tutorial: { label: '使用教學', href: 'https://cofacts.tw/tutorial' },
@@ -76,7 +76,7 @@ export interface SiteNavProps {
 
 /**
  * Penpot Layout/Nav (Type = Default / login / search) and Nav-Mobile / Nav-MobileExpanded.
- * Desktop: logo, main links, then LINE · 回報可疑訊息 · login (or the avatar menu) · search.
+ * Desktop: logo, main links, then LINE · login (or the avatar menu) · 回報可疑訊息 · search.
  * Mobile (below lg, 1024px; the desktop row needs about 940px): logo, search, and a hamburger
  * that opens the dark full menu.
  */
@@ -186,6 +186,12 @@ export function SiteNav({
                 <LineMark />
                 {NAV_LINKS.line.label}
               </a>
+              <AccountControl
+                user={user}
+                onLogin={onLogin}
+                onLogout={onLogout}
+                className="hidden lg:flex"
+              />
               <NavAnchor
                 href={NAV_LINKS.report.href}
                 aria-current={current === 'report' ? 'page' : undefined}
@@ -197,12 +203,6 @@ export function SiteNav({
                 <MaterialIcon name="flag_2" filled />
                 {NAV_LINKS.report.label}
               </NavAnchor>
-              <AccountControl
-                user={user}
-                onLogin={onLogin}
-                onLogout={onLogout}
-                className="hidden lg:flex"
-              />
               <Button
                 variant={menuOpen ? 'on-dark' : 'outline'}
                 size="icon-touch"

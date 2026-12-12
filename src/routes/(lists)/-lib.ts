@@ -10,6 +10,7 @@ import type {
   ArticleStatus,
   MediaType,
   Period,
+  ReplyListSearch,
   ReplyType,
 } from '@/lib/search-params'
 import type {
@@ -23,6 +24,8 @@ import {
   LOGIN_ONLY_STATUSES,
   resolveTimeRange,
 } from '@/lib/search-params'
+
+type ReplyListStatus = ReplyListSearch['status'][number]
 
 const REPLY_TYPE_ENUM: Record<ReplyType, ReplyTypeEnum> = {
   rumor: 'RUMOR',
@@ -76,14 +79,11 @@ export type ArticleListVariables = {
   orderBy: Array<ListArticleOrderBy>
 }
 
-/**
- * `ListArticles` variables for /articles. `userId` is the logged-in visitor, or `undefined`:
- * statuses about the visitor (我查核過的…) are then skipped, and only those, as on rumors-site.
- */
-export function articleListVariables(
-  search: ArticleListSearch,
-  { userId }: { userId: string | undefined },
-): ArticleListVariables {
+/** The filters /articles and /replies share; each page adds its own time field. */
+function sharedFilter(
+  search: ArticleListSearch | ReplyListSearch,
+  userId: string | undefined,
+): ListArticleFilter {
   const filter: ListArticleFilter = {}
 
   for (const status of search.status) {
@@ -97,16 +97,69 @@ export function articleListVariables(
   if (search.media.length)
     filter.articleTypes = search.media.map((t) => MEDIA_TYPE_ENUM[t])
   if (search.topic.length) filter.categoryIds = search.topic
+  return filter
+}
 
+/**
+ * `ListArticles` variables for /articles. `userId` is the logged-in visitor, or `undefined`:
+ * statuses about the visitor (我查核過的…) are then skipped, and only those, as on rumors-site.
+ */
+export function articleListVariables(
+  search: ArticleListSearch,
+  { userId }: { userId: string | undefined },
+): ArticleListVariables {
+  const filter = sharedFilter(search, userId)
   const createdAt = resolveTimeRange(search)
   if (createdAt) filter.createdAt = createdAt
+  return { filter, orderBy: [ARTICLE_ORDER[search.sort]] }
+}
 
+/**
+ * `ListArticles` variables for /replies: only messages with at least one reply, and 時間 filters
+ * when they were fact-checked (`repliedAt`). 多份查核 asks for three replies or more, which
+ * replaces the one-reply minimum.
+ */
+export function replyListVariables(
+  search: ReplyListSearch,
+  { userId }: { userId: string | undefined },
+): ArticleListVariables {
+  const filter: ListArticleFilter = {
+    replyCount: { GTE: 1 },
+    ...sharedFilter(search, userId),
+  }
+  const repliedAt = resolveTimeRange(search)
+  if (repliedAt) filter.repliedAt = repliedAt
   return { filter, orderBy: [ARTICLE_ORDER[search.sort]] }
 }
 
 // Labels, in the order the filters show them. Penpot `Doubious Message-1440` gives 格式,
 // 篩選條件 and 被認為; it shows only the default of 時間 and 排序, so their other labels follow
 // rumors-site's Chinese labels. 篩選條件's 尚無回應 and 我送出的 are not in Penpot yet.
+
+/**
+ * 篩選條件 on /articles: Penpot's, plus 尚無回應 (`no-reply`) and 我送出的 (`reported-by-me`), which
+ * Penpot does not show yet. Order as on rumors-site, 我送出的 last.
+ */
+export const ARTICLE_LIST_STATUSES: ReadonlyArray<ArticleStatus> = [
+  'asked-once',
+  'asked-many',
+  'no-reply',
+  'replied-many',
+  'no-useful-reply',
+  'has-useful-reply',
+  'replied-by-me',
+  'not-replied-by-me',
+  'reported-by-me',
+]
+
+/**
+ * 篩選條件 on /replies: the same as /articles without 尚無回應 (every message here has a reply)
+ * and 我送出的.
+ */
+export const REPLY_LIST_STATUSES: ReadonlyArray<ReplyListStatus> =
+  ARTICLE_LIST_STATUSES.filter(
+    (s): s is ReplyListStatus => s !== 'no-reply' && s !== 'reported-by-me',
+  )
 
 export const MEDIA_TYPE_LABELS: Record<MediaType, string> = {
   text: '文字',

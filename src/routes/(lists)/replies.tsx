@@ -1,0 +1,292 @@
+import { useState } from 'react'
+import { createFileRoute } from '@tanstack/react-router'
+import { createServerFn } from '@tanstack/react-start'
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+  useQuery,
+  useSuspenseInfiniteQuery,
+} from '@tanstack/react-query'
+
+import { ArticleListFilters } from './-components/ArticleListFilters'
+import { ReplyList } from './-components/ReplyList'
+import { SubscribeMenu } from './-components/SubscribeMenu'
+import { REPLY_LIST_STATUSES, needsVisitor, replyListVariables } from './-lib'
+import { topicsQuery } from './-topics.functions'
+import type { ArticleListSearch, ReplyListSearch } from '@/lib/search-params'
+import { graphql } from '@/server/gql'
+import { cofactsExec } from '@/server/cofacts.server'
+import { getVisitorId } from '@/server/visitor.server'
+import { getFeedUrl } from '@/server/feed.server'
+import { useAuth } from '@/lib/auth'
+import {
+  REPLY_LIST_SORTS,
+  replyListSearch,
+  replyListSearchSchema,
+} from '@/lib/search-params'
+
+/**
+ * /replies — 最新查核 (Penpot `Latest replies` / `Latest replies / Mobile`): the messages that have
+ * fact-check replies, each with up to five of its replies, filtered and sorted by the search
+ * params, 15 messages at a time.
+ */
+
+export const PAGE_SIZE = 15
+
+/** How many replies show under each message. */
+export const REPLIES_PER_MESSAGE = 5
+
+const readSearch = (input: unknown) => {
+  const { search, after } = (input ?? {}) as {
+    search?: unknown
+    after?: unknown
+  }
+  return {
+    search: replyListSearchSchema.parse(search ?? {}),
+    after: typeof after === 'string' && after ? after : undefined,
+  }
+}
+
+export const listReplies = createServerFn({ method: 'GET' })
+  .validator(readSearch)
+  .handler(async ({ data: { search, after } }) => {
+    const now = new Date()
+    const userId = needsVisitor(search) ? await getVisitorId() : undefined
+    const { ListArticles: list } = await cofactsExec(
+      graphql(`
+        query ListReplies(
+          $filter: ListArticleFilter
+          $orderBy: [ListArticleOrderBy]
+          $after: String
+          $first: Int
+        ) {
+          ListArticles(
+            filter: $filter
+            orderBy: $orderBy
+            after: $after
+            first: $first
+          ) {
+            totalCount
+            edges {
+              cursor
+              node {
+                id
+                text
+                articleType
+                createdAt
+                replyRequestCount
+                attachmentUrl(variant: THUMBNAIL)
+                articleReplies(statuses: [NORMAL]) {
+                  createdAt
+                  positiveFeedbackCount
+                  negativeFeedbackCount
+                  user {
+                    name
+                    avatarUrl
+                    avatarType
+                    avatarData
+                    level
+                  }
+                  reply {
+                    id
+                    type
+                    text
+                    articleReplies(statuses: [NORMAL]) {
+                      articleId
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      `),
+      { ...replyListVariables(search, { userId }), after, first: PAGE_SIZE },
+    )
+    const edges = list?.edges ?? []
+    return {
+      now: now.toISOString(),
+      totalCount: list?.totalCount ?? 0,
+      items: edges.map(({ node }) => ({
+        id: node.id,
+        text: node.text ?? '',
+        articleType: node.articleType,
+        createdAt: node.createdAt ?? '',
+        replyRequestCount: node.replyRequestCount ?? 0,
+        // Only IMAGE: for VIDEO it is still the whole video until rumors-api#326, and AUDIO
+        // has none.
+        thumbnailUrl:
+          node.articleType === 'IMAGE' ? (node.attachmentUrl ?? null) : null,
+        replies: node.articleReplies
+          .flatMap(({ reply, user, ...articleReply }) =>
+            reply
+              ? [
+                  {
+                    id: reply.id,
+                    replyType: reply.type,
+                    text: reply.text ?? '',
+                    // When the reply was added to this message.
+                    createdAt: articleReply.createdAt ?? '',
+                    citationCount: reply.articleReplies.length,
+                    positiveCount: articleReply.positiveFeedbackCount,
+                    negativeCount: articleReply.negativeFeedbackCount,
+                    author: {
+                      name: user?.name ?? null,
+                      avatarUrl: user?.avatarUrl ?? null,
+                      avatarType: user?.avatarType ?? null,
+                      avatarData: user?.avatarData ?? null,
+                      level: user?.level ?? null,
+                    },
+                  },
+                ]
+              : [],
+          )
+          .slice(0, REPLIES_PER_MESSAGE),
+      })),
+      // A short page is the last one.
+      nextCursor:
+        edges.length < PAGE_SIZE ? undefined : edges[edges.length - 1]?.cursor,
+    }
+  })
+
+export const countReplies = createServerFn({ method: 'GET' })
+  .validator(readSearch)
+  .handler(async ({ data: { search } }) => {
+    const userId = needsVisitor(search) ? await getVisitorId() : undefined
+    const { filter } = replyListVariables(search, { userId })
+    const data = await cofactsExec(
+      graphql(`
+        query CountReplies($filter: ListArticleFilter) {
+          ListArticles(filter: $filter) {
+            totalCount
+          }
+        }
+      `),
+      { filter },
+    )
+    return data.ListArticles?.totalCount ?? 0
+  })
+
+// The RSS feed of the list as filtered. Feeds are read by anyone, so 我… filters are left out.
+export const repliesFeedUrl = createServerFn({ method: 'GET' })
+  .validator(readSearch)
+  .handler(({ data: { search } }) =>
+    getFeedUrl(replyListVariables(search, { userId: undefined })),
+  )
+
+// queryKey = [GraphQL operation name, variables]; key and queryFn live together.
+export const repliesQuery = (search: ReplyListSearch) =>
+  infiniteQueryOptions({
+    queryKey: ['ListReplies', search],
+    queryFn: ({ pageParam }) =>
+      listReplies({ data: { search, after: pageParam } }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor,
+    staleTime: 60_000,
+  })
+
+export const replyCountQuery = (search: ReplyListSearch) =>
+  queryOptions({
+    queryKey: ['CountReplies', search],
+    queryFn: () => countReplies({ data: { search } }),
+    staleTime: 60_000,
+  })
+
+export const repliesFeedQuery = (search: ReplyListSearch) =>
+  queryOptions({
+    queryKey: ['RepliesFeedUrl', search],
+    queryFn: () => repliesFeedUrl({ data: { search } }),
+    staleTime: Infinity,
+  })
+
+export const Route = createFileRoute('/(lists)/replies')({
+  ...replyListSearch,
+  loaderDeps: ({ search }) => search,
+  // Awaited so a failed query reaches the router (500 + error component) instead of an empty
+  // 200. Topics only fill the filter, so they don't fail the page.
+  loader: async ({ context, deps }) => {
+    void context.queryClient.prefetchQuery(topicsQuery)
+    await context.queryClient.ensureInfiniteQueryData(repliesQuery(deps))
+  },
+  head: () => ({
+    meta: [
+      { title: '最新查核訊息 | Cofacts 真的假的' },
+      {
+        name: 'description',
+        content: 'Cofacts 真的假的：志工編輯最近查核的可疑訊息與查核回應。',
+      },
+    ],
+  }),
+  component: RepliesPage,
+})
+
+function RepliesPage() {
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const { user } = useAuth()
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
+    useSuspenseInfiniteQuery(repliesQuery(search))
+  const now = data.pages[0]?.now ?? new Date(0).toISOString()
+  // Filling the filter only: a failure leaves 主題 disabled instead of failing the page.
+  const topics = useQuery(topicsQuery).data ?? []
+  // The mobile panel's choices, counted for 顯示 N 則結果 while it is open.
+  const [draft, setDraft] = useState<ArticleListSearch | null>(null)
+  const draftCount = useQuery({
+    // The panel only offers this page's choices; parsing makes the type say so.
+    ...replyCountQuery(draft ? replyListSearchSchema.parse(draft) : search),
+    enabled: draft !== null,
+    placeholderData: keepPreviousData,
+  })
+  // Loaded once 訂閱本頁 is opened.
+  const [subscribeOpen, setSubscribeOpen] = useState(false)
+  const feedUrl = useQuery({
+    ...repliesFeedQuery(search),
+    enabled: subscribeOpen,
+  }).data
+
+  return (
+    // Desktop: 4px between the page's sections (nav, title, filters, list, footer), as in Penpot.
+    <main className="flex w-full flex-1 flex-col bg-surface-raised md:py-spacing-4">
+      <div className="mx-auto flex w-full max-w-[1040px] flex-col px-spacing-20 md:gap-spacing-4 md:px-0">
+        <div className="flex items-center justify-between gap-spacing-16 pt-spacing-24 pb-spacing-16 md:pt-spacing-48 md:pb-spacing-20">
+          <h1 className="text-type-heading-m text-text-primary">
+            最新查核訊息
+          </h1>
+          <SubscribeMenu feedUrl={feedUrl} onOpenChange={setSubscribeOpen} />
+        </div>
+        <ArticleListFilters
+          search={search}
+          statuses={REPLY_LIST_STATUSES}
+          sorts={REPLY_LIST_SORTS}
+          topics={topics}
+          loggedIn={!!user}
+          onChange={(update) =>
+            // From the latest search, so quick clicks add up. The filters offer only this page's
+            // statuses and sorts, and the route's schema drops anything else.
+            void navigate({
+              search: (prev) => ({
+                ...prev,
+                ...(update(prev) as Partial<ReplyListSearch>),
+              }),
+              resetScroll: false,
+            })
+          }
+          onDraftChange={setDraft}
+          // A count kept from an earlier draft is not this draft's: show it as counting.
+          draftCount={
+            draft && !draftCount.isPlaceholderData ? draftCount.data : undefined
+          }
+        />
+        <ReplyList
+          items={data.pages.flatMap((page) => page.items)}
+          totalCount={data.pages[0]?.totalCount ?? 0}
+          now={now}
+          hasMore={hasNextPage}
+          loadingMore={isFetchingNextPage}
+          onLoadMore={() => void fetchNextPage()}
+        />
+      </div>
+    </main>
+  )
+}

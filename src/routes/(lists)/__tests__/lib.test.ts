@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { articleListVariables, needsVisitor, toggleStatus } from '../-lib'
-import { articleListSearchSchema } from '@/lib/search-params'
+import {
+  articleListVariables,
+  needsVisitor,
+  replyListVariables,
+  toggleStatus,
+} from '../-lib'
+import {
+  articleListSearchSchema,
+  replyListSearchSchema,
+} from '@/lib/search-params'
 
 const parse = (search: Record<string, string>) =>
   articleListSearchSchema.parse(search)
@@ -86,6 +94,66 @@ describe('articleListVariables', () => {
   ])('sorts %s', (sort, orderBy) => {
     expect(
       articleListVariables(parse({ sort }), { userId: undefined }).orderBy,
+    ).toEqual([orderBy])
+  })
+})
+
+describe('replyListVariables', () => {
+  const parseReplies = (search: Record<string, string>) =>
+    replyListSearchSchema.parse(search)
+
+  it('with nothing chosen, lists the messages that have a reply, most recently fact-checked first', () => {
+    expect(replyListVariables(parseReplies({}), { userId: undefined })).toEqual(
+      {
+        filter: { replyCount: { GTE: 1 } },
+        orderBy: [{ lastRepliedAt: 'DESC' }],
+      },
+    )
+  })
+
+  it('多份查核 narrows the reply count instead of adding to it', () => {
+    expect(
+      replyListVariables(parseReplies({ status: 'replied-many' }), {
+        userId: undefined,
+      }).filter,
+    ).toEqual({ replyCount: { GTE: 3 } })
+  })
+
+  it('maps the other filters as /articles does', () => {
+    expect(
+      replyListVariables(
+        parseReplies({
+          status: 'asked-once,not-replied-by-me',
+          replyType: 'rumor',
+          media: 'image',
+          topic: 'c1',
+        }),
+        { userId: 'u1' },
+      ).filter,
+    ).toEqual({
+      replyCount: { GTE: 1 },
+      replyRequestCount: { EQ: 1 },
+      articleRepliesFrom: { userId: 'u1', exists: false },
+      articleReply: { replyTypes: ['RUMOR'] },
+      articleTypes: ['IMAGE'],
+      categoryIds: ['c1'],
+    })
+  })
+
+  it('filters 時間 on when the message was fact-checked', () => {
+    const { filter } = replyListVariables(parseReplies({ period: '1d' }), {
+      userId: undefined,
+    })
+    expect(filter.repliedAt).toEqual({ GTE: 'now+8h-1d/d-8h' })
+    expect(filter.createdAt).toBeUndefined()
+  })
+
+  it.each([
+    ['last-requested', { lastRequestedAt: 'DESC' }],
+    ['most-requested', { replyRequestCount: 'DESC' }],
+  ])('sorts %s', (sort, orderBy) => {
+    expect(
+      replyListVariables(parseReplies({ sort }), { userId: undefined }).orderBy,
     ).toEqual([orderBy])
   })
 })
