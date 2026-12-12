@@ -1,13 +1,10 @@
 import { handleAuthExpired } from './authExpired'
+import { sseFrames } from './sse'
 import { UPLOAD_FILENAME_PREFIX } from './adk'
+import type { SseFrame } from './sse'
 import type { QueryClient } from '@tanstack/react-query'
-import type {
-  AdkEvent,
-  AdkPart,
-  AdkSession,
-  ChatMessage,
-  ToolInvocation,
-} from './adk'
+import type { AdkEvent, AdkPart, ChatMessage, ToolInvocation } from './adk'
+import type { StartRequest, StartedPayload, SyncedPayload } from './runsApi'
 
 export interface ChatSessionState {
   messages: Array<ChatMessage>
@@ -15,6 +12,34 @@ export interface ChatSessionState {
   error: string | null
   toolInvocations: Record<string, ToolInvocation>
   lastReplyDraftId: string | null
+  /**
+   * The session's complete (non-partial) events, as the session API returns
+   * them, plus those of runs watched to the end. The screen is computed from
+   * these and `live`.
+   */
+  historyEvents: Array<AdkEvent>
+  /**
+   * The run being watched and every event received for it, partials
+   * included. Its events are trusted over the history's: the stream always
+   * replays a run from its first event, so `live` replaces that invocation.
+   * invocationId is null until the server names the run; until then,
+   * startedAt (epoch seconds, from the run's `started` frame) hides the
+   * history's copy of its question, which ADK may already have stored.
+   */
+  live: {
+    invocationId: string | null
+    startedAt?: number
+    /** Set while the run is this window's send, not yet named. */
+    sendId?: string
+    events: Array<AdkEvent>
+  } | null
+  /** One-off message shown above the input. */
+  notice: string | null
+  /**
+   * The last turn ended without an answer and was not stopped by the user,
+   * and nothing runs now. Never true while isStreaming.
+   */
+  interrupted: boolean
 }
 
 export const INITIAL_CHAT_STATE: ChatSessionState = {
@@ -23,6 +48,10 @@ export const INITIAL_CHAT_STATE: ChatSessionState = {
   error: null,
   toolInvocations: {},
   lastReplyDraftId: null,
+  historyEvents: [],
+  live: null,
+  notice: null,
+  interrupted: false,
 }
 
 export function chatCacheKey(): readonly ['chat']
@@ -31,20 +60,27 @@ export function chatCacheKey(sessionId?: string) {
   return sessionId ? (['chat', sessionId] as const) : (['chat'] as const)
 }
 
-// Global registry of abort controllers per session to prevent duplicate streams
-export const abortControllers = new Map<string, AbortController>()
+/**
+ * Sessions with a send in flight: between the click and the start request's
+ * answer (reading attachments, the request). The feed must not decide the
+ * session is idle meanwhile.
+ */
+const pendingSends = new Set<string>()
+/** Stop pressed during a send in flight; carried out once the run starts. */
+const pendingStops = new Set<string>()
 
-let messageIdCounter = 0
-const genId = () => `msg-${++messageIdCounter}-${Date.now()}`
+// Messages are only ever appended or have their last entry updated, so a
+// message's position is a stable id: recomputing the screen from events
+// (when a stream attaches) gives every message the same key it had, and
+// React keeps the rendered messages instead of remounting them.
+const positionalId = (messages: Array<ChatMessage>) => `msg-${messages.length}`
 
-export interface StartStreamOptions {
-  queryClient: QueryClient
-  sessionId: string
-  payload?: {
-    newMessage?: { role: string; parts: Array<AdkPart> }
-    invocationId?: string
-  }
-}
+/** Shown while the server can't run chats (Redis or ADK down, a redeploy). */
+export const UNAVAILABLE_MESSAGE = '聊天服務暫時無法使用，請稍後再試。'
+
+/** Text shown when the user sends while another window's run is going. */
+export const BUSY_NOTICE =
+  '另一個視窗正在處理這個對話，已幫你接上它的進度。你的訊息還沒送出，等它完成後再送一次。'
 
 /**
  * Reads a browser File into an ADK inline-data part (base64).
@@ -54,7 +90,7 @@ export interface StartStreamOptions {
  * strings. The backend's SaveFilesAsArtifactsPlugin turns this inline data into
  * a gs:// fileData reference in the artifact store.
  */
-export function fileToInlineDataPart(file: File): Promise<AdkPart> {
+function fileToInlineDataPart(file: File): Promise<AdkPart> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => {
@@ -76,185 +112,616 @@ export function fileToInlineDataPart(file: File): Promise<AdkPart> {
   })
 }
 
-/**
- * Starts an SSE stream for a specific session and updates its state in the TanStack Query cache.
- * Designed to run in the background, independent of React component lifecycles.
- */
-export async function startChatStream({
-  queryClient,
-  sessionId,
-  payload = {},
-}: StartStreamOptions) {
-  const queryKey = chatCacheKey(sessionId)
-
-  // Abort any existing stream for this session
-  abortControllers.get(sessionId)?.abort()
-  const controller = new AbortController()
-  abortControllers.set(sessionId, controller)
-
-  queryClient.setQueryData<ChatSessionState>(queryKey, (prev) => {
-    // Initialize state if it doesn't exist
-    if (!prev) return INITIAL_CHAT_STATE
-
-    // Set existing session state's streaming flag and reset errors
-    return {
-      ...prev,
-      isStreaming: true,
-      error: null,
-    }
-  })
-
-  try {
-    const response = await fetch('/api/run-sse', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({ sessionId, ...payload }),
-    })
-
-    if (!response.ok) {
-      if (response.status === 401) {
-        handleAuthExpired()
-      }
-      throw new Error(`ADK request failed: HTTP ${response.status}`)
-    }
-
-    // Parse the ADK SSE stream directly from response.body.
-    // Unlike the old runChat server function approach, fetch's reader.read() throws
-    // AbortError immediately when controller.abort() is called — no intermediate
-    // layer to swallow it.
-    const reader = response.body!.getReader()
-    const decoder = new TextDecoder()
-    let buffer = ''
-
-    try {
-      for (;;) {
-        const { done, value } = await reader.read()
-        if (done) break
-
-        buffer += decoder.decode(value, { stream: true })
-        const parts = buffer.split('\n\n')
-        buffer = parts.pop() ?? ''
-
-        for (const part of parts) {
-          const lines = part.split('\n')
-          let data = ''
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              data += line.slice(6)
-            }
-          }
-          if (data) {
-            try {
-              processEventIntoCache(
-                queryClient,
-                sessionId,
-                JSON.parse(data) as AdkEvent,
-              )
-            } catch {
-              // Skip unparseable events
-            }
-          }
-        }
-      }
-    } finally {
-      reader.cancel()
-    }
-  } catch (err) {
-    if (controller.signal.aborted) {
-      return
-    }
-    const errorMessage = err instanceof Error ? err.message : 'Unknown error'
-
-    queryClient.setQueryData<ChatSessionState>(queryKey, (prev) => {
-      if (!prev) return INITIAL_CHAT_STATE
-      return { ...prev, error: errorMessage }
-    })
-    console.error(`SSE stream error for session ${sessionId}:`, err)
-  } finally {
-    // Mark all streaming messages as complete.
-    // Guard against the race where a new stream has already started for this
-    // session (e.g. the user sent a new message while this one was streaming):
-    // in that case the new stream owns the state and we must not reset it.
-    queryClient.setQueryData<ChatSessionState>(queryKey, (prev) => {
-      if (!prev) return INITIAL_CHAT_STATE
-      if (abortControllers.get(sessionId) !== controller) return prev
-      return {
-        ...prev,
-        isStreaming: false,
-        messages: prev.messages.map((m) =>
-          m.isStreaming ? { ...m, isStreaming: false } : m,
-        ),
-      }
-    })
-    if (abortControllers.get(sessionId) === controller) {
-      abortControllers.delete(sessionId)
-      // Refresh session list so lastEventTime (written by agent callback) is picked up immediately.
-      queryClient.invalidateQueries({ queryKey: ['sessions'] })
-    }
-  }
+function setChat(
+  queryClient: QueryClient,
+  sessionId: string,
+  update: (prev: ChatSessionState) => ChatSessionState,
+) {
+  queryClient.setQueryData<ChatSessionState>(
+    chatCacheKey(sessionId),
+    (prev) => {
+      const next = update(prev ?? INITIAL_CHAT_STATE)
+      // Asking again only makes sense while nothing runs. E.g. an interrupted
+      // run's `end` can arrive while this window's next send is on its way.
+      return next.interrupted && next.isStreaming
+        ? { ...next, interrupted: false }
+        : next
+    },
+  )
 }
 
 /**
- * Sends a message from the user, updating the cache immediately
- * and triggering the background SSE stream.
+ * Recomputes the screen: the history without the live run's invocation,
+ * then the live run's events.
+ */
+export function rebuildChatState(
+  prev: ChatSessionState,
+  historyEvents: Array<AdkEvent>,
+  live: ChatSessionState['live'],
+): ChatSessionState {
+  let state: ChatSessionState = {
+    ...INITIAL_CHAT_STATE,
+    historyEvents,
+    live,
+    isStreaming: prev.isStreaming,
+    error: prev.error,
+    notice: prev.notice,
+  }
+  const liveId = live?.invocationId
+  const liveSince = liveId ? undefined : live?.startedAt
+  for (const event of historyEvents) {
+    if (liveId && event.invocationId === liveId) continue
+    if (liveSince !== undefined && (event.timestamp ?? 0) >= liveSince) continue
+    state = applyEventToState(state, event)
+  }
+  state = {
+    ...state,
+    messages: state.messages.map((m) =>
+      m.isStreaming ? { ...m, isStreaming: false } : m,
+    ),
+  }
+  for (const event of live?.events ?? []) {
+    state = applyEventToState(state, event)
+  }
+  return {
+    ...state,
+    interrupted: !live && isTurnInterrupted(historyEvents),
+  }
+}
+
+/** True when the event ends a run: the writer's answer, or a stopped run. */
+export function isRunEndEvent(event: AdkEvent): boolean {
+  if (event.partial) return false
+  const parts = event.content?.parts ?? []
+  return (
+    event.content?.role === 'model' &&
+    parts.some((p) => p.text) &&
+    !parts.some((p) => p.functionCall)
+  )
+}
+
+/**
+ * Whether the last turn ended without an answer for a reason other than the
+ * user pressing stop: a redeploy, the time limit, a crash. The screen then
+ * offers to ask again.
+ */
+export function isTurnInterrupted(events: Array<AdkEvent>): boolean {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const event = events[i] as AdkEvent
+    // A stopped run. ADK stores the same marker for a user's stop and an
+    // interruption (redeploy, timeout), so history reads both as a stop;
+    // only a window that watched the run's end knows it was interrupted.
+    if (event.errorCode === 'INVOCATION_ABORTED') return false
+    if (!event.content?.parts?.length) continue // state-only events
+    return !isRunEndEvent(event)
+  }
+  return false
+}
+
+/**
+ * Sends a message from the user, updating the cache immediately and starting
+ * a background run.
  *
  * Attachments are passed as native File objects and converted to base64
  * inline-data parts here, just before sending.
+ *
+ * Resolves to false when the message was not sent because another window's
+ * run holds the session; the caller should give the user their draft back.
  */
-export async function sendChatMessage(
+export function sendChatMessage(
   queryClient: QueryClient,
   sessionId: string,
   text: string,
   files: Array<File> = [],
-) {
-  const queryKey = chatCacheKey(sessionId)
+): Promise<boolean> {
+  return trackSend(sessionId, () =>
+    buildAndSend(queryClient, sessionId, text, files),
+  )
+}
 
-  // Set isStreaming:true before any async work so that components mounting
-  // during file reading (e.g. after navigate()) don't see isStreaming:false
-  // and trigger other state changes like markSessionOpened.
-  queryClient.setQueryData<ChatSessionState>(queryKey, (prev) => ({
-    ...(prev ?? INITIAL_CHAT_STATE),
-    isStreaming: true,
-    error: null,
-  }))
+async function buildAndSend(
+  queryClient: QueryClient,
+  sessionId: string,
+  text: string,
+  files: Array<File>,
+): Promise<boolean> {
+  // Before any async work, so that components mounting during file reading
+  // (e.g. after navigate()) don't see isStreaming:false and trigger other
+  // state changes like markSessionOpened.
+  beginSend(queryClient, sessionId)
 
   // Build the message parts: text first (when present), then one inline-data
   // part per attachment.
   const parts: Array<AdkPart> = []
   if (text) parts.push({ text })
   if (files.length > 0) {
-    parts.push(...(await Promise.all(files.map(fileToInlineDataPart))))
+    try {
+      parts.push(...(await Promise.all(files.map(fileToInlineDataPart))))
+    } catch (err) {
+      // Nothing was sent: show the error and give the draft back.
+      failStream(queryClient, sessionId, err)
+      return false
+    }
   }
+  return sendParts(queryClient, sessionId, parts)
+}
 
-  // Add user message to state
-  queryClient.setQueryData<ChatSessionState>(queryKey, (prev) => {
-    if (!prev) return INITIAL_CHAT_STATE
+/** Shows the session as sending: streaming, with the last error and notice cleared. */
+function beginSend(queryClient: QueryClient, sessionId: string) {
+  setChat(queryClient, sessionId, (prev) => ({
+    ...prev,
+    isStreaming: true,
+    error: null,
+    notice: null,
+    interrupted: false,
+  }))
+}
+
+/** Marks a send in flight until `send` has attached (or failed). */
+async function trackSend<T>(sessionId: string, send: () => Promise<T>) {
+  pendingSends.add(sessionId)
+  try {
+    return await send()
+  } finally {
+    pendingSends.delete(sessionId)
+    pendingStops.delete(sessionId)
+  }
+}
+
+/** Sends the last user message of an interrupted turn again. */
+export function retryInterruptedTurn(
+  queryClient: QueryClient,
+  sessionId: string,
+) {
+  const state = queryClient.getQueryData<ChatSessionState>(
+    chatCacheKey(sessionId),
+  )
+  const lastUser = state?.historyEvents
+    .slice()
+    .reverse()
+    .find((e) => e.content?.role === 'user' && e.author === 'user')
+  const parts = (lastUser?.content?.parts ?? []).filter(
+    (p) =>
+      !p.functionResponse &&
+      !(p.text && ARTIFACT_PLACEHOLDER.test(p.text.trim())),
+  )
+  if (parts.length === 0) return
+  beginSend(queryClient, sessionId)
+  void trackSend(sessionId, () => sendParts(queryClient, sessionId, parts))
+}
+
+async function sendParts(
+  queryClient: QueryClient,
+  sessionId: string,
+  parts: Array<AdkPart>,
+): Promise<boolean> {
+  const newMessage = { role: 'user', parts }
+  // Comes back in the run's `started` frame, so this window can tell its
+  // own run from one another window started at the same moment.
+  const sendId = crypto.randomUUID()
+
+  // Shown right away; ADK's stored copy replaces it when the run ends.
+  const optimistic = pendingQuestion(newMessage)
+  // What the screen showed before: put back if this send starts nothing.
+  let before: ChatSessionState['live'] = null
+  setChat(queryClient, sessionId, (prev) => {
+    before = prev.live
     return {
-      ...prev,
-      messages: [
-        ...prev.messages,
-        {
-          id: genId(),
-          role: 'user',
-          author: 'user',
-          parts,
-          timestamp: new Date(),
-        },
-      ],
+      ...applyEventToState(prev, optimistic),
+      live: { invocationId: null, sendId, events: [optimistic] },
     }
   })
 
-  // Start the background stream
-  startChatStream({
-    queryClient,
-    sessionId,
-    payload: {
-      newMessage: {
-        role: 'user',
-        parts,
-      },
-    },
+  let response: Response
+  try {
+    response = await fetch(`/api/runs/${encodeURIComponent(sessionId)}/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ newMessage, sendId } satisfies StartRequest),
+    })
+  } catch (err) {
+    // Nothing started: show the error and give the draft back.
+    failSend(queryClient, sessionId, sendId, before, err)
+    return false
+  }
+
+  if (response.status === 401) {
+    handleAuthExpired()
+    failSend(
+      queryClient,
+      sessionId,
+      sendId,
+      before,
+      new Error('Authentication required'),
+    )
+    return true
+  }
+
+  if (response.status === 409) {
+    // Another window's run holds the session; the feed shows it. Hand the
+    // user's draft back.
+    setChat(queryClient, sessionId, (prev) => {
+      const live = prev.live?.sendId === sendId ? before : prev.live
+      return {
+        ...rebuildChatState(prev, prev.historyEvents, live),
+        // The other run may have ended while this request was out; then
+        // its `end` has already come and gone on the feed.
+        isStreaming: live !== null,
+        notice: BUSY_NOTICE,
+      }
+    })
+    return false
+  }
+
+  if (!response.ok) {
+    // Nothing started (e.g. 503 during a redeploy, or Redis down): show the
+    // error and give the draft back.
+    failSend(
+      queryClient,
+      sessionId,
+      sendId,
+      before,
+      new Error(
+        response.status === 503
+          ? UNAVAILABLE_MESSAGE
+          : `ADK request failed: HTTP ${response.status}`,
+      ),
+    )
+    return false
+  }
+
+  // The run's `started` frame, then its events, come on the feed.
+  if (pendingStops.has(sessionId)) void requestCancel(sessionId)
+  return true
+}
+
+/**
+ * A send that started nothing: drop its question, putting back what the
+ * screen showed before it (`before`), and show the error. If another
+ * window's run took over the screen meanwhile, the feed shows that run and
+ * only the error is added.
+ */
+function failSend(
+  queryClient: QueryClient,
+  sessionId: string,
+  sendId: string,
+  before: ChatSessionState['live'],
+  err: unknown,
+) {
+  console.error(`Run error for session ${sessionId}:`, err)
+  const message = err instanceof Error ? err.message : 'Unknown error'
+  setChat(queryClient, sessionId, (prev) => {
+    if (prev.live?.sendId !== sendId) return { ...prev, error: message }
+    return {
+      ...rebuildChatState(prev, prev.historyEvents, before),
+      isStreaming: before !== null,
+      error: message,
+    }
+  })
+}
+
+function failStream(queryClient: QueryClient, sessionId: string, err: unknown) {
+  console.error(`Run error for session ${sessionId}:`, err)
+  const message = err instanceof Error ? err.message : 'Unknown error'
+  setChat(queryClient, sessionId, (prev) => ({
+    ...rebuildChatState(prev, prev.historyEvents, null),
+    isStreaming: false,
+    error: message,
+  }))
+}
+
+/**
+ * Open /events feeds, counted per session: several components can show the
+ * same session, and the feed closes when the last one goes away.
+ */
+const feeds = new Map<string, { refs: number; controller: AbortController }>()
+
+/**
+ * Keeps the session's live feed open while `close` hasn't been called.
+ *
+ * The feed (`GET /api/runs/:id/events`) sends the stored events, then every
+ * run as it happens, from this window or any other, and never ends by
+ * itself. When the connection drops it reconnects with `since`, the last
+ * stored event it has, so only what's new comes again.
+ */
+export function connectSessionEvents(
+  queryClient: QueryClient,
+  sessionId: string,
+): () => void {
+  const existing = feeds.get(sessionId)
+  if (existing) {
+    existing.refs++
+  } else {
+    const controller = new AbortController()
+    feeds.set(sessionId, { refs: 1, controller })
+    void runFeed(queryClient, sessionId, controller.signal)
+  }
+  let closed = false
+  return () => {
+    if (closed) return
+    closed = true
+    const feed = feeds.get(sessionId)
+    if (!feed) return
+    if (--feed.refs > 0) return
+    feeds.delete(sessionId)
+    feed.controller.abort()
+  }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+async function runFeed(
+  queryClient: QueryClient,
+  sessionId: string,
+  signal: AbortSignal,
+) {
+  // A function, not `signal.aborted` inline: it changes while awaiting, and
+  // TypeScript would narrow the property to its value at the loop check.
+  const aborted = () => signal.aborted
+  let failures = 0
+  while (!aborted()) {
+    const state = queryClient.getQueryData<ChatSessionState>(
+      chatCacheKey(sessionId),
+    )
+    const since = state?.historyEvents.at(-1)?.id
+    // Per connection: the first run frame starts the replay of the run in
+    // progress, which replaces what this window had for it.
+    const conn = { fresh: true }
+    try {
+      const response = await fetch(
+        `/api/runs/${encodeURIComponent(sessionId)}/events` +
+          (since ? `?since=${encodeURIComponent(since)}` : ''),
+        { signal },
+      )
+      if (response.status === 401) {
+        handleAuthExpired()
+        return
+      }
+      if (response.status === 503) {
+        // Redis or ADK is down (or redeploying): say so, and keep retrying.
+        setChat(queryClient, sessionId, (prev) => ({
+          ...prev,
+          error: UNAVAILABLE_MESSAGE,
+        }))
+        throw new Error('Feed unavailable: HTTP 503')
+      }
+      if (response.status === 404) {
+        failStream(queryClient, sessionId, new Error('Session not found'))
+        return
+      }
+      if (!response.ok || !response.body) {
+        throw new Error(`Feed request failed: HTTP ${response.status}`)
+      }
+      const shown = queryClient.getQueryData<ChatSessionState>(
+        chatCacheKey(sessionId),
+      )
+      if (shown?.error === UNAVAILABLE_MESSAGE) {
+        setChat(queryClient, sessionId, (prev) => ({ ...prev, error: null }))
+      }
+      // Stored events come in bursts (the whole history when a feed
+      // opens). Rebuilding the screen once per burst, not once per event,
+      // keeps opening a long session linear.
+      const stored: Array<AdkEvent> = []
+      const flush = () => {
+        if (!stored.length) return
+        const batch = stored.splice(0)
+        setChat(queryClient, sessionId, (prev) =>
+          rebuildChatState(
+            prev,
+            withEvents(prev.historyEvents, batch),
+            prev.live,
+          ),
+        )
+      }
+      for await (const frames of sseFrames(response.body)) {
+        for (const frame of frames) {
+          if (frame.type === 'history') {
+            const event = parseEvent(frame.data)
+            if (event) stored.push(event)
+            continue
+          }
+          flush()
+          applyFrame(queryClient, sessionId, frame, conn)
+        }
+        flush()
+      }
+      failures = 0 // closed by the server or a proxy (e.g. Cloud Run's timeout)
+    } catch (err) {
+      if (aborted()) return
+      failures++
+      console.warn(`Feed for ${sessionId} dropped:`, err)
+    }
+    if (aborted()) return
+    await sleep(failures ? Math.min(1000 * 2 ** failures, 15_000) : 500)
+  }
+}
+
+function applyFrame(
+  queryClient: QueryClient,
+  sessionId: string,
+  frame: SseFrame,
+  conn: { fresh: boolean },
+) {
+  switch (frame.type) {
+    case 'synced': {
+      const { running } = JSON.parse(frame.data) as SyncedPayload
+      if (running) {
+        setChat(queryClient, sessionId, (prev) => ({
+          ...prev,
+          isStreaming: true,
+          interrupted: false,
+        }))
+        return
+      }
+      // Nothing running: drop what this window still had as live (a run that
+      // ended while it was disconnected), unless its own send is on the way
+      // or was just accepted (its `started` hasn't come yet).
+      if (pendingSends.has(sessionId)) return
+      setChat(queryClient, sessionId, (prev) =>
+        prev.live?.sendId
+          ? prev
+          : {
+              ...rebuildChatState(prev, prev.historyEvents, null),
+              isStreaming: false,
+            },
+      )
+      return
+    }
+    case 'started': {
+      // A run began, from this window or another; its frames come next.
+      conn.fresh = false
+      let started: Partial<StartedPayload> = {}
+      try {
+        started = JSON.parse(frame.data) as StartedPayload
+      } catch {
+        // keep the defaults: still a run
+      }
+      setChat(queryClient, sessionId, (prev) => {
+        const own =
+          started.sendId !== undefined && prev.live?.sendId === started.sendId
+        const live = own
+          ? // This window's send: keep its question (it has the previews).
+            { ...prev.live!, startedAt: started.startedAt }
+          : {
+              invocationId: null,
+              startedAt: started.startedAt,
+              events: started.message ? [pendingQuestion(started.message)] : [],
+            }
+        return {
+          ...rebuildChatState(prev, prev.historyEvents, live),
+          isStreaming: true,
+          interrupted: false,
+        }
+      })
+      return
+    }
+    case 'end': {
+      setChat(queryClient, sessionId, (prev) => {
+        const next = rebuildChatState(prev, prev.historyEvents, null)
+        return {
+          ...next,
+          // The stored history can't tell a redeploy or the time limit from
+          // the user's stop (ADK stores the same abort marker for both); the
+          // end's outcome can, while this window watches.
+          interrupted: next.interrupted || frame.data === 'interrupted',
+          // This window may already be sending the next message.
+          isStreaming: pendingSends.has(sessionId),
+        }
+      })
+      // Refresh session list so lastEventTime (written by agent callback) is picked up immediately.
+      queryClient.invalidateQueries({ queryKey: ['sessions'] })
+      return
+    }
+    case 'message': {
+      const event = parseEvent(frame.data)
+      if (!event) return
+      const fresh = conn.fresh
+      conn.fresh = false
+      setChat(queryClient, sessionId, (prev) => {
+        const historyEvents = event.partial
+          ? prev.historyEvents
+          : withEvent(prev.historyEvents, event)
+        const live = prev.live
+        const startsRun =
+          fresh ||
+          !live ||
+          live.invocationId !== event.invocationId ||
+          // The question shown before the run was named.
+          live.events.some((e) => !e.invocationId)
+        if (startsRun) {
+          return {
+            ...rebuildChatState(prev, historyEvents, {
+              invocationId: event.invocationId,
+              events: [...askedIn(live, historyEvents, event), event],
+            }),
+            isStreaming: true,
+            interrupted: false,
+          }
+        }
+        return {
+          ...applyEventToState(prev, event),
+          historyEvents,
+          isStreaming: true,
+          live: { ...live, events: [...live.events, event] },
+        }
+      })
+      return
+    }
+  }
+}
+
+/** A question shown before ADK has named its run. */
+function pendingQuestion(content: unknown): AdkEvent {
+  return { invocationId: '', author: 'user', content } as AdkEvent
+}
+
+/**
+ * The question to show at the head of a run that `event` starts: /run_sse
+ * never sends it. The one shown before the run was named (this window's
+ * send, or another window's `started`), now named; else ADK's stored copy,
+ * if the history has it.
+ */
+function askedIn(
+  live: ChatSessionState['live'],
+  historyEvents: Array<AdkEvent>,
+  event: AdkEvent,
+): Array<AdkEvent> {
+  const pending =
+    live && !live.invocationId ? live.events.filter((e) => !e.invocationId) : []
+  if (pending.length) {
+    return pending.map((e) => ({ ...e, invocationId: event.invocationId }))
+  }
+  return historyEvents.filter(
+    (e) => e.invocationId === event.invocationId && e.author === 'user',
+  )
+}
+
+function parseEvent(data: string): AdkEvent | null {
+  try {
+    return JSON.parse(data) as AdkEvent
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Adds complete events to the history once each (by id), in time order.
+ * The same event can arrive stored and again from a run's replay, and a
+ * run's catch-up after its end can bring an event from its middle.
+ */
+function withEvents(history: Array<AdkEvent>, events: Array<AdkEvent>) {
+  const ids = new Set(history.map((e) => e.id))
+  const added = events.filter((e) => {
+    if (e.id && ids.has(e.id)) return false
+    ids.add(e.id)
+    return true
+  })
+  if (!added.length) return history
+  const next = [...history, ...added]
+  const time = (e: AdkEvent | undefined) => e?.timestamp ?? 0
+  const sorted = next.every((e, i) => i === 0 || time(next[i - 1]) <= time(e))
+  return sorted ? next : next.sort((a, b) => time(a) - time(b))
+}
+
+function withEvent(history: Array<AdkEvent>, event: AdkEvent) {
+  return withEvents(history, [event])
+}
+
+/** The stop button: asks the server to stop the run. */
+export async function stopRun(sessionId: string) {
+  if (pendingSends.has(sessionId)) {
+    // The run has no lock yet, so a cancel now would find nothing.
+    pendingStops.add(sessionId)
+    return
+  }
+  // The feed then shows the stopped message and the run's end. 404: it had
+  // already ended.
+  await requestCancel(sessionId)
+}
+
+function requestCancel(sessionId: string) {
+  return fetch(`/api/runs/${encodeURIComponent(sessionId)}/cancel`, {
+    method: 'POST',
   })
 }
 
@@ -342,7 +809,7 @@ export function applyEventToState(
       messages: [
         ...prev.messages,
         {
-          id: genId(),
+          id: positionalId(prev.messages),
           role: 'user',
           author: event.author || 'user',
           parts: [...userParts],
@@ -366,7 +833,7 @@ export function applyEventToState(
       messages = [
         ...messages,
         {
-          id: genId(),
+          id: positionalId(messages),
           role: 'model',
           author: event.author || 'writer',
           // Partial events carry ephemeral adk-<uuid> IDs; exclude functionCall parts and
@@ -437,41 +904,4 @@ export function applyEventToState(
   }
 
   return { ...prev, messages, toolInvocations, lastReplyDraftId }
-}
-
-/**
- * Converts a full ADK session (with history) into ChatSessionState.
- */
-export function convertAdkSessionToChatState(
-  session: AdkSession,
-): ChatSessionState {
-  let state = INITIAL_CHAT_STATE
-  for (const event of session.events ?? []) {
-    state = applyEventToState(state, event)
-  }
-
-  // Ensure we are not in streaming state after loading history
-  state = {
-    ...state,
-    isStreaming: false,
-    messages: state.messages.map((m) => ({ ...m, isStreaming: false })),
-  }
-  return state
-}
-
-/**
- * Processes a single ADK SSE event directly into the TanStack Query cache.
- */
-function processEventIntoCache(
-  queryClient: QueryClient,
-  sessionId: string,
-  event: AdkEvent,
-) {
-  queryClient.setQueryData<ChatSessionState>(
-    chatCacheKey(sessionId),
-    (prev) => {
-      if (!prev) return INITIAL_CHAT_STATE
-      return applyEventToState(prev, event)
-    },
-  )
 }

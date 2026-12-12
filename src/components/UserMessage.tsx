@@ -38,11 +38,13 @@ function FileChip({
 /** Renders a single attachment part (inline base64 data or a gs:// file reference). */
 function AttachmentPart({ part }: { part: AdkPart }) {
   const inline = part.inlineData
-  if (inline?.data) {
+  if (inline) {
     const name = inline.displayName
       ? stripUploadPrefix(inline.displayName)
       : '附件'
-    if (inline.mimeType?.startsWith('image/')) {
+    // Other windows get the question of a run in progress without the bytes
+    // (the `started` frame drops them), so there's no preview to show yet.
+    if (inline.data && inline.mimeType?.startsWith('image/')) {
       return (
         <img
           src={`data:${inline.mimeType};base64,${inline.data}`}

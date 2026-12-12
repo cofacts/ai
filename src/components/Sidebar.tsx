@@ -73,12 +73,17 @@ function SessionItem({ session, isActive, onClose }: SessionItemProps) {
     }
 
     try {
-      await updateSessionTitle({
+      const result = await updateSessionTitle({
         data: {
           sessionId: session.id,
           title: trimmedTitle,
         },
       })
+      if (!result.ok) {
+        // A run started in another window; renaming now would kill it.
+        window.alert('對話還在執行中，請等回覆完成後再改名。')
+        return
+      }
       await queryClient.invalidateQueries({ queryKey: ['sessions'] })
     } catch (err) {
       if (isAuthExpiredError(err)) {

@@ -6,7 +6,8 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "dev": "concurrently \"pnpm run dev:ui\" \"pnpm run dev:agent\" --names ui,agent --prefix-colors blue,green --kill-others",
+    "dev": "pnpm run dev:redis && concurrently \"pnpm run dev:ui\" \"pnpm run dev:agent\" --names ui,agent --prefix-colors blue,green --kill-others",
+    "dev:redis": "docker compose up -d redis",
     "dev:ui": "vite dev --port 3000",
     "dev:agent": "uv run --directory adk uvicorn main:app --port 8000 --reload --reload-dir cofacts_ai",
     "build": "vite build",
@@ -52,6 +53,7 @@
     "react-dom": "^19.2.0",
     "react-markdown": "^10.1.0",
     "react-peeps": "0.1.10",
+    "redis": "^5.12.4",
     "remark-gfm": "^4.0.1",
     "satori": "^0.63.2",
     "shadcn": "^3.8.5",
