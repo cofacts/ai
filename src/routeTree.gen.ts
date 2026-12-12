@@ -10,6 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AiRouteImport } from './routes/_ai'
+import { Route as guideAboutRouteImport } from './routes/(guide)/about'
+import { Route as guideTutorialRouteImport } from './routes/(guide)/tutorial'
 import { Route as listsArticlesRouteImport } from './routes/(lists)/articles'
 import { Route as AiIndexRouteImport } from './routes/_ai/index'
 import { Route as ApiRunSseRouteImport } from './routes/api/run-sse'
@@ -24,6 +26,16 @@ import { Route as AiSessionSessionIdToolToolCallIdRouteImport } from './routes/_
 
 const AiRoute = AiRouteImport.update({
   id: '/_ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const guideAboutRoute = guideAboutRouteImport.update({
+  id: '/(guide)/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const guideTutorialRoute = guideTutorialRouteImport.update({
+  id: '/(guide)/tutorial',
+  path: '/tutorial',
   getParentRoute: () => rootRouteImport,
 } as any)
 const listsArticlesRoute = listsArticlesRouteImport.update({
@@ -85,6 +97,8 @@ const AiSessionSessionIdToolToolCallIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AiIndexRoute
+  '/about': typeof guideAboutRoute
+  '/tutorial': typeof guideTutorialRoute
   '/articles': typeof listsArticlesRoute
   '/api/run-sse': typeof ApiRunSseRoute
   '/report/$articleId': typeof ReportArticleIdRoute
@@ -97,6 +111,8 @@ export interface FileRoutesByFullPath {
   '/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
 }
 export interface FileRoutesByTo {
+  '/about': typeof guideAboutRoute
+  '/tutorial': typeof guideTutorialRoute
   '/articles': typeof listsArticlesRoute
   '/api/run-sse': typeof ApiRunSseRoute
   '/report/$articleId': typeof ReportArticleIdRoute
@@ -112,6 +128,8 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_ai': typeof AiRouteWithChildren
+  '/(guide)/about': typeof guideAboutRoute
+  '/(guide)/tutorial': typeof guideTutorialRoute
   '/(lists)/articles': typeof listsArticlesRoute
   '/api/run-sse': typeof ApiRunSseRoute
   '/report/$articleId': typeof ReportArticleIdRoute
@@ -128,6 +146,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
+    | '/tutorial'
     | '/articles'
     | '/api/run-sse'
     | '/report/$articleId'
@@ -140,6 +160,8 @@ export interface FileRouteTypes {
     | '/session/$sessionId/tool/$toolCallId'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/about'
+    | '/tutorial'
     | '/articles'
     | '/api/run-sse'
     | '/report/$articleId'
@@ -154,6 +176,8 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_ai'
+    | '/(guide)/about'
+    | '/(guide)/tutorial'
     | '/(lists)/articles'
     | '/api/run-sse'
     | '/report/$articleId'
@@ -169,6 +193,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AiRoute: typeof AiRouteWithChildren
+  guideAboutRoute: typeof guideAboutRoute
+  guideTutorialRoute: typeof guideTutorialRoute
   listsArticlesRoute: typeof listsArticlesRoute
   ApiRunSseRoute: typeof ApiRunSseRoute
   ReportArticleIdRoute: typeof ReportArticleIdRoute
@@ -186,6 +212,20 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(guide)/about': {
+      id: '/(guide)/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof guideAboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(guide)/tutorial': {
+      id: '/(guide)/tutorial'
+      path: '/tutorial'
+      fullPath: '/tutorial'
+      preLoaderRoute: typeof guideTutorialRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(lists)/articles': {
@@ -293,6 +333,8 @@ const AiRouteWithChildren = AiRoute._addFileChildren(AiRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AiRoute: AiRouteWithChildren,
+  guideAboutRoute: guideAboutRoute,
+  guideTutorialRoute: guideTutorialRoute,
   listsArticlesRoute: listsArticlesRoute,
   ApiRunSseRoute: ApiRunSseRoute,
   ReportArticleIdRoute: ReportArticleIdRoute,
