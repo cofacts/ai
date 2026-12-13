@@ -17,6 +17,7 @@ import { ArticleSection } from './-components/ArticleSection'
 import { CategoryDialog } from './-components/CategoryDialog'
 import { ReplyRequestForm } from './-components/ReplyRequestForm'
 import { ReplyRequests } from './-components/ReplyRequests'
+import { ViewChart } from './-components/ViewChart'
 import {
   addArticleCategory,
   categoriesQuery,
@@ -36,6 +37,7 @@ import {
   summarizeText,
   visibleReplyRequests,
 } from './-lib'
+import { buildViewTrend } from './-viewTrend'
 import type { CategoryVote } from './-categories.functions'
 import type { CategoryOptionData } from './-components/CategoryDialog'
 import type { ReplyRequestVote } from './-replyRequests.functions'
@@ -180,7 +182,7 @@ export const Route = createFileRoute('/article/$id/')({
 
 function ArticlePage() {
   const { id } = Route.useParams()
-  const { data } = useSuspenseQuery(articleQuery(id))
+  const { data, dataUpdatedAt } = useSuspenseQuery(articleQuery(id))
   // The loader threw notFound() when there was no article.
   const article = data.GetArticle!
   const replies = article.articleReplies
@@ -216,6 +218,12 @@ function ArticlePage() {
           <ArticleCategoriesPanel
             articleId={article.id}
             articleCategories={article.articleCategories}
+          />
+          <ViewChart
+            // The query's own time, so SSR and the browser draw the same days.
+            trend={buildViewTrend(article.stats, new Date(dataUpdatedAt))}
+            // With the section's gap, Penpot's 20px (mobile) and 48px above the chart.
+            className="mt-spacing-4 lg:mt-spacing-32"
           />
           <ArticleActionsPanel
             articleId={article.id}

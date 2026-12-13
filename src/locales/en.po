@@ -39,6 +39,11 @@ msgstr "{replyRequestCount, plural, one {Reported # time} other {Reported # time
 msgid "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
 msgstr "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
 
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgctxt "LineChart"
+msgid "{value, plural, one {# time} other {# times}}"
+msgstr "{value, plural, one {# time} other {# times}}"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
 msgid "All"
@@ -65,6 +70,11 @@ msgstr "Asked only once"
 msgid "Audio"
 msgstr "Audio"
 
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgctxt "TrendPlot"
+msgid "Auntie Meiyu"
+msgstr "Auntie Meiyu"
+
 #: src/components/ArticleCard.tsx
 msgid "Bust Hoaxes"
 msgstr "Bust Hoaxes"
@@ -80,6 +90,11 @@ msgstr "Clear"
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Close"
 msgstr "Close"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgctxt "TrendPlot"
+msgid "Cofacts"
+msgstr "Cofacts"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Conditions"
@@ -104,6 +119,11 @@ msgstr "Contains true information"
 msgctxt "Time range dropdown"
 msgid "Custom"
 msgstr "Custom"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgctxt "TrendPlot"
+msgid "Dr.Message"
+msgstr "Dr.Message"
 
 #: src/routes/(lists)/articles.tsx
 msgid "Dubious Messages"
@@ -184,6 +204,14 @@ msgstr "In 1 Week"
 #: src/routes/(lists)/-lib.ts
 msgid "invalid request"
 msgstr "Outside the scope of fact-checking"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Line Inquery: {totalLineVisits}"
+msgstr "LINE inquiries: {totalLineVisits}"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Line Inquiry"
+msgstr "LINE inquiries"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Load More"
@@ -382,6 +410,15 @@ msgstr "to"
 msgid "Topic"
 msgstr "Topic"
 
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Total Visit: {totalVisits}"
+msgstr "Total views: {totalVisits}"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgctxt "TrendPlot"
+msgid "Unknown"
+msgstr "Unknown source"
+
 #: src/components/ArticleMedia.tsx
 #: src/routes/(lists)/-lib.ts
 msgid "Video"
@@ -390,6 +427,22 @@ msgstr "Video"
 #: src/components/ArticleMedia.tsx
 msgid "Video message"
 msgstr "Video message"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Views in the past 30 days"
+msgstr "Past 30 days"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Web Visit"
+msgstr "Web visits"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Web Visit: {totalWebVisits}"
+msgstr "Web visits: {totalWebVisits}"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
+msgstr "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
 
 #: src/components/ReplyFeedback.tsx
 msgid "Why do you think it is not useful?"
