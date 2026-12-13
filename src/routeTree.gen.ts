@@ -10,43 +10,32 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AiRouteImport } from './routes/_ai'
-import { Route as ReportIndexRouteImport } from './routes/report/index'
-import { Route as AiIndexRouteImport } from './routes/_ai/index'
-import { Route as ReportCheckRouteImport } from './routes/report/check'
-import { Route as ReportArticleIdRouteImport } from './routes/report/$articleId'
-import { Route as ApiRunSseRouteImport } from './routes/api/run-sse'
+import { Route as guideAboutRouteImport } from './routes/(guide)/about'
+import { Route as guideTutorialRouteImport } from './routes/(guide)/tutorial'
 import { Route as listsArticlesRouteImport } from './routes/(lists)/articles'
-import { Route as ApiAuthCallbackRouteImport } from './routes/api/auth/callback'
+import { Route as AiIndexRouteImport } from './routes/_ai/index'
+import { Route as ApiRunSseRouteImport } from './routes/api/run-sse'
+import { Route as ReportIndexRouteImport } from './routes/report/index'
+import { Route as ReportArticleIdRouteImport } from './routes/report/$articleId'
+import { Route as ReportCheckRouteImport } from './routes/report/check'
 import { Route as AiSessionSessionIdRouteImport } from './routes/_ai/session.$sessionId'
+import { Route as ApiAuthCallbackRouteImport } from './routes/api/auth/callback'
+import { Route as ArticleIdIndexRouteImport } from './routes/article.$id/index'
+import { Route as ArticleIdOgDotpngRouteImport } from './routes/article.$id/og[.]png'
 import { Route as AiSessionSessionIdToolToolCallIdRouteImport } from './routes/_ai/session.$sessionId.tool.$toolCallId'
 
 const AiRoute = AiRouteImport.update({
   id: '/_ai',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReportIndexRoute = ReportIndexRouteImport.update({
-  id: '/report/',
-  path: '/report/',
+const guideAboutRoute = guideAboutRouteImport.update({
+  id: '/(guide)/about',
+  path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AiIndexRoute = AiIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AiRoute,
-} as any)
-const ReportCheckRoute = ReportCheckRouteImport.update({
-  id: '/report/check',
-  path: '/report/check',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ReportArticleIdRoute = ReportArticleIdRouteImport.update({
-  id: '/report/$articleId',
-  path: '/report/$articleId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiRunSseRoute = ApiRunSseRouteImport.update({
-  id: '/api/run-sse',
-  path: '/api/run-sse',
+const guideTutorialRoute = guideTutorialRouteImport.update({
+  id: '/(guide)/tutorial',
+  path: '/tutorial',
   getParentRoute: () => rootRouteImport,
 } as any)
 const listsArticlesRoute = listsArticlesRouteImport.update({
@@ -54,15 +43,50 @@ const listsArticlesRoute = listsArticlesRouteImport.update({
   path: '/articles',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAuthCallbackRoute = ApiAuthCallbackRouteImport.update({
-  id: '/api/auth/callback',
-  path: '/api/auth/callback',
+const AiIndexRoute = AiIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AiRoute,
+} as any)
+const ApiRunSseRoute = ApiRunSseRouteImport.update({
+  id: '/api/run-sse',
+  path: '/api/run-sse',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportIndexRoute = ReportIndexRouteImport.update({
+  id: '/report/',
+  path: '/report/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportArticleIdRoute = ReportArticleIdRouteImport.update({
+  id: '/report/$articleId',
+  path: '/report/$articleId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportCheckRoute = ReportCheckRouteImport.update({
+  id: '/report/check',
+  path: '/report/check',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AiSessionSessionIdRoute = AiSessionSessionIdRouteImport.update({
   id: '/session/$sessionId',
   path: '/session/$sessionId',
   getParentRoute: () => AiRoute,
+} as any)
+const ApiAuthCallbackRoute = ApiAuthCallbackRouteImport.update({
+  id: '/api/auth/callback',
+  path: '/api/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArticleIdIndexRoute = ArticleIdIndexRouteImport.update({
+  id: '/article/$id/',
+  path: '/article/$id/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArticleIdOgDotpngRoute = ArticleIdOgDotpngRouteImport.update({
+  id: '/article/$id/og.png',
+  path: '/article/$id/og.png',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AiSessionSessionIdToolToolCallIdRoute =
   AiSessionSessionIdToolToolCallIdRouteImport.update({
@@ -73,6 +97,8 @@ const AiSessionSessionIdToolToolCallIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AiIndexRoute
+  '/about': typeof guideAboutRoute
+  '/tutorial': typeof guideTutorialRoute
   '/articles': typeof listsArticlesRoute
   '/api/run-sse': typeof ApiRunSseRoute
   '/report/$articleId': typeof ReportArticleIdRoute
@@ -80,9 +106,13 @@ export interface FileRoutesByFullPath {
   '/report/': typeof ReportIndexRoute
   '/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
+  '/article/$id/og.png': typeof ArticleIdOgDotpngRoute
+  '/article/$id/': typeof ArticleIdIndexRoute
   '/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
 }
 export interface FileRoutesByTo {
+  '/about': typeof guideAboutRoute
+  '/tutorial': typeof guideTutorialRoute
   '/articles': typeof listsArticlesRoute
   '/api/run-sse': typeof ApiRunSseRoute
   '/report/$articleId': typeof ReportArticleIdRoute
@@ -91,11 +121,15 @@ export interface FileRoutesByTo {
   '/report': typeof ReportIndexRoute
   '/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
+  '/article/$id/og.png': typeof ArticleIdOgDotpngRoute
+  '/article/$id': typeof ArticleIdIndexRoute
   '/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_ai': typeof AiRouteWithChildren
+  '/(guide)/about': typeof guideAboutRoute
+  '/(guide)/tutorial': typeof guideTutorialRoute
   '/(lists)/articles': typeof listsArticlesRoute
   '/api/run-sse': typeof ApiRunSseRoute
   '/report/$articleId': typeof ReportArticleIdRoute
@@ -104,12 +138,16 @@ export interface FileRoutesById {
   '/report/': typeof ReportIndexRoute
   '/_ai/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
+  '/article/$id/og.png': typeof ArticleIdOgDotpngRoute
+  '/article/$id/': typeof ArticleIdIndexRoute
   '/_ai/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
+    | '/tutorial'
     | '/articles'
     | '/api/run-sse'
     | '/report/$articleId'
@@ -117,9 +155,13 @@ export interface FileRouteTypes {
     | '/report/'
     | '/session/$sessionId'
     | '/api/auth/callback'
+    | '/article/$id/og.png'
+    | '/article/$id/'
     | '/session/$sessionId/tool/$toolCallId'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/about'
+    | '/tutorial'
     | '/articles'
     | '/api/run-sse'
     | '/report/$articleId'
@@ -128,10 +170,14 @@ export interface FileRouteTypes {
     | '/report'
     | '/session/$sessionId'
     | '/api/auth/callback'
+    | '/article/$id/og.png'
+    | '/article/$id'
     | '/session/$sessionId/tool/$toolCallId'
   id:
     | '__root__'
     | '/_ai'
+    | '/(guide)/about'
+    | '/(guide)/tutorial'
     | '/(lists)/articles'
     | '/api/run-sse'
     | '/report/$articleId'
@@ -140,17 +186,23 @@ export interface FileRouteTypes {
     | '/report/'
     | '/_ai/session/$sessionId'
     | '/api/auth/callback'
+    | '/article/$id/og.png'
+    | '/article/$id/'
     | '/_ai/session/$sessionId/tool/$toolCallId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AiRoute: typeof AiRouteWithChildren
+  guideAboutRoute: typeof guideAboutRoute
+  guideTutorialRoute: typeof guideTutorialRoute
   listsArticlesRoute: typeof listsArticlesRoute
   ApiRunSseRoute: typeof ApiRunSseRoute
   ReportArticleIdRoute: typeof ReportArticleIdRoute
   ReportCheckRoute: typeof ReportCheckRoute
   ReportIndexRoute: typeof ReportIndexRoute
   ApiAuthCallbackRoute: typeof ApiAuthCallbackRoute
+  ArticleIdOgDotpngRoute: typeof ArticleIdOgDotpngRoute
+  ArticleIdIndexRoute: typeof ArticleIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -162,39 +214,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AiRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/report/': {
-      id: '/report/'
-      path: '/report'
-      fullPath: '/report/'
-      preLoaderRoute: typeof ReportIndexRouteImport
+    '/(guide)/about': {
+      id: '/(guide)/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof guideAboutRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_ai/': {
-      id: '/_ai/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof AiIndexRouteImport
-      parentRoute: typeof AiRoute
-    }
-    '/report/check': {
-      id: '/report/check'
-      path: '/report/check'
-      fullPath: '/report/check'
-      preLoaderRoute: typeof ReportCheckRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/report/$articleId': {
-      id: '/report/$articleId'
-      path: '/report/$articleId'
-      fullPath: '/report/$articleId'
-      preLoaderRoute: typeof ReportArticleIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/run-sse': {
-      id: '/api/run-sse'
-      path: '/api/run-sse'
-      fullPath: '/api/run-sse'
-      preLoaderRoute: typeof ApiRunSseRouteImport
+    '/(guide)/tutorial': {
+      id: '/(guide)/tutorial'
+      path: '/tutorial'
+      fullPath: '/tutorial'
+      preLoaderRoute: typeof guideTutorialRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(lists)/articles': {
@@ -204,11 +235,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof listsArticlesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/auth/callback': {
-      id: '/api/auth/callback'
-      path: '/api/auth/callback'
-      fullPath: '/api/auth/callback'
-      preLoaderRoute: typeof ApiAuthCallbackRouteImport
+    '/_ai/': {
+      id: '/_ai/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AiIndexRouteImport
+      parentRoute: typeof AiRoute
+    }
+    '/api/run-sse': {
+      id: '/api/run-sse'
+      path: '/api/run-sse'
+      fullPath: '/api/run-sse'
+      preLoaderRoute: typeof ApiRunSseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/report/': {
+      id: '/report/'
+      path: '/report'
+      fullPath: '/report/'
+      preLoaderRoute: typeof ReportIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/report/$articleId': {
+      id: '/report/$articleId'
+      path: '/report/$articleId'
+      fullPath: '/report/$articleId'
+      preLoaderRoute: typeof ReportArticleIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/report/check': {
+      id: '/report/check'
+      path: '/report/check'
+      fullPath: '/report/check'
+      preLoaderRoute: typeof ReportCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_ai/session/$sessionId': {
@@ -217,6 +276,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/session/$sessionId'
       preLoaderRoute: typeof AiSessionSessionIdRouteImport
       parentRoute: typeof AiRoute
+    }
+    '/api/auth/callback': {
+      id: '/api/auth/callback'
+      path: '/api/auth/callback'
+      fullPath: '/api/auth/callback'
+      preLoaderRoute: typeof ApiAuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/article/$id/': {
+      id: '/article/$id/'
+      path: '/article/$id'
+      fullPath: '/article/$id/'
+      preLoaderRoute: typeof ArticleIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/article/$id/og.png': {
+      id: '/article/$id/og.png'
+      path: '/article/$id/og.png'
+      fullPath: '/article/$id/og.png'
+      preLoaderRoute: typeof ArticleIdOgDotpngRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_ai/session/$sessionId/tool/$toolCallId': {
       id: '/_ai/session/$sessionId/tool/$toolCallId'
@@ -253,12 +333,16 @@ const AiRouteWithChildren = AiRoute._addFileChildren(AiRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AiRoute: AiRouteWithChildren,
+  guideAboutRoute: guideAboutRoute,
+  guideTutorialRoute: guideTutorialRoute,
   listsArticlesRoute: listsArticlesRoute,
   ApiRunSseRoute: ApiRunSseRoute,
   ReportArticleIdRoute: ReportArticleIdRoute,
   ReportCheckRoute: ReportCheckRoute,
   ReportIndexRoute: ReportIndexRoute,
   ApiAuthCallbackRoute: ApiAuthCallbackRoute,
+  ArticleIdOgDotpngRoute: ArticleIdOgDotpngRoute,
+  ArticleIdIndexRoute: ArticleIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

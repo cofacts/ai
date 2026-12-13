@@ -15,3 +15,6 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
+
+/** The tutorial's QACard step number. */
+export const Info: Story = { args: { tone: 'info', children: '1' } }

@@ -1,0 +1,224 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: zh-TW\n"
+
+#: src/components/HyperlinkPreview.tsx
+msgid " (opens in a new tab)"
+msgstr "（另開新分頁）"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains misinformation"
+msgstr "{author} 認為含有不實訊息"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains personal perspective"
+msgstr "{author} 認為含有個人意見"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it contains true information"
+msgstr "{author} 認為含有正確訊息"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "{author} thinks it is outside the scope of fact-checking"
+msgstr "{author} 認為不在查證範圍"
+
+#: src/components/FactCheckReply.tsx
+msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
+msgstr "{citationCount, plural, other {被引用 # 次}}"
+
+#: src/components/ArticleCard.tsx
+msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
+msgstr "{replyRequestCount, plural, other {被回報 # 次}}"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Anonymous user"
+msgstr "匿名使用者"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Anything else you'd like to add?"
+msgstr "還有什麼想補充的嗎？"
+
+#: src/components/ArticleMedia.tsx
+msgid "Audio"
+msgstr "語音訊息"
+
+#: src/components/ArticleCard.tsx
+msgid "Bust Hoaxes"
+msgstr "查核闢謠"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains misinformation"
+msgstr "含有不實訊息"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains personal perspective"
+msgstr "含有個人意見"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "contains true information"
+msgstr "含有正確訊息"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Failed to load."
+msgstr "載入失敗。"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Failed to send. Please try again later."
+msgstr "送出失敗，請稍後再試。"
+
+#: src/components/DisputedMessage.tsx
+msgctxt "disputed message"
+msgid "First reported"
+msgstr "首次回報於"
+
+#. placeholder {0}: formatDate(created, new Date(now), locale)
+#: src/components/ArticleCard.tsx
+msgid "First reported <0>{0}</0>"
+msgstr "最初回報於 <0>{0}</0>"
+
+#. placeholder {0}: formatDate(created, new Date(now), locale)
+#: src/components/DisputedMessage.tsx
+msgctxt "disputed message"
+msgid "First reported <0>{0}</0>"
+msgstr "首次回報於 <0>{0}</0>"
+
+#: src/components/ReactionGroup.tsx
+#: src/components/ReplyFeedback.tsx
+msgid "Helpful"
+msgstr "有幫助"
+
+#: src/components/ArticleMedia.tsx
+msgid "Image"
+msgstr "圖片"
+
+#: src/components/ArticleMedia.tsx
+msgid "Image message"
+msgstr "圖片訊息"
+
+#: src/components/FactCheckReplyTitle.tsx
+msgid "invalid request"
+msgstr "不在查證範圍"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Load More"
+msgstr "載入更多"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Loading…"
+msgstr "載入中…"
+
+#: src/components/ReplyFeedback.tsx
+msgid "No one has said why it is helpful yet."
+msgstr "還沒有人留下有幫助的理由。"
+
+#: src/components/ReplyFeedback.tsx
+msgid "No one has said why it is not helpful yet."
+msgstr "還沒有人留下沒幫助的理由。"
+
+#: src/components/ArticleMedia.tsx
+msgid "No preview"
+msgstr "無法預覽"
+
+#: src/components/ReactionGroup.tsx
+#: src/components/ReplyFeedback.tsx
+msgid "Not helpful"
+msgstr "沒幫助"
+
+#: src/components/ArticleCard.tsx
+msgid "Original message"
+msgstr "訊息原文"
+
+#: src/components/ReactionGroup.tsx
+msgid "Rate this reply"
+msgstr "評價這則回應"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Reasons it is helpful"
+msgstr "有幫助的理由"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Reasons it is not helpful"
+msgstr "沒幫助的理由"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Reasons people gave"
+msgstr "大家留下的理由"
+
+#: src/components/FactCheckReply.tsx
+msgid "References"
+msgstr "資料佐證"
+
+#. placeholder {0}: formatDate(created, new Date(now), locale)
+#: src/components/FactCheckReply.tsx
+msgid "Replied <0>{0}</0>"
+msgstr "回應於 <0>{0}</0>"
+
+#: src/components/ArticleStats.tsx
+msgid "replies"
+msgstr "回應"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Report"
+msgstr "檢舉"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Report this reason (opens in a new tab)"
+msgstr "檢舉這則理由（另開新分頁）"
+
+#: src/components/FactCheckReply.tsx
+#: src/components/ReactionGroup.tsx
+msgid "Report this reply"
+msgstr "檢舉這則回應"
+
+#: src/components/ArticleStats.tsx
+msgid "reports"
+msgstr "回報"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Retry"
+msgstr "重試"
+
+#: src/components/ReactionGroup.tsx
+msgid "See Reasons"
+msgstr "看理由"
+
+#: src/components/FactCheckReply.tsx
+msgid "Share"
+msgstr "分享"
+
+#: src/components/ExpandableText.tsx
+msgid "Show Less"
+msgstr "收合全文"
+
+#: src/components/ExpandableText.tsx
+msgid "Show More"
+msgstr "閱讀全文"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Submit"
+msgstr "送出"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Thanks for your feedback"
+msgstr "感謝你的回饋"
+
+#: src/components/ArticleMedia.tsx
+msgid "The image can't be shown right now."
+msgstr "圖片暫時無法顯示"
+
+#: src/components/ArticleMedia.tsx
+msgid "This is a video message. Open it to see the original video."
+msgstr "這則是影片訊息，點開查看原始影片"
+
+#: src/components/ArticleMedia.tsx
+msgid "Video"
+msgstr "影片"
+
+#: src/components/ArticleMedia.tsx
+msgid "Video message"
+msgstr "影片訊息"
+
+#: src/components/ReplyFeedback.tsx
+msgid "Why do you think it is not useful?"
+msgstr "為什麼你覺得沒有幫助？"

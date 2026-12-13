@@ -1,0 +1,17 @@
+/*
+ * The "when can Cofacts help" illustrations are black line art on a transparent background,
+ * which disappears on the dark surface-base. Invert them whenever the page is dark. Tailwind's
+ * dark: and light-dark() can't express this (dark: ignores <html data-theme>, light-dark() only
+ * takes colors), so repeat the two conditions tokens.css uses to pick dark values.
+ */
+.invertInDark {
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) & {
+      filter: invert(1);
+    }
+  }
+
+  :root[data-theme='dark'] & {
+    filter: invert(1);
+  }
+}

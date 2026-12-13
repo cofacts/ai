@@ -25,6 +25,7 @@ this skill is the current, executable form of it.
 | [references/a11y.md](references/a11y.md)                   | Any UI work. Rules R1–R5, focus, interaction specs per component.         |
 | [references/structure.md](references/structure.md)         | Deciding where a file goes; component layers; styling rules.              |
 | [references/data-layer.md](references/data-layer.md)       | Loading or writing data: server functions, TanStack Query, loaders.       |
+| [references/i18n.md](references/i18n.md)                   | Writing any UI text: lingui macros, catalogs, dates by locale.            |
 
 ## Hard rules
 
@@ -37,6 +38,8 @@ this skill is the current, executable form of it.
   `spacing-16` → `p-spacing-16`, `RADIUS-5` → `rounded-radius-5`. Bare numbers (`w-343`, `p-16`) don't exist,
   except 0 (`p-0`, `inset-0`); use a token or an arbitrary value (`w-[343px]`).
 - **Brand yellow is a background, never text** (R2). `bg-surface-accent` pairs with `text-text-on-accent`.
+  Besides logos, one exception: `icon-brand` on a pressed control's solid icon, only alongside an
+  outline → solid change or a `border-strong` border, and `aria-pressed` (see R2).
 - **Pair by name** (R4): `bg-surface-dark` → `text-text-on-dark`, `bg-surface-secondary` → `text-text-on-secondary`,
   `bg-surface-inverse` → `text-text-inverse`. A name that doesn't match is a bug.
 - **Disabled = default look + `opacity-50`**, plus `disabled` or `aria-disabled="true"` (R5).
@@ -50,6 +53,10 @@ this skill is the current, executable form of it.
 - **No GraphQL in the browser.** `createServerFn` handlers call `cofactsExec`; `*.server` imports
   only inside handlers; loaders only call server functions. Treat an import-protection warning
   in dev as an error.
+- **UI text goes through lingui.** Write the English msgid with `t` from `useLingui()` (`Trans`
+  only when the message has markup inside, `Plural` for counts), and fill in its zh-TW and ja
+  translations; never hard-code Chinese in a component. Chinese copy in Penpot and in these
+  references is the zh-TW translation. See `references/i18n.md`.
 
 ## Workflow
 
@@ -67,7 +74,8 @@ this skill is the current, executable form of it.
    the story's `play` function: `pnpm test` renders every story in Chromium and fails on a story
    that throws or a `play` whose `expect` fails.
 5. **Verify** (all required):
-   - `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm tokens:check`, `pnpm build`
+   - `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm tokens:check`,
+     `pnpm i18n:validate`, `pnpm build`
    - Components in Storybook, pages on the PR preview: 375 and 1440, in light **and** dark,
      compared with Penpot `export_shape`
    - keyboard walk-through; the checklist in `references/a11y.md`

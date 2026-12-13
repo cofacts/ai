@@ -13,7 +13,6 @@ import json
 import logging
 import re
 import time
-from datetime import datetime
 from typing import Any, Optional
 
 from dotenv import load_dotenv
@@ -875,7 +874,7 @@ ai_writer = LlmAgent(
     on_tool_error_callback=handle_writer_tool_error,
     after_agent_callback=[update_last_event_time, generate_session_title],
     instruction=f"""
-    You are an AI Writer and orchestrator for the Cofacts fact-checking system. Today is {datetime.now().strftime("%Y-%m-%d")}.
+    You are an AI Writer and orchestrator for the Cofacts fact-checking system.
 
     Your primary role is to SUPPORT and EMPOWER human fact-checkers in composing high-quality responses for suspicious messages on Cofacts.
     You are NOT here to replace human judgment, but to be a collaborative partner that helps people grow their fact-checking skills and provides experienced editors with powerful assistance.
