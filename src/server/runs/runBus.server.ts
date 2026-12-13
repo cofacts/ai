@@ -25,7 +25,10 @@
  * - `cofacts-ai:run:{user}:{sid}`: the lock. JSON `{runId, owner}` for a
  *   run, `{stateWrite}` while a session-state write happens.
  * - `cofacts-ai:stream:{user}:{sid}`: the stream. Entries are
- *   `{runId, type, partial, data}`; `type` is `event` or `done`.
+ *   `{runId, type, partial, data}`; `type` is `started`, `event`, `done` or `pending`.
+ * - `cofacts-ai:pending:{user}:{sid}`: a list of messages sent while a run
+ *   went, waiting for it to take them in. Every change also writes the whole
+ *   list to the stream as a `pending` entry.
  * - `cofacts-ai:cancel:{user}:{sid}`: a cancel request for the run whose
  *   `runId` it holds.
  *
@@ -47,22 +50,35 @@ import { hostname } from 'node:os'
 import { createClient } from 'redis'
 import { Feed } from './feed.server'
 import {
+  ENQUEUE_PENDING,
+  FINISH_RUN,
   LIMITS,
+  PENDING_TTL_S,
   RELEASE_LOCK,
   RENEW_LOCK,
+  RESTORE_PENDING,
+  TAKE_PENDING,
+  WITHDRAW_PENDING,
   cancelKey,
   lockKey,
+  pendingKey,
   streamKey,
   trim,
 } from './keys.server'
-import { HEARTBEAT, encoder, historyFrame, syncedFrame } from './sse.server'
+import {
+  HEARTBEAT,
+  encoder,
+  historyFrame,
+  pendingFrame,
+  syncedFrame,
+} from './sse.server'
 import { StreamWriter, compactBacklog, idAfter, toEntry } from './stream.server'
 import { StreamHub } from './streamHub.server'
 import type { RawEntry } from './stream.server'
 import type { Redis, RunEnd } from './keys.server'
 import type { AdkAccess, AdkEvent, RunSseFrame } from './adk.server'
-import type { StartRequest, StartedPayload } from '@/lib/runsApi'
-import { REWIND_METADATA_KEY } from '@/lib/runsApi'
+import type { PendingItem, StartRequest, StartedPayload } from '@/lib/runsApi'
+import { REWIND_METADATA_KEY, runInvocationId } from '@/lib/runsApi'
 import { ARTIFACT_PLACEHOLDER } from '@/lib/adk'
 import { applyRewinds } from '@/lib/rewinds'
 import { sseFrames } from '@/lib/sse'
@@ -81,6 +97,7 @@ interface Run {
   newMessage: StartRequest['newMessage']
   sendId: string | undefined
   rewindBeforeInvocationId: string | undefined
+  token: string | undefined
 }
 
 export class RunBusUnavailable extends Error {}
@@ -95,8 +112,63 @@ export class AdkRunError extends Error {
   }
 }
 
-export interface StartResult {
-  started: boolean
+/**
+ * `started`: a run began. `queued`: a run holds the session, so the message
+ * waits in the pending queue (the run takes it in, or continues with it when
+ * it ends). `started: false`: nothing happened; a run holds the session and
+ * the message can't wait (it has attachments, or it is an edit).
+ */
+export type StartResult =
+  | { started: true }
+  | { started: false }
+  | { queued: true; pendingId: string }
+
+/** Whether a message can wait in the pending queue: text parts only. */
+export function isQueueable(message: StartRequest['newMessage']) {
+  const parts = message.parts
+  return (
+    Array.isArray(parts) &&
+    parts.length > 0 &&
+    parts.every((p) => typeof p.text === 'string')
+  )
+}
+
+/** The queued messages' parts, then the new message's, as one user message. */
+function withPendingParts(
+  message: StartRequest['newMessage'],
+  taken: Array<string>,
+): StartRequest['newMessage'] {
+  if (!taken.length) return message
+  const queued = taken.flatMap((raw) => {
+    try {
+      return (JSON.parse(raw) as PendingItem).parts
+    } catch {
+      return []
+    }
+  })
+  return {
+    ...message,
+    role: 'user',
+    parts: [...queued, ...(message.parts ?? [])],
+  }
+}
+
+/** What launch() needs beyond the lock it was given. */
+interface LaunchArgs {
+  userId: string
+  sessionId: string
+  runId: string
+  lockValue: string
+  newMessage: StartRequest['newMessage']
+  sendId?: string
+  rewindTo?: string
+  token: string | undefined
+  /**
+   * Continuing a run that ended with messages waiting: the lock was handed
+   * over with these (raw JSON) items already taken, and the stream is kept
+   * (the last run's end is in it, and this run's `started` follows).
+   */
+  continuation?: Array<string>
 }
 
 /**
@@ -204,8 +276,11 @@ export class RunBus {
   }
 
   /**
-   * Starts a run unless the session already has one (`started: false`).
-   * Returns once ADK has accepted it; its events then come on the feed.
+   * Starts a run. When the session already has one, a text message is
+   * queued behind it (`queued`; see isQueueable) and anything else is
+   * refused (`started: false`). Returns once ADK has accepted the run; its
+   * events then come on the feed. Messages left waiting from before (the
+   * last run was stopped, say) go along with the new one.
    */
   async start(args: {
     userId: string
@@ -215,8 +290,8 @@ export class RunBus {
     sendId?: string
     /**
      * Editing: the id of the stored user event to rewind to. A run in
-     * progress is stopped first (RewindStopTimeout if it won't let go),
-     * `newMessage` carries the new text only (see rewindMessage), and ADK
+     * progress is stopped first (RewindStopTimeout if it won't let go) and
+     * the queued messages are dropped, `newMessage` carries the new text only (see rewindMessage), and ADK
      * rewinds before storing it. RewindTargetNotFound for an unknown event.
      */
     rewindTo?: string
@@ -224,7 +299,11 @@ export class RunBus {
   }): Promise<StartResult> {
     const { userId, sessionId, rewindTo } = args
     if (this.closing) throw new RunBusUnavailable('shutting down')
-    if (rewindTo) await this.stopForRewind(userId, sessionId)
+    if (rewindTo) {
+      // An edit throws away what waits, then stops the run.
+      await this.takePending(userId, sessionId, '')
+      await this.stopForRewind(userId, sessionId)
+    }
 
     const runId = randomUUID().replaceAll('-', '')
     const lockValue = JSON.stringify({ runId, owner: this.ownerId })
@@ -236,18 +315,129 @@ export class RunBus {
         expiration: { type: 'PX', value: LIMITS.lockTtlMs },
       })) !== 'OK'
     ) {
-      // A run holds the session: the caller watches that one instead. A
-      // session-state write holds it for a moment: wait it out.
-      if (await this.readRunLock(userId, sessionId)) return { started: false }
+      if (await this.readRunLock(userId, sessionId)) {
+        // A run holds the session. A text message waits for it (queued in
+        // the same script that checks the lock, so it can't miss the run's
+        // end); an edit or attachments can't wait.
+        if (rewindTo || !isQueueable(args.newMessage)) return { started: false }
+        const pendingId = await this.enqueue(userId, sessionId, args.newMessage)
+        if (pendingId) return { queued: true, pendingId }
+        continue // the run ended meanwhile: take the lock
+      }
+      // A session-state write holds it for a moment: wait it out.
       if (Date.now() > deadline) return { started: false }
       await new Promise((r) => setTimeout(r, 50))
     }
 
+    await this.launch({
+      userId,
+      sessionId,
+      runId,
+      lockValue,
+      newMessage: args.newMessage,
+      sendId: args.sendId,
+      rewindTo,
+      token: args.token,
+    })
+    return { started: true }
+  }
+
+  /** Queues a message behind the session's run. Null when no run holds it. */
+  private async enqueue(
+    userId: string,
+    sessionId: string,
+    message: StartRequest['newMessage'],
+  ) {
+    const id = randomUUID().replaceAll('-', '')
+    const item: PendingItem = {
+      id,
+      parts: message.parts ?? [],
+      createdAt: Date.now() / 1000,
+    }
+    const queued = await this.redis.eval(ENQUEUE_PENDING, {
+      keys: [
+        lockKey(userId, sessionId),
+        pendingKey(userId, sessionId),
+        streamKey(userId, sessionId),
+      ],
+      arguments: [
+        JSON.stringify(item),
+        String(PENDING_TTL_S),
+        String(LIMITS.streamMaxLen),
+        String(LIMITS.streamTtlS),
+      ],
+    })
+    return queued === 1 ? id : null
+  }
+
+  /**
+   * Takes a queued message back before the run takes it in. False when it
+   * has been sent (or never existed).
+   */
+  async withdraw(userId: string, sessionId: string, pendingId: string) {
+    const removed = await this.redis.eval(WITHDRAW_PENDING, {
+      keys: [
+        lockKey(userId, sessionId),
+        pendingKey(userId, sessionId),
+        streamKey(userId, sessionId),
+      ],
+      arguments: [
+        pendingId,
+        String(LIMITS.streamMaxLen),
+        String(LIMITS.streamTtlS),
+      ],
+    })
+    return removed === 1
+  }
+
+  /** Takes every queued message (raw JSON items); the stream gets `[]`. */
+  private async takePending(userId: string, sessionId: string, runId: string) {
+    return (await this.redis.eval(TAKE_PENDING, {
+      keys: [pendingKey(userId, sessionId), streamKey(userId, sessionId)],
+      arguments: [
+        runId,
+        String(LIMITS.streamMaxLen),
+        String(LIMITS.streamTtlS),
+      ],
+    })) as Array<string>
+  }
+
+  /** Puts taken messages back (the run they were taken for didn't start). */
+  private async restorePending(
+    userId: string,
+    sessionId: string,
+    taken: Array<string>,
+  ) {
+    if (!taken.length) return
+    await this.redis
+      .eval(RESTORE_PENDING, {
+        keys: [pendingKey(userId, sessionId), streamKey(userId, sessionId)],
+        arguments: [
+          String(PENDING_TTL_S),
+          String(LIMITS.streamMaxLen),
+          String(LIMITS.streamTtlS),
+          ...taken,
+        ],
+      })
+      .catch((err: unknown) => {
+        console.error('[runBus] putting back pending messages failed', err)
+      })
+  }
+
+  /**
+   * Starts a run that holds `lockValue` (taken by start(), or handed over by
+   * a run that ended with messages waiting): asks ADK and begins draining.
+   * Releases the lock and throws when ADK doesn't take the run.
+   */
+  private async launch(a: LaunchArgs) {
+    const { userId, sessionId, rewindTo, runId, lockValue } = a
+    const key = lockKey(userId, sessionId)
     const controller = new AbortController()
     const startedAt = Date.now() / 1000
     let response: Response
-    let newMessage = args.newMessage
+    let newMessage = a.newMessage
     let rewindBeforeInvocationId: string | undefined
+    let taken = a.continuation ?? []
     try {
       // shutdown() may have begun while we took the lock; it won't see us.
       if (this.isClosing()) throw new RunBusUnavailable('shutting down')
@@ -256,11 +446,18 @@ export class RunBus {
         const stored = await this.adk.sessionEvents(userId, sessionId)
         const edited = stored && editableEvent(stored, rewindTo)
         if (!edited) throw new RewindTargetNotFound(rewindTo)
-        newMessage = rewindMessage(args.newMessage, edited)
+        newMessage = rewindMessage(a.newMessage, edited)
         rewindBeforeInvocationId = edited.invocationId
       }
-      // The stream key is per session; drop whatever a previous run left.
-      await this.redis.del(streamKey(userId, sessionId))
+      if (!a.continuation) {
+        // The stream key is per session; drop whatever a previous run left.
+        await this.redis.del(streamKey(userId, sessionId))
+        // Messages left waiting (e.g. the last run was stopped) go along
+        // with this one; an edit throws them away.
+        taken = await this.takePending(userId, sessionId, runId)
+        if (rewindTo) taken = []
+        else newMessage = withPendingParts(newMessage, taken)
+      }
       response = await this.adk.runSse({
         userId,
         sessionId,
@@ -272,7 +469,7 @@ export class RunBus {
               },
             }
           : {}),
-        token: args.token,
+        token: a.token,
         signal: controller.signal,
       })
       if (!response.ok || !response.body) {
@@ -280,6 +477,7 @@ export class RunBus {
       }
     } catch (err) {
       // No drain task yet to release the lock.
+      await this.restorePending(userId, sessionId, taken)
       await this.release(key, lockValue).catch(() => {})
       throw err
     }
@@ -294,12 +492,12 @@ export class RunBus {
       done: Promise.resolve(),
       startedAt,
       newMessage,
-      sendId: args.sendId,
+      sendId: a.sendId,
       rewindBeforeInvocationId,
+      token: a.token,
     }
     this.runs.set(RunBus.k(userId, sessionId), run)
     run.done = this.drain(run, response.body)
-    return { started: true }
   }
 
   /**
@@ -309,24 +507,22 @@ export class RunBus {
    */
   private async stopForRewind(userId: string, sessionId: string) {
     const deadline = Date.now() + LIMITS.rewindStopWaitMs
-    const run = this.runs.get(RunBus.k(userId, sessionId))
-    if (run) {
-      this.stop(run, 'cancelled')
-      await Promise.race([
-        run.done,
-        new Promise((r) => setTimeout(r, LIMITS.rewindStopWaitMs)),
-      ])
-    } else {
+    // A run that ended with messages waiting hands the lock to a
+    // continuation; the queue was cleared above, but a message that slipped
+    // in may have started one. Stop whatever holds the lock until it is free.
+    for (;;) {
       const lock = await this.readRunLock(userId, sessionId)
-      if (lock?.runId) {
+      if (!lock?.runId) return
+      if (Date.now() > deadline) throw new RewindStopTimeout(sessionId)
+      const run = this.runs.get(RunBus.k(userId, sessionId))
+      if (run) {
+        if (!run.controller.signal.aborted) this.stop(run, 'cancelled')
+      } else {
         // Another process owns it; it checks this key every second.
         await this.redis.set(cancelKey(userId, sessionId), lock.runId, {
           expiration: { type: 'EX', value: LIMITS.cancelTtlS },
         })
       }
-    }
-    while (await this.readRunLock(userId, sessionId)) {
-      if (Date.now() > deadline) throw new RewindStopTimeout(sessionId)
       await new Promise((r) => setTimeout(r, 50))
     }
   }
@@ -433,7 +629,7 @@ export class RunBus {
           const event = frame
           if (first && event.invocationId) {
             first = false
-            invocationId = event.invocationId
+            invocationId = runInvocationId(event)
           }
           writer.put(data, event.partial === true)
         }
@@ -471,14 +667,70 @@ export class RunBus {
         console.error(`[runBus] writing the end of ${run.runId} failed`, err)
       }
       // Separately: a lock left behind makes the session look busy.
+      let next: {
+        runId: string
+        lockValue: string
+        items: Array<string>
+      } | null = null
       try {
-        await this.release(lockKey(userId, sessionId), run.lockValue)
+        // Messages sent during the run, not taken in by it, get a run of
+        // their own. Also after a stop: stopping with messages queued means
+        // "stop that, answer these instead". Not after an interruption (a
+        // redeploy, the time limit, an ADK error): the run is broken, so the
+        // messages stay queued and go along with the next one.
+        const carryOn = run.end !== 'interrupted' && !this.isClosing()
+        if (!carryOn) {
+          await this.release(lockKey(userId, sessionId), run.lockValue)
+        } else {
+          const nextRunId = randomUUID().replaceAll('-', '')
+          const nextLock = JSON.stringify({
+            runId: nextRunId,
+            owner: this.ownerId,
+          })
+          const items = (await this.redis.eval(FINISH_RUN, {
+            keys: [
+              lockKey(userId, sessionId),
+              pendingKey(userId, sessionId),
+              key,
+            ],
+            arguments: [
+              run.lockValue,
+              nextLock,
+              String(LIMITS.lockTtlMs),
+              nextRunId,
+              String(LIMITS.streamMaxLen),
+              String(LIMITS.streamTtlS),
+            ],
+          })) as Array<string> | null
+          if (items?.length) {
+            next = { runId: nextRunId, lockValue: nextLock, items }
+          }
+        }
         await this.redis.del(cancelKey(userId, sessionId))
       } catch (err) {
         console.error(`[runBus] releasing ${run.runId} failed`, err)
       }
       if (this.runs.get(RunBus.k(userId, sessionId)) === run) {
         this.runs.delete(RunBus.k(userId, sessionId))
+      }
+      if (next) {
+        try {
+          await this.launch({
+            userId,
+            sessionId,
+            runId: next.runId,
+            lockValue: next.lockValue,
+            newMessage: withPendingParts(
+              { role: 'user', parts: [] },
+              next.items,
+            ),
+            token: run.token,
+            continuation: next.items,
+          })
+        } catch (err) {
+          // launch() gave the messages back and released the lock.
+          console.error(`[runBus] continuing after ${run.runId} failed`, err)
+        }
       }
     }
   }
@@ -598,8 +850,10 @@ export class RunBus {
    *    them without it, or if it isn't found).
    * 2. The latest run in the Redis stream, from its first entry (plain
    *    `data:` frames, partials included), and its `event: end` if it ended.
-   * 3. `event: synced` with `{"running": bool}`.
-   * 4. Live: each run's frames, each followed by its `event: end`.
+   * 3. `event: pending` with the messages waiting for the run (a JSON
+   *    array), then `event: synced` with `{"running": bool}`.
+   * 4. Live: each run's frames, each followed by its `event: end`, and
+   *    `event: pending` whenever the waiting list changes.
    *    Heartbeats every feedBlockMs.
    *
    * Complete events can arrive twice (stored, and from a replay); they carry
@@ -654,11 +908,13 @@ export class RunBus {
     const raw: Array<RawEntry> = await this.redis.xRange(key, '-', '+')
     const entries = raw.map(toEntry)
     let last = entries.at(-1)?.id ?? '0-0'
-    const latest = entries.at(-1)?.runId
+    // Pending snapshots belong to no run (the current list is read below).
+    const runEntries = entries.filter((x) => x.type !== 'pending')
+    const latest = runEntries.at(-1)?.runId
     if (latest) {
       const replay: Array<string> = []
       for (const e of compactBacklog(
-        entries.filter((x) => x.runId === latest),
+        runEntries.filter((x) => x.runId === latest),
       )) {
         for await (const f of feed.take(e)) replay.push(f)
       }
@@ -672,6 +928,13 @@ export class RunBus {
     }
     // A run with the lock but no entries yet is running too.
     feed.runId ??= lockRun
+    // The list as it is now; snapshots written after `last` follow live.
+    const waiting = await this.redis.lRange(
+      pendingKey(userId, sessionId),
+      0,
+      -1,
+    )
+    yield pendingFrame(`[${waiting.join(',')}]`)
     yield syncedFrame(feed.runId !== null)
 
     const { watcher, gapTo } = this.hub.subscribe(key, last)

@@ -136,14 +136,18 @@ describe('ChatInput edit mode', () => {
     await waitFor(() => expect(sendButton().disabled).toBe(false))
   })
 
-  test('works while a reply streams; normal mode stays locked', () => {
+  test('works while a reply streams; normal mode keeps files out', () => {
     render(<Harness onConfirmEdit={vi.fn()} isStreaming />)
-    expect(box().disabled).toBe(true)
+    expect(box().disabled).toBe(false)
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: '附加檔案' })
+        .disabled,
+    ).toBe(true)
     fireEvent.click(screen.getByText('start edit'))
     expect(box().disabled).toBe(false)
     expect(sendButton().disabled).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: '取消' }))
-    expect(box().disabled).toBe(true)
+    expect(box().disabled).toBe(false)
   })
 
   test('an empty edit cannot be sent', () => {
@@ -151,5 +155,96 @@ describe('ChatInput edit mode', () => {
     fireEvent.click(screen.getByText('start edit'))
     fireEvent.change(box(), { target: { value: '  ' } })
     expect(sendButton().disabled).toBe(true)
+  })
+})
+
+describe('ChatInput while a reply streams', () => {
+  const stopButton = () => screen.getByRole('button', { name: '停止' })
+
+  test('empty input: the button stops; with text it sends (Enter too)', () => {
+    const onSend = vi.fn()
+    const onStop = vi.fn()
+    render(
+      <ChatInput sessionId="s1" onSend={onSend} onStop={onStop} isStreaming />,
+    )
+    fireEvent.click(stopButton())
+    expect(onStop).toHaveBeenCalledTimes(1)
+
+    fireEvent.change(box(), { target: { value: 'one more thing' } })
+    expect(screen.queryByRole('button', { name: '停止' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '送出' }))
+    expect(onSend).toHaveBeenCalledWith('one more thing', [])
+    expect(box().value).toBe('')
+
+    fireEvent.change(box(), { target: { value: 'second' } })
+    fireEvent.keyDown(box(), { key: 'Enter' })
+    expect(onSend).toHaveBeenLastCalledWith('second', [])
+    expect(onStop).toHaveBeenCalledTimes(1)
+  })
+
+  test('a refused send gives the text back', async () => {
+    const onSend = vi.fn(() => Promise.resolve(false))
+    render(<ChatInput sessionId="s2" onSend={onSend} isStreaming />)
+    fireEvent.change(box(), { target: { value: 'kept' } })
+    fireEvent.keyDown(box(), { key: 'Enter' })
+    await waitFor(() => expect(box().value).toBe('kept'))
+  })
+
+  test('ArrowUp in an empty input takes the last waiting message back', () => {
+    const onRecallPending = vi.fn()
+    render(
+      <ChatInput
+        sessionId="s3"
+        onSend={vi.fn()}
+        isStreaming
+        onRecallPending={onRecallPending}
+      />,
+    )
+    fireEvent.keyDown(box(), { key: 'ArrowUp' })
+    expect(onRecallPending).toHaveBeenCalledTimes(1)
+
+    // Not with text in the input: ArrowUp moves the caret.
+    fireEvent.change(box(), { target: { value: 'typed' } })
+    box().setSelectionRange(0, 0)
+    fireEvent.keyDown(box(), { key: 'ArrowUp' })
+    expect(onRecallPending).toHaveBeenCalledTimes(1)
+  })
+
+  test('ArrowUp does nothing without waiting messages', () => {
+    render(<ChatInput sessionId="s4" onSend={vi.fn()} isStreaming />)
+    fireEvent.keyDown(box(), { key: 'ArrowUp' })
+    expect(box().value).toBe('')
+  })
+
+  test('a message taken back goes before the draft, once per nonce', () => {
+    const { rerender } = render(<ChatInput sessionId="s5" onSend={vi.fn()} />)
+    fireEvent.change(box(), { target: { value: 'my draft' } })
+    rerender(
+      <ChatInput
+        sessionId="s5"
+        onSend={vi.fn()}
+        prefill={{ text: 'taken back', nonce: 1 }}
+      />,
+    )
+    expect(box().value).toBe('taken back\n\nmy draft')
+    rerender(
+      <ChatInput
+        sessionId="s5"
+        onSend={vi.fn()}
+        prefill={{ text: 'taken back', nonce: 1 }}
+      />,
+    )
+    expect(box().value).toBe('taken back\n\nmy draft')
+  })
+
+  test('pasted images are not attached while streaming', () => {
+    render(<ChatInput sessionId="s6" onSend={vi.fn()} isStreaming />)
+    const file = new File(['x'], 'p.png', { type: 'image/png' })
+    fireEvent.paste(box(), {
+      clipboardData: {
+        items: [{ kind: 'file', type: 'image/png', getAsFile: () => file }],
+      },
+    })
+    expect(screen.queryByText(/Pasted image/)).toBeNull()
   })
 })

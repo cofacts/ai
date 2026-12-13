@@ -2,10 +2,17 @@ import { handleAuthExpired } from './authExpired'
 import { sseFrames } from './sse'
 import { ARTIFACT_PLACEHOLDER, UPLOAD_FILENAME_PREFIX } from './adk'
 import { applyRewinds } from './rewinds'
+import { PENDING_IDS_KEY, runInvocationId } from './runsApi'
 import type { SseFrame } from './sse'
 import type { QueryClient } from '@tanstack/react-query'
 import type { AdkEvent, AdkPart, ChatMessage, ToolInvocation } from './adk'
-import type { StartRequest, StartedPayload, SyncedPayload } from './runsApi'
+import type {
+  PendingItem,
+  StartRequest,
+  StartResponse,
+  StartedPayload,
+  SyncedPayload,
+} from './runsApi'
 
 export interface ChatSessionState {
   messages: Array<ChatMessage>
@@ -34,6 +41,11 @@ export interface ChatSessionState {
     sendId?: string
     events: Array<AdkEvent>
   } | null
+  /**
+   * Messages sent while a run went, waiting for it to take them in, oldest
+   * first. The server's `pending` frames replace the list.
+   */
+  pending: Array<PendingItem>
   /** One-off message shown above the input. */
   notice: string | null
   /**
@@ -51,6 +63,7 @@ export const INITIAL_CHAT_STATE: ChatSessionState = {
   lastReplyDraftId: null,
   historyEvents: [],
   live: null,
+  pending: [],
   notice: null,
   interrupted: false,
 }
@@ -67,6 +80,14 @@ export function chatCacheKey(sessionId?: string) {
  * session is idle meanwhile.
  */
 const pendingSends = new Set<string>()
+/**
+ * Counts `pending` frames per session. A queued send adds its message
+ * optimistically only if no snapshot came meanwhile: a snapshot is
+ * authoritative, and the message may already be gone from it (taken in).
+ */
+const pendingSeq = new Map<string, number>()
+const seqOf = (sessionId: string) => pendingSeq.get(sessionId) ?? 0
+
 /** Stop pressed during a send in flight; carried out once the run starts. */
 const pendingStops = new Set<string>()
 
@@ -86,9 +107,15 @@ export const EDIT_NOT_FOUND_MESSAGE =
 /** An edit that could not stop the running reply in time. */
 export const EDIT_STOP_TIMEOUT_MESSAGE = '無法停止正在進行的回覆，請稍後再試。'
 
-/** Text shown when the user sends while another window's run is going. */
+/** Withdrawing a queued message that the run has already taken in. */
+export const PENDING_SENT_NOTICE = '這則訊息已送給 AI，如需修改請使用編輯。'
+
+/**
+ * Shown when a message with attachments is sent while a run holds the
+ * session (they can't wait in the queue yet), or when an edit lost a race.
+ */
 export const BUSY_NOTICE =
-  '另一個視窗正在處理這個對話，已幫你接上它的進度。你的訊息還沒送出，等它完成後再送一次。'
+  '這個對話正在進行中，附件無法排隊等候。你的訊息還沒送出，等它完成後再送一次。'
 
 /**
  * Reads a browser File into an ADK inline-data part (base64).
@@ -212,12 +239,14 @@ export function rebuildChatState(
     live,
     isStreaming: prev.isStreaming,
     error: prev.error,
+    pending: prev.pending,
     notice: prev.notice,
   }
   const liveId = live?.invocationId
   const liveSince = liveId ? undefined : live?.startedAt
   for (const event of applyRewinds(historyEvents)) {
-    if (liveId && event.invocationId === liveId) continue
+    // A message injected into the run is part of it.
+    if (liveId && runInvocationId(event) === liveId) continue
     if (liveSince !== undefined && (event.timestamp ?? 0) >= liveSince) continue
     state = applyEventToState(state, event)
   }
@@ -282,9 +311,185 @@ export function sendChatMessage(
   text: string,
   files: Array<File> = [],
 ): Promise<boolean> {
+  const state = queryClient.getQueryData<ChatSessionState>(
+    chatCacheKey(sessionId),
+  )
+  // A run is going: the message waits for it (attachments can't; they take
+  // the normal path, which the server refuses while the run lasts).
+  if (state?.isStreaming && files.length === 0 && text) {
+    return trackSend(sessionId, async () => {
+      try {
+        return await queueMessage(queryClient, sessionId, text)
+      } finally {
+        // The run's `end` may have come while the request was out (it keeps
+        // the screen streaming for a send in flight); a run that goes on
+        // shows itself with its `started` frame.
+        setChat(queryClient, sessionId, (prev) =>
+          prev.isStreaming && prev.live === null
+            ? { ...prev, isStreaming: false }
+            : prev,
+        )
+      }
+    })
+  }
   return trackSend(sessionId, () =>
     buildAndSend(queryClient, sessionId, text, files),
   )
+}
+
+/**
+ * Sends a message while a run is going. The server queues it (`pending`
+ * frames show the queue), or starts a run if the session turned out to be
+ * idle (the feed then shows it).
+ */
+async function queueMessage(
+  queryClient: QueryClient,
+  sessionId: string,
+  text: string,
+): Promise<boolean> {
+  const parts = [{ text }, dateNotePart()]
+  const seq = seqOf(sessionId)
+  let response: Response
+  try {
+    response = await postStart(sessionId, { role: 'user', parts })
+  } catch (err) {
+    setChat(queryClient, sessionId, (prev) => ({
+      ...prev,
+      error: err instanceof Error ? err.message : 'Unknown error',
+    }))
+    return false
+  }
+  if (response.status === 401) {
+    handleAuthExpired()
+    return true
+  }
+  if (!response.ok) {
+    const message =
+      response.status === 503
+        ? UNAVAILABLE_MESSAGE
+        : `ADK request failed: HTTP ${response.status}`
+    setChat(queryClient, sessionId, (prev) => ({
+      ...prev,
+      error: response.status === 409 ? null : message,
+      notice: response.status === 409 ? BUSY_NOTICE : prev.notice,
+    }))
+    return false
+  }
+  const body = (await response
+    .json()
+    .catch(() => null)) as Partial<StartResponse> | null
+  if (body?.queued && body.pendingId) {
+    addOptimisticPending(queryClient, sessionId, seq, body.pendingId, parts)
+  }
+  return true
+}
+
+function postStart(
+  sessionId: string,
+  newMessage: StartRequest['newMessage'],
+  extra: Partial<StartRequest> = {},
+) {
+  return fetch(`/api/runs/${encodeURIComponent(sessionId)}/start`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      newMessage,
+      sendId: crypto.randomUUID(),
+      ...extra,
+    } satisfies StartRequest),
+  })
+}
+
+/** Shows a queued message at once, unless a snapshot has come since `seq`. */
+function addOptimisticPending(
+  queryClient: QueryClient,
+  sessionId: string,
+  seq: number,
+  id: string,
+  parts: Array<AdkPart>,
+) {
+  if (seqOf(sessionId) !== seq) return
+  setChat(queryClient, sessionId, (prev) =>
+    prev.pending.some((p) => p.id === id)
+      ? prev
+      : {
+          ...prev,
+          pending: [
+            ...prev.pending,
+            { id, parts, createdAt: Date.now() / 1000 },
+          ],
+        },
+  )
+}
+
+/** What a queued message says, for putting it back into the input. */
+export function pendingText(item: PendingItem) {
+  return item.parts
+    .map((p) => p.text)
+    .filter(
+      (t): t is string =>
+        !!t &&
+        !t.startsWith(DATE_NOTE_PREFIX) &&
+        !ARTIFACT_PLACEHOLDER.test(t.trim()),
+    )
+    .join('\n\n')
+}
+
+/**
+ * Takes a queued message back before the run takes it in. Resolves to its
+ * text, or null when it can't be taken back: the run already has it (the
+ * notice says so) or the request failed (the error says so).
+ */
+export async function withdrawPending(
+  queryClient: QueryClient,
+  sessionId: string,
+  id: string,
+): Promise<string | null> {
+  const state = queryClient.getQueryData<ChatSessionState>(
+    chatCacheKey(sessionId),
+  )
+  const item = state?.pending.find((p) => p.id === id)
+  const without = (prev: ChatSessionState) => ({
+    ...prev,
+    pending: prev.pending.filter((p) => p.id !== id),
+  })
+  let response: Response
+  try {
+    response = await fetch(
+      `/api/runs/${encodeURIComponent(sessionId)}/pending/${encodeURIComponent(id)}`,
+      { method: 'DELETE' },
+    )
+  } catch (err) {
+    setChat(queryClient, sessionId, (prev) => ({
+      ...prev,
+      error: err instanceof Error ? err.message : 'Unknown error',
+    }))
+    return null
+  }
+  if (response.status === 401) {
+    handleAuthExpired()
+    return null
+  }
+  if (response.status === 404) {
+    // Sent already; its snapshot (or the message itself) is on its way.
+    setChat(queryClient, sessionId, (prev) => ({
+      ...without(prev),
+      notice: PENDING_SENT_NOTICE,
+    }))
+    return null
+  }
+  if (!response.ok) {
+    setChat(queryClient, sessionId, (prev) => ({
+      ...prev,
+      error:
+        response.status === 503
+          ? UNAVAILABLE_MESSAGE
+          : `ADK request failed: HTTP ${response.status}`,
+    }))
+    return null
+  }
+  setChat(queryClient, sessionId, without)
+  return item ? pendingText(item) : ''
 }
 
 async function buildAndSend(
@@ -432,17 +637,13 @@ async function sendParts(
     return { ...applyEventToState(prev, optimistic), live }
   })
   const standIn = edit?.invocationId
+  const seq = seqOf(sessionId)
 
   let response: Response
   try {
-    response = await fetch(`/api/runs/${encodeURIComponent(sessionId)}/start`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        newMessage,
-        sendId,
-        ...(edit ? { rewindTo: edit.eventId } : {}),
-      } satisfies StartRequest),
+    response = await postStart(sessionId, newMessage, {
+      sendId,
+      ...(edit ? { rewindTo: edit.eventId } : {}),
     })
   } catch (err) {
     // Nothing started: show the error and give the draft back.
@@ -508,6 +709,33 @@ async function sendParts(
       standIn,
     )
     return false
+  }
+
+  const body = (await response
+    .json()
+    .catch(() => null)) as Partial<StartResponse> | null
+  if (body?.queued && body.pendingId) {
+    // Another window's run held the session: the message waits for it. Show
+    // what the screen showed before this send, plus the queued message.
+    setChat(queryClient, sessionId, (prev) => {
+      const live = prev.live?.sendId === sendId ? before : prev.live
+      return {
+        ...rebuildChatState(
+          prev,
+          withoutStandIn(prev.historyEvents, standIn),
+          live,
+        ),
+        isStreaming: live !== null,
+      }
+    })
+    addOptimisticPending(
+      queryClient,
+      sessionId,
+      seq,
+      body.pendingId,
+      newMessage.parts,
+    )
+    return true
   }
 
   // The run's `started` frame, then its events, come on the feed.
@@ -714,6 +942,17 @@ function applyFrame(
       )
       return
     }
+    case 'pending': {
+      let pending: Array<PendingItem>
+      try {
+        pending = JSON.parse(frame.data) as Array<PendingItem>
+      } catch {
+        return
+      }
+      pendingSeq.set(sessionId, seqOf(sessionId) + 1)
+      setChat(queryClient, sessionId, (prev) => ({ ...prev, pending }))
+      return
+    }
     case 'started': {
       // A run began, from this window or another; its frames come next.
       conn.fresh = false
@@ -727,8 +966,17 @@ function applyFrame(
         const own =
           started.sendId !== undefined && prev.live?.sendId === started.sendId
         const live = own
-          ? // This window's send: keep its question (it has the previews).
-            { ...prev.live!, startedAt: started.startedAt }
+          ? // This window's send: keep its question (it has the previews),
+            // unless the run took waiting messages along with it.
+            {
+              ...prev.live!,
+              startedAt: started.startedAt,
+              events:
+                started.message &&
+                shownTexts(started.message) > shownTexts(prev.live!.events[0])
+                  ? [pendingQuestion(started.message)]
+                  : prev.live!.events,
+            }
           : {
               invocationId: null,
               startedAt: started.startedAt,
@@ -772,26 +1020,49 @@ function applyFrame(
         const historyEvents = event.partial
           ? prev.historyEvents
           : withEvent(prev.historyEvents, event)
+        // The message was taken in: it no longer waits.
+        const taken = event.customMetadata?.[PENDING_IDS_KEY]
+        const pending = Array.isArray(taken)
+          ? prev.pending.filter((p) => !taken.includes(p.id))
+          : prev.pending
         const live = prev.live
+        // A message injected into a run has an invocation id of its own and
+        // names the run's.
+        const runId = runInvocationId(event)
         const startsRun =
           fresh ||
           !live ||
-          live.invocationId !== event.invocationId ||
+          live.invocationId !== runId ||
           // The question shown before the run was named.
           live.events.some((e) => !e.invocationId)
         if (startsRun) {
           return {
-            ...rebuildChatState(prev, historyEvents, {
-              invocationId: event.invocationId,
-              events: [...askedIn(live, historyEvents, event), event],
+            ...rebuildChatState({ ...prev, pending }, historyEvents, {
+              invocationId: runId ?? '',
+              events: [...askedIn(live, historyEvents, runId), event],
             }),
             isStreaming: true,
             interrupted: false,
           }
         }
+        const at = event.partial ? -1 : lateIndex(live.events, event)
+        if (at >= 0) {
+          // The injected message can arrive before the events just before it
+          // (the run's frames are written in batches): keep time order.
+          const events = [...live.events]
+          events.splice(at, 0, event)
+          return {
+            ...rebuildChatState({ ...prev, pending }, historyEvents, {
+              ...live,
+              events,
+            }),
+            isStreaming: true,
+          }
+        }
         return {
           ...applyEventToState(prev, event),
           historyEvents,
+          pending,
           isStreaming: true,
           live: { ...live, events: [...live.events, event] },
         }
@@ -815,16 +1086,48 @@ function pendingQuestion(content: unknown): AdkEvent {
 function askedIn(
   live: ChatSessionState['live'],
   historyEvents: Array<AdkEvent>,
-  event: AdkEvent,
+  runId: string | undefined,
 ): Array<AdkEvent> {
   const pending =
     live && !live.invocationId ? live.events.filter((e) => !e.invocationId) : []
   if (pending.length) {
-    return pending.map((e) => ({ ...e, invocationId: event.invocationId }))
+    return pending.map((e) => ({ ...e, invocationId: runId ?? '' }))
   }
   return historyEvents.filter(
-    (e) => e.invocationId === event.invocationId && e.author === 'user',
+    (e) => e.invocationId === runId && e.author === 'user',
   )
+}
+
+/**
+ * Where a complete event that arrived after a later one belongs in the
+ * run's events, or -1 when it is the newest (the usual case). It goes before
+ * the first complete event with a later timestamp.
+ */
+function lateIndex(events: Array<AdkEvent>, event: AdkEvent) {
+  const t = event.timestamp
+  if (t === undefined) return -1
+  let last: AdkEvent | undefined
+  for (let i = events.length - 1; i >= 0 && !last; i--) {
+    const e = events[i] as AdkEvent
+    if (!e.partial && e.timestamp !== undefined) last = e
+  }
+  if (last?.timestamp === undefined || last.timestamp <= t) return -1
+  return events.findIndex(
+    (e) => !e.partial && e.timestamp !== undefined && e.timestamp > t,
+  )
+}
+
+/** How many of a message's parts are text the user wrote. */
+function shownTexts(message: unknown): number {
+  const parts = (message as { parts?: Array<AdkPart> } | undefined)?.parts
+  const ownParts =
+    parts ?? (message as AdkEvent | undefined)?.content?.parts ?? []
+  return ownParts.filter(
+    (p) =>
+      !!p.text &&
+      !p.text.startsWith(DATE_NOTE_PREFIX) &&
+      !ARTIFACT_PLACEHOLDER.test(p.text.trim()),
+  ).length
 }
 
 function parseEvent(data: string): AdkEvent | null {

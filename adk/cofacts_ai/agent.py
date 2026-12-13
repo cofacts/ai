@@ -32,6 +32,7 @@ from google.genai import types as genai_types
 from instrumentation import LangfuseTracingPlugin
 
 from .keep_partial_plugin import KeepPartialOnAbortPlugin
+from .pending_messages_plugin import PendingMessagesPlugin
 from .rewind_plugin import RewindOnMessagePlugin
 from .agent_names import (
     AI_INVESTIGATOR_NAME,
@@ -1133,5 +1134,9 @@ app = App(
         RewindOnMessagePlugin(),
         SaveFilesAsArtifactsPlugin(),
         KeepPartialOnAbortPlugin(),
+        # Different callback (before_model) from the plugins above, so the order
+        # among them does not matter. Plugin callbacks run before the agent's own
+        # prepare_writer_request, which then sees the injected message.
+        PendingMessagesPlugin(),
     ],
 )

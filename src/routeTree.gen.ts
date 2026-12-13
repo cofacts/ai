@@ -25,6 +25,7 @@ import { Route as ApiRunsSessionIdCancelRouteImport } from './routes/api/runs.$s
 import { Route as ApiRunsSessionIdEventsRouteImport } from './routes/api/runs.$sessionId.events'
 import { Route as ApiRunsSessionIdStartRouteImport } from './routes/api/runs.$sessionId.start'
 import { Route as AiSessionSessionIdToolToolCallIdRouteImport } from './routes/_ai/session.$sessionId.tool.$toolCallId'
+import { Route as ApiRunsSessionIdPendingPendingIdRouteImport } from './routes/api/runs.$sessionId.pending.$pendingId'
 
 const AiRoute = AiRouteImport.update({
   id: '/_ai',
@@ -106,6 +107,12 @@ const AiSessionSessionIdToolToolCallIdRoute =
     path: '/tool/$toolCallId',
     getParentRoute: () => AiSessionSessionIdRoute,
   } as any)
+const ApiRunsSessionIdPendingPendingIdRoute =
+  ApiRunsSessionIdPendingPendingIdRouteImport.update({
+    id: '/api/runs/$sessionId/pending/$pendingId',
+    path: '/api/runs/$sessionId/pending/$pendingId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AiIndexRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/api/runs/$sessionId/events': typeof ApiRunsSessionIdEventsRoute
   '/api/runs/$sessionId/start': typeof ApiRunsSessionIdStartRoute
   '/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
+  '/api/runs/$sessionId/pending/$pendingId': typeof ApiRunsSessionIdPendingPendingIdRoute
 }
 export interface FileRoutesByTo {
   '/about': typeof guideAboutRoute
@@ -140,6 +148,7 @@ export interface FileRoutesByTo {
   '/api/runs/$sessionId/events': typeof ApiRunsSessionIdEventsRoute
   '/api/runs/$sessionId/start': typeof ApiRunsSessionIdStartRoute
   '/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
+  '/api/runs/$sessionId/pending/$pendingId': typeof ApiRunsSessionIdPendingPendingIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -159,6 +168,7 @@ export interface FileRoutesById {
   '/api/runs/$sessionId/events': typeof ApiRunsSessionIdEventsRoute
   '/api/runs/$sessionId/start': typeof ApiRunsSessionIdStartRoute
   '/_ai/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
+  '/api/runs/$sessionId/pending/$pendingId': typeof ApiRunsSessionIdPendingPendingIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -178,6 +188,7 @@ export interface FileRouteTypes {
     | '/api/runs/$sessionId/events'
     | '/api/runs/$sessionId/start'
     | '/session/$sessionId/tool/$toolCallId'
+    | '/api/runs/$sessionId/pending/$pendingId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/about'
@@ -195,6 +206,7 @@ export interface FileRouteTypes {
     | '/api/runs/$sessionId/events'
     | '/api/runs/$sessionId/start'
     | '/session/$sessionId/tool/$toolCallId'
+    | '/api/runs/$sessionId/pending/$pendingId'
   id:
     | '__root__'
     | '/_ai'
@@ -213,6 +225,7 @@ export interface FileRouteTypes {
     | '/api/runs/$sessionId/events'
     | '/api/runs/$sessionId/start'
     | '/_ai/session/$sessionId/tool/$toolCallId'
+    | '/api/runs/$sessionId/pending/$pendingId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -229,6 +242,7 @@ export interface RootRouteChildren {
   ApiRunsSessionIdCancelRoute: typeof ApiRunsSessionIdCancelRoute
   ApiRunsSessionIdEventsRoute: typeof ApiRunsSessionIdEventsRoute
   ApiRunsSessionIdStartRoute: typeof ApiRunsSessionIdStartRoute
+  ApiRunsSessionIdPendingPendingIdRoute: typeof ApiRunsSessionIdPendingPendingIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -345,6 +359,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AiSessionSessionIdToolToolCallIdRouteImport
       parentRoute: typeof AiSessionSessionIdRoute
     }
+    '/api/runs/$sessionId/pending/$pendingId': {
+      id: '/api/runs/$sessionId/pending/$pendingId'
+      path: '/api/runs/$sessionId/pending/$pendingId'
+      fullPath: '/api/runs/$sessionId/pending/$pendingId'
+      preLoaderRoute: typeof ApiRunsSessionIdPendingPendingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -385,6 +406,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRunsSessionIdCancelRoute: ApiRunsSessionIdCancelRoute,
   ApiRunsSessionIdEventsRoute: ApiRunsSessionIdEventsRoute,
   ApiRunsSessionIdStartRoute: ApiRunsSessionIdStartRoute,
+  ApiRunsSessionIdPendingPendingIdRoute: ApiRunsSessionIdPendingPendingIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -190,6 +190,17 @@ inside that one request. The marker never comes through `/run_sse`: the `started
 rewound invocation (`rewindBeforeInvocationId`) so every window hides the rewound messages at once
 with a stand-in marker, and the run's end catch-up delivers ADK's real one. The browser applies
 the same filter as ADK (`src/lib/rewinds.ts`, a port of `_apply_rewinds`) to the history.
+**Sending while a run goes**: a text message sent while a run holds the session is queued in a
+Redis list (`start` answers `{queued: true, pendingId}`; no 409) and shown below the thinking
+indicator as 「等待送出」, with edit and delete (`DELETE .../pending/:pendingId`; 404 once the run
+took it in). Every change to the list writes a `pending` snapshot to the session stream, which
+feeds pass on as `event: pending`. `PendingMessagesPlugin` (`adk/cofacts_ai/pending_messages_plugin.py`)
+takes the queue before the writer's next model call and stores it as a user event of its own
+(`customMetadata.cofacts_run_invocation_id` names the run it joined); a run that completes with
+messages left hands its lock to a continuation run with them. Attachments can't be queued yet.
+ADK therefore needs `REDIS_URL` too. → decision:
+[pending messages](decisions/20261215-pending-messages.md).
+
 → decision, with sequence diagrams and the Redis keys:
 [background runs on Redis Streams](decisions/20261114-background-runs-redis-streams.md).
 
