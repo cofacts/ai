@@ -15,7 +15,11 @@ otherwise leave the old answer already hidden), and the rewind marker is
 stored right before the new user message.
 
 The rewind uses ADK's default state and artifact deltas, the same as
-``Runner.rewind_async``. ``sessions._rewind_utils`` is private, so
+``Runner.rewind_async``, except that the session title (``title``, written
+after the first turn by ``session_title.py``) is kept: it names the session,
+not a point in the conversation, and editing the first message would
+otherwise leave the session untitled (a new title is generated only while the
+session holds one user message, and rewound messages stay in the session). ``sessions._rewind_utils`` is private, so
 ``tests/test_rewind_plugin.py`` runs the whole path through a real Runner and
 fails if an ADK upgrade moves it.
 
@@ -29,18 +33,32 @@ read as a successful edit. A failed run is visible and can be retried.
 from __future__ import annotations
 
 import logging
-from typing import Optional
+from typing import Any, Optional
 
 from google.adk.agents.invocation_context import InvocationContext
 from google.adk.plugins.base_plugin import BasePlugin
-from google.adk.sessions import _rewind_utils
+from google.adk.sessions import Session, _rewind_utils
 from google.genai import types
+
+from .session_title import TITLE_STATE_KEY
 
 logger = logging.getLogger(__name__)
 
 # Key in the run's ``customMetadata``: the invocation id of the user message
 # being edited. Everything from that invocation on is rewound.
 REWIND_METADATA_KEY = "cofacts_rewind_before_invocation_id"
+
+# State keys a rewind leaves as they are.
+KEPT_STATE_KEYS = frozenset({TITLE_STATE_KEY})
+
+
+async def _state_delta_keeping_title(
+    session: Session, rewind_event_index: int
+) -> dict[str, Any]:
+    delta = await _rewind_utils.compute_state_delta_for_rewind(
+        session, rewind_event_index
+    )
+    return {k: v for k, v in delta.items() if k not in KEPT_STATE_KEYS}
 
 
 class RewindOnMessagePlugin(BasePlugin):
@@ -69,5 +87,6 @@ class RewindOnMessagePlugin(BasePlugin):
             rewind_before_invocation_id=invocation_id,
             artifact_service=invocation_context.artifact_service,
             app_name=invocation_context.app_name,
+            compute_state_delta=_state_delta_keeping_title,
         )
         return None
