@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { Trans, useLingui } from '@lingui/react/macro'
 
 import { ArticleStats } from './ArticleStats'
 import {
@@ -7,6 +8,7 @@ import {
   useArticleThumbnail,
 } from './ArticleMedia'
 import type { ArticleTypeEnum } from '@/server/gql/graphql'
+import { useLocale } from '@/lib/i18n/useLocale'
 import { formatDate, formatDateTime } from '@/lib/timeAgo'
 import { cn } from '@/lib/utils'
 
@@ -75,6 +77,8 @@ export function DisputedMessage({
   forceRead = false,
   className,
 }: DisputedMessageProps) {
+  const { t } = useLingui()
+  const locale = useLocale()
   // An unparseable date drops the date instead of throwing while rendering.
   const created = new Date(createdAt)
   const hasCreatedAt = !Number.isNaN(created.getTime())
@@ -82,7 +86,8 @@ export function DisputedMessage({
     articleType,
     thumbnailUrl,
   )
-  const fallback = mediaFallbackText(articleType, text, shownThumbnail)
+  const fallbackMessage = mediaFallbackText(articleType, text, shownThumbnail)
+  const fallback = fallbackMessage && t(fallbackMessage)
 
   return (
     // The <article> stays put and takes the hover; the link inside it is the card and rises. A
@@ -111,17 +116,22 @@ export function DisputedMessage({
         )}
       >
         <p className="text-type-heading-xs text-text-tertiary transition-colors group-hover/item:text-text-primary md:text-type-heading-s">
-          首次回報於
-          {hasCreatedAt && (
-            <>
-              {' '}
+          {/*
+            The same English as ArticleCard's line, but Penpot words this card 首次回報於 and
+            ArticleCard 最初回報於, so the context keeps them two messages.
+          */}
+          {hasCreatedAt ? (
+            <Trans context="disputed message">
+              First reported{' '}
               <time
                 dateTime={created.toISOString()}
-                title={formatDateTime(created)}
+                title={formatDateTime(created, locale)}
               >
-                {formatDate(created, new Date(now))}
+                {formatDate(created, new Date(now), locale)}
               </time>
-            </>
+            </Trans>
+          ) : (
+            t({ message: 'First reported', context: 'disputed message' })
           )}
         </p>
 

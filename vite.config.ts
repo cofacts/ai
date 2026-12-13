@@ -8,6 +8,7 @@ import { devtools } from '@tanstack/devtools-vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { lingui } from '@lingui/vite-plugin'
 import { nitro } from 'nitro/vite'
 import type { Plugin } from 'vite'
 
@@ -62,6 +63,8 @@ const config = defineConfig({
         },
       }),
     viteReact(),
+    // Compiles the `.po` catalogs on import and transforms the Lingui macros (no Babel plugin).
+    lingui({ macroTransform: true }),
   ],
   test: {
     projects: [
@@ -72,7 +75,7 @@ const config = defineConfig({
       // Every story renders in Chromium and runs its play function; a story that throws or a
       // play function whose expect() fails is a failing test.
       {
-        // Shares the root plugins, which under Vitest are only Tailwind and React (see isVitest).
+        // Shares the root plugins, which under Vitest are only Tailwind, React and Lingui (see isVitest).
         extends: true,
         plugins: [
           storybookTest({

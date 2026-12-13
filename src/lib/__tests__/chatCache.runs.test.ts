@@ -6,9 +6,11 @@ import {
   UNAVAILABLE_MESSAGE,
   chatCacheKey,
   connectSessionEvents,
+  dateNotePart,
   isRunEndEvent,
   isTurnInterrupted,
   rebuildChatState,
+  retryInterruptedTurn,
   sendChatMessage,
   stopRun,
 } from '../chatCache'
@@ -538,6 +540,59 @@ describe('the session feed', () => {
     await vi.waitFor(() => expect(state()?.isStreaming).toBe(false))
     expect(state()?.interrupted).toBe(true)
   })
+  test("each send carries today's date for ADK, never shown (#217)", async () => {
+    const feed = openFeed()
+    route([feed.response], {
+      '/api/runs/s/start': () => json({}, 202),
+    })
+    connect()
+    feed.push(synced(false))
+    expect(await sendChatMessage(qc, 's', 'hello')).toBe(true)
+    const { newMessage } = JSON.parse(
+      fetchMock.mock.calls[1]![1].body as string,
+    ) as { newMessage: { parts: Array<{ text?: string }> } }
+    expect(newMessage.parts).toHaveLength(2)
+    expect(newMessage.parts[1]!.text).toMatch(
+      /^\[SYSTEM\] This message was sent at /,
+    )
+    expect(texts(state())).toEqual(['hello'])
+  })
+
+  test('retrying sends the question with a new date, not the stored one', async () => {
+    const feed = openFeed()
+    route([feed.response], {
+      '/api/runs/s/start': () => json({}, 202),
+    })
+    connect()
+    const old = new Date(2026, 0, 1)
+    const q = ev('cur', 'user', 'q', {
+      content: { role: 'user', parts: [{ text: 'q' }, dateNotePart(old)] },
+    } as Partial<AdkEvent>)
+    feed.push(
+      synced(false),
+      hist(q),
+      hist({
+        id: 'abort',
+        invocationId: 'cur',
+        author: 'writer',
+        timestamp: clock + 1,
+        errorCode: 'INVOCATION_ABORTED',
+      } as unknown as AdkEvent),
+    )
+    await vi.waitFor(() => expect(texts(state())).toEqual(['q']))
+    retryInterruptedTurn(qc, 's')
+    await vi.waitFor(() => expect(fetchMock.mock.calls).toHaveLength(2))
+    const { newMessage } = JSON.parse(
+      fetchMock.mock.calls[1]![1].body as string,
+    ) as { newMessage: { parts: Array<{ text?: string }> } }
+    expect(newMessage.parts).toHaveLength(2)
+    expect(newMessage.parts[0]!.text).toBe('q')
+    expect(newMessage.parts[1]!.text).toMatch(
+      /^\[SYSTEM\] This message was sent at /,
+    )
+    expect(newMessage.parts[1]!.text).not.toContain(old.toString())
+  })
+
   test("an interrupted end during this window's next send offers nothing", async () => {
     let releaseStart!: () => void
     const startGate = new Promise<void>((r) => (releaseStart = r))

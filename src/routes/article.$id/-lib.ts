@@ -1,4 +1,4 @@
-import { replyTypeText } from '@/components/FactCheckReplyTitle'
+import type { ReplyType } from '@/components/FactCheckReplyTitle'
 
 // Shared by the article page and its -components: the section anchors of
 // /article/:id (Phase 3 design doc §2.4), so links into the page keep working.
@@ -193,6 +193,18 @@ export function ogReplyTypeCounts(
   }))
     .filter(({ count }) => count > 0)
     .sort((a, b) => b.count - a.count) // stable: ties keep REPLY_TYPE_ORDER
+}
+
+/**
+ * The card is drawn in zh-TW whatever the reader's language, so its wording
+ * stays here instead of going through lingui. Wording from the a11y guide:
+ * always 含有不實訊息, never 含有錯誤訊息.
+ */
+const replyTypeText: Record<ReplyType, string> = {
+  RUMOR: '含有不實訊息',
+  NOT_RUMOR: '含有正確訊息',
+  OPINIONATED: '含有個人意見',
+  NOT_ARTICLE: '不在查證範圍',
 }
 
 /** One reply type's count as the card writes it: 「2 人認為含有不實訊息」. */

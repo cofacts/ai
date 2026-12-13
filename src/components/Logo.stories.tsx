@@ -18,3 +18,10 @@ export const OnDark: Story = {
     (Story) => <div className="bg-surface-dark p-spacing-16">{Story()}</div>,
   ],
 }
+/** IntroHero (/about, /tutorial): 345×36 on the dark hero. */
+export const Wordmark: Story = {
+  args: { variant: 'wordmark', onDark: true, className: 'h-[36px]' },
+  decorators: [
+    (Story) => <div className="bg-surface-dark p-spacing-16">{Story()}</div>,
+  ],
+}

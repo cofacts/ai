@@ -92,3 +92,18 @@ describe('dates that do not parse', () => {
     )
   })
 })
+
+describe('locale', () => {
+  const at = new Date('2026-11-20T12:00:00+08:00')
+  it('formats in the UI language', () => {
+    expect(formatTimeAgo(new Date('2026-11-20T09:00:00+08:00'), at, 'en')).toBe(
+      '3 hours ago',
+    )
+    expect(formatTimeAgo(new Date('2026-11-20T09:00:00+08:00'), at, 'ja')).toBe(
+      '3 時間前',
+    )
+    expect(formatDate(new Date('2024-04-02T09:05:00+08:00'), at, 'en')).toBe(
+      'Apr 2, 2024',
+    )
+  })
+})
