@@ -356,3 +356,20 @@ async def test_append_failure_restores_items_at_head(tmp_path, r):
     assert await r.lrange(env.pk, 0, -1) == [a, b, c]
     assert await r.ttl(env.pk) > 0
     assert await r.exists(env.sk) == 0
+
+
+def test_inject_timestamp_step_survives_microsecond_storage():
+    """Regression: +1e-6 can round onto the previous event's stored microsecond.
+
+    1780000000.0737195 is a value where it does; the event then ties with the
+    function response before it and sorts by random id (flaky CI ordering).
+    """
+    from google.adk.sessions.schemas.shared import timestamp_to_utc_datetime
+
+    from cofacts_ai.pending_messages_plugin import INJECT_TIMESTAMP_STEP_S
+
+    t = 1780000000.0737195
+    assert timestamp_to_utc_datetime(t) == timestamp_to_utc_datetime(t + 1e-6)
+    assert timestamp_to_utc_datetime(t) < timestamp_to_utc_datetime(
+        t + INJECT_TIMESTAMP_STEP_S
+    )
