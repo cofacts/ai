@@ -114,6 +114,16 @@ const getArticle = createServerFn({ method: 'GET' })
                 avatarData
               }
             }
+            stats {
+              date
+              webVisit
+              lineVisit
+              liffVisit
+              liff {
+                source
+                visit
+              }
+            }
             articleReplies(statuses: [NORMAL]) {
               replyId
               replyType
