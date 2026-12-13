@@ -29,7 +29,10 @@ thinking blocks stay valid). Two details make that true:
   reads events back ordered by timestamp, so an unadjusted injected event
   would sort after that response on reload and the next turn's prompt would
   differ from the in-run prompt. It is stamped just after the last stored
-  event instead.
+  event instead, by ``INJECT_TIMESTAMP_STEP_S``: the database keeps
+  microseconds, and at today's epoch a float ``+ 1e-6`` can be under a
+  microsecond, round onto the previous event's value and lose the tie (ties
+  break on the random event id).
 - ``invocation_id``: a NEW id, not the run's. Rewind works per invocation, so
   editing the injected message rewinds to just before it and keeps the tool
   results that came earlier in the run. The run it belongs to is in
@@ -86,6 +89,10 @@ KEY_PREFIX = "cofacts-ai"
 RUN_INVOCATION_KEY = "cofacts_run_invocation_id"
 PENDING_IDS_KEY = "cofacts_pending_ids"
 # LIMITS.streamMaxLen / LIMITS.streamTtlS in keys.server.ts.
+# 2 µs, not 1: see the module docstring. Still far below the gap to the model
+# response that follows (that gap includes a database write).
+INJECT_TIMESTAMP_STEP_S = 2e-6
+
 STREAM_MAX_LEN = 20_000
 STREAM_MIN_TTL_S = 60
 # Same as the BFF's TTL for the pending list, renewed on every write.
@@ -212,7 +219,7 @@ class PendingMessagesPlugin(BasePlugin):
                 },
             )
             if session.events:
-                event.timestamp = session.events[-1].timestamp + 1e-6
+                event.timestamp = session.events[-1].timestamp + INJECT_TIMESTAMP_STEP_S
             await ic.session_service.append_event(session, event)
         except Exception:
             await self._restore(session, raw_items)
