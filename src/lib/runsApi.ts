@@ -49,7 +49,10 @@ export function runInvocationId(event: AdkEvent): string | undefined {
 
 /**
  * A message sent while a run went, waiting for the run to take it in
- * (`event: pending` frames carry the whole list). Text parts only.
+ * (`event: pending` frames carry the whole list). Text parts and `fileData`
+ * references to uploaded artifacts (with their `[Uploaded Artifact: ...]`
+ * placeholder text); never base64, except in local development where ADK's
+ * in-memory artifact service gives no URI the model can read.
  */
 export interface PendingItem {
   id: string
@@ -59,10 +62,28 @@ export interface PendingItem {
 }
 
 /**
+ * A file already saved as an artifact of the session, waiting in the input
+ * to be sent as a `fileData` reference (taken back from a queued message in
+ * another window, or after a reload). `name` is the artifact's name, with the
+ * upload prefix.
+ */
+export interface UploadedRef {
+  kind: 'uploaded'
+  name: string
+  mimeType: string
+  fileUri: string
+}
+
+/** What the input holds as an attachment: a new file, or an uploaded one. */
+export type Attachment = File | UploadedRef
+
+export const isUploadedRef = (a: Attachment): a is UploadedRef =>
+  !(a instanceof File)
+
+/**
  * Answer of POST /api/runs/:sessionId/start (202): the run started, or the
  * message was queued behind the session's run. 409 `{detail: {reason:
- * 'busy'}}` remains for a message with attachments sent while a run holds the
- * session (attachments can't wait in the queue yet).
+ * 'busy'}}` remains only for an edit that lost a race for the session.
  */
 export type StartResponse =
   | { queued: false }

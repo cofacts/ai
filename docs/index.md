@@ -197,7 +197,9 @@ took it in). Every change to the list writes a `pending` snapshot to the session
 feeds pass on as `event: pending`. `PendingMessagesPlugin` (`adk/cofacts_ai/pending_messages_plugin.py`)
 takes the queue before the writer's next model call and stores it as a user event of its own
 (`customMetadata.cofacts_run_invocation_id` names the run it joined); a run that completes with
-messages left hands its lock to a continuation run with them. Attachments can't be queued yet.
+messages left hands its lock to a continuation run with them. A message with files is queued too: the BFF saves the files as session artifacts first
+(ADK's artifact upload route, which doesn't touch the session) and queues `fileData` references; any
+`fileData` the browser sends is checked against ADK's artifact metadata for the user's session.
 ADK therefore needs `REDIS_URL` too. → decision:
 [pending messages](decisions/20261215-pending-messages.md).
 

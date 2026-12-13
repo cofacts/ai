@@ -136,13 +136,13 @@ describe('ChatInput edit mode', () => {
     await waitFor(() => expect(sendButton().disabled).toBe(false))
   })
 
-  test('works while a reply streams; normal mode keeps files out', () => {
+  test('works while a reply streams; attaching stays open outside edit mode', () => {
     render(<Harness onConfirmEdit={vi.fn()} isStreaming />)
     expect(box().disabled).toBe(false)
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: '附加檔案' })
         .disabled,
-    ).toBe(true)
+    ).toBe(false)
     fireEvent.click(screen.getByText('start edit'))
     expect(box().disabled).toBe(false)
     expect(sendButton().disabled).toBe(false)
@@ -237,14 +237,68 @@ describe('ChatInput while a reply streams', () => {
     expect(box().value).toBe('taken back\n\nmy draft')
   })
 
-  test('pasted images are not attached while streaming', () => {
-    render(<ChatInput sessionId="s6" onSend={vi.fn()} isStreaming />)
+  test('while streaming: attach button, paste and drop work, and a file alone can be sent', () => {
+    const onSend = vi.fn()
+    render(<ChatInput sessionId="s6" onSend={onSend} isStreaming />)
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: '附加檔案' })
+        .disabled,
+    ).toBe(false)
     const file = new File(['x'], 'p.png', { type: 'image/png' })
     fireEvent.paste(box(), {
       clipboardData: {
         items: [{ kind: 'file', type: 'image/png', getAsFile: () => file }],
       },
     })
-    expect(screen.queryByText(/Pasted image/)).toBeNull()
+    expect(screen.getByText(/Pasted image/)).toBeTruthy()
+    const dropped = new File(['y'], 'd.pdf', { type: 'application/pdf' })
+    fireEvent.drop(box().parentElement!, {
+      dataTransfer: { files: [dropped], types: ['Files'] },
+    })
+    expect(screen.getByText('d.pdf')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '送出' }))
+    expect(onSend).toHaveBeenCalledWith('', [
+      expect.objectContaining({ name: expect.stringContaining('Pasted') }),
+      dropped,
+    ])
+  })
+
+  test('a message taken back brings its uploaded files as removable pills, and sends them as references', () => {
+    const onSend = vi.fn()
+    const ref = {
+      kind: 'uploaded' as const,
+      name: 'user-upload-a.png',
+      mimeType: 'image/png',
+      fileUri: 'gs://b/x/user-upload-a.png/0',
+    }
+    const own = new File(['x'], 'own.png', { type: 'image/png' })
+    const { rerender } = render(<ChatInput sessionId="s7" onSend={onSend} />)
+    rerender(
+      <ChatInput
+        sessionId="s7"
+        onSend={onSend}
+        prefill={{ text: 'back', attachments: [ref, own], nonce: 1 }}
+      />,
+    )
+    expect(box().value).toBe('back')
+    expect(screen.getByText('a.png')).toBeTruthy() // prefix not shown
+    expect(screen.getByText('own.png')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '移除 own.png' }))
+    expect(screen.queryByText('own.png')).toBeNull()
+    fireEvent.keyDown(box(), { key: 'Enter' })
+    expect(onSend).toHaveBeenCalledWith('back', [ref])
+  })
+
+  test('a refused send gives the files back too', async () => {
+    const onSend = vi.fn(() => Promise.resolve(false))
+    render(<ChatInput sessionId="s8" onSend={onSend} isStreaming />)
+    const file = new File(['x'], 'p.png', { type: 'image/png' })
+    fireEvent.change(
+      document.querySelector<HTMLInputElement>('input[type=file]')!,
+      { target: { files: [file] } },
+    )
+    fireEvent.click(screen.getByRole('button', { name: '送出' }))
+    expect(screen.queryByText('p.png')).toBeNull()
+    await waitFor(() => expect(screen.getByText('p.png')).toBeTruthy())
   })
 })

@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { Attachment } from '@/lib/runsApi'
 import { sendChatMessage } from '@/lib/chatCache'
 import { createSession } from '@/lib/chatSessions.functions'
 import { ChatInput } from '@/components/ChatInput'
@@ -20,10 +21,11 @@ function LandingPage() {
       files,
     }: {
       text: string
-      files: Array<File>
+      files: Array<Attachment>
     }) => {
       const sessionId = crypto.randomUUID()
-      const titleSource = text || files[0]?.name || '附件'
+      const titleSource =
+        text || (files[0] && 'name' in files[0] ? files[0].name : '') || '附件'
       const title =
         titleSource.length > 40 ? titleSource.slice(0, 40) + '...' : titleSource
       await createSession({ data: { sessionId, name: title } })

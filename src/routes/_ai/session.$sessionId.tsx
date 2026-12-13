@@ -26,6 +26,7 @@ function SessionPage() {
     messages,
     isStreaming,
     pending,
+    uploading,
     error,
     notice,
     interrupted,
@@ -139,6 +140,7 @@ function SessionPage() {
           messages={messages}
           isStreaming={isStreaming}
           pending={pending}
+          uploading={uploading}
           onWithdrawPending={withdrawPending}
           onDeletePending={deletePending}
           onSendMessage={sendMessage}

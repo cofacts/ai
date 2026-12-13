@@ -72,6 +72,11 @@ import {
   pendingFrame,
   syncedFrame,
 } from './sse.server'
+import {
+  assertOwnFileData,
+  hasInlineData,
+  uploadInlineParts,
+} from './attachments.server'
 import { StreamWriter, compactBacklog, idAfter, toEntry } from './stream.server'
 import { StreamHub } from './streamHub.server'
 import type { RawEntry } from './stream.server'
@@ -100,6 +105,7 @@ interface Run {
   token: string | undefined
 }
 
+export { InvalidAttachment } from './attachments.server'
 export class RunBusUnavailable extends Error {}
 /** An edit named an event that isn't a live user message of the session. */
 export class RewindTargetNotFound extends Error {}
@@ -116,20 +122,23 @@ export class AdkRunError extends Error {
  * `started`: a run began. `queued`: a run holds the session, so the message
  * waits in the pending queue (the run takes it in, or continues with it when
  * it ends). `started: false`: nothing happened; a run holds the session and
- * the message can't wait (it has attachments, or it is an edit).
+ * the message can't wait (it is an edit, or has parts of other kinds).
  */
 export type StartResult =
   | { started: true }
   | { started: false }
   | { queued: true; pendingId: string }
 
-/** Whether a message can wait in the pending queue: text parts only. */
+/**
+ * Whether a message can wait in the pending queue: text and attachments (the
+ * files are saved as artifacts first; see attachments.server.ts).
+ */
 export function isQueueable(message: StartRequest['newMessage']) {
   const parts = message.parts
   return (
     Array.isArray(parts) &&
     parts.length > 0 &&
-    parts.every((p) => typeof p.text === 'string')
+    parts.every((p) => typeof p.text === 'string' || p.inlineData || p.fileData)
   )
 }
 
@@ -298,7 +307,12 @@ export class RunBus {
     token: string | undefined
   }): Promise<StartResult> {
     const { userId, sessionId, rewindTo } = args
+    let newMessage = args.newMessage
     if (this.closing) throw new RunBusUnavailable('shutting down')
+    // An edit takes its attachments from ADK's stored copy, not the browser.
+    if (!rewindTo) {
+      await assertOwnFileData(this.adk, userId, sessionId, newMessage)
+    }
     if (rewindTo) {
       // An edit throws away what waits, then stops the run.
       await this.takePending(userId, sessionId, '')
@@ -319,8 +333,19 @@ export class RunBus {
         // A run holds the session. A text message waits for it (queued in
         // the same script that checks the lock, so it can't miss the run's
         // end); an edit or attachments can't wait.
-        if (rewindTo || !isQueueable(args.newMessage)) return { started: false }
-        const pendingId = await this.enqueue(userId, sessionId, args.newMessage)
+        if (rewindTo || !isQueueable(newMessage)) return { started: false }
+        // Files wait as artifact references, uploaded before the queue push.
+        // If the run ends meanwhile, the run we start takes the same parts
+        // (a `fileData` goes through ADK's upload plugin untouched).
+        if (hasInlineData(newMessage)) {
+          newMessage = await uploadInlineParts(
+            this.adk,
+            userId,
+            sessionId,
+            newMessage,
+          )
+        }
+        const pendingId = await this.enqueue(userId, sessionId, newMessage)
         if (pendingId) return { queued: true, pendingId }
         continue // the run ended meanwhile: take the lock
       }
@@ -334,7 +359,7 @@ export class RunBus {
       sessionId,
       runId,
       lockValue,
-      newMessage: args.newMessage,
+      newMessage,
       sendId: args.sendId,
       rewindTo,
       token: args.token,

@@ -1,12 +1,17 @@
 import { handleAuthExpired } from './authExpired'
 import { sseFrames } from './sse'
-import { ARTIFACT_PLACEHOLDER, UPLOAD_FILENAME_PREFIX } from './adk'
+import {
+  ARTIFACT_PLACEHOLDER,
+  UPLOAD_FILENAME_PREFIX,
+  stripUploadPrefix,
+} from './adk'
 import { applyRewinds } from './rewinds'
-import { PENDING_IDS_KEY, runInvocationId } from './runsApi'
+import { PENDING_IDS_KEY, isUploadedRef, runInvocationId } from './runsApi'
 import type { SseFrame } from './sse'
 import type { QueryClient } from '@tanstack/react-query'
 import type { AdkEvent, AdkPart, ChatMessage, ToolInvocation } from './adk'
 import type {
+  Attachment,
   PendingItem,
   StartRequest,
   StartResponse,
@@ -46,6 +51,11 @@ export interface ChatSessionState {
    * first. The server's `pending` frames replace the list.
    */
   pending: Array<PendingItem>
+  /**
+   * Messages this window is sending while a run goes, whose files are still
+   * being uploaded (the server's `pending` item replaces each one).
+   */
+  uploading: Array<UploadingItem>
   /** One-off message shown above the input. */
   notice: string | null
   /**
@@ -53,6 +63,13 @@ export interface ChatSessionState {
    * and nothing runs now. Never true while isStreaming.
    */
   interrupted: boolean
+}
+
+/** A message of this window on its way into the queue, files and all. */
+export interface UploadingItem {
+  id: string
+  text: string
+  attachments: Array<Attachment>
 }
 
 export const INITIAL_CHAT_STATE: ChatSessionState = {
@@ -64,6 +81,7 @@ export const INITIAL_CHAT_STATE: ChatSessionState = {
   historyEvents: [],
   live: null,
   pending: [],
+  uploading: [],
   notice: null,
   interrupted: false,
 }
@@ -107,15 +125,16 @@ export const EDIT_NOT_FOUND_MESSAGE =
 /** An edit that could not stop the running reply in time. */
 export const EDIT_STOP_TIMEOUT_MESSAGE = '無法停止正在進行的回覆，請稍後再試。'
 
+/** The server refused a file reference: it isn't one of the session's files. */
+export const ATTACHMENT_REJECTED_MESSAGE =
+  '附件無法使用，請移除後重新附加檔案。'
+
 /** Withdrawing a queued message that the run has already taken in. */
 export const PENDING_SENT_NOTICE = '這則訊息已送給 AI，如需修改請使用編輯。'
 
-/**
- * Shown when a message with attachments is sent while a run holds the
- * session (they can't wait in the queue yet), or when an edit lost a race.
- */
+/** Shown when an edit lost a race for the session. */
 export const BUSY_NOTICE =
-  '這個對話正在進行中，附件無法排隊等候。你的訊息還沒送出，等它完成後再送一次。'
+  '這個對話正在進行中，你的訊息還沒送出，等它完成後再送一次。'
 
 /**
  * Reads a browser File into an ADK inline-data part (base64).
@@ -145,6 +164,46 @@ function fileToInlineDataPart(file: File): Promise<AdkPart> {
     reader.onerror = () => reject(reader.error)
     reader.readAsDataURL(file)
   })
+}
+
+/**
+ * The parts for a message's attachments: a new file as inline data (base64),
+ * an uploaded one as the reference and placeholder ADK would have made, so
+ * nothing is uploaded twice.
+ */
+async function attachmentParts(
+  attachments: Array<Attachment>,
+): Promise<Array<AdkPart>> {
+  const parts = await Promise.all(
+    attachments.map(async (a): Promise<Array<AdkPart>> => {
+      if (!isUploadedRef(a)) return [await fileToInlineDataPart(a)]
+      return [
+        { text: `[Uploaded Artifact: "${a.name}"]` },
+        {
+          fileData: {
+            fileUri: a.fileUri,
+            mimeType: a.mimeType,
+            displayName: a.name,
+          },
+        },
+      ]
+    }),
+  )
+  return parts.flat()
+}
+
+/**
+ * The files this window sent with each queued message, by session and
+ * pending id: taking the message back puts these (with their previews) in
+ * the input instead of references. Forgotten once the message leaves the queue.
+ */
+const ownFiles = new Map<string, Array<File>>()
+const ownKey = (sessionId: string, id: string) => `${sessionId}\u0000${id}`
+export const ownFilesOf = (sessionId: string, id: string) =>
+  ownFiles.get(ownKey(sessionId, id))
+
+function forgetOwnFiles(sessionId: string, ids: Iterable<string>) {
+  for (const id of ids) ownFiles.delete(ownKey(sessionId, id))
 }
 
 function setChat(
@@ -240,6 +299,7 @@ export function rebuildChatState(
     isStreaming: prev.isStreaming,
     error: prev.error,
     pending: prev.pending,
+    uploading: prev.uploading,
     notice: prev.notice,
   }
   const liveId = live?.invocationId
@@ -309,17 +369,16 @@ export function sendChatMessage(
   queryClient: QueryClient,
   sessionId: string,
   text: string,
-  files: Array<File> = [],
+  files: Array<Attachment> = [],
 ): Promise<boolean> {
   const state = queryClient.getQueryData<ChatSessionState>(
     chatCacheKey(sessionId),
   )
-  // A run is going: the message waits for it (attachments can't; they take
-  // the normal path, which the server refuses while the run lasts).
-  if (state?.isStreaming && files.length === 0 && text) {
+  // A run is going: the message, files too, waits for it.
+  if (state?.isStreaming && (text || files.length > 0)) {
     return trackSend(sessionId, async () => {
       try {
-        return await queueMessage(queryClient, sessionId, text)
+        return await queueMessage(queryClient, sessionId, text, files)
       } finally {
         // The run's `end` may have come while the request was out (it keeps
         // the screen streaming for a send in flight); a run that goes on
@@ -346,41 +405,72 @@ async function queueMessage(
   queryClient: QueryClient,
   sessionId: string,
   text: string,
+  attachments: Array<Attachment>,
 ): Promise<boolean> {
-  const parts = [{ text }, dateNotePart()]
-  const seq = seqOf(sessionId)
-  let response: Response
-  try {
-    response = await postStart(sessionId, { role: 'user', parts })
-  } catch (err) {
+  // Files take a while to upload: show the message as uploading meanwhile.
+  const uploadingId = attachments.length > 0 ? crypto.randomUUID() : null
+  if (uploadingId) {
     setChat(queryClient, sessionId, (prev) => ({
       ...prev,
-      error: err instanceof Error ? err.message : 'Unknown error',
+      error: null,
+      uploading: [...prev.uploading, { id: uploadingId, text, attachments }],
+    }))
+  }
+  const stopUploading = () => {
+    if (!uploadingId) return
+    setChat(queryClient, sessionId, (prev) => ({
+      ...prev,
+      uploading: prev.uploading.filter((u) => u.id !== uploadingId),
+    }))
+  }
+  const seq = seqOf(sessionId)
+  const fail = (message: string | null, notice?: string) => {
+    setChat(queryClient, sessionId, (prev) => ({
+      ...prev,
+      uploading: prev.uploading.filter((u) => u.id !== uploadingId),
+      error: message,
+      notice: notice ?? prev.notice,
     }))
     return false
   }
+  let parts: Array<AdkPart>
+  let response: Response
+  try {
+    parts = [
+      ...(text ? [{ text }] : []),
+      ...(await attachmentParts(attachments)),
+      dateNotePart(),
+    ]
+    response = await postStart(sessionId, { role: 'user', parts })
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : 'Unknown error')
+  }
   if (response.status === 401) {
+    stopUploading()
     handleAuthExpired()
     return true
   }
   if (!response.ok) {
-    const message =
-      response.status === 503
-        ? UNAVAILABLE_MESSAGE
-        : `ADK request failed: HTTP ${response.status}`
-    setChat(queryClient, sessionId, (prev) => ({
-      ...prev,
-      error: response.status === 409 ? null : message,
-      notice: response.status === 409 ? BUSY_NOTICE : prev.notice,
-    }))
-    return false
+    return response.status === 409
+      ? fail(null, BUSY_NOTICE)
+      : fail(
+          response.status === 503
+            ? UNAVAILABLE_MESSAGE
+            : response.status === 400
+              ? ATTACHMENT_REJECTED_MESSAGE
+              : `ADK request failed: HTTP ${response.status}`,
+        )
   }
   const body = (await response
     .json()
     .catch(() => null)) as Partial<StartResponse> | null
   if (body?.queued && body.pendingId) {
+    const files = attachments.filter((a): a is File => !isUploadedRef(a))
+    // Only a snapshot that still has the message may forget these.
+    if (files.length > 0) ownFiles.set(ownKey(sessionId, body.pendingId), files)
     addOptimisticPending(queryClient, sessionId, seq, body.pendingId, parts)
   }
+  stopUploading()
   return true
 }
 
@@ -422,6 +512,47 @@ function addOptimisticPending(
   )
 }
 
+/** A queued message taken back: its text, and its files for the input. */
+export interface WithdrawnMessage {
+  text: string
+  attachments: Array<Attachment>
+}
+
+/**
+ * The files of a queued message, for the input: the `File`s this window
+ * sent (with previews) when it still has them, otherwise references to the
+ * uploaded artifacts. (A file kept inline, in local development, is turned
+ * back into a File.)
+ */
+export function pendingAttachments(
+  sessionId: string,
+  item: PendingItem,
+): Array<Attachment> {
+  const own = ownFilesOf(sessionId, item.id)
+  if (own) return own
+  const out: Array<Attachment> = []
+  for (const part of item.parts) {
+    const ref = part.fileData
+    if (ref?.fileUri) {
+      out.push({
+        kind: 'uploaded',
+        name: ref.displayName || ref.fileUri.split('/').slice(-2)[0] || '',
+        mimeType: ref.mimeType || 'application/octet-stream',
+        fileUri: ref.fileUri,
+      })
+    } else if (part.inlineData?.data) {
+      const { data, mimeType, displayName } = part.inlineData
+      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
+      out.push(
+        new File([bytes], stripUploadPrefix(displayName || 'attachment'), {
+          type: mimeType ?? '',
+        }),
+      )
+    }
+  }
+  return out
+}
+
 /** What a queued message says, for putting it back into the input. */
 export function pendingText(item: PendingItem) {
   return item.parts
@@ -437,14 +568,14 @@ export function pendingText(item: PendingItem) {
 
 /**
  * Takes a queued message back before the run takes it in. Resolves to its
- * text, or null when it can't be taken back: the run already has it (the
+ * text and files, or null when it can't be taken back: the run already has it (the
  * notice says so) or the request failed (the error says so).
  */
 export async function withdrawPending(
   queryClient: QueryClient,
   sessionId: string,
   id: string,
-): Promise<string | null> {
+): Promise<WithdrawnMessage | null> {
   const state = queryClient.getQueryData<ChatSessionState>(
     chatCacheKey(sessionId),
   )
@@ -489,14 +620,21 @@ export async function withdrawPending(
     return null
   }
   setChat(queryClient, sessionId, without)
-  return item ? pendingText(item) : ''
+  const result = item
+    ? {
+        text: pendingText(item),
+        attachments: pendingAttachments(sessionId, item),
+      }
+    : { text: '', attachments: [] }
+  forgetOwnFiles(sessionId, [id])
+  return result
 }
 
 async function buildAndSend(
   queryClient: QueryClient,
   sessionId: string,
   text: string,
-  files: Array<File>,
+  files: Array<Attachment>,
 ): Promise<boolean> {
   // Before any async work, so that components mounting during file reading
   // (e.g. after navigate()) don't see isStreaming:false and trigger other
@@ -509,7 +647,7 @@ async function buildAndSend(
   if (text) parts.push({ text })
   if (files.length > 0) {
     try {
-      parts.push(...(await Promise.all(files.map(fileToInlineDataPart))))
+      parts.push(...(await attachmentParts(files)))
     } catch (err) {
       // Nothing was sent: show the error and give the draft back.
       failStream(queryClient, sessionId, err)
@@ -950,7 +1088,14 @@ function applyFrame(
         return
       }
       pendingSeq.set(sessionId, seqOf(sessionId) + 1)
-      setChat(queryClient, sessionId, (prev) => ({ ...prev, pending }))
+      setChat(queryClient, sessionId, (prev) => {
+        const kept = new Set(pending.map((p) => p.id))
+        forgetOwnFiles(
+          sessionId,
+          prev.pending.filter((p) => !kept.has(p.id)).map((p) => p.id),
+        )
+        return { ...prev, pending }
+      })
       return
     }
     case 'started': {
@@ -1025,6 +1170,8 @@ function applyFrame(
         const pending = Array.isArray(taken)
           ? prev.pending.filter((p) => !taken.includes(p.id))
           : prev.pending
+        if (Array.isArray(taken))
+          forgetOwnFiles(sessionId, taken as Array<string>)
         const live = prev.live
         // A message injected into a run has an invocation id of its own and
         // names the run's.
