@@ -9,7 +9,13 @@ import {
   test,
   vi,
 } from 'vitest'
-import { LIMITS, cancelKey, lockKey, streamKey } from '../keys.server'
+import {
+  LIMITS,
+  cancelKey,
+  lockKey,
+  pendingKey,
+  streamKey,
+} from '../keys.server'
 import {
   AdkRunError,
   RewindStopTimeout,
@@ -19,7 +25,11 @@ import {
 } from '../runBus.server'
 import type { AdkAccess, AdkEvent, RunSseFrame } from '../adk.server'
 import type { Redis } from '../keys.server'
-import { REWIND_METADATA_KEY } from '@/lib/runsApi'
+import {
+  PENDING_IDS_KEY,
+  REWIND_METADATA_KEY,
+  RUN_INVOCATION_KEY,
+} from '@/lib/runsApi'
 
 // Background runs run from the BFF (RunBus), against a real Redis
 // (TEST_REDIS_URL; CI provides one) and a fake ADK: /run_sse streams scripted
@@ -416,7 +426,7 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
     expect(text(adk.sessions.get(SID)!.at(-1))).toBe('p0p1p2')
   })
 
-  test('a second start on a busy session is refused', async () => {
+  test('a second start with an attachment on a busy session is refused', async () => {
     const adk = new FakeAdk(answer(3, 50))
     const bus = await makeBus(adk)
     const other = await makeBus(adk)
@@ -430,7 +440,13 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
       await other.start({
         userId: USER,
         sessionId: SID,
-        newMessage: msg('2'),
+        newMessage: {
+          role: 'user',
+          parts: [
+            { text: '2' },
+            { inlineData: { data: 'AAAA', mimeType: 'image/png' } },
+          ],
+        },
         token: 't',
       }),
     ).toEqual({ started: false })
@@ -943,7 +959,7 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
       newMessage: msg(),
       token: 't',
     })
-    expect(started.started).toBe(false)
+    expect(started).toEqual({ started: false })
     expect(await write).toBe(false)
     expect(adk.calls).toBe(0)
   })
@@ -1074,5 +1090,405 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
       f.ac.abort()
       await f.reader.cancel().catch(() => {})
     }
+  })
+  describe('pending messages (sent while a run goes)', () => {
+    const pendingOf = (f: Array<Frame>) =>
+      f.filter(([k]) => k === 'pending').map(([, p]) => p as Array<any>)
+    const kinds = (f: Array<Frame>) =>
+      f.filter(([k]) => ['started', 'end'].includes(k)).map(([k]) => k)
+    const listed = async () =>
+      (await redis.lRange(pendingKey(USER, SID), 0, -1)).map(
+        (r) => JSON.parse(r) as { id: string; parts: Array<{ text: string }> },
+      )
+    const sentTexts = (adk: FakeAdk) =>
+      adk.sessions
+        .get(SID)!
+        .filter((e) => e.author === 'user' && e.content?.role === 'user')
+        .map((e) => e.content!.parts!.map((p) => p.text).join('|'))
+
+    /** What ADK's plugin does before a model call: take the items, store and stream the event. */
+    async function pluginInject(adk: FakeAdk, invocationTs: number) {
+      const lock = JSON.parse((await redis.get(lockKey(USER, SID)))!)
+      const items = (await redis.lRange(pendingKey(USER, SID), 0, -1)).map(
+        (r) => JSON.parse(r),
+      )
+      await redis.del(pendingKey(USER, SID))
+      const event = {
+        id: `inj-${items[0].id}`,
+        invocationId: `e-inj-${items[0].id}`,
+        author: 'user',
+        timestamp: invocationTs,
+        content: {
+          role: 'user',
+          parts: items.flatMap((i) => i.parts),
+        },
+        customMetadata: {
+          [RUN_INVOCATION_KEY]: adk.inv,
+          [PENDING_IDS_KEY]: items.map((i) => i.id),
+        },
+      } as unknown as AdkEvent
+      adk.sessions.get(SID)!.push(event)
+      await redis
+        .multi()
+        .xAdd(streamKey(USER, SID), '*', {
+          runId: lock.runId,
+          type: 'event',
+          partial: '0',
+          data: JSON.stringify(event),
+        })
+        .xAdd(streamKey(USER, SID), '*', {
+          runId: lock.runId,
+          type: 'pending',
+          partial: '0',
+          data: '[]',
+        })
+        .exec()
+      return event
+    }
+
+    test('a message sent during a run is queued, and every feed sees the list', async () => {
+      const adk = new FakeAdk(answer(10, 30))
+      const bus = await makeBus(adk)
+      const feed = await open(bus)
+      await readUntil(feed.reader, synced)
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('A'),
+        token: 't',
+      })
+      const res = await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('B'),
+        token: 't',
+      })
+      expect(res).toMatchObject({ queued: true })
+      const { pendingId } = res as { pendingId: string }
+      const frames = await readUntil(
+        feed.reader,
+        (f) => pendingOf(f).length >= 1,
+      )
+      expect(pendingOf(frames).at(-1)).toMatchObject([
+        { id: pendingId, parts: [{ text: 'B' }] },
+      ])
+      expect((await listed()).map((i) => i.id)).toEqual([pendingId])
+      expect(adk.calls).toBe(1) // no second run: the first one is going
+      await feed.close()
+      await bus.cancel(USER, SID)
+      await idle(bus)
+    })
+
+    test('withdrawing: 200 once, then it is gone', async () => {
+      const adk = new FakeAdk(answer(10, 30))
+      const bus = await makeBus(adk)
+      const feed = await open(bus)
+      await readUntil(feed.reader, synced)
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('A'),
+        token: 't',
+      })
+      const { pendingId } = (await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('B'),
+        token: 't',
+      })) as { pendingId: string }
+      expect(await bus.withdraw(USER, SID, pendingId)).toBe(true)
+      expect(await listed()).toEqual([])
+      const frames = await readUntil(
+        feed.reader,
+        (f) => pendingOf(f).length >= 2,
+      )
+      expect(pendingOf(frames).at(-1)).toEqual([])
+      expect(await bus.withdraw(USER, SID, pendingId)).toBe(false)
+      expect(await bus.withdraw(USER, SID, 'nope')).toBe(false)
+      await feed.close()
+      await bus.cancel(USER, SID)
+      await idle(bus)
+    })
+
+    test('a run that ends with messages waiting continues with them, keeping the lock', async () => {
+      const adk = new FakeAdk(answer(3, 60))
+      const bus = await makeBus(adk)
+      const feed = await open(bus)
+      await readUntil(feed.reader, synced)
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('A'),
+        token: 't',
+      })
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('B'),
+        token: 't',
+      })
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('C'),
+        token: 't',
+      })
+
+      // The lock is never free from the first run to the second one's end.
+      let freeAt: number | null = null
+      const watch = setInterval(() => {
+        void redis.get(lockKey(USER, SID)).then((v) => {
+          if (v === null && freeAt === null) freeAt = Date.now()
+        })
+      }, 1)
+      const frames = await readUntil(
+        feed.reader,
+        (f) => ends(f).length === 2,
+        8000,
+      )
+      await idle(bus)
+      clearInterval(watch)
+      expect(adk.calls).toBe(2)
+      // One user message for the continuation, B then C, in one go.
+      expect(adk.lastCall!.newMessage.parts.map((p: any) => p.text)).toEqual([
+        'B',
+        'C',
+      ])
+      // Done, then started: the first run's end comes before the second run.
+      expect(kinds(frames)).toEqual(['started', 'end', 'started', 'end'])
+      expect(starts(frames)).toEqual(['A', 'B'])
+      expect(pendingOf(frames).at(-1)).toEqual([])
+      expect(await listed()).toEqual([])
+      expect(await redis.get(lockKey(USER, SID))).toBeNull()
+      // Freed only once, at the very end.
+      expect(freeAt).not.toBeNull()
+      await feed.close()
+    })
+
+    test('an enqueue racing the run end is neither lost nor sent twice', async () => {
+      for (let i = 0; i < 12; i++) {
+        await redis.flushDb()
+        const adk = new FakeAdk([
+          { delay: 5, event: (inv) => textEvent(inv, 'x', false) },
+        ])
+        adk.sessions.set(SID, [])
+        const bus = await makeBus(adk)
+        await bus.start({
+          userId: USER,
+          sessionId: SID,
+          newMessage: msg('A'),
+          token: 't',
+        })
+        await new Promise((r) => setTimeout(r, i * 1.5))
+        const res = await bus.start({
+          userId: USER,
+          sessionId: SID,
+          newMessage: msg('B'),
+          token: 't',
+        })
+        expect('queued' in res || (res as any).started).toBe(true)
+        await idle(bus)
+        // B is in the session exactly once; nothing waits; the lock is free.
+        expect(sentTexts(adk).filter((t) => t.includes('B'))).toHaveLength(1)
+        expect(await listed()).toEqual([])
+        expect(await redis.get(lockKey(USER, SID))).toBeNull()
+      }
+    })
+
+    test('stopping a run with messages queued continues with them', async () => {
+      const adk = new FakeAdk(answer(20, 40))
+      const bus = await makeBus(adk)
+      const feed = await open(bus)
+      await readUntil(feed.reader, synced)
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('A'),
+        token: 't',
+      })
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('B'),
+        token: 't',
+      })
+      adk.script = answer(1, 5)
+      await bus.cancel(USER, SID)
+      await idle(bus)
+      // "Stop that, answer these instead": B gets a run of its own.
+      expect(adk.calls).toBe(2)
+      expect(adk.lastCall!.newMessage.parts.map((p: any) => p.text)).toEqual([
+        'B',
+      ])
+      expect(await listed()).toEqual([])
+      expect(await redis.get(lockKey(USER, SID))).toBeNull()
+      const frames = await readUntil(feed.reader, (f) => ends(f).length === 2)
+      expect(ends(frames)[0]).toBe('cancelled')
+      expect(starts(frames).at(-1)).toBe('B')
+      expect(pendingOf(frames).at(-1)).toEqual([])
+      await feed.close()
+    })
+
+    test('an edit throws the queue away', async () => {
+      const adk = new FakeAdk(answer(1, 5), 'e-1')
+      const bus = await makeBus(adk)
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('A'),
+        token: 't',
+      })
+      await idle(bus)
+      adk.script = answer(20, 40)
+      adk.inv = 'e-2'
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('A2'),
+        token: 't',
+      })
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('B'),
+        token: 't',
+      })
+      expect(await listed()).toHaveLength(1)
+      adk.script = answer(1, 5)
+      adk.inv = 'e-3'
+      const first = adk.sessions.get(SID)!.find((e) => e.author === 'user')!
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        rewindTo: first.id,
+        newMessage: msg('A edited'),
+        token: 't',
+      })
+      await idle(bus)
+      expect(adk.calls).toBe(3) // no continuation with B
+      expect(sentTexts(adk).some((t) => t.includes('B'))).toBe(false)
+      expect(await listed()).toEqual([])
+    })
+
+    test('another process can queue and withdraw', async () => {
+      const adk = new FakeAdk(answer(10, 30))
+      const bus = await makeBus(adk)
+      const other = await makeBus(adk)
+      const feed = await open(bus)
+      await readUntil(feed.reader, synced)
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('A'),
+        token: 't',
+      })
+      const { pendingId } = (await other.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('B'),
+        token: 't',
+      })) as { pendingId: string }
+      const frames = await readUntil(
+        feed.reader,
+        (f) => pendingOf(f).length === 1,
+      )
+      expect(pendingOf(frames)[0]).toMatchObject([{ id: pendingId }])
+      expect(await other.withdraw(USER, SID, pendingId)).toBe(true)
+      await readUntil(feed.reader, (f) => pendingOf(f).length === 1)
+      await feed.close()
+      await bus.cancel(USER, SID)
+      await idle(bus)
+    })
+
+    test('a feed that opens sends the waiting list before synced', async () => {
+      const adk = new FakeAdk(answer(10, 30))
+      const bus = await makeBus(adk)
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('A'),
+        token: 't',
+      })
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('B'),
+        token: 't',
+      })
+      const feed = await open(bus)
+      const frames = await readUntil(feed.reader, synced)
+      const at = (kind: string) => frames.findIndex(([k]) => k === kind)
+      expect(at('pending')).toBeGreaterThanOrEqual(0)
+      expect(at('pending')).toBeLessThan(at('synced'))
+      expect(frames[at('pending')]![1]).toMatchObject([
+        { parts: [{ text: 'B' }] },
+      ])
+      await feed.close()
+      await bus.cancel(USER, SID)
+      await idle(bus)
+    })
+
+    test('an idle feed gets an empty list, and the run still replays after pending snapshots', async () => {
+      const adk = new FakeAdk(answer(5, 30))
+      const bus = await makeBus(adk)
+      const idleFeed = await open(bus)
+      expect(pendingOf(await readUntil(idleFeed.reader, synced))).toEqual([[]])
+      await idleFeed.close()
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('A'),
+        token: 't',
+      })
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('B'),
+        token: 't',
+      })
+      await new Promise((r) => setTimeout(r, 100))
+      const late = await open(bus)
+      const frames = await readUntil(late.reader, synced)
+      expect(starts(frames)).toEqual(['A'])
+      expect(datas(frames).length).toBeGreaterThan(0)
+      await late.close()
+      await bus.cancel(USER, SID)
+      await idle(bus)
+    })
+
+    test('an injected message that lands before the event before it is passed on, not repeated at the end', async () => {
+      const adk = new FakeAdk([
+        { delay: 150, event: (inv) => textEvent(inv, 'late answer', false) },
+      ])
+      const bus = await makeBus(adk)
+      const feed = await open(bus)
+      await readUntil(feed.reader, synced)
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('A'),
+        token: 't',
+      })
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: msg('B'),
+        token: 't',
+      })
+      const injected = await pluginInject(adk, ts() + 0.0001)
+      const frames = await readUntil(feed.reader, (f) => ends(f).length === 1)
+      await idle(bus)
+      const dataIds = datas(frames).map((p) => p.id)
+      expect(dataIds[0]).toBe(injected.id)
+      // Run-key grouping: the catch-up at the end doesn't resend it.
+      const resent = frames.filter(
+        ([k, p]) => k === 'history' && p.id === injected.id,
+      )
+      expect(resent).toEqual([])
+      expect(await listed()).toEqual([])
+      // The run did not turn into a continuation: B was taken by the plugin.
+      expect(adk.calls).toBe(1)
+      await feed.close()
+    })
   })
 })

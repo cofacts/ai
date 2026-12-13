@@ -1,8 +1,15 @@
-import { dataFrame, endFrame, historyFrame, startedFrame } from './sse.server'
+import {
+  dataFrame,
+  endFrame,
+  historyFrame,
+  pendingFrame,
+  startedFrame,
+} from './sse.server'
 import type { AdkAccess, AdkEvent } from './adk.server'
 import type { RunEnd } from './keys.server'
 import type { Entry } from './stream.server'
 import type { StartedPayload } from '@/lib/runsApi'
+import { runInvocationId } from '@/lib/runsApi'
 
 /** ADK stamps events on its own clock; allow for it differing from ours. */
 const CLOCK_SLACK_S = 5
@@ -22,6 +29,11 @@ export class Feed {
   ) {}
 
   async *take(e: Entry): AsyncGenerator<string> {
+    if (e.type === 'pending') {
+      // The pending list belongs to the session, not to a run.
+      yield pendingFrame(e.data)
+      return
+    }
     if (e.type === 'done') {
       if (e.runId === this.runId || this.runId === null) {
         yield* this.finish(e.outcome)
@@ -49,7 +61,8 @@ export class Feed {
     if (!e.partial) {
       try {
         const meta = JSON.parse(e.data) as AdkEvent
-        this.invocationId ??= meta.invocationId
+        // An injected message joins the run it was injected into.
+        this.invocationId ??= runInvocationId(meta) ?? null
         if (meta.id) this.sent.add(meta.id)
       } catch {
         // not JSON: pass it on as is
@@ -77,7 +90,7 @@ export class Feed {
     const missed = (stored ?? []).filter(
       (e) =>
         (!this.invocationId ||
-          e.invocationId === this.invocationId ||
+          runInvocationId(e) === this.invocationId ||
           (since !== null && (e.timestamp ?? 0) >= since)) &&
         !e.partial &&
         e.id &&

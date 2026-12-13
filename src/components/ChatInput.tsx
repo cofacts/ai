@@ -44,6 +44,17 @@ interface ChatInputProps {
   onCancelEdit?: () => void
   /** Resolves to false when nothing was sent; the edit then stays open. */
   onConfirmEdit?: (text: string) => Promise<boolean>
+  /**
+   * Text to put into the input: a message taken back from the queue. It goes
+   * before what is already typed, separated by a blank line. Each new
+   * `nonce` is one insertion.
+   */
+  prefill?: { text: string; nonce: number } | null
+  /**
+   * ArrowUp in an empty input takes the last waiting message back (the
+   * parent answers with `prefill`). Unset when nothing waits.
+   */
+  onRecallPending?: () => void
 }
 
 export function ChatInput({
@@ -56,6 +67,8 @@ export function ChatInput({
   editing = null,
   onCancelEdit,
   onConfirmEdit,
+  prefill = null,
+  onRecallPending,
 }: ChatInputProps) {
   const [value, setValue] = useState(() => drafts.get(sessionId) ?? '')
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -100,6 +113,20 @@ export function ChatInput({
     // Only a different message restarts the edit; its text is read once.
   }, [editId])
 
+  // A message taken back from the queue joins the draft.
+  const lastPrefill = useRef(prefill?.nonce ?? 0)
+  useEffect(() => {
+    if (!prefill || prefill.nonce === lastPrefill.current) return
+    lastPrefill.current = prefill.nonce
+    if (editId !== null) return
+    setValue((prev) => {
+      const next = prev.trim() ? `${prefill.text}\n\n${prev}` : prefill.text
+      drafts.set(sessionId, next)
+      return next
+    })
+    textareaRef.current?.focus()
+  }, [prefill, editId, sessionId])
+
   const handleChange = useCallback(
     (newValue: string) => {
       setValue(newValue)
@@ -127,8 +154,13 @@ export function ChatInput({
     [],
   )
 
+  /** Files can't be added now: the input is disabled, or a reply streams. */
+  const locked = !!disabled || (!!isStreaming && !editing)
+
   const handlePaste = useCallback(
     (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+      // Files can't wait for the reply: leave the paste alone.
+      if (locked) return
       const imageFiles: Array<File> = []
       for (const item of Array.from(e.clipboardData.items)) {
         if (item.kind === 'file' && item.type.startsWith('image/')) {
@@ -149,14 +181,12 @@ export function ChatInput({
         e.preventDefault()
       }
     },
-    [],
+    [locked],
   )
 
   const removeFile = useCallback((index: number) => {
     setFiles((prev) => prev.filter((_, i) => i !== index))
   }, [])
-
-  const locked = !!disabled || (!!isStreaming && !editing)
 
   const handleDragOver = useCallback(
     (e: React.DragEvent) => {
@@ -198,9 +228,15 @@ export function ChatInput({
     enableBeforeUnload: () => !!value.trim() || files.length > 0,
   })
 
+  // While a reply streams, text can be sent (it waits for the reply to take
+  // it in); files can't, so they don't count.
   const canSend = editing
     ? !!value.trim() && !submittingEdit
-    : !!value.trim() || files.length > 0
+    : isStreaming
+      ? !!value.trim()
+      : !!value.trim() || files.length > 0
+  /** The button stops the reply when there is nothing to send. */
+  const stopMode = !!isStreaming && !editing && !canSend
 
   const confirmEdit = useCallback(() => {
     setConfirmOpen(false)
@@ -218,21 +254,34 @@ export function ChatInput({
       if (value.trim() && !disabled && !submittingEdit) setConfirmOpen(true)
       return
     }
-    if ((!value.trim() && files.length === 0) || disabled) return
+    if (!canSend || disabled) return
     drafts.delete(sessionId)
     const text = value.trim()
-    const sent = onSend(text, files)
+    // Files wait for the reply to end; only the text is queued.
+    const sentFiles = isStreaming ? [] : files
+    const sent = onSend(text, sentFiles)
     setValue('')
-    setFiles([])
+    if (!isStreaming) setFiles([])
     if (sent instanceof Promise) {
       void sent.then((ok) => {
         if (ok) return
-        setValue(text)
-        setFiles(files)
+        // Don't overwrite what was typed meanwhile.
+        setValue((prev) => (prev ? prev : text))
+        if (!isStreaming) setFiles(sentFiles)
         if (text) drafts.set(sessionId, text)
       })
     }
-  }, [value, files, disabled, onSend, sessionId, editing, submittingEdit])
+  }, [
+    canSend,
+    value,
+    files,
+    disabled,
+    onSend,
+    sessionId,
+    editing,
+    submittingEdit,
+    isStreaming,
+  ])
 
   return (
     <div className="px-spacing-12 md:px-spacing-16 pb-spacing-12 md:pb-spacing-16 pt-spacing-8 bg-surface-base shrink-0 z-10">
@@ -278,6 +327,18 @@ export function ChatInput({
           onPaste={handlePaste}
           onKeyDown={(e) => {
             if (
+              e.key === 'ArrowUp' &&
+              !editing &&
+              onRecallPending &&
+              !value &&
+              e.currentTarget.selectionStart === 0 &&
+              e.currentTarget.selectionEnd === 0
+            ) {
+              e.preventDefault()
+              onRecallPending()
+              return
+            }
+            if (
               e.key === 'Enter' &&
               !e.shiftKey &&
               !e.nativeEvent.isComposing
@@ -286,7 +347,7 @@ export function ChatInput({
               handleSubmit()
             }
           }}
-          disabled={locked}
+          disabled={!!disabled}
           className="w-full bg-transparent border-none px-spacing-12 py-spacing-8 min-h-[40px] max-h-[128px] resize-none text-type-body-s rounded-radius-10 focus-visible:[box-shadow:none] focus-visible:outline-none"
           placeholder={placeholder}
         />
@@ -351,17 +412,20 @@ export function ChatInput({
           </div>
 
           <button
-            onClick={isStreaming && !editing ? onStop : handleSubmit}
-            aria-label={editing ? '送出修改' : undefined}
-            disabled={
-              (editing ? !canSend : !isStreaming && !canSend) || disabled
+            onClick={stopMode ? onStop : handleSubmit}
+            aria-label={
+              editing
+                ? '送出修改'
+                : stopMode
+                  ? '停止'
+                  : isStreaming
+                    ? '送出'
+                    : undefined
             }
+            disabled={(!stopMode && !canSend) || disabled}
             className="shrink-0 p-[6px] bg-surface-accent text-text-on-accent rounded-radius-10 hover:bg-surface-accent-subtle transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <MaterialIcon
-              name={isStreaming && !editing ? 'stop' : 'send'}
-              size={24}
-            />
+            <MaterialIcon name={stopMode ? 'stop' : 'send'} size={24} />
           </button>
         </div>
       </div>

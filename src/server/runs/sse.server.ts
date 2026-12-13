@@ -5,6 +5,8 @@ export const encoder = new TextEncoder()
 export const HEARTBEAT = ': heartbeat\n\n'
 export const startedFrame = (data: string) =>
   `event: started\ndata: ${data}\n\n`
+export const pendingFrame = (data: string) =>
+  `event: pending\ndata: ${data}\n\n`
 export const dataFrame = (data: string) => `data: ${data}\n\n`
 export const historyFrame = (data: string) =>
   `event: history\ndata: ${data}\n\n`

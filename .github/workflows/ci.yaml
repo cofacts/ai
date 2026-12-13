@@ -11,6 +11,13 @@ jobs:
   test-adk:
     name: Test adk (pytest)
     runs-on: ubuntu-latest
+    services:
+      # For the pending-messages plugin tests (a real Redis, db 1 so it never
+      # shares keys with the frontend tests on db 0).
+      redis:
+        image: redis:alpine
+        ports:
+          - 6379:6379
     defaults:
       run:
         working-directory: adk
@@ -33,6 +40,8 @@ jobs:
 
       - name: Run pytest
         run: uv run pytest -v --cov --cov-report=term --cov-report=xml
+        env:
+          TEST_REDIS_URL: redis://localhost:6379/1
 
       # Report only: shows coverage of the lines this PR changes in the job
       # summary, without failing the job.

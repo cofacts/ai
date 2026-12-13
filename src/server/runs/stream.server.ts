@@ -32,6 +32,15 @@ export type Entry = {
       data: string
     }
   | { type: 'done'; outcome: RunEnd }
+  | {
+      type: 'pending'
+      /**
+       * JSON array of `PendingItem`s: the whole pending list after a change
+       * (written by RunBus's scripts and the ADK plugin). Its `runId` is the
+       * lock's, or empty when no run held the lock; it belongs to no run.
+       */
+      data: string
+    }
 )
 
 const RUN_ENDS: Array<RunEnd> = ['completed', 'cancelled', 'interrupted']
@@ -43,6 +52,9 @@ export function toEntry({ id, message: f }: RawEntry): Entry {
   if (f.type === 'done') {
     const outcome = RUN_ENDS.find((o) => o === f.data) ?? 'completed'
     return { id, runId, type: 'done', outcome }
+  }
+  if (f.type === 'pending') {
+    return { id, runId, type: 'pending', data: f.data ?? '[]' }
   }
   if (f.type === 'started') {
     return { id, runId, type: 'started', data: f.data ?? '' }

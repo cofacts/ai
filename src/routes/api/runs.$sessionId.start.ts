@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { getCookie } from '@tanstack/react-start/server'
-import type { StartRequest } from '@/lib/runsApi'
+import type { StartRequest, StartResponse } from '@/lib/runsApi'
 import {
   AdkRunError,
   RewindStopTimeout,
@@ -12,7 +12,11 @@ import { SESSION_COOKIE_NAME } from '@/server/sessionCookie'
 
 // POST /api/runs/:sessionId/start  StartRequest (src/lib/runsApi.ts)
 //
-// 202 once ADK has accepted the run, 409 while the session already has one.
+// 202 `{queued: false}` once ADK has accepted the run. While the session
+// has a run, a text message is queued behind it: 202 `{queued: true,
+// pendingId}` (StartResponse in src/lib/runsApi.ts). 409 `{detail: {reason:
+// 'busy'}}` only for what can't wait: a message with attachments (until
+// they can be queued), or an edit that lost a race for the session.
 // With `rewindTo` (an edit) a run in progress is stopped first instead; then
 // 404 when that event isn't a live user message of the session, and 503
 // `{detail: {reason: 'stop_timeout'}}` when the run didn't let go in time
@@ -28,7 +32,7 @@ export const Route = createFileRoute('/api/runs/$sessionId/start')({
         const { newMessage, sendId, rewindTo } =
           (await request.json()) as Partial<Record<keyof StartRequest, unknown>>
         try {
-          const { started } = await context.bus.start({
+          const result = await context.bus.start({
             userId: context.userId,
             sessionId: params.sessionId,
             newMessage: newMessage as StartRequest['newMessage'],
@@ -40,7 +44,18 @@ export const Route = createFileRoute('/api/runs/$sessionId/start')({
                 : undefined,
             token: getCookie(SESSION_COOKIE_NAME),
           })
-          return json({ invocationId: null }, started ? 202 : 409)
+          if ('queued' in result) {
+            return json(
+              {
+                queued: true,
+                pendingId: result.pendingId,
+              } satisfies StartResponse,
+              202,
+            )
+          }
+          return result.started
+            ? json({ queued: false } satisfies StartResponse, 202)
+            : json({ detail: { reason: 'busy' } }, 409)
         } catch (err) {
           if (err instanceof RunBusUnavailable) {
             return json({ detail: { reason: 'shutting_down' } }, 503)

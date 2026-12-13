@@ -20,6 +20,7 @@ dependencies = [
     "uvicorn>=0.41.0",
     "google-cloud-storage>=3.17.1",
     "anthropic[vertex]>=1.15.0",
+    "redis>=8.2.0",
 ]
 
 [dependency-groups]

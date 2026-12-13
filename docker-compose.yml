@@ -27,6 +27,11 @@ services:
       - PORT=8000
       - LANGFUSE_BASE_URL=https://langfuse.cofacts.tw
       - LANGFUSE_TRACING_ENVIRONMENT=local
+      # Lets the PendingMessagesPlugin inject messages queued during a run.
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_started
     healthcheck:
       test:
         [

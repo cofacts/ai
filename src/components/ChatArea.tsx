@@ -3,9 +3,11 @@ import { UserMessage, messageText } from './UserMessage'
 import { AgentMessage } from './AgentMessage'
 import { FeedbackButtons } from './FeedbackButtons'
 import { ChatInput } from './ChatInput'
+import { PendingMessage } from './PendingMessage'
 import styles from './ChatArea.module.css'
 import type { EditingMessage } from './ChatInput'
 import type { ChatMessage } from '@/lib/adk'
+import type { PendingItem } from '@/lib/runsApi'
 
 interface ChatAreaProps {
   messages: Array<ChatMessage>
@@ -17,6 +19,15 @@ interface ChatAreaProps {
    * false when nothing was sent. Without it, messages can't be edited.
    */
   onEditMessage?: (eventId: string, text: string) => Promise<boolean>
+  /** Messages sent while the run went, waiting for it to take them in. */
+  pending?: Array<PendingItem>
+  /**
+   * Takes a waiting message back; resolves to its text, or null when the
+   * run already has it.
+   */
+  onWithdrawPending?: (id: string) => Promise<string | null>
+  /** Takes a waiting message back and drops it. */
+  onDeletePending?: (id: string) => Promise<void>
   sessionId?: string
   focusedToolCallId?: string | null
   onToolBadgeClick?: (id: string) => void
@@ -28,6 +39,9 @@ export function ChatArea({
   onSendMessage,
   onStop,
   onEditMessage,
+  pending = [],
+  onWithdrawPending,
+  onDeletePending,
   sessionId,
   focusedToolCallId,
   onToolBadgeClick,
@@ -54,12 +68,29 @@ export function ChatArea({
     [editing, onEditMessage],
   )
 
+  // A withdrawn message on its way into the input (see ChatInput `prefill`).
+  const [prefill, setPrefill] = useState<{
+    text: string
+    nonce: number
+  } | null>(null)
+  const recall = useCallback(
+    async (id: string) => {
+      const text = await onWithdrawPending?.(id)
+      if (text) setPrefill((prev) => ({ text, nonce: (prev?.nonce ?? 0) + 1 }))
+    },
+    [onWithdrawPending],
+  )
+  const recallLast = useCallback(() => {
+    const last = pending.at(-1)
+    if (last) void recall(last.id)
+  }, [pending, recall])
+
   // Auto-scroll to bottom on new messages
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight
     }
-  }, [messages])
+  }, [messages, pending.length])
 
   return (
     <>
@@ -115,6 +146,15 @@ export function ChatArea({
           </p>
         )}
 
+        {pending.map((item) => (
+          <PendingMessage
+            key={item.id}
+            item={item}
+            onEdit={(i) => void recall(i.id)}
+            onDelete={(i) => void onDeletePending?.(i.id)}
+          />
+        ))}
+
         {/* Extra space at the bottom */}
         <div className="h-spacing-16" />
       </div>
@@ -129,6 +169,8 @@ export function ChatArea({
         editing={editing}
         onCancelEdit={() => setEditing(null)}
         onConfirmEdit={confirmEdit}
+        prefill={prefill}
+        onRecallPending={pending.length > 0 ? recallLast : undefined}
       />
     </>
   )

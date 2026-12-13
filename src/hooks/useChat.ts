@@ -9,6 +9,7 @@ import {
   retryInterruptedTurn,
   sendChatMessage,
   stopRun,
+  withdrawPending,
 } from '@/lib/chatCache'
 
 interface UseChatOptions {
@@ -79,9 +80,27 @@ export function useChat({ sessionId }: UseChatOptions) {
     void stopRun(sessionId)
   }, [sessionId])
 
+  /**
+   * Take a message waiting for the run back. Resolves to its text for the
+   * input, or null when the run already has it (the notice says so).
+   */
+  const withdraw = useCallback(
+    (id: string) => withdrawPending(queryClient, sessionId, id),
+    [queryClient, sessionId],
+  )
+
+  /** Take a waiting message back and drop it. */
+  const deletePending = useCallback(
+    async (id: string) => {
+      await withdrawPending(queryClient, sessionId, id)
+    },
+    [queryClient, sessionId],
+  )
+
   return {
     messages: data.messages,
     isStreaming: data.isStreaming,
+    pending: data.pending,
     error,
     notice: data.notice,
     interrupted: data.interrupted,
@@ -91,5 +110,7 @@ export function useChat({ sessionId }: UseChatOptions) {
     editMessage,
     retry,
     stopGeneration,
+    withdrawPending: withdraw,
+    deletePending,
   }
 }

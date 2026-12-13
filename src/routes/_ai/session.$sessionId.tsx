@@ -25,6 +25,7 @@ function SessionPage() {
   const {
     messages,
     isStreaming,
+    pending,
     error,
     notice,
     interrupted,
@@ -32,6 +33,8 @@ function SessionPage() {
     editMessage,
     retry,
     stopGeneration,
+    withdrawPending,
+    deletePending,
     lastReplyDraftId,
   } = useChat({ sessionId })
 
@@ -135,6 +138,9 @@ function SessionPage() {
         <ChatArea
           messages={messages}
           isStreaming={isStreaming}
+          pending={pending}
+          onWithdrawPending={withdrawPending}
+          onDeletePending={deletePending}
           onSendMessage={sendMessage}
           onEditMessage={editMessage}
           onStop={stopGeneration}
