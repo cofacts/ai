@@ -17,6 +17,11 @@ interface ChatInputProps {
   isStreaming?: boolean
   /** Stop was pressed and the run hasn't ended yet: the button waits. */
   isStopping?: boolean
+  /**
+   * Text of a question stopped before it was stored: put back in the box
+   * (ahead of anything typed since), once per `id`.
+   */
+  restoredDraft?: { text: string; id: number } | null
   disabled?: boolean
   placeholder?: string
   sessionId?: string
@@ -27,6 +32,7 @@ export function ChatInput({
   onStop,
   isStreaming,
   isStopping,
+  restoredDraft,
   disabled,
   placeholder = '詢問後續問題或要求修改...',
   sessionId = '', // ChatInput without sessionId will connect to empty sessionId
@@ -45,6 +51,20 @@ export function ChatInput({
     el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight, 128)}px`
   }, [value])
+
+  const restoredId = useRef(restoredDraft?.id)
+  useEffect(() => {
+    if (!restoredDraft || restoredDraft.id === restoredId.current) return
+    restoredId.current = restoredDraft.id
+    setValue((typed) => {
+      const next = typed.trim()
+        ? `${restoredDraft.text}\n${typed}`
+        : restoredDraft.text
+      drafts.set(sessionId, next)
+      return next
+    })
+    textareaRef.current?.focus()
+  }, [restoredDraft, sessionId])
 
   const handleChange = useCallback(
     (newValue: string) => {

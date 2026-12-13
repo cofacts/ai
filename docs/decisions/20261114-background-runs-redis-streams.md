@@ -178,14 +178,17 @@ Details:
   remembers their text and puts it on the abort marker (`on_event_callback` sees every event
   before ADK stores it). The drain task waits up to 2s for that marker before writing `done`, so
   a window catching up at the end gets the kept text.
-- **A stop is held until ADK has stored the question.** ADK stores the question while it sets
-  the run up, before `/run_sse`'s first frame. Closing `/run_sse` then cancels that setup
-  outright (`producer_task.cancel()`), so the question was lost with no abort marker, and the
-  drain task waited its 2s for nothing. Now a stop that comes before the first frame waits until
-  the session holds a user event from after the run's start, then aborts (at most 5s, then it
-  aborts anyway). ADK is unchanged. The window that pressed stop shows the button as stopping
-  until the run's end, so the wait doesn't look like an ignored click. A shutdown still aborts
-  at once: the process exits in a few seconds either way.
+- **A stop during setup gives the question back.** ADK stores the question while it sets the
+  run up, before `/run_sse`'s first frame. Closing `/run_sse` then cancels that setup outright
+  (`producer_task.cancel()`), so the question is never stored and no abort marker comes. The stop
+  still cuts `/run_sse` at once; the cancel endpoint then reads the session once and answers
+  `{ questionStored }`: whether a user event from after the run's start (kept in the lock, so a
+  process that doesn't hold the run can tell too) is stored. When it isn't, the window that
+  pressed stop takes the question off the screen and puts its text (not its attachments) back in
+  the input box, to edit and send again. The read can come a moment before ADK finishes a write
+  already under way; the user then sees the question twice, which we accept over losing it. A
+  failed read likewise counts as not stored. ADK is unchanged. The stop button shows as stopping
+  until the run's end, so the wait for ADK to settle doesn't look like an ignored click.
 - **A stopped run's thoughts are not kept.** The plugin keeps answer text only. A thought
   summary that was streaming when the run stopped disappears once the run ends. That is
   acceptable: the next message makes the model think again anyway, and a kept thought would have

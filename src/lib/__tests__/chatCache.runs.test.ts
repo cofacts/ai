@@ -408,7 +408,7 @@ describe('the session feed', () => {
         await startGate
         return json({ invocationId: 'cur' }, 202)
       },
-      '/api/runs/s/cancel': () => json({}, 202),
+      '/api/runs/s/cancel': () => json({ questionStored: true }, 202),
     })
     const sent = sendChatMessage(qc, 's', 'hello')
     await stopRun(qc, 's') // no lock yet: remembered, not sent
@@ -423,19 +423,52 @@ describe('the session feed', () => {
   test('stop shows as stopping until the run ends', async () => {
     const feed = openFeed()
     route([feed.response], {
-      '/api/runs/s/cancel': () => json({}, 202),
+      '/api/runs/s/cancel': () => json({ questionStored: true }, 202),
     })
     connect()
     feed.push(synced(false), started('q', clock), msg(ev('cur', 'user', 'q')))
     await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
     expect(state()?.stopping).toBe(false)
     await stopRun(qc, 's')
-    // The BFF may hold the stop until ADK has stored the question.
+    // The run ends once ADK has settled, a moment later.
     expect(state()?.stopping).toBe(true)
     expect(state()?.isStreaming).toBe(true)
     feed.push(end('cancelled'))
     await vi.waitFor(() => expect(state()?.isStreaming).toBe(false))
     expect(state()?.stopping).toBe(false)
+  })
+
+  test('a stop before ADK stored the question gives its text back', async () => {
+    const feed = openFeed()
+    route([feed.response], {
+      '/api/runs/s/cancel': () => json({ questionStored: false }, 202),
+    })
+    connect()
+    feed.push(synced(false), started('q', clock))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    expect(state()?.messages.map((m) => m.role)).toEqual(['user'])
+    await stopRun(qc, 's')
+    // Off the screen and back in the input box, without the hidden date.
+    expect(state()?.messages).toEqual([])
+    expect(state()?.restoredDraft?.text).toBe('q')
+    // Still stopping until the run's end.
+    expect(state()?.stopping).toBe(true)
+    feed.push(end('cancelled'))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(false))
+    expect(state()?.messages).toEqual([])
+  })
+
+  test('a stop after ADK stored the question keeps it on screen', async () => {
+    const feed = openFeed()
+    route([feed.response], {
+      '/api/runs/s/cancel': () => json({ questionStored: true }, 202),
+    })
+    connect()
+    feed.push(synced(false), started('q', clock))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    await stopRun(qc, 's')
+    expect(state()?.messages.map((m) => m.role)).toEqual(['user'])
+    expect(state()?.restoredDraft).toBeNull()
   })
 
   test('a stop request that fails lets the button work again', async () => {

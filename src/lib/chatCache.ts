@@ -4,7 +4,12 @@ import { UPLOAD_FILENAME_PREFIX } from './adk'
 import type { SseFrame } from './sse'
 import type { QueryClient } from '@tanstack/react-query'
 import type { AdkEvent, AdkPart, ChatMessage, ToolInvocation } from './adk'
-import type { StartRequest, StartedPayload, SyncedPayload } from './runsApi'
+import type {
+  CancelResult,
+  StartRequest,
+  StartedPayload,
+  SyncedPayload,
+} from './runsApi'
 
 export interface ChatSessionState {
   messages: Array<ChatMessage>
@@ -41,12 +46,17 @@ export interface ChatSessionState {
    */
   interrupted: boolean
   /**
-   * This window asked the run to stop and its end hasn't come yet. The BFF
-   * may hold the stop for a few seconds (until ADK has stored the
-   * question), so the stop button shows it is working instead of looking
-   * ignored. Never true unless isStreaming.
+   * This window asked the run to stop and its end hasn't come yet (up to a
+   * few seconds while ADK settles), so the stop button shows it is working
+   * instead of looking ignored. Never true unless isStreaming.
    */
   stopping: boolean
+  /**
+   * Text to put back in the input box: this window stopped a run before ADK
+   * had stored its question. A new `id` each time, so the input applies it
+   * once.
+   */
+  restoredDraft: { text: string; id: number } | null
 }
 
 export const INITIAL_CHAT_STATE: ChatSessionState = {
@@ -60,6 +70,7 @@ export const INITIAL_CHAT_STATE: ChatSessionState = {
   notice: null,
   interrupted: false,
   stopping: false,
+  restoredDraft: null,
 }
 
 export function chatCacheKey(): readonly ['chat']
@@ -158,6 +169,8 @@ export function rebuildChatState(
     isStreaming: prev.isStreaming,
     error: prev.error,
     notice: prev.notice,
+    stopping: prev.stopping,
+    restoredDraft: prev.restoredDraft,
   }
   const liveId = live?.invocationId
   const liveSince = liveId ? undefined : live?.startedAt
@@ -741,21 +754,56 @@ export async function stopRun(queryClient: QueryClient, sessionId: string) {
   await requestCancel(queryClient, sessionId)
 }
 
-/** POST .../cancel; if the stop didn't go through, the button works again. */
+/**
+ * POST .../cancel. If the stop didn't go through, the button works again.
+ * If ADK hadn't stored the question yet (the stop cancelled the run's
+ * setup), the question leaves the screen and its text goes back to the
+ * input box, to edit and send again.
+ */
 async function requestCancel(queryClient: QueryClient, sessionId: string) {
-  let ok = false
+  const asked = questionText(
+    queryClient.getQueryData<ChatSessionState>(chatCacheKey(sessionId))?.live,
+  )
+  let result: CancelResult | null = null
   try {
     const response = await fetch(
       `/api/runs/${encodeURIComponent(sessionId)}/cancel`,
       { method: 'POST' },
     )
-    ok = response.ok
+    if (response.ok) result = (await response.json()) as CancelResult
   } catch (err) {
     console.error(`Stop failed for session ${sessionId}:`, err)
   }
-  if (!ok) {
+  if (!result) {
     setChat(queryClient, sessionId, (prev) => ({ ...prev, stopping: false }))
+    return
   }
+  if (result.questionStored) return
+  setChat(queryClient, sessionId, (prev) => {
+    const live = prev.live && {
+      ...prev.live,
+      events: prev.live.events.filter((e) => e.author !== 'user'),
+    }
+    return {
+      ...prev,
+      ...rebuildChatState(prev, prev.historyEvents, live),
+      restoredDraft: asked ? { text: asked, id: Date.now() } : null,
+    }
+  })
+}
+
+/** The text of the question at the head of `live`, as the user typed it. */
+function questionText(live: ChatSessionState['live'] | undefined) {
+  const question = live?.events.find((e) => e.author === 'user')
+  return (question?.content?.parts ?? [])
+    .map((p) => p.text)
+    .filter(
+      (t): t is string =>
+        !!t &&
+        !ARTIFACT_PLACEHOLDER.test(t.trim()) &&
+        !t.startsWith(DATE_NOTE_PREFIX),
+    )
+    .join('\n')
 }
 
 /**

@@ -11,6 +11,7 @@ interface ChatAreaProps {
   isStreaming: boolean
   /** Stop was pressed and the run hasn't ended yet. */
   isStopping?: boolean
+  restoredDraft?: { text: string; id: number } | null
   onSendMessage: (text: string, files: Array<File>) => void | Promise<boolean>
   onStop?: () => void
   sessionId?: string
@@ -22,6 +23,7 @@ export function ChatArea({
   messages,
   isStreaming,
   isStopping,
+  restoredDraft,
   onSendMessage,
   onStop,
   sessionId,
@@ -98,6 +100,7 @@ export function ChatArea({
         onStop={onStop}
         isStreaming={isStreaming}
         isStopping={isStopping}
+        restoredDraft={restoredDraft}
         key={sessionId} // Reset input when session changes
         sessionId={sessionId}
       />

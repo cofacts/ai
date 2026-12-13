@@ -61,7 +61,7 @@ import { StreamHub } from './streamHub.server'
 import type { RawEntry } from './stream.server'
 import type { Redis, RunEnd } from './keys.server'
 import type { AdkAccess, AdkEvent, RunSseFrame } from './adk.server'
-import type { StartRequest, StartedPayload } from '@/lib/runsApi'
+import type { CancelResult, StartRequest, StartedPayload } from '@/lib/runsApi'
 import { sseFrames } from '@/lib/sse'
 
 interface Run {
@@ -77,10 +77,6 @@ interface Run {
   /** The user's message and the sender's id, for the `started` entry. */
   newMessage: StartRequest['newMessage']
   sendId: string | undefined
-  /** /run_sse sent its first frame: ADK has stored the question by now. */
-  answered: boolean
-  /** stop() was called; the abort may still be waiting (see stop). */
-  stopping: boolean
 }
 
 export class RunBusUnavailable extends Error {}
@@ -141,6 +137,7 @@ export class RunBus {
       return JSON.parse(raw) as {
         runId?: string
         owner?: string
+        startedAt?: number
         stateWrite?: string
       }
     } catch {
@@ -178,7 +175,10 @@ export class RunBus {
     if (this.closing) throw new RunBusUnavailable('shutting down')
 
     const runId = randomUUID().replaceAll('-', '')
-    const lockValue = JSON.stringify({ runId, owner: this.ownerId })
+    // In the lock so that a cancel on another process can find the run's
+    // question (see cancel()).
+    const startedAt = Date.now() / 1000
+    const lockValue = JSON.stringify({ runId, owner: this.ownerId, startedAt })
     const key = lockKey(userId, sessionId)
     const deadline = Date.now() + LIMITS.stateWriteLockMs
     while (
@@ -195,7 +195,6 @@ export class RunBus {
     }
 
     const controller = new AbortController()
-    const startedAt = Date.now() / 1000
     let response: Response
     try {
       // shutdown() may have begun while we took the lock; it won't see us.
@@ -223,8 +222,6 @@ export class RunBus {
       startedAt,
       newMessage: args.newMessage,
       sendId: args.sendId,
-      answered: false,
-      stopping: false,
     }
     this.runs.set(RunBus.k(userId, sessionId), run)
     run.done = this.drain(run, response.body)
@@ -263,51 +260,10 @@ export class RunBus {
     }
   }
 
-  /**
-   * Asks the run to stop: aborts its /run_sse request, once that is safe.
-   *
-   * ADK stores the user's question while it sets the run up, before the
-   * first frame. Closing /run_sse then cancels that setup outright, and the
-   * question is lost with no abort marker. So a stop that comes before the
-   * first frame waits until ADK has stored the question (or the first frame
-   * comes), bounded by LIMITS.questionWaitMs.
-   */
-  private stop(run: Run, end: RunEnd, { now = false } = {}) {
+  /** Asks the run to stop: aborts its /run_sse request. */
+  private stop(run: Run, end: RunEnd) {
     run.end ??= end
-    if (now) {
-      run.controller.abort()
-      return
-    }
-    if (run.stopping) return
-    run.stopping = true
-    if (run.answered) {
-      run.controller.abort()
-      return
-    }
-    void this.questionStored(run).finally(() => run.controller.abort())
-  }
-
-  /** Resolves once ADK has stored the run's question, or on timeout. */
-  private async questionStored(run: Run) {
-    const deadline = Date.now() + LIMITS.questionWaitMs
-    while (Date.now() < deadline && !run.answered) {
-      const stored = await this.adk
-        .sessionEvents(run.userId, run.sessionId)
-        .catch(() => null)
-      if (
-        stored?.some(
-          (e) =>
-            e.author === 'user' &&
-            e.content?.role === 'user' &&
-            // A run holds the session, so a question stored since it started
-            // is its own.
-            (e.timestamp ?? 0) >= run.startedAt,
-        )
-      ) {
-        return
-      }
-      await new Promise((r) => setTimeout(r, 100))
-    }
+    run.controller.abort()
   }
 
   private async drain(run: Run, body: ReadableStream<Uint8Array>) {
@@ -369,7 +325,6 @@ export class RunBus {
             continue
           }
           const event = frame
-          run.answered = true
           if (first && event.invocationId) {
             first = false
             invocationId = event.invocationId
@@ -422,20 +377,43 @@ export class RunBus {
     }
   }
 
-  /** Stops the session's run, wherever it runs. False when there is none. */
-  async cancel(userId: string, sessionId: string) {
+  /**
+   * Stops the session's run, wherever it runs. Null when there is none;
+   * otherwise whether ADK had stored the run's question by then.
+   */
+  async cancel(
+    userId: string,
+    sessionId: string,
+  ): Promise<CancelResult | null> {
+    let startedAt: number
     const run = this.runs.get(RunBus.k(userId, sessionId))
     if (run) {
       this.stop(run, 'cancelled')
-      return true
+      startedAt = run.startedAt
+    } else {
+      const lock = await this.readRunLock(userId, sessionId)
+      if (!lock?.runId) return null
+      // Another process owns it; it checks this key every second.
+      await this.redis.set(cancelKey(userId, sessionId), lock.runId, {
+        expiration: { type: 'EX', value: LIMITS.cancelTtlS },
+      })
+      // A lock from before startedAt was in it: any question counts.
+      startedAt = lock.startedAt ?? 0
     }
-    const lock = await this.readRunLock(userId, sessionId)
-    if (!lock?.runId) return false
-    // Another process owns it; it checks this key every second.
-    await this.redis.set(cancelKey(userId, sessionId), lock.runId, {
-      expiration: { type: 'EX', value: LIMITS.cancelTtlS },
-    })
-    return true
+    // ADK stores the question while it sets the run up, before the first
+    // frame; a stop during setup cancels that, and the question is never
+    // stored. Tell the window so it can give the text back to the user.
+    // Read once, right after asking to stop: ADK may still store it a
+    // moment later, and the user then sees the question twice, which is
+    // better than losing it. A failed read counts as not stored, likewise.
+    const stored = await this.adk
+      .sessionEvents(userId, sessionId)
+      .catch(() => null)
+    return {
+      questionStored: !!stored?.some(
+        (e) => e.author === 'user' && (e.timestamp ?? 0) >= startedAt,
+      ),
+    }
   }
 
   /**
@@ -490,9 +468,7 @@ export class RunBus {
   async shutdown() {
     this.closing = true
     const runs = [...this.runs.values()]
-    // No waiting for the question here: the process exits in a few seconds,
-    // which closes /run_sse anyway.
-    for (const run of runs) this.stop(run, 'interrupted', { now: true })
+    for (const run of runs) this.stop(run, 'interrupted')
     await Promise.race([
       Promise.allSettled(runs.map((r) => r.done)),
       new Promise((r) => setTimeout(r, 2_500)),

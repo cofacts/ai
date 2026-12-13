@@ -72,6 +72,7 @@ export function useChat({ sessionId }: UseChatOptions) {
     messages: data.messages,
     isStreaming: data.isStreaming,
     isStopping: data.stopping,
+    restoredDraft: data.restoredDraft,
     error,
     notice: data.notice,
     interrupted: data.interrupted,
