@@ -110,7 +110,7 @@ export interface SubmitReplyInput {
 }
 
 export const submitFactCheckReply = createServerFn({ method: 'POST' })
-  .inputValidator((input: SubmitReplyInput): SubmitReplyInput => {
+  .validator((input: SubmitReplyInput): SubmitReplyInput => {
     const articleIds = validArticleIds(input.articleIds)
     if (!isReplyCategory(input.classification))
       throw new Error('Invalid classification')
@@ -162,7 +162,7 @@ export const submitFactCheckReply = createServerFn({ method: 'POST' })
 
 /** For each article, the ids of the logged-in user's own (not deleted) replies to it. */
 export const getMyArticleReplies = createServerFn({ method: 'GET' })
-  .inputValidator((articleIds: Array<string>) => validArticleIds(articleIds))
+  .validator((articleIds: Array<string>) => validArticleIds(articleIds))
   .handler(
     async ({ data: articleIds }): Promise<Record<string, Array<string>>> => {
       if (!getCookie(SESSION_COOKIE_NAME)) return {}
