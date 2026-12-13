@@ -15,6 +15,8 @@ interface ChatInputProps {
   onSend: (text: string, files: Array<File>) => void | Promise<boolean>
   onStop?: () => void
   isStreaming?: boolean
+  /** Stop was pressed and the run hasn't ended yet: the button waits. */
+  isStopping?: boolean
   disabled?: boolean
   placeholder?: string
   sessionId?: string
@@ -24,6 +26,7 @@ export function ChatInput({
   onSend,
   onStop,
   isStreaming,
+  isStopping,
   disabled,
   placeholder = '詢問後續問題或要求修改...',
   sessionId = '', // ChatInput without sessionId will connect to empty sessionId
@@ -240,8 +243,9 @@ export function ChatInput({
 
           <button
             onClick={isStreaming ? onStop : handleSubmit}
-            disabled={(!isStreaming && !canSend) || disabled}
-            className="shrink-0 p-[6px] bg-surface-accent text-text-on-accent rounded-radius-10 hover:bg-surface-accent-subtle transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={(!isStreaming && !canSend) || disabled || isStopping}
+            aria-busy={isStopping || undefined}
+            className={`${isStopping ? 'animate-pulse ' : ''}shrink-0 p-[6px] bg-surface-accent text-text-on-accent rounded-radius-10 hover:bg-surface-accent-subtle transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed`}
           >
             <MaterialIcon name={isStreaming ? 'stop' : 'send'} size={24} />
           </button>

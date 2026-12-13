@@ -66,6 +66,11 @@ class FakeAdk implements AdkAccess {
   abortMarkerDelayMs = 0
   /** Text KeepPartialOnAbortPlugin would put on the marker. */
   abortText: string | null = null
+  /**
+   * How long ADK's setup takes to store the question. Like real ADK, an
+   * abort before then cancels the setup: no question and no marker stored.
+   */
+  questionDelayMs = 0
   constructor(
     public script: Array<Step>,
     public inv = 'e-1',
@@ -78,20 +83,32 @@ class FakeAdk implements AdkAccess {
     if (!store)
       return new Response('{"detail":"Session not found"}', { status: 404 })
     const inv = this.inv
-    clock++
-    store.push({
-      id: `${inv}-user-${clock}`,
-      invocationId: inv,
-      author: 'user',
-      timestamp: ts(),
-      content: newMessage as AdkEvent['content'],
-    })
+    let questionStored = false
+    const storeQuestion = () => {
+      if (signal.aborted) return
+      clock++
+      store.push({
+        id: `${inv}-user-${clock}`,
+        invocationId: inv,
+        author: 'user',
+        timestamp: ts(),
+        content: newMessage as AdkEvent['content'],
+      })
+      questionStored = true
+    }
+    if (this.questionDelayMs) setTimeout(storeQuestion, this.questionDelayMs)
+    else storeQuestion()
     const script = this.script
     const adk = this
     const encoder = new TextEncoder()
     const body = new ReadableStream<Uint8Array>({
       async start(controller) {
         const abort = () => {
+          if (!questionStored) {
+            // Setup cancelled: ADK stores nothing for this run.
+            controller.error(new DOMException('aborted', 'AbortError'))
+            return
+          }
           const storeMarker = () => {
             clock++
             store.push({
@@ -464,6 +481,35 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
     )
     expect(marker).toBeGreaterThanOrEqual(0)
     expect(marker).toBeLessThan(endAt)
+  })
+
+  test('a stop during ADK setup waits until the question is stored', async () => {
+    const adk = new FakeAdk([
+      { delay: 2000, event: (inv) => textEvent(inv, 'late', false) },
+    ])
+    adk.questionDelayMs = 300
+    const bus = await makeBus(adk)
+    const feed = await open(bus)
+    await readUntil(feed.reader, synced)
+    await bus.start({
+      userId: USER,
+      sessionId: SID,
+      newMessage: msg(),
+      token: 't',
+    })
+    // Right away: ADK hasn't stored the question yet.
+    expect(await bus.cancel(USER, SID)).toBe(true)
+    const frames = await readUntil(feed.reader, (f) => ends(f).length === 1)
+    await feed.close()
+    await idle(bus)
+    const stored = adk.sessions.get(SID)!
+    expect(stored.some((e) => e.author === 'user')).toBe(true)
+    expect(stored.some((e) => e.errorCode === 'INVOCATION_ABORTED')).toBe(true)
+    // The end's catch-up carries the question, so no window loses it.
+    expect(
+      frames.some(([k, p]) => k === 'history' && p.author === 'user'),
+    ).toBe(true)
+    expect(frames.find(([k]) => k === 'end')?.[1]).toBe('cancelled')
   })
 
   test('cancel on the owner aborts the run and ends it as cancelled', async () => {

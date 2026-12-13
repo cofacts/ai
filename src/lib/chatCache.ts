@@ -40,6 +40,13 @@ export interface ChatSessionState {
    * and nothing runs now. Never true while isStreaming.
    */
   interrupted: boolean
+  /**
+   * This window asked the run to stop and its end hasn't come yet. The BFF
+   * may hold the stop for a few seconds (until ADK has stored the
+   * question), so the stop button shows it is working instead of looking
+   * ignored. Never true unless isStreaming.
+   */
+  stopping: boolean
 }
 
 export const INITIAL_CHAT_STATE: ChatSessionState = {
@@ -52,6 +59,7 @@ export const INITIAL_CHAT_STATE: ChatSessionState = {
   live: null,
   notice: null,
   interrupted: false,
+  stopping: false,
 }
 
 export function chatCacheKey(): readonly ['chat']
@@ -123,9 +131,13 @@ function setChat(
       const next = update(prev ?? INITIAL_CHAT_STATE)
       // Asking again only makes sense while nothing runs. E.g. an interrupted
       // run's `end` can arrive while this window's next send is on its way.
-      return next.interrupted && next.isStreaming
-        ? { ...next, interrupted: false }
-        : next
+      if (next.interrupted && next.isStreaming) {
+        return { ...next, interrupted: false }
+      }
+      // Nothing to stop any more.
+      if (next.stopping && !next.isStreaming)
+        return { ...next, stopping: false }
+      return next
     },
   )
 }
@@ -254,6 +266,7 @@ function beginSend(queryClient: QueryClient, sessionId: string) {
     error: null,
     notice: null,
     interrupted: false,
+    stopping: false,
   }))
 }
 
@@ -376,7 +389,7 @@ async function sendParts(
   }
 
   // The run's `started` frame, then its events, come on the feed.
-  if (pendingStops.has(sessionId)) void requestCancel(sessionId)
+  if (pendingStops.has(sessionId)) void requestCancel(queryClient, sessionId)
   return true
 }
 
@@ -611,6 +624,7 @@ function applyFrame(
           interrupted: next.interrupted || frame.data === 'interrupted',
           // This window may already be sending the next message.
           isStreaming: pendingSends.has(sessionId),
+          stopping: false,
         }
       })
       // Refresh session list so lastEventTime (written by agent callback) is picked up immediately.
@@ -713,7 +727,10 @@ function withEvent(history: Array<AdkEvent>, event: AdkEvent) {
 }
 
 /** The stop button: asks the server to stop the run. */
-export async function stopRun(sessionId: string) {
+export async function stopRun(queryClient: QueryClient, sessionId: string) {
+  setChat(queryClient, sessionId, (prev) =>
+    prev.isStreaming ? { ...prev, stopping: true } : prev,
+  )
   if (pendingSends.has(sessionId)) {
     // The run has no lock yet, so a cancel now would find nothing.
     pendingStops.add(sessionId)
@@ -721,13 +738,24 @@ export async function stopRun(sessionId: string) {
   }
   // The feed then shows the stopped message and the run's end. 404: it had
   // already ended.
-  await requestCancel(sessionId)
+  await requestCancel(queryClient, sessionId)
 }
 
-function requestCancel(sessionId: string) {
-  return fetch(`/api/runs/${encodeURIComponent(sessionId)}/cancel`, {
-    method: 'POST',
-  })
+/** POST .../cancel; if the stop didn't go through, the button works again. */
+async function requestCancel(queryClient: QueryClient, sessionId: string) {
+  let ok = false
+  try {
+    const response = await fetch(
+      `/api/runs/${encodeURIComponent(sessionId)}/cancel`,
+      { method: 'POST' },
+    )
+    ok = response.ok
+  } catch (err) {
+    console.error(`Stop failed for session ${sessionId}:`, err)
+  }
+  if (!ok) {
+    setChat(queryClient, sessionId, (prev) => ({ ...prev, stopping: false }))
+  }
 }
 
 /**

@@ -25,6 +25,11 @@ export const LIMITS = {
   runTimeoutMs: Number(process.env.RUN_TIMEOUT_SECONDS || 900) * 1000,
   /** After aborting a run, how long to wait for ADK to store its marker. */
   abortMarkerWaitMs: 2_000,
+  /**
+   * A stop that comes before ADK has stored the run's question waits this
+   * long for it at most (see RunBus.stop), then aborts anyway.
+   */
+  questionWaitMs: 5_000,
 }
 
 export type { RunEnd } from '@/lib/runsApi'

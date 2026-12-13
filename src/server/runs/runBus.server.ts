@@ -77,6 +77,10 @@ interface Run {
   /** The user's message and the sender's id, for the `started` entry. */
   newMessage: StartRequest['newMessage']
   sendId: string | undefined
+  /** /run_sse sent its first frame: ADK has stored the question by now. */
+  answered: boolean
+  /** stop() was called; the abort may still be waiting (see stop). */
+  stopping: boolean
 }
 
 export class RunBusUnavailable extends Error {}
@@ -219,6 +223,8 @@ export class RunBus {
       startedAt,
       newMessage: args.newMessage,
       sendId: args.sendId,
+      answered: false,
+      stopping: false,
     }
     this.runs.set(RunBus.k(userId, sessionId), run)
     run.done = this.drain(run, response.body)
@@ -257,10 +263,51 @@ export class RunBus {
     }
   }
 
-  /** Asks the run to stop: aborts its /run_sse request. */
-  private stop(run: Run, end: RunEnd) {
+  /**
+   * Asks the run to stop: aborts its /run_sse request, once that is safe.
+   *
+   * ADK stores the user's question while it sets the run up, before the
+   * first frame. Closing /run_sse then cancels that setup outright, and the
+   * question is lost with no abort marker. So a stop that comes before the
+   * first frame waits until ADK has stored the question (or the first frame
+   * comes), bounded by LIMITS.questionWaitMs.
+   */
+  private stop(run: Run, end: RunEnd, { now = false } = {}) {
     run.end ??= end
-    run.controller.abort()
+    if (now) {
+      run.controller.abort()
+      return
+    }
+    if (run.stopping) return
+    run.stopping = true
+    if (run.answered) {
+      run.controller.abort()
+      return
+    }
+    void this.questionStored(run).finally(() => run.controller.abort())
+  }
+
+  /** Resolves once ADK has stored the run's question, or on timeout. */
+  private async questionStored(run: Run) {
+    const deadline = Date.now() + LIMITS.questionWaitMs
+    while (Date.now() < deadline && !run.answered) {
+      const stored = await this.adk
+        .sessionEvents(run.userId, run.sessionId)
+        .catch(() => null)
+      if (
+        stored?.some(
+          (e) =>
+            e.author === 'user' &&
+            e.content?.role === 'user' &&
+            // A run holds the session, so a question stored since it started
+            // is its own.
+            (e.timestamp ?? 0) >= run.startedAt,
+        )
+      ) {
+        return
+      }
+      await new Promise((r) => setTimeout(r, 100))
+    }
   }
 
   private async drain(run: Run, body: ReadableStream<Uint8Array>) {
@@ -322,6 +369,7 @@ export class RunBus {
             continue
           }
           const event = frame
+          run.answered = true
           if (first && event.invocationId) {
             first = false
             invocationId = event.invocationId
@@ -442,7 +490,9 @@ export class RunBus {
   async shutdown() {
     this.closing = true
     const runs = [...this.runs.values()]
-    for (const run of runs) this.stop(run, 'interrupted')
+    // No waiting for the question here: the process exits in a few seconds,
+    // which closes /run_sse anyway.
+    for (const run of runs) this.stop(run, 'interrupted', { now: true })
     await Promise.race([
       Promise.allSettled(runs.map((r) => r.done)),
       new Promise((r) => setTimeout(r, 2_500)),
