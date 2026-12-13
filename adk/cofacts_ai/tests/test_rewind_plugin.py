@@ -229,3 +229,29 @@ async def test_unknown_invocation_fails_the_run(env):
     # Nothing was appended: no marker and no new user message.
     assert not [e for e in session.events if e.actions.rewind_before_invocation_id]
     assert "edit" not in _flatten([e.content for e in session.events if e.content])
+
+
+async def test_rewind_keeps_the_session_title(env):
+    """Editing the first message must not drop the title written after it."""
+    from google.adk.events.event import Event
+    from google.adk.events.event_actions import EventActions
+
+    from cofacts_ai.session_title import TITLE_STATE_KEY
+
+    await env.run(_user(types.Part(text="turn one")))
+    session = await env.stored()
+    turn1 = _invocation_of(session, "turn one")
+    # What generate_session_title does at the end of the first turn.
+    await env.sessions.append_event(
+        session,
+        Event(
+            invocation_id=turn1,
+            author="writer",
+            actions=EventActions(state_delta={TITLE_STATE_KEY: "A title"}),
+        ),
+    )
+
+    await env.run(_user(types.Part(text="turn one edited")), rewind_before=turn1)
+
+    session = await env.stored()
+    assert session.state[TITLE_STATE_KEY] == "A title"
