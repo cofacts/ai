@@ -39,6 +39,11 @@ msgstr "{replyRequestCount, plural, other {# 回報告されました}}"
 msgid "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
 msgstr "{totalCount, plural, other {全 # 件中 {shown} 件を表示}}"
 
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgctxt "LineChart"
+msgid "{value, plural, one {# time} other {# times}}"
+msgstr "{value, plural, other {# 回}}"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
 msgid "All"
@@ -65,6 +70,11 @@ msgstr "報告が1件のみ"
 msgid "Audio"
 msgstr "音声"
 
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgctxt "TrendPlot"
+msgid "Auntie Meiyu"
+msgstr "美玉姨"
+
 #: src/components/ArticleCard.tsx
 msgid "Bust Hoaxes"
 msgstr "デマを検証します"
@@ -80,6 +90,11 @@ msgstr "クリア"
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Close"
 msgstr "閉じる"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgctxt "TrendPlot"
+msgid "Cofacts"
+msgstr "Cofacts"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Conditions"
@@ -104,6 +119,11 @@ msgstr "正しい情報が含まれています"
 msgctxt "Time range dropdown"
 msgid "Custom"
 msgstr "期間を指定"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgctxt "TrendPlot"
+msgid "Dr.Message"
+msgstr "Dr.Message"
 
 #: src/routes/(lists)/articles.tsx
 msgid "Dubious Messages"
@@ -184,6 +204,14 @@ msgstr "1週間以内"
 #: src/routes/(lists)/-lib.ts
 msgid "invalid request"
 msgstr "検証の範囲外"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Line Inquery: {totalLineVisits}"
+msgstr "LINE での質問 {totalLineVisits} 回"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Line Inquiry"
+msgstr "LINE での質問"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Load More"
@@ -382,6 +410,15 @@ msgstr "～"
 msgid "Topic"
 msgstr "トピック"
 
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Total Visit: {totalVisits}"
+msgstr "閲覧 {totalVisits} 回"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgctxt "TrendPlot"
+msgid "Unknown"
+msgstr "不明な情報源"
+
 #: src/components/ArticleMedia.tsx
 #: src/routes/(lists)/-lib.ts
 msgid "Video"
@@ -390,6 +427,22 @@ msgstr "動画"
 #: src/components/ArticleMedia.tsx
 msgid "Video message"
 msgstr "動画"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Views in the past 30 days"
+msgstr "過去 30 日間のグラフ"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Web Visit"
+msgstr "ウェブ閲覧"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Web Visit: {totalWebVisits}"
+msgstr "ウェブ閲覧 {totalWebVisits} 回"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
+msgstr "過去 30 日間のウェブ閲覧は {totalWebVisits} 回、LINE での質問は {totalLineVisits} 回"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Why do you think it is not useful?"

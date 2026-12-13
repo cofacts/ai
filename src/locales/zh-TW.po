@@ -39,6 +39,11 @@ msgstr "{replyRequestCount, plural, other {被回報 # 次}}"
 msgid "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
 msgstr "{totalCount, plural, other {共 # 則訊息，已顯示 {shown} 則}}"
 
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgctxt "LineChart"
+msgid "{value, plural, one {# time} other {# times}}"
+msgstr "{value, plural, other {# 次}}"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
 msgid "All"
@@ -65,6 +70,11 @@ msgstr "僅一人回報"
 msgid "Audio"
 msgstr "語音訊息"
 
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgctxt "TrendPlot"
+msgid "Auntie Meiyu"
+msgstr "美玉姨"
+
 #: src/components/ArticleCard.tsx
 msgid "Bust Hoaxes"
 msgstr "查核闢謠"
@@ -80,6 +90,11 @@ msgstr "清除"
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Close"
 msgstr "關閉"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgctxt "TrendPlot"
+msgid "Cofacts"
+msgstr "真的假的"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Conditions"
@@ -104,6 +119,11 @@ msgstr "含有正確訊息"
 msgctxt "Time range dropdown"
 msgid "Custom"
 msgstr "自訂範圍"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgctxt "TrendPlot"
+msgid "Dr.Message"
+msgstr "防詐達人"
 
 #: src/routes/(lists)/articles.tsx
 msgid "Dubious Messages"
@@ -184,6 +204,14 @@ msgstr "一週內"
 #: src/routes/(lists)/-lib.ts
 msgid "invalid request"
 msgstr "不在查證範圍"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Line Inquery: {totalLineVisits}"
+msgstr "LINE 詢問 {totalLineVisits} 次"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Line Inquiry"
+msgstr "LINE 詢問"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Load More"
@@ -382,6 +410,15 @@ msgstr "到"
 msgid "Topic"
 msgstr "主題"
 
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Total Visit: {totalVisits}"
+msgstr "{totalVisits} 次瀏覽"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgctxt "TrendPlot"
+msgid "Unknown"
+msgstr "未知來源"
+
 #: src/components/ArticleMedia.tsx
 #: src/routes/(lists)/-lib.ts
 msgid "Video"
@@ -390,6 +427,22 @@ msgstr "影片"
 #: src/components/ArticleMedia.tsx
 msgid "Video message"
 msgstr "影片訊息"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Views in the past 30 days"
+msgstr "近30日圖表"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Web Visit"
+msgstr "網頁瀏覽"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Web Visit: {totalWebVisits}"
+msgstr "網頁瀏覽 {totalWebVisits} 次"
+
+#: src/routes/article.$id/-components/ViewChart.tsx
+msgid "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
+msgstr "近 30 日網頁瀏覽 {totalWebVisits} 次、LINE 詢問 {totalLineVisits} 次"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Why do you think it is not useful?"
