@@ -11,6 +11,7 @@ this format is itself a record — the 2026-07-23 entry below.
 | 2026-12-08 | [The chat UI tells the writer today's date in each message it sends](20261208-today-date-from-chat-ui.md)    |
 | 2026-11-26 | [UI text through lingui, with the language picked by the host](20261126-lingui-host-locale.md)               |
 | 2026-11-25 | [Keep list filters in readable, text-parsed URL search params](20261125-list-page-url-search-params.md)      |
+| 2026-11-14 | [Keep runs going after the browser leaves, with Redis Streams](20261114-background-runs-redis-streams.md)    |
 | 2026-11-01 | [Server-side rendering with a session token that rumors-api rejects](20261101-ssr-rejected-session-token.md) |
 | 2026-10-21 | [Run the writer on Claude Haiku 5.5 as a text-only orchestrator](20261021-writer-on-claude-haiku.md)         |
 | 2026-10-14 | [Serve Storybook from the frontend image](20261014-serve-storybook-from-frontend-image.md)                   |
