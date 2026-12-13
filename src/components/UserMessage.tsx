@@ -6,6 +6,19 @@ import { MaterialIcon } from '@/components/icons/MaterialIcon'
 
 interface UserMessageProps {
   message: ChatMessage
+  /**
+   * Offers an edit button, for a message ADK has stored (it has an
+   * `eventId`); not for one still being sent.
+   */
+  onEdit?: (message: ChatMessage) => void
+}
+
+/** The text of a message, for putting it back into the input to edit. */
+export function messageText(message: ChatMessage) {
+  return (message.parts ?? [])
+    .map((p) => p.text)
+    .filter((t): t is string => !!t)
+    .join('\n\n')
 }
 
 /** A non-image attachment shown as a labelled file chip. */
@@ -74,25 +87,39 @@ function AttachmentPart({ part }: { part: AdkPart }) {
   return null
 }
 
-export function UserMessage({ message }: UserMessageProps) {
+export function UserMessage({ message, onEdit }: UserMessageProps) {
   return (
-    <div className="flex flex-col items-end">
-      <div className="bg-surface-raised p-spacing-16 rounded-radius-10 rounded-tr-none max-w-[85%] md:max-w-[70%] text-text-primary border border-border-subtle shadow-btn-shadow flex flex-col gap-spacing-8">
-        {message.parts?.map((part, i) => {
-          if (part.text) {
-            return (
-              <div key={i} className="prose prose-sm max-w-none prose-p:my-0">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                  {part.text}
-                </ReactMarkdown>
-              </div>
-            )
-          }
-          if (part.inlineData || part.fileData) {
-            return <AttachmentPart key={i} part={part} />
-          }
-          return null
-        })}
+    <div className="group flex flex-col items-end">
+      <div className="flex items-start justify-end gap-spacing-4 w-full">
+        {onEdit && message.eventId && (
+          <button
+            type="button"
+            onClick={() => onEdit(message)}
+            aria-label="編輯這則訊息"
+            title="編輯這則訊息"
+            // Shown on hover, on keyboard focus, and always on touch screens.
+            className="shrink-0 mt-spacing-8 p-spacing-4 rounded-radius-10 text-text-tertiary hover:bg-surface-raised hover:text-text-primary transition-opacity opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+          >
+            <MaterialIcon name="edit" size={24} />
+          </button>
+        )}
+        <div className="bg-surface-raised p-spacing-16 rounded-radius-10 rounded-tr-none max-w-[85%] md:max-w-[70%] text-text-primary border border-border-subtle shadow-btn-shadow flex flex-col gap-spacing-8">
+          {message.parts?.map((part, i) => {
+            if (part.text) {
+              return (
+                <div key={i} className="prose prose-sm max-w-none prose-p:my-0">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    {part.text}
+                  </ReactMarkdown>
+                </div>
+              )
+            }
+            if (part.inlineData || part.fileData) {
+              return <AttachmentPart key={i} part={part} />
+            }
+            return null
+          })}
+        </div>
       </div>
       <span className="text-type-caption text-text-secondary mt-spacing-4 mr-spacing-4">
         使用者輸入

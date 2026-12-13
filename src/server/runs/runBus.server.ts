@@ -62,6 +62,9 @@ import type { RawEntry } from './stream.server'
 import type { Redis, RunEnd } from './keys.server'
 import type { AdkAccess, AdkEvent, RunSseFrame } from './adk.server'
 import type { StartRequest, StartedPayload } from '@/lib/runsApi'
+import { REWIND_METADATA_KEY } from '@/lib/runsApi'
+import { ARTIFACT_PLACEHOLDER } from '@/lib/adk'
+import { applyRewinds } from '@/lib/rewinds'
 import { sseFrames } from '@/lib/sse'
 
 interface Run {
@@ -77,9 +80,14 @@ interface Run {
   /** The user's message and the sender's id, for the `started` entry. */
   newMessage: StartRequest['newMessage']
   sendId: string | undefined
+  rewindBeforeInvocationId: string | undefined
 }
 
 export class RunBusUnavailable extends Error {}
+/** An edit named an event that isn't a live user message of the session. */
+export class RewindTargetNotFound extends Error {}
+/** An edit's run to stop did not let go of the session in time. */
+export class RewindStopTimeout extends Error {}
 /** ADK refused to start the run (e.g. 404 for an unknown session). */
 export class AdkRunError extends Error {
   constructor(readonly status: number) {
@@ -110,6 +118,43 @@ export function withoutAttachmentBytes(
       return { ...(part as object), inlineData: meta }
     }),
   } as StartedPayload['message']
+}
+
+/**
+ * The message an edit sends: the new text parts from the request (the
+ * browser's text and date note; anything else it sent is dropped), then the
+ * attachments of the edited event as ADK stored them (`fileData` parts and
+ * the `[Uploaded Artifact: ...]` placeholders, in their original order).
+ * Attachments never come from the browser on this path.
+ */
+export function rewindMessage(
+  requested: StartRequest['newMessage'],
+  edited: AdkEvent,
+): StartRequest['newMessage'] {
+  const texts = (requested.parts ?? []).filter(
+    (p) => typeof p.text === 'string' && p.text !== '',
+  )
+  const attachments = (edited.content?.parts ?? []).filter(
+    (p) =>
+      p.fileData ||
+      (typeof p.text === 'string' && ARTIFACT_PLACEHOLDER.test(p.text.trim())),
+  )
+  return { ...requested, role: 'user', parts: [...texts, ...attachments] }
+}
+
+/** The stored user message an edit targets, if it is still part of the conversation. */
+function editableEvent(stored: Array<AdkEvent>, eventId: string) {
+  const event = applyRewinds(stored).find((e) => e.id === eventId)
+  if (
+    !event ||
+    event.author !== 'user' ||
+    event.content?.role !== 'user' ||
+    !event.invocationId ||
+    !event.content.parts?.some((p) => !p.functionResponse && !p.functionCall)
+  ) {
+    return null
+  }
+  return event
 }
 
 export class RunBus {
@@ -168,10 +213,18 @@ export class RunBus {
     newMessage: StartRequest['newMessage']
     /** The sending window's id for this send, echoed in `started`. */
     sendId?: string
+    /**
+     * Editing: the id of the stored user event to rewind to. A run in
+     * progress is stopped first (RewindStopTimeout if it won't let go),
+     * `newMessage` carries the new text only (see rewindMessage), and ADK
+     * rewinds before storing it. RewindTargetNotFound for an unknown event.
+     */
+    rewindTo?: string
     token: string | undefined
   }): Promise<StartResult> {
-    const { userId, sessionId } = args
+    const { userId, sessionId, rewindTo } = args
     if (this.closing) throw new RunBusUnavailable('shutting down')
+    if (rewindTo) await this.stopForRewind(userId, sessionId)
 
     const runId = randomUUID().replaceAll('-', '')
     const lockValue = JSON.stringify({ runId, owner: this.ownerId })
@@ -193,12 +246,35 @@ export class RunBus {
     const controller = new AbortController()
     const startedAt = Date.now() / 1000
     let response: Response
+    let newMessage = args.newMessage
+    let rewindBeforeInvocationId: string | undefined
     try {
       // shutdown() may have begun while we took the lock; it won't see us.
       if (this.isClosing()) throw new RunBusUnavailable('shutting down')
+      if (rewindTo) {
+        // Read under the lock: nothing can add events meanwhile.
+        const stored = await this.adk.sessionEvents(userId, sessionId)
+        const edited = stored && editableEvent(stored, rewindTo)
+        if (!edited) throw new RewindTargetNotFound(rewindTo)
+        newMessage = rewindMessage(args.newMessage, edited)
+        rewindBeforeInvocationId = edited.invocationId
+      }
       // The stream key is per session; drop whatever a previous run left.
       await this.redis.del(streamKey(userId, sessionId))
-      response = await this.adk.runSse({ ...args, signal: controller.signal })
+      response = await this.adk.runSse({
+        userId,
+        sessionId,
+        newMessage,
+        ...(rewindBeforeInvocationId
+          ? {
+              customMetadata: {
+                [REWIND_METADATA_KEY]: rewindBeforeInvocationId,
+              },
+            }
+          : {}),
+        token: args.token,
+        signal: controller.signal,
+      })
       if (!response.ok || !response.body) {
         throw new AdkRunError(response.status)
       }
@@ -217,12 +293,42 @@ export class RunBus {
       end: null,
       done: Promise.resolve(),
       startedAt,
-      newMessage: args.newMessage,
+      newMessage,
       sendId: args.sendId,
+      rewindBeforeInvocationId,
     }
     this.runs.set(RunBus.k(userId, sessionId), run)
     run.done = this.drain(run, response.body)
     return { started: true }
+  }
+
+  /**
+   * Stops the session's run, wherever it runs, and waits until it has ended
+   * and released the lock (which includes ADK storing its abort marker), so
+   * an edit can rewind a quiet session. Bounded by LIMITS.rewindStopWaitMs.
+   */
+  private async stopForRewind(userId: string, sessionId: string) {
+    const deadline = Date.now() + LIMITS.rewindStopWaitMs
+    const run = this.runs.get(RunBus.k(userId, sessionId))
+    if (run) {
+      this.stop(run, 'cancelled')
+      await Promise.race([
+        run.done,
+        new Promise((r) => setTimeout(r, LIMITS.rewindStopWaitMs)),
+      ])
+    } else {
+      const lock = await this.readRunLock(userId, sessionId)
+      if (lock?.runId) {
+        // Another process owns it; it checks this key every second.
+        await this.redis.set(cancelKey(userId, sessionId), lock.runId, {
+          expiration: { type: 'EX', value: LIMITS.cancelTtlS },
+        })
+      }
+    }
+    while (await this.readRunLock(userId, sessionId)) {
+      if (Date.now() > deadline) throw new RewindStopTimeout(sessionId)
+      await new Promise((r) => setTimeout(r, 50))
+    }
   }
 
   /**
@@ -274,6 +380,9 @@ export class RunBus {
       message: withoutAttachmentBytes(run.newMessage),
       startedAt: run.startedAt,
       sendId: run.sendId,
+      ...(run.rewindBeforeInvocationId
+        ? { rewindBeforeInvocationId: run.rewindBeforeInvocationId }
+        : {}),
     }
     writer.started(started)
     const timeout = setTimeout(

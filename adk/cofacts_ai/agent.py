@@ -32,6 +32,7 @@ from google.genai import types as genai_types
 from instrumentation import LangfuseTracingPlugin
 
 from .keep_partial_plugin import KeepPartialOnAbortPlugin
+from .rewind_plugin import RewindOnMessagePlugin
 from .agent_names import (
     AI_INVESTIGATOR_NAME,
     AI_PROOFREADER_DPP_NAME,
@@ -1125,6 +1126,11 @@ app = App(
     root_agent=ai_writer,
     plugins=[
         LangfuseTracingPlugin(),
+        # Before SaveFilesAsArtifactsPlugin: the rewind must see the session as
+        # it was before this run. Run after it, the rewind's artifact delta
+        # would also cover an artifact the new message just saved (a
+        # same-named upload gets tombstoned the moment it is saved).
+        RewindOnMessagePlugin(),
         SaveFilesAsArtifactsPlugin(),
         KeepPartialOnAbortPlugin(),
     ],

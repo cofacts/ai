@@ -10,9 +10,16 @@ import {
   vi,
 } from 'vitest'
 import { LIMITS, cancelKey, lockKey, streamKey } from '../keys.server'
-import { AdkRunError, RunBus, RunBusUnavailable } from '../runBus.server'
+import {
+  AdkRunError,
+  RewindStopTimeout,
+  RewindTargetNotFound,
+  RunBus,
+  RunBusUnavailable,
+} from '../runBus.server'
 import type { AdkAccess, AdkEvent, RunSseFrame } from '../adk.server'
 import type { Redis } from '../keys.server'
+import { REWIND_METADATA_KEY } from '@/lib/runsApi'
 
 // Background runs run from the BFF (RunBus), against a real Redis
 // (TEST_REDIS_URL; CI provides one) and a fake ADK: /run_sse streams scripted
@@ -71,13 +78,38 @@ class FakeAdk implements AdkAccess {
     public inv = 'e-1',
   ) {}
 
+  /** What the last /run_sse call was sent. */
+  lastCall: {
+    newMessage: any
+    customMetadata?: Record<string, unknown>
+  } | null = null
+
   // eslint-disable-next-line @typescript-eslint/require-await -- a fake fetch
-  runSse: AdkAccess['runSse'] = async ({ sessionId, newMessage, signal }) => {
+  runSse: AdkAccess['runSse'] = async ({
+    sessionId,
+    newMessage,
+    customMetadata,
+    signal,
+  }) => {
     this.calls++
+    this.lastCall = { newMessage, customMetadata }
     const store = this.sessions.get(sessionId)
     if (!store)
       return new Response('{"detail":"Session not found"}', { status: 404 })
     const inv = this.inv
+    // ADK's RewindOnMessagePlugin: a marker with its own invocation id, then
+    // the new message.
+    const rewindTo = customMetadata?.[REWIND_METADATA_KEY]
+    if (typeof rewindTo === 'string') {
+      clock++
+      store.push({
+        id: `rw-${clock}`,
+        invocationId: `e-rw-${clock}`,
+        author: 'user',
+        timestamp: ts(),
+        actions: { rewindBeforeInvocationId: rewindTo },
+      } as AdkEvent)
+    }
     clock++
     store.push({
       id: `${inv}-user-${clock}`,
@@ -515,6 +547,210 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
     expect(await redis.get(cancelKey(USER, SID))).toBeNull()
     expect(adk.sessions.get(SID)!.at(-1)).toMatchObject({
       errorCode: 'INVOCATION_ABORTED',
+    })
+  })
+
+  describe('editing (rewindTo)', () => {
+    const attached = {
+      role: 'user',
+      parts: [
+        { text: 'first' },
+        { text: '[Uploaded Artifact: "user-upload-a.png"]' },
+        {
+          fileData: {
+            fileUri: 'gs://b/a.png',
+            mimeType: 'image/png',
+            displayName: 'user-upload-a.png',
+          },
+        },
+      ],
+    }
+    const userEvent = (adk: FakeAdk, n = 0) =>
+      adk.sessions.get(SID)!.filter((e) => e.author === 'user' && !e.actions)[
+        n
+      ]!
+
+    async function firstRun(bus: RunBus) {
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: attached,
+        token: 't',
+      })
+      await idle(bus)
+    }
+
+    test('an idle session: ADK is told to rewind, attachments come from the stored message', async () => {
+      const adk = new FakeAdk(answer(1, 10), 'e-1')
+      const bus = await makeBus(adk)
+      const feed = await open(bus)
+      await readUntil(feed.reader, synced)
+      await firstRun(bus)
+      await readUntil(feed.reader, (f) => ends(f).length === 1)
+
+      adk.inv = 'e-2'
+      expect(
+        await bus.start({
+          userId: USER,
+          sessionId: SID,
+          rewindTo: userEvent(adk).id,
+          sendId: 'me',
+          newMessage: {
+            role: 'user',
+            parts: [
+              { text: 'edited' },
+              { text: '[SYSTEM] This message was sent at now.' },
+              // never taken from the browser:
+              { inlineData: { data: 'AAAA', mimeType: 'image/png' } },
+              { fileData: { fileUri: 'gs://evil/x', mimeType: 'text/plain' } },
+            ],
+          },
+          token: 't',
+        }),
+      ).toEqual({ started: true })
+      expect(adk.lastCall!.customMetadata).toEqual({
+        [REWIND_METADATA_KEY]: 'e-1',
+      })
+      expect(adk.lastCall!.newMessage.parts).toEqual([
+        { text: 'edited' },
+        { text: '[SYSTEM] This message was sent at now.' },
+        attached.parts[1],
+        attached.parts[2],
+      ])
+
+      const frames = await readUntil(feed.reader, (f) => ends(f).length === 1)
+      await feed.close()
+      const started = frames.find(([k]) => k === 'started')![1]
+      expect(started.rewindBeforeInvocationId).toBe('e-1')
+      expect(started.sendId).toBe('me')
+      expect(started.message.parts[0].text).toBe('edited')
+      // The marker never comes through /run_sse: the run's end catches it up.
+      const marker = frames.find(
+        ([k, p]) => k === 'history' && p.actions?.rewindBeforeInvocationId,
+      )
+      expect(marker?.[1].actions.rewindBeforeInvocationId).toBe('e-1')
+      await idle(bus)
+    })
+
+    test('a run on this process is stopped first', async () => {
+      const adk = new FakeAdk(answer(20, 50), 'e-1')
+      const bus = await makeBus(adk)
+      const feed = await open(bus)
+      await readUntil(feed.reader, synced)
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: attached,
+        token: 't',
+      })
+      await readUntil(feed.reader, (f) => datas(f).length > 0)
+      adk.inv = 'e-2'
+      adk.script = answer(1, 10)
+      expect(
+        await bus.start({
+          userId: USER,
+          sessionId: SID,
+          rewindTo: userEvent(adk).id,
+          newMessage: msg('edited'),
+          token: 't',
+        }),
+      ).toEqual({ started: true })
+      expect(adk.calls).toBe(2)
+      const frames = await readUntil(
+        feed.reader,
+        (f) => ends(f).at(-1) === 'completed',
+        3000,
+      )
+      await feed.close()
+      // The first run's end can be lost to the new run clearing the stream;
+      // the feed then ends it itself, as interrupted.
+      expect(['cancelled', 'interrupted']).toContain(ends(frames)[0])
+      expect(starts(frames)).toEqual(['edited'])
+      await idle(bus)
+    })
+
+    test('a run on another process is stopped first', async () => {
+      const adk = new FakeAdk(answer(20, 50), 'e-1')
+      const bus = await makeBus(adk)
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        newMessage: attached,
+        token: 't',
+      })
+      const adk2 = new FakeAdk(answer(1, 10), 'e-2')
+      adk2.sessions = adk.sessions
+      const other = await makeBus(adk2)
+      expect(
+        await other.start({
+          userId: USER,
+          sessionId: SID,
+          rewindTo: userEvent(adk).id,
+          newMessage: msg('edited'),
+          token: 't',
+        }),
+      ).toEqual({ started: true })
+      expect(bus.runningCount()).toBe(0)
+      expect(adk2.lastCall!.customMetadata).toEqual({
+        [REWIND_METADATA_KEY]: 'e-1',
+      })
+      await idle(other)
+    })
+
+    test('an unknown, rewound-away or non-user event is not found, and the lock is released', async () => {
+      const adk = new FakeAdk(answer(1, 10), 'e-1')
+      const bus = await makeBus(adk)
+      await firstRun(bus)
+      const firstUser = userEvent(adk).id
+      adk.inv = 'e-2'
+      await bus.start({
+        userId: USER,
+        sessionId: SID,
+        rewindTo: firstUser,
+        newMessage: msg('edited'),
+        token: 't',
+      })
+      await idle(bus)
+      const calls = adk.calls
+      const stored = adk.sessions.get(SID)!
+      const modelEvent = stored.find((e) => e.author === 'writer')!
+      const rewoundModel = stored.find(
+        (e) => e.author === 'writer' && e.invocationId === 'e-1',
+      )!
+      for (const id of ['nope', modelEvent.id, rewoundModel.id, firstUser]) {
+        await expect(
+          bus.start({
+            userId: USER,
+            sessionId: SID,
+            rewindTo: id,
+            newMessage: msg('x'),
+            token: 't',
+          }),
+        ).rejects.toBeInstanceOf(RewindTargetNotFound)
+      }
+      expect(adk.calls).toBe(calls)
+      expect(await redis.get(lockKey(USER, SID))).toBeNull()
+    })
+
+    test('a run that will not let go fails the edit', async () => {
+      Object.assign(LIMITS, { rewindStopWaitMs: 200 })
+      const adk = new FakeAdk(answer(1, 10), 'e-1')
+      const bus = await makeBus(adk)
+      await firstRun(bus)
+      // Someone else's run, whose owner never reacts to the cancel.
+      await redis.set(
+        lockKey(USER, SID),
+        JSON.stringify({ runId: 'ghost', owner: 'nobody' }),
+      )
+      await expect(
+        bus.start({
+          userId: USER,
+          sessionId: SID,
+          rewindTo: userEvent(adk).id,
+          newMessage: msg('x'),
+          token: 't',
+        }),
+      ).rejects.toBeInstanceOf(RewindStopTimeout)
     })
   })
 

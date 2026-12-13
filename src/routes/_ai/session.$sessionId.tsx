@@ -29,6 +29,7 @@ function SessionPage() {
     notice,
     interrupted,
     sendMessage,
+    editMessage,
     retry,
     stopGeneration,
     lastReplyDraftId,
@@ -135,6 +136,7 @@ function SessionPage() {
           messages={messages}
           isStreaming={isStreaming}
           onSendMessage={sendMessage}
+          onEditMessage={editMessage}
           onStop={stopGeneration}
           sessionId={sessionId}
           focusedToolCallId={toolCallId ?? null}

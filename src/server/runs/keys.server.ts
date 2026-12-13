@@ -25,6 +25,8 @@ export const LIMITS = {
   runTimeoutMs: Number(process.env.RUN_TIMEOUT_SECONDS || 900) * 1000,
   /** After aborting a run, how long to wait for ADK to store its marker. */
   abortMarkerWaitMs: 2_000,
+  /** An edit stops the session's run first; how long to wait for it to let go. */
+  rewindStopWaitMs: 10_000,
 }
 
 export type { RunEnd } from '@/lib/runsApi'

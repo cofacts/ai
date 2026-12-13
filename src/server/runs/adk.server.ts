@@ -24,6 +24,8 @@ export interface AdkAccess {
     userId: string
     sessionId: string
     newMessage: unknown
+    /** ADK's `customMetadata` of the run request (the rewind key). */
+    customMetadata?: Record<string, unknown>
     token: string | undefined
     signal: AbortSignal
   }) => Promise<Response>

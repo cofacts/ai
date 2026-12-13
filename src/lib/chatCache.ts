@@ -1,6 +1,7 @@
 import { handleAuthExpired } from './authExpired'
 import { sseFrames } from './sse'
-import { UPLOAD_FILENAME_PREFIX } from './adk'
+import { ARTIFACT_PLACEHOLDER, UPLOAD_FILENAME_PREFIX } from './adk'
+import { applyRewinds } from './rewinds'
 import type { SseFrame } from './sse'
 import type { QueryClient } from '@tanstack/react-query'
 import type { AdkEvent, AdkPart, ChatMessage, ToolInvocation } from './adk'
@@ -78,6 +79,13 @@ const positionalId = (messages: Array<ChatMessage>) => `msg-${messages.length}`
 /** Shown while the server can't run chats (Redis or ADK down, a redeploy). */
 export const UNAVAILABLE_MESSAGE = '聊天服務暫時無法使用，請稍後再試。'
 
+/** An edit whose message the server doesn't find (e.g. rewound in another window). */
+export const EDIT_NOT_FOUND_MESSAGE =
+  '找不到要修改的訊息，對話可能已在其他視窗變動，請重新整理後再試。'
+
+/** An edit that could not stop the running reply in time. */
+export const EDIT_STOP_TIMEOUT_MESSAGE = '無法停止正在進行的回覆，請稍後再試。'
+
 /** Text shown when the user sends while another window's run is going. */
 export const BUSY_NOTICE =
   '另一個視窗正在處理這個對話，已幫你接上它的進度。你的訊息還沒送出，等它完成後再送一次。'
@@ -130,9 +138,68 @@ function setChat(
   )
 }
 
+const STAND_IN_KEY = 'cofacts_rewind_stand_in'
+
 /**
- * Recomputes the screen: the history without the live run's invocation,
- * then the live run's events.
+ * A rewind marker made here, for a rewind that ADK has not stored yet (an
+ * edit's marker is stored inside the run it starts, and only reaches the
+ * windows when that run ends). It has an empty `id` and invocation, so it never
+ * counts as a stored event; it sits after everything stored so far.
+ */
+function standInMarker(
+  history: Array<AdkEvent>,
+  rewindBeforeInvocationId: string,
+): AdkEvent {
+  const timestamp = history.reduce(
+    (max, e) => Math.max(max, e.timestamp ?? 0),
+    0,
+  )
+  return {
+    id: '',
+    invocationId: '',
+    author: 'user',
+    timestamp,
+    actions: { rewindBeforeInvocationId },
+    customMetadata: { [STAND_IN_KEY]: true },
+  } as AdkEvent
+}
+
+const isStandIn = (e: AdkEvent) => e.customMetadata?.[STAND_IN_KEY] === true
+
+/**
+ * The history with a stand-in marker for the rewind, unless the history
+ * already rewinds there (a stand-in, or the real marker ADK stored).
+ */
+function withStandIn(history: Array<AdkEvent>, invocationId: string) {
+  if (
+    history.some((e) => e.actions?.rewindBeforeInvocationId === invocationId)
+  ) {
+    return history
+  }
+  return [...history, standInMarker(history, invocationId)]
+}
+
+function withoutStandIn(history: Array<AdkEvent>, invocationId?: string) {
+  if (!invocationId) return history
+  const next = history.filter(
+    (e) =>
+      !(isStandIn(e) && e.actions?.rewindBeforeInvocationId === invocationId),
+  )
+  return next.length === history.length ? history : next
+}
+
+/** The id of the last stored event: where a reconnecting feed resumes. */
+function lastStoredId(history: Array<AdkEvent>) {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const e = history[i] as AdkEvent
+    if (e.id && !isStandIn(e)) return e.id
+  }
+  return undefined
+}
+
+/**
+ * Recomputes the screen: the history (minus what rewinds dropped) without
+ * the live run's invocation, then the live run's events.
  */
 export function rebuildChatState(
   prev: ChatSessionState,
@@ -149,7 +216,7 @@ export function rebuildChatState(
   }
   const liveId = live?.invocationId
   const liveSince = liveId ? undefined : live?.startedAt
-  for (const event of historyEvents) {
+  for (const event of applyRewinds(historyEvents)) {
     if (liveId && event.invocationId === liveId) continue
     if (liveSince !== undefined && (event.timestamp ?? 0) >= liveSince) continue
     state = applyEventToState(state, event)
@@ -185,7 +252,8 @@ export function isRunEndEvent(event: AdkEvent): boolean {
  * user pressing stop: a redeploy, the time limit, a crash. The screen then
  * offers to ask again.
  */
-export function isTurnInterrupted(events: Array<AdkEvent>): boolean {
+export function isTurnInterrupted(stored: Array<AdkEvent>): boolean {
+  const events = applyRewinds(stored)
   for (let i = events.length - 1; i >= 0; i--) {
     const event = events[i] as AdkEvent
     // A stopped run. ADK stores the same marker for a user's stop and an
@@ -276,8 +344,7 @@ export function retryInterruptedTurn(
   const state = queryClient.getQueryData<ChatSessionState>(
     chatCacheKey(sessionId),
   )
-  const lastUser = state?.historyEvents
-    .slice()
+  const lastUser = applyRewinds(state?.historyEvents ?? [])
     .reverse()
     .find((e) => e.content?.role === 'user' && e.author === 'user')
   const parts = (lastUser?.content?.parts ?? []).filter(
@@ -294,10 +361,49 @@ export function retryInterruptedTurn(
   void trackSend(sessionId, () => sendParts(queryClient, sessionId, parts))
 }
 
+/**
+ * Replaces a sent message: the session rewinds to before it, and the run
+ * starts again from the new text. Its attachments stay as they were (the
+ * server copies them from ADK's stored message), and a run in progress is
+ * stopped. The messages after it disappear at once, and come back if the
+ * edit isn't accepted.
+ *
+ * Resolves to false when nothing was sent; the caller gives the text back.
+ */
+export function editAndRewind(
+  queryClient: QueryClient,
+  sessionId: string,
+  eventId: string,
+  text: string,
+): Promise<boolean> {
+  const state = queryClient.getQueryData<ChatSessionState>(
+    chatCacheKey(sessionId),
+  )
+  const edited = applyRewinds(state?.historyEvents ?? []).find(
+    (e) => e.id === eventId && e.author === 'user' && e.invocationId,
+  )
+  if (!edited?.invocationId || !text.trim()) return Promise.resolve(false)
+  const invocationId = edited.invocationId
+  // What the screen shows of the message: the new text, the same files.
+  const shown = [
+    { text: text.trim() },
+    ...(edited.content?.parts ?? []).filter((p) => p.fileData),
+  ]
+  beginSend(queryClient, sessionId)
+  return trackSend(sessionId, () =>
+    sendParts(queryClient, sessionId, [{ text: text.trim() }], {
+      eventId,
+      invocationId,
+      shown,
+    }),
+  )
+}
+
 async function sendParts(
   queryClient: QueryClient,
   sessionId: string,
   parts: Array<AdkPart>,
+  edit?: { eventId: string; invocationId: string; shown: Array<AdkPart> },
 ): Promise<boolean> {
   // The date goes to ADK only (#217); applyEventToState hides it on screen.
   const newMessage = { role: 'user', parts: [...parts, dateNotePart()] }
@@ -306,27 +412,41 @@ async function sendParts(
   const sendId = crypto.randomUUID()
 
   // Shown right away; ADK's stored copy replaces it when the run ends.
-  const optimistic = pendingQuestion(newMessage)
+  const optimistic = pendingQuestion(
+    edit ? { role: 'user', parts: edit.shown } : newMessage,
+  )
   // What the screen showed before: put back if this send starts nothing.
   let before: ChatSessionState['live'] = null
   setChat(queryClient, sessionId, (prev) => {
     before = prev.live
-    return {
-      ...applyEventToState(prev, optimistic),
-      live: { invocationId: null, sendId, events: [optimistic] },
+    const live = { invocationId: null, sendId, events: [optimistic] }
+    if (edit) {
+      // The messages from the edited one on go; the run being stopped goes
+      // with them (its feed events no longer show).
+      return rebuildChatState(
+        prev,
+        withStandIn(prev.historyEvents, edit.invocationId),
+        live,
+      )
     }
+    return { ...applyEventToState(prev, optimistic), live }
   })
+  const standIn = edit?.invocationId
 
   let response: Response
   try {
     response = await fetch(`/api/runs/${encodeURIComponent(sessionId)}/start`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ newMessage, sendId } satisfies StartRequest),
+      body: JSON.stringify({
+        newMessage,
+        sendId,
+        ...(edit ? { rewindTo: edit.eventId } : {}),
+      } satisfies StartRequest),
     })
   } catch (err) {
     // Nothing started: show the error and give the draft back.
-    failSend(queryClient, sessionId, sendId, before, err)
+    failSend(queryClient, sessionId, sendId, before, err, standIn)
     return false
   }
 
@@ -338,6 +458,7 @@ async function sendParts(
       sendId,
       before,
       new Error('Authentication required'),
+      standIn,
     )
     return true
   }
@@ -348,7 +469,11 @@ async function sendParts(
     setChat(queryClient, sessionId, (prev) => {
       const live = prev.live?.sendId === sendId ? before : prev.live
       return {
-        ...rebuildChatState(prev, prev.historyEvents, live),
+        ...rebuildChatState(
+          prev,
+          withoutStandIn(prev.historyEvents, standIn),
+          live,
+        ),
         // The other run may have ended while this request was out; then
         // its `end` has already come and gone on the feed.
         isStreaming: live !== null,
@@ -361,16 +486,26 @@ async function sendParts(
   if (!response.ok) {
     // Nothing started (e.g. 503 during a redeploy, or Redis down): show the
     // error and give the draft back.
+    let message =
+      response.status === 503
+        ? UNAVAILABLE_MESSAGE
+        : `ADK request failed: HTTP ${response.status}`
+    if (edit && response.status === 404) message = EDIT_NOT_FOUND_MESSAGE
+    if (edit && response.status === 503) {
+      const body = (await response.json().catch(() => null)) as {
+        detail?: { reason?: string }
+      } | null
+      if (body?.detail?.reason === 'stop_timeout') {
+        message = EDIT_STOP_TIMEOUT_MESSAGE
+      }
+    }
     failSend(
       queryClient,
       sessionId,
       sendId,
       before,
-      new Error(
-        response.status === 503
-          ? UNAVAILABLE_MESSAGE
-          : `ADK request failed: HTTP ${response.status}`,
-      ),
+      new Error(message),
+      standIn,
     )
     return false
   }
@@ -392,13 +527,20 @@ function failSend(
   sendId: string,
   before: ChatSessionState['live'],
   err: unknown,
+  /** An edit's local stand-in marker to take away again. */
+  standIn?: string,
 ) {
   console.error(`Run error for session ${sessionId}:`, err)
   const message = err instanceof Error ? err.message : 'Unknown error'
   setChat(queryClient, sessionId, (prev) => {
-    if (prev.live?.sendId !== sendId) return { ...prev, error: message }
+    const history = withoutStandIn(prev.historyEvents, standIn)
+    if (prev.live?.sendId !== sendId) {
+      return history === prev.historyEvents
+        ? { ...prev, error: message }
+        : { ...rebuildChatState(prev, history, prev.live), error: message }
+    }
     return {
-      ...rebuildChatState(prev, prev.historyEvents, before),
+      ...rebuildChatState(prev, history, before),
       isStreaming: before !== null,
       error: message,
     }
@@ -468,7 +610,7 @@ async function runFeed(
     const state = queryClient.getQueryData<ChatSessionState>(
       chatCacheKey(sessionId),
     )
-    const since = state?.historyEvents.at(-1)?.id
+    const since = state ? lastStoredId(state.historyEvents) : undefined
     // Per connection: the first run frame starts the replay of the run in
     // progress, which replaces what this window had for it.
     const conn = { fresh: true }
@@ -592,8 +734,12 @@ function applyFrame(
               startedAt: started.startedAt,
               events: started.message ? [pendingQuestion(started.message)] : [],
             }
+        // An edit's run rewinds the session; ADK's marker comes at its end.
+        const history = started.rewindBeforeInvocationId
+          ? withStandIn(prev.historyEvents, started.rewindBeforeInvocationId)
+          : prev.historyEvents
         return {
-          ...rebuildChatState(prev, prev.historyEvents, live),
+          ...rebuildChatState(prev, history, live),
           isStreaming: true,
           interrupted: false,
         }
@@ -702,7 +848,20 @@ function withEvents(history: Array<AdkEvent>, events: Array<AdkEvent>) {
     return true
   })
   if (!added.length) return history
-  const next = [...history, ...added]
+  // ADK's own marker replaces the stand-in made for the same rewind.
+  const rewound = new Set(
+    added.map((e) => e.actions?.rewindBeforeInvocationId).filter(Boolean),
+  )
+  const base = rewound.size
+    ? history.filter(
+        (e) =>
+          !(
+            isStandIn(e) &&
+            rewound.has(e.actions?.rewindBeforeInvocationId ?? undefined)
+          ),
+      )
+    : history
+  const next = [...base, ...added]
   const time = (e: AdkEvent | undefined) => e?.timestamp ?? 0
   const sorted = next.every((e, i) => i === 0 || time(next[i - 1]) <= time(e))
   return sorted ? next : next.sort((a, b) => time(a) - time(b))
@@ -729,12 +888,6 @@ function requestCancel(sessionId: string) {
     method: 'POST',
   })
 }
-
-/**
- * SaveFilesAsArtifactsPlugin inserts a standalone text part whose entire
- * content is this placeholder — the file is already shown via AttachmentPart.
- */
-const ARTIFACT_PLACEHOLDER = /^\[Uploaded Artifact: ".*"\]$/
 
 /**
  * The part sendChatMessage adds to every message it sends, so the writer
@@ -840,6 +993,8 @@ export function applyEventToState(
           author: event.author || 'user',
           parts: [...userParts],
           timestamp: new Date(),
+          eventId: event.id || undefined,
+          invocationId: event.invocationId || undefined,
         },
       ],
     }

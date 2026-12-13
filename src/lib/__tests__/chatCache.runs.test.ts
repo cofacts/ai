@@ -2,11 +2,14 @@ import { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
   BUSY_NOTICE,
+  EDIT_NOT_FOUND_MESSAGE,
+  EDIT_STOP_TIMEOUT_MESSAGE,
   INITIAL_CHAT_STATE,
   UNAVAILABLE_MESSAGE,
   chatCacheKey,
   connectSessionEvents,
   dateNotePart,
+  editAndRewind,
   isRunEndEvent,
   isTurnInterrupted,
   rebuildChatState,
@@ -39,6 +42,16 @@ function ev(
   } as AdkEvent
 }
 
+/** ADK's rewind marker: stored with its own invocation id. */
+const marker = (before: string, id = `rw-${before}`) =>
+  ({
+    id,
+    invocationId: `e-${id}`,
+    author: 'user',
+    timestamp: ++clock,
+    actions: { rewindBeforeInvocationId: before },
+  }) as unknown as AdkEvent
+
 const toolCall = (inv: string) =>
   ({
     invocationId: inv,
@@ -53,11 +66,17 @@ const toolCall = (inv: string) =>
 const hist = (e: AdkEvent) => `event: history\ndata: ${JSON.stringify(e)}\n\n`
 const msg = (e: AdkEvent) => `data: ${JSON.stringify(e)}\n\n`
 /** A run's start: its question, before ADK has named the run. */
-const started = (text: string, startedAt: number, sendId?: string) =>
+const started = (
+  text: string,
+  startedAt: number,
+  sendId?: string,
+  rewindBeforeInvocationId?: string,
+) =>
   `event: started\ndata: ${JSON.stringify({
     message: { role: 'user', parts: [{ text }] },
     startedAt,
     sendId,
+    rewindBeforeInvocationId,
   })}\n\n`
 const end = (outcome = 'completed') => `event: end\ndata: ${outcome}\n\n`
 const synced = (running: boolean) =>
@@ -149,6 +168,35 @@ describe('rebuildChatState', () => {
     expect(texts(s)).toEqual(['q', '講到一半'])
     expect(s.messages.at(-1)?.isStreaming).toBe(false)
     expect(s.interrupted).toBe(false)
+  })
+
+  test('a rewind marker drops the messages from its invocation on', () => {
+    const history = [
+      ev('a', 'user', 'q1'),
+      ev('a', 'model', 'a1'),
+      ev('b', 'user', 'q2'),
+      ev('b', 'model', 'a2'),
+      marker('b'),
+      ev('c', 'user', 'q2 edited'),
+      ev('c', 'model', 'a2 edited'),
+    ]
+    const s = rebuildChatState(INITIAL_CHAT_STATE, history, null)
+    expect(texts(s)).toEqual(['q1', 'a1', 'q2 edited', 'a2 edited'])
+    // The stored user messages say which event an edit would target.
+    expect(s.messages[0]).toMatchObject({
+      eventId: history[0]!.id,
+      invocationId: 'a',
+    })
+  })
+
+  test('an interrupted turn is judged after the rewind', () => {
+    const history = [
+      ev('a', 'user', 'q1'),
+      ev('a', 'model', 'a1'),
+      ev('b', 'user', 'q2'), // no answer
+    ]
+    expect(isTurnInterrupted(history)).toBe(true)
+    expect(isTurnInterrupted([...history, marker('b')])).toBe(false)
   })
 
   test('message ids are positions, so a rebuild keeps them', () => {
@@ -613,5 +661,177 @@ describe('the session feed', () => {
     expect(state()?.interrupted).toBe(false)
     releaseStart()
     await sent
+  })
+
+  describe('editing a message (rewind)', () => {
+    const q1 = ev('a', 'user', 'q1')
+    const a1 = ev('a', 'model', 'a1')
+    const q2 = ev('b', 'user', 'q2', {
+      content: {
+        role: 'user',
+        parts: [
+          { text: 'q2' },
+          { text: '[Uploaded Artifact: "user-upload-x.png"]' },
+          {
+            fileData: {
+              fileUri: 'gs://b/x.png',
+              mimeType: 'image/png',
+              displayName: 'user-upload-x.png',
+            },
+          },
+        ],
+      },
+    } as Partial<AdkEvent>)
+    const a2 = ev('b', 'model', 'a2')
+
+    async function idleWith(handlers: Parameters<typeof route>[1] = {}) {
+      const feed = openFeed()
+      route([feed.response], handlers)
+      connect()
+      feed.push(hist(q1), hist(a1), hist(q2), hist(a2), synced(false))
+      await vi.waitFor(() =>
+        expect(texts(state())).toEqual(['q1', 'a1', 'q2', 'a2']),
+      )
+      return feed
+    }
+    const body = () =>
+      JSON.parse(fetchMock.mock.calls.at(-1)![1].body as string)
+
+    test('the messages after the edited one go at once; the request names it', async () => {
+      let release!: () => void
+      const gate = new Promise<void>((r) => (release = r))
+      await idleWith({
+        '/api/runs/s/start': async () => {
+          await gate
+          return json({}, 202)
+        },
+      })
+      const sent = editAndRewind(qc, 's', q2.id, 'q2 edited')
+      // Shown with the edited text and the same file; a2 is gone.
+      expect(texts(state())).toEqual(['q1', 'a1', 'q2 edited'])
+      expect(
+        state()
+          ?.messages.at(-1)
+          ?.parts?.some((p) => p.fileData),
+      ).toBe(true)
+      expect(state()?.isStreaming).toBe(true)
+      release()
+      expect(await sent).toBe(true)
+      expect(body().rewindTo).toBe(q2.id)
+      // No attachment bytes or parts from the browser: text and date only.
+      expect(body().newMessage.parts).toHaveLength(2)
+      expect(body().newMessage.parts[0]).toEqual({ text: 'q2 edited' })
+    })
+
+    test('a refused edit brings the messages back', async () => {
+      await idleWith({
+        '/api/runs/s/start': () => json({ message: 'nope' }, 404),
+      })
+      expect(await editAndRewind(qc, 's', q2.id, 'q2 edited')).toBe(false)
+      expect(texts(state())).toEqual(['q1', 'a1', 'q2', 'a2'])
+      expect(state()?.isStreaming).toBe(false)
+      expect(state()?.error).toBe(EDIT_NOT_FOUND_MESSAGE)
+      expect(
+        state()?.historyEvents.some((e) => e.actions?.rewindBeforeInvocationId),
+      ).toBe(false)
+    })
+
+    test('a run that would not stop says so, and brings the messages back', async () => {
+      await idleWith({
+        '/api/runs/s/start': () =>
+          json({ detail: { reason: 'stop_timeout' } }, 503),
+      })
+      expect(await editAndRewind(qc, 's', q2.id, 'x')).toBe(false)
+      expect(texts(state())).toEqual(['q1', 'a1', 'q2', 'a2'])
+      expect(state()?.error).toBe(EDIT_STOP_TIMEOUT_MESSAGE)
+    })
+
+    test('a busy session (409) brings the messages back too', async () => {
+      await idleWith({ '/api/runs/s/start': () => json({}, 409) })
+      expect(await editAndRewind(qc, 's', q2.id, 'x')).toBe(false)
+      expect(texts(state())).toEqual(['q1', 'a1', 'q2', 'a2'])
+    })
+
+    test('an unknown or empty edit sends nothing', async () => {
+      await idleWith()
+      expect(await editAndRewind(qc, 's', 'nope', 'x')).toBe(false)
+      expect(await editAndRewind(qc, 's', q2.id, '  ')).toBe(false)
+      expect(fetchMock).toHaveBeenCalledTimes(1) // just the feed
+    })
+
+    test("another window sees the edit from the run's started frame, and ADK's marker replaces the stand-in", async () => {
+      const feed = await idleWith()
+      feed.push(
+        started('q2 edited', clock + 1, 'other', 'b'),
+        msg(ev('c', 'model', 'a2 edited', { partial: true })),
+      )
+      await vi.waitFor(() =>
+        expect(texts(state())).toEqual(['q1', 'a1', 'q2 edited', 'a2 edited']),
+      )
+      expect(state()?.historyEvents.filter((e) => !e.id)).toHaveLength(1)
+
+      // The run's end brings the stored marker, the new question, the answer.
+      const m = marker('b')
+      const q3 = ev('c', 'user', 'q2 edited')
+      const a3 = ev('c', 'model', 'a2 edited')
+      feed.push(hist(m), hist(q3), msg(a3), end())
+      await vi.waitFor(() => expect(state()?.isStreaming).toBe(false))
+      expect(texts(state())).toEqual(['q1', 'a1', 'q2 edited', 'a2 edited'])
+      // Stand-in gone; nothing left over to hide the new question later.
+      expect(state()?.historyEvents.some((e) => !e.id)).toBe(false)
+    })
+
+    test('a window that joins after ADK stored the marker adds no stand-in', async () => {
+      const feed = openFeed()
+      route([feed.response])
+      connect()
+      const m = marker('b')
+      const q3 = ev('c', 'user', 'q2 edited')
+      feed.push(
+        hist(q1),
+        hist(a1),
+        hist(q2),
+        hist(a2),
+        hist(m),
+        hist(q3),
+        started('q2 edited', clock, undefined, 'b'),
+        synced(true),
+      )
+      await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+      expect(state()?.historyEvents.some((e) => !e.id)).toBe(false)
+      expect(texts(state())).toEqual(['q1', 'a1', 'q2 edited'])
+    })
+
+    test('a reconnect resumes after the last stored event, not a stand-in', async () => {
+      const first = openFeed()
+      const second = openFeed()
+      route([first.response, second.response])
+      connect()
+      first.push(
+        hist(q1),
+        hist(a1),
+        hist(q2),
+        hist(a2),
+        started('e', clock + 1, 'other', 'b'),
+        synced(true),
+      )
+      await vi.waitFor(() => expect(state()?.historyEvents).toHaveLength(5))
+      first.close()
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+      expect(fetchMock.mock.calls[1]?.[0]).toBe(
+        `/api/runs/s/events?since=${encodeURIComponent(a2.id)}`,
+      )
+    })
+
+    test('retrying uses the history without the rewound messages', async () => {
+      const feed = openFeed()
+      route([feed.response], { '/api/runs/s/start': () => json({}, 202) })
+      connect()
+      feed.push(hist(q1), hist(a1), hist(q2), hist(marker('b')), synced(false))
+      await vi.waitFor(() => expect(texts(state())).toEqual(['q1', 'a1']))
+      retryInterruptedTurn(qc, 's')
+      await vi.waitFor(() => expect(fetchMock.mock.calls).toHaveLength(2))
+      expect(body().newMessage.parts[0]).toEqual({ text: 'q1' })
+    })
   })
 })
