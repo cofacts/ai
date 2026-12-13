@@ -1,4 +1,5 @@
 import { Toggle as TogglePrimitive } from '@base-ui/react/toggle'
+import { useLingui } from '@lingui/react/macro'
 
 import type { MaterialSymbol } from '@/components/icons/material-symbols'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
@@ -28,11 +29,8 @@ export type ReactionGroupProps = {
   onShowReasons?: () => void
   /** The flag button (`type="report"`). Without it there is no flag, e.g. for one's own item. */
   onReport?: () => void
-  /**
-   * What is rated, for the accessible names: 「評價{itemLabel}」 on the group and
-   * 「檢舉{itemLabel}」 on the flag. Defaults to 這則回應.
-   */
-  itemLabel?: string
+  /** What is rated, for the accessible names: a reply (回應) or a comment (網友補充). */
+  item?: 'reply' | 'comment'
   /** Disables both vote buttons (R5), e.g. while a vote is being saved. */
   voteDisabled?: boolean
   className?: string
@@ -69,22 +67,25 @@ export function ReactionGroup({
   onShowReasons,
   onReport,
   voteDisabled,
-  itemLabel = '這則回應',
+  item = 'reply',
   className,
 }: ReactionGroupProps) {
+  const { t } = useLingui()
   const vote = (value: 'UPVOTE' | 'DOWNVOTE') => () =>
     onVote?.(ownVote === value ? 'NEUTRAL' : value)
 
   return (
     <div
       role="group"
-      aria-label={`評價${itemLabel}`}
+      aria-label={
+        item === 'comment' ? t`Rate this comment` : t`Rate this reply`
+      }
       data-slot="reaction-group"
       className={cn('flex w-full md:inline-flex md:w-auto', className)}
     >
       <VoteToggle
         icon="thumb_up"
-        label="有幫助"
+        label={t`Helpful`}
         count={positiveCount}
         pressed={ownVote === 'UPVOTE'}
         onPressedChange={vote('UPVOTE')}
@@ -92,7 +93,7 @@ export function ReactionGroup({
       />
       <VoteToggle
         icon="thumb_down"
-        label="沒幫助"
+        label={t`Not helpful`}
         count={negativeCount}
         pressed={ownVote === 'DOWNVOTE'}
         onPressedChange={vote('DOWNVOTE')}
@@ -104,13 +105,15 @@ export function ReactionGroup({
           className={cn(segment, 'md:px-spacing-12')}
           onClick={onShowReasons}
         >
-          看理由
+          {t`See Reasons`}
         </button>
       ) : (
         onReport && (
           <button
             type="button"
-            aria-label={`檢舉${itemLabel}`}
+            aria-label={
+              item === 'comment' ? t`Report this comment` : t`Report this reply`
+            }
             className={cn(segment, 'group/action md:px-spacing-12')}
             onClick={onReport}
           >

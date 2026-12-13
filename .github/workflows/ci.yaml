@@ -116,6 +116,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: pnpm run tokens:check
 
+      - name: Translation catalogs up to date
+        if: ${{ !cancelled() }}
+        run: pnpm run i18n:validate
+
       # The `storybook` Vitest project renders every story in Chromium.
       - name: Install Chromium for Storybook tests
         if: ${{ !cancelled() }}

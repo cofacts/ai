@@ -252,7 +252,8 @@ export async function sendChatMessage(
     payload: {
       newMessage: {
         role: 'user',
-        parts,
+        // The date goes to ADK only; the message shown above has none.
+        parts: [...parts, dateNotePart()],
       },
     },
   })
@@ -263,6 +264,21 @@ export async function sendChatMessage(
  * content is this placeholder — the file is already shown via AttachmentPart.
  */
 const ARTIFACT_PLACEHOLDER = /^\[Uploaded Artifact: ".*"\]$/
+
+/**
+ * The part sendChatMessage adds to every message it sends, so the writer
+ * knows today's date (cofacts/ai#217). It is the user's own clock and time
+ * zone: they are the one sitting at the computer. The part is sent to ADK but
+ * never shown; applyEventToState strips it from history like the placeholder.
+ */
+const DATE_NOTE_PREFIX = '[SYSTEM] This message was sent at '
+
+export function dateNotePart(now: Date = new Date()): AdkPart {
+  // toString() carries the date, time and the browser's time zone, e.g.
+  // "Tue Dec 08 2026 01:52:52 GMT+0800 (台北標準時間)". The note is stored with
+  // its message and never changes, so the exact format does not matter.
+  return { text: `${DATE_NOTE_PREFIX}${now.toString()}.` }
+}
 
 /**
  * Applies a single ADK event to the chat session state.
@@ -325,9 +341,15 @@ export function applyEventToState(
 
   if (event.content.role === 'user') {
     // Strip artifact placeholder parts inserted by SaveFilesAsArtifactsPlugin —
-    // the file is already present as a fileData part rendered by AttachmentPart.
+    // the file is already present as a fileData part rendered by AttachmentPart —
+    // and the date part sendChatMessage adds for the writer.
     const userParts = eventParts.filter(
-      (p) => !p.text || !ARTIFACT_PLACEHOLDER.test(p.text.trim()),
+      (p) =>
+        !p.text ||
+        !(
+          ARTIFACT_PLACEHOLDER.test(p.text.trim()) ||
+          p.text.startsWith(DATE_NOTE_PREFIX)
+        ),
     )
 
     // Don't insert user message if it's just function responses / placeholders

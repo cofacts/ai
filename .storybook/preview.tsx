@@ -2,8 +2,13 @@ import { useEffect, useState } from 'react'
 import { DocsContainer } from '@storybook/addon-docs/blocks'
 import { GLOBALS_UPDATED } from 'storybook/internal/core-events'
 import { themes } from 'storybook/theming'
+import { I18nProvider } from '@lingui/react'
+import { getI18n } from '../src/lib/i18n/i18n'
 import type { ComponentProps } from 'react'
+import type { I18n } from '@lingui/core'
 import type { Decorator, Preview } from '@storybook/tanstack-react'
+
+import type { Locale } from '../src/lib/i18n/locale'
 
 import '../src/styles/global.css'
 
@@ -17,6 +22,12 @@ const withTheme: Decorator = (Story, context) => {
 }
 
 type Theme = 'system' | 'light' | 'dark'
+
+// Stories render in the locale picked on the toolbar (zh-TW by default, as on cofacts.tw), with
+// the same catalogs and I18nProvider as the app's root route.
+const withI18n: Decorator = (Story, { loaded }) => (
+  <I18nProvider i18n={loaded.i18n as I18n}>{Story()}</I18nProvider>
+)
 type DocsContext = ComponentProps<typeof DocsContainer>['context']
 
 const prefersDark = () =>
@@ -71,11 +82,27 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    locale: {
+      description: 'UI language (the host picks it in the app)',
+      toolbar: {
+        title: 'Language',
+        icon: 'globe',
+        items: [
+          { value: 'zh-TW', title: '繁體中文' },
+          { value: 'en', title: 'English' },
+          { value: 'ja', title: '日本語' },
+        ],
+        dynamicTitle: true,
+      },
+    },
   },
-  initialGlobals: { theme: 'light' },
+  initialGlobals: { theme: 'light', locale: 'zh-TW' },
+  loaders: [
+    async ({ globals }) => ({ i18n: await getI18n(globals.locale as Locale) }),
+  ],
   // Autodocs: every component gets a Docs page that renders all its stories together.
   tags: ['autodocs'],
-  decorators: [withTheme],
+  decorators: [withTheme, withI18n],
   parameters: {
     docs: { container: ThemedDocsContainer },
     controls: {

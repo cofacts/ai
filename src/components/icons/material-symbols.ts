@@ -47,6 +47,8 @@ export const MATERIAL_SYMBOLS = [
   'image',
   'info',
   'keyboard_arrow_down',
+  'keyboard_arrow_left',
+  'keyboard_arrow_right',
   'keyboard_arrow_up',
   'language',
   'link',

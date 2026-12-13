@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
@@ -7,7 +8,9 @@ import { devtools } from '@tanstack/devtools-vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { lingui } from '@lingui/vite-plugin'
 import { nitro } from 'nitro/vite'
+import type { Plugin } from 'vite'
 
 // Vitest runs without the Start plugins. Start's compiler replaces every
 // `createServerFn(...).handler(fn)` with an RPC stub and drops `fn`, so a route's
@@ -15,9 +18,41 @@ import { nitro } from 'nitro/vite'
 // (src/test/createServerFnMock.ts) and call validator + handler directly.
 const isVitest = !!process.env.VITEST
 
+/**
+ * `import data from './file?base64'` gives the file's bytes as a base64 string, so a
+ * binary the server reads (the og.png fonts, resvg's wasm) ships inside the server
+ * bundle: no Nitro asset config and nothing to read from disk at runtime. Vite's own
+ * `?inline` doesn't take .wasm.
+ */
+function base64Import(): Plugin {
+  const SUFFIX = '?base64'
+  return {
+    name: 'cofacts:base64-import',
+    enforce: 'pre',
+    async resolveId(source, importer) {
+      if (!source.endsWith(SUFFIX)) return null
+      const resolved = await this.resolve(
+        source.slice(0, -SUFFIX.length),
+        importer,
+        {
+          skipSelf: true,
+        },
+      )
+      return resolved && `${resolved.id}${SUFFIX}`
+    },
+    load(id) {
+      if (!id.endsWith(SUFFIX)) return null
+      const file = id.slice(0, -SUFFIX.length)
+      this.addWatchFile(file)
+      return `export default ${JSON.stringify(fs.readFileSync(file).toString('base64'))}`
+    },
+  }
+}
+
 const config = defineConfig({
   resolve: { tsconfigPaths: true },
   plugins: [
+    base64Import(),
     !isVitest && devtools(),
     !isVitest && nitro(),
     tailwindcss(),
@@ -28,6 +63,8 @@ const config = defineConfig({
         },
       }),
     viteReact(),
+    // Compiles the `.po` catalogs on import and transforms the Lingui macros (no Babel plugin).
+    lingui({ macroTransform: true }),
   ],
   test: {
     projects: [
@@ -38,7 +75,7 @@ const config = defineConfig({
       // Every story renders in Chromium and runs its play function; a story that throws or a
       // play function whose expect() fails is a failing test.
       {
-        // Shares the root plugins, which under Vitest are only Tailwind and React (see isVitest).
+        // Shares the root plugins, which under Vitest are only Tailwind, React and Lingui (see isVitest).
         extends: true,
         plugins: [
           storybookTest({

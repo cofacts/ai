@@ -54,11 +54,14 @@ flowchart LR
   pinned to Cloudflare Browser Rendering, which is what lets the sidecar hold 0.5 vCPU /
   512 MiB. It needs the `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN` repo secrets.
   The `ingress` image also serves the built Storybook at `/storybook/`.
+  It also draws each article's share-preview image at `/article/:id/og.png` (satori +
+  resvg-wasm, with Noto Sans TC/SC bundled into the server).
   → decisions: [Cloud Run multi-container deploy](decisions/20260303-cloud-run-multi-container-deploy.md),
   [url-resolver Cloud Run sidecar](decisions/20260828-url-resolver-sidecar-browser-backend.md),
   [Postgres session persistence](decisions/20260506-postgres-session-persistence.md),
   [verifier page pre-fetch](decisions/20260722-url-resolver-verifier-prefetch.md),
-  [Storybook in the frontend image](decisions/20261014-serve-storybook-from-frontend-image.md).
+  [Storybook in the frontend image](decisions/20261014-serve-storybook-from-frontend-image.md),
+  [article og:image in `ingress`](decisions/20261211-article-og-image-in-ingress.md).
 
 ## The ADK multi-agent system
 
@@ -146,6 +149,12 @@ is only the overview.
   without the page's bad or default values or rumors-site's old params; other params such as
   `utm_source` stay.
   → decision: [List page URL search params](decisions/20261125-list-page-url-search-params.md).
+- **UI language:** lingui, with English source text as the message id and gettext catalogs in
+  `src/locales/` (en, zh-TW, ja), so rumors-site's translations carry over. The root route reads
+  the host (`en.cofacts.tw` → en, `ja.cofacts.tw` → ja, anything else → zh-TW), loads that
+  catalog before the first render, and sets `<html lang>`. Components translate with
+  `useLingui()` (see the skill's `references/i18n.md`). Why it is built this way:
+  [`20261126-lingui-host-locale`](decisions/20261126-lingui-host-locale.md).
 - **Site shell:** `__root.tsx` renders the nav (`SiteNav`, and later the footer) around every
   page, and the document scrolls with the nav stuck to the top. A route opts out of the nav or
   footer with `staticData: { hideGlobalNav, hideGlobalFooter }`; `fillViewport` pins it to the

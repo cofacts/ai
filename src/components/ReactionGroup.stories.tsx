@@ -105,11 +105,11 @@ export const Report: Story = {
 }
 
 /**
- * Type = report on something other than a reply, here a 網友補充: `itemLabel` names it in the
+ * Type = report on something other than a reply, here a 網友補充: `item` names it in the
  * group's and the flag's accessible names.
  */
-export const ReportItemLabel: Story = {
-  args: { type: 'report', itemLabel: '這則補充' },
+export const ReportComment: Story = {
+  args: { type: 'report', item: 'comment' },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
     await expect(

@@ -92,7 +92,7 @@ export function ReplyRequestItem({
         </p>
         <ReactionGroup
           type="report"
-          itemLabel="這則補充"
+          item="comment"
           positiveCount={positiveCount}
           negativeCount={negativeCount}
           ownVote={ownVote}
