@@ -151,7 +151,7 @@ is only the overview.
   → decision: [List page URL search params](decisions/20261125-list-page-url-search-params.md).
 - **UI language:** lingui, with English source text as the message id and gettext catalogs in
   `src/locales/` (en, zh-TW, ja), so rumors-site's translations carry over. The root route reads
-  the host (`en.cofacts.tw` → en, `ja.cofacts.tw` → ja, anything else → zh-TW), loads that
+  the host (`en.cofacts.tw` → en, `ja.cofacts.tw` → ja, anything else → zh-TW; staging hosts take a `dev-` prefix, `dev-en.cofacts.ai` → en), loads that
   catalog before the first render, and sets `<html lang>`. Components translate with
   `useLingui()` (see the skill's `references/i18n.md`). Why it is built this way:
   [`20261126-lingui-host-locale`](decisions/20261126-lingui-host-locale.md).

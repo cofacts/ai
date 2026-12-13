@@ -12,10 +12,15 @@ export function isLocale(value: string): value is Locale {
   return (LOCALES as ReadonlyArray<string>).includes(value)
 }
 
-/** The first label of the host picks the language: en.cofacts.tw → en, ja.localhost → ja. */
-const HOST_PREFIX: Partial<Record<string, Locale>> = { en: 'en', ja: 'ja' }
+/**
+ * The first label of the host picks the language: en.cofacts.tw → en, ja.localhost → ja. A
+ * staging host carries the same label behind a `dev-` prefix, as in rumors-site's dev-api:
+ * dev-en.cofacts.ai → en. Other prefixes are not accepted, so a stray host can't switch language.
+ */
+const HOST_LABEL = /^(?:dev-)?(en|ja)$/
 
 export function localeFromHost(host: string): Locale {
   const label = host.toLowerCase().split('.')[0] ?? ''
-  return HOST_PREFIX[label] ?? DEFAULT_LOCALE
+  const language = HOST_LABEL.exec(label)?.[1]
+  return language && isLocale(language) ? language : DEFAULT_LOCALE
 }
