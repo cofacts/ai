@@ -186,7 +186,8 @@ The BFF stops a run in progress and waits for it to let go of the session (503 `
 it doesn't; 404 if the event isn't a live user message), copies that event's attachments from
 ADK's stored copy, and calls `/run_sse` with `customMetadata.cofacts_rewind_before_invocation_id`.
 `RewindOnMessagePlugin` (`adk/cofacts_ai/rewind_plugin.py`) then rewinds and stores the new message
-inside that one request. The marker never comes through `/run_sse`: the `started` frame names the
+inside that one request. The rewind reverts session state like ADK's default, except the session
+`title`, which it keeps. The marker never comes through `/run_sse`: the `started` frame names the
 rewound invocation (`rewindBeforeInvocationId`) so every window hides the rewound messages at once
 with a stand-in marker, and the run's end catch-up delivers ADK's real one. The browser applies
 the same filter as ADK (`src/lib/rewinds.ts`, a port of `_apply_rewinds`) to the history.
