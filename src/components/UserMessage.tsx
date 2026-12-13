@@ -22,7 +22,7 @@ export function messageText(message: ChatMessage) {
 }
 
 /** A non-image attachment shown as a labelled file chip. */
-function FileChip({
+export function FileChip({
   name,
   mimeType,
 }: {
@@ -49,7 +49,7 @@ function FileChip({
 }
 
 /** Renders a single attachment part (inline base64 data or a gs:// file reference). */
-function AttachmentPart({ part }: { part: AdkPart }) {
+export function AttachmentPart({ part }: { part: AdkPart }) {
   const inline = part.inlineData
   if (inline) {
     const name = inline.displayName

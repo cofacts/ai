@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react'
 import { ChatArea } from '../ChatArea'
 import type { PendingItem } from '@/lib/runsApi'
+import type { WithdrawnMessage } from '@/lib/chatCache'
 
 vi.mock('@tanstack/react-router', () => ({ useBlocker: () => undefined }))
 
@@ -21,8 +22,11 @@ const pending: Array<PendingItem> = [
 
 function setup(
   withdraw = vi.fn(
-    (id: string): Promise<string | null> =>
-      Promise.resolve(id === 'p1' ? 'first waiting' : 'last waiting'),
+    (id: string): Promise<WithdrawnMessage | null> =>
+      Promise.resolve({
+        text: id === 'p1' ? 'first waiting' : 'last waiting',
+        attachments: [],
+      }),
   ),
 ) {
   const onDelete = vi.fn(() => Promise.resolve())
@@ -83,5 +87,44 @@ describe('ChatArea waiting messages', () => {
     setup()
     fireEvent.keyDown(box(), { key: 'ArrowUp' })
     await waitFor(() => expect(box().value).toBe('last waiting'))
+  })
+
+  test('編輯 on a message with files puts its uploaded files in the input', async () => {
+    const ref = {
+      kind: 'uploaded' as const,
+      name: 'user-upload-a.png',
+      mimeType: 'image/png',
+      fileUri: 'gs://b/x/user-upload-a.png/0',
+    }
+    const withdraw = vi.fn(() =>
+      Promise.resolve({ text: '', attachments: [ref] }),
+    )
+    setup(withdraw)
+    fireEvent.click(
+      screen.getAllByRole('button', { name: '編輯等待送出的訊息' })[0]!,
+    )
+    await waitFor(() => expect(screen.getByText('a.png')).toBeTruthy())
+    expect(box().value).toBe('')
+  })
+
+  test('uploading messages show below the waiting ones with 上傳中', () => {
+    render(
+      <ChatArea
+        messages={[]}
+        isStreaming
+        pending={pending}
+        uploading={[
+          {
+            id: 'u1',
+            text: 'going up',
+            attachments: [new File(['x'], 'f.txt', { type: 'text/plain' })],
+          },
+        ]}
+        onSendMessage={vi.fn()}
+        sessionId="su"
+      />,
+    )
+    expect(screen.getByText('上傳中')).toBeTruthy()
+    expect(screen.getByText('going up')).toBeTruthy()
   })
 })

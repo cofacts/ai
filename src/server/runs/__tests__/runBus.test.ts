@@ -18,6 +18,7 @@ import {
 } from '../keys.server'
 import {
   AdkRunError,
+  InvalidAttachment,
   RewindStopTimeout,
   RewindTargetNotFound,
   RunBus,
@@ -174,6 +175,45 @@ class FakeAdk implements AdkAccess {
 
   sessionEvents: AdkAccess['sessionEvents'] = (_u, sessionId) =>
     Promise.resolve(this.sessions.get(sessionId)?.slice() ?? null)
+
+  /** Artifact service: `${user}/${session}/${filename}` -> versions' URIs. */
+  artifacts = new Map<string, Array<{ canonicalUri: string; part: any }>>()
+  /** What the URIs start with: GCS in production, ADK's memory service in dev. */
+  artifactScheme = 'gs://bucket/cofacts_ai'
+  /** Awaited inside saveArtifact (a slow upload). */
+  beforeSave: (() => Promise<void>) | null = null
+  saved: Array<{ userId: string; sessionId: string; filename: string }> = []
+
+  saveArtifact: AdkAccess['saveArtifact'] = async ({
+    userId,
+    sessionId,
+    filename,
+    part,
+  }) => {
+    await this.beforeSave?.()
+    const key = `${userId}/${sessionId}/${filename}`
+    const versions = this.artifacts.get(key) ?? []
+    const version = versions.length
+    const canonicalUri = `${this.artifactScheme}/${key}/${version}`
+    versions.push({ canonicalUri, part })
+    this.artifacts.set(key, versions)
+    this.saved.push({ userId, sessionId, filename })
+    return { version, canonicalUri }
+  }
+
+  artifactVersion: AdkAccess['artifactVersion'] = ({
+    userId,
+    sessionId,
+    filename,
+    version,
+  }) => {
+    const found = this.artifacts.get(`${userId}/${sessionId}/${filename}`)?.[
+      version
+    ]
+    return Promise.resolve(
+      found ? { version, canonicalUri: found.canonicalUri } : null,
+    )
+  }
 
   /** How long a state write takes; a slow database. */
   patchDelayMs = 0
@@ -426,7 +466,7 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
     expect(text(adk.sessions.get(SID)!.at(-1))).toBe('p0p1p2')
   })
 
-  test('a second start with an attachment on a busy session is refused', async () => {
+  test('a second start with parts that cannot wait on a busy session is refused', async () => {
     const adk = new FakeAdk(answer(3, 50))
     const bus = await makeBus(adk)
     const other = await makeBus(adk)
@@ -442,10 +482,7 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
         sessionId: SID,
         newMessage: {
           role: 'user',
-          parts: [
-            { text: '2' },
-            { inlineData: { data: 'AAAA', mimeType: 'image/png' } },
-          ],
+          parts: [{ text: '2' }, { functionCall: { name: 'x' } }],
         },
         token: 't',
       }),
@@ -574,7 +611,7 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
         { text: '[Uploaded Artifact: "user-upload-a.png"]' },
         {
           fileData: {
-            fileUri: 'gs://b/a.png',
+            fileUri: `gs://bucket/cofacts_ai/${USER}/${SID}/user-upload-a.png/0`,
             mimeType: 'image/png',
             displayName: 'user-upload-a.png',
           },
@@ -587,6 +624,13 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
       ]!
 
     async function firstRun(bus: RunBus) {
+      // The attachment is already an artifact of the session.
+      await (bus as any).adk.saveArtifact({
+        userId: USER,
+        sessionId: SID,
+        filename: 'user-upload-a.png',
+        part: {},
+      })
       await bus.start({
         userId: USER,
         sessionId: SID,
@@ -650,6 +694,12 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
 
     test('a run on this process is stopped first', async () => {
       const adk = new FakeAdk(answer(20, 50), 'e-1')
+      await adk.saveArtifact({
+        userId: USER,
+        sessionId: SID,
+        filename: 'user-upload-a.png',
+        part: {},
+      })
       const bus = await makeBus(adk)
       const feed = await open(bus)
       await readUntil(feed.reader, synced)
@@ -687,6 +737,12 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
 
     test('a run on another process is stopped first', async () => {
       const adk = new FakeAdk(answer(20, 50), 'e-1')
+      await adk.saveArtifact({
+        userId: USER,
+        sessionId: SID,
+        filename: 'user-upload-a.png',
+        part: {},
+      })
       const bus = await makeBus(adk)
       await bus.start({
         userId: USER,
@@ -1489,6 +1545,226 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
       // The run did not turn into a continuation: B was taken by the plugin.
       expect(adk.calls).toBe(1)
       await feed.close()
+    })
+
+    describe('attachments', () => {
+      const png = {
+        inlineData: {
+          data: 'QUJD'.repeat(50),
+          mimeType: 'image/png',
+          displayName: 'user-upload-a.png',
+        },
+      }
+      const withImage = {
+        role: 'user',
+        parts: [{ text: 'look' }, png],
+      }
+      const uriOf = (sid: string, name: string, user = USER) =>
+        `gs://bucket/cofacts_ai/${user}/${sid}/${name}/0`
+
+      async function busy(adk: FakeAdk) {
+        const bus = await makeBus(adk)
+        await bus.start({
+          userId: USER,
+          sessionId: SID,
+          newMessage: msg('A'),
+          token: 't',
+        })
+        return bus
+      }
+
+      test('an image queues as an artifact reference, no base64 in Redis', async () => {
+        const adk = new FakeAdk(answer(10, 30))
+        const bus = await busy(adk)
+        const res = await bus.start({
+          userId: USER,
+          sessionId: SID,
+          newMessage: withImage,
+          token: 't',
+        })
+        expect(res).toMatchObject({ queued: true })
+        expect(adk.saved).toEqual([
+          { userId: USER, sessionId: SID, filename: 'user-upload-a.png' },
+        ])
+        const item = (await listed())[0]!
+        expect(item.parts).toEqual([
+          { text: 'look' },
+          { text: '[Uploaded Artifact: "user-upload-a.png"]' },
+          {
+            fileData: {
+              fileUri: uriOf(SID, 'user-upload-a.png'),
+              mimeType: 'image/png',
+              displayName: 'user-upload-a.png',
+            },
+          },
+        ])
+        const raw = (await redis.lRange(pendingKey(USER, SID), 0, -1)).join()
+        expect(raw).not.toContain('QUJD')
+        const snap = (await redis.xRange(streamKey(USER, SID), '-', '+'))
+          .filter((e) => e.message.type === 'pending')
+          .at(-1)!
+        expect(snap.message.data).not.toContain('QUJD')
+        await bus.cancel(USER, SID)
+        await idle(bus)
+      })
+
+      test('a file the model cannot be given a URI for stays inline (dev)', async () => {
+        const adk = new FakeAdk(answer(10, 30))
+        adk.artifactScheme = 'memory://apps/cofacts_ai'
+        const bus = await busy(adk)
+        await bus.start({
+          userId: USER,
+          sessionId: SID,
+          newMessage: withImage,
+          token: 't',
+        })
+        const item = (await listed())[0]!
+        expect(item.parts).toEqual([{ text: 'look' }, png])
+        await bus.cancel(USER, SID)
+        await idle(bus)
+      })
+
+      test('the run ending during the upload: a run starts with the references', async () => {
+        const adk = new FakeAdk(answer(1, 5))
+        const bus = await busy(adk)
+        adk.beforeSave = async () => {
+          await idle(bus) // the run ends while the upload is out
+        }
+        const res = await bus.start({
+          userId: USER,
+          sessionId: SID,
+          newMessage: withImage,
+          token: 't',
+        })
+        expect(res).toEqual({ started: true })
+        expect(adk.saved).toHaveLength(1) // uploaded once
+        expect(adk.lastCall!.newMessage.parts).toEqual([
+          { text: 'look' },
+          { text: '[Uploaded Artifact: "user-upload-a.png"]' },
+          expect.objectContaining({
+            fileData: expect.objectContaining({
+              fileUri: uriOf(SID, 'user-upload-a.png'),
+            }),
+          }),
+        ])
+        expect(await listed()).toEqual([])
+        await idle(bus)
+      })
+
+      test('a withdrawn message is sent again by its references; the queue holds them', async () => {
+        const adk = new FakeAdk(answer(10, 30))
+        const bus = await busy(adk)
+        const { pendingId } = (await bus.start({
+          userId: USER,
+          sessionId: SID,
+          newMessage: withImage,
+          token: 't',
+        })) as { pendingId: string }
+        const item = (await listed())[0]!
+        expect(await bus.withdraw(USER, SID, pendingId)).toBe(true)
+        // Sent again as fileData: accepted, queued without another upload.
+        const again = await bus.start({
+          userId: USER,
+          sessionId: SID,
+          newMessage: { role: 'user', parts: item.parts },
+          token: 't',
+        })
+        expect(again).toMatchObject({ queued: true })
+        expect(adk.saved).toHaveLength(1)
+        expect((await listed())[0]!.parts).toEqual(item.parts)
+        await bus.cancel(USER, SID)
+        await idle(bus)
+      })
+
+      const fileMsg = (fileUri: string, displayName = 'user-upload-a.png') => ({
+        role: 'user',
+        parts: [
+          { text: 'x' },
+          { fileData: { fileUri, mimeType: 'image/png', displayName } },
+        ],
+      })
+
+      test("another session's or user's artifact URI is rejected with 400-class error", async () => {
+        const adk = new FakeAdk(answer(3, 10))
+        adk.sessions.set('s2', [])
+        await adk.saveArtifact({
+          userId: USER,
+          sessionId: 's2',
+          filename: 'user-upload-a.png',
+          part: {},
+        })
+        await adk.saveArtifact({
+          userId: 'u2',
+          sessionId: SID,
+          filename: 'user-upload-a.png',
+          part: {},
+        })
+        const bus = await makeBus(adk)
+        for (const uri of [
+          uriOf('s2', 'user-upload-a.png'),
+          uriOf(SID, 'user-upload-a.png', 'u2'),
+          uriOf(SID, 'user-upload-never-saved.png'),
+          'gs://other-bucket/x/user-upload-a.png/0', // right name, not ours
+        ]) {
+          await expect(
+            bus.start({
+              userId: USER,
+              sessionId: SID,
+              newMessage: fileMsg(uri),
+              token: 't',
+            }),
+          ).rejects.toBeInstanceOf(InvalidAttachment)
+        }
+        expect(adk.calls).toBe(0)
+      })
+
+      test('malformed fileData is rejected', async () => {
+        const adk = new FakeAdk(answer(3, 10))
+        const bus = await makeBus(adk)
+        for (const m of [
+          fileMsg('not a uri'),
+          fileMsg('gs://bucket/cofacts_ai/u1/s1/user-upload-a.png'), // no version
+          fileMsg('https://evil.example/a.png/0'),
+          {
+            role: 'user',
+            parts: [{ fileData: { mimeType: 'image/png' } }],
+          },
+        ]) {
+          await expect(
+            bus.start({
+              userId: USER,
+              sessionId: SID,
+              newMessage: m as any,
+              token: 't',
+            }),
+          ).rejects.toBeInstanceOf(InvalidAttachment)
+        }
+      })
+
+      test("this session's own URI is accepted, also when the name has a slash", async () => {
+        const adk = new FakeAdk(answer(3, 10))
+        const bus = await makeBus(adk)
+        for (const name of ['user-upload-a.png', 'user-upload-dir/b.png']) {
+          await adk.saveArtifact({
+            userId: USER,
+            sessionId: SID,
+            filename: name,
+            part: {},
+          })
+        }
+        // Idle session: a run starts with them, passed through to ADK as sent.
+        const uri = uriOf(SID, 'user-upload-dir/b.png')
+        expect(
+          await bus.start({
+            userId: USER,
+            sessionId: SID,
+            newMessage: fileMsg(uri, 'user-upload-dir/b.png'),
+            token: 't',
+          }),
+        ).toEqual({ started: true })
+        expect(adk.lastCall!.newMessage.parts[1].fileData.fileUri).toBe(uri)
+        await idle(bus)
+      })
     })
   })
 })

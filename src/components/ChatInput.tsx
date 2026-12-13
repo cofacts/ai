@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBlocker } from '@tanstack/react-router'
 import type { AdkPart } from '@/lib/adk'
+import type { Attachment } from '@/lib/runsApi'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,6 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { stripUploadPrefix } from '@/lib/adk'
+import { isUploadedRef } from '@/lib/runsApi'
 
 // Map of draft messages by sessionId
 const drafts = new Map<string, string>()
@@ -29,7 +31,7 @@ export interface EditingMessage {
 
 interface ChatInputProps {
   /** May resolve to false when the message wasn't sent; the draft comes back. */
-  onSend: (text: string, files: Array<File>) => void | Promise<boolean>
+  onSend: (text: string, files: Array<Attachment>) => void | Promise<boolean>
   onStop?: () => void
   isStreaming?: boolean
   disabled?: boolean
@@ -45,11 +47,15 @@ interface ChatInputProps {
   /** Resolves to false when nothing was sent; the edit then stays open. */
   onConfirmEdit?: (text: string) => Promise<boolean>
   /**
-   * Text to put into the input: a message taken back from the queue. It goes
-   * before what is already typed, separated by a blank line. Each new
-   * `nonce` is one insertion.
+   * A message taken back from the queue, to put into the input: its text
+   * goes before what is already typed, separated by a blank line, and its
+   * files join the attached ones. Each new `nonce` is one insertion.
    */
-  prefill?: { text: string; nonce: number } | null
+  prefill?: {
+    text: string
+    attachments?: Array<Attachment>
+    nonce: number
+  } | null
   /**
    * ArrowUp in an empty input takes the last waiting message back (the
    * parent answers with `prefill`). Unset when nothing waits.
@@ -74,9 +80,11 @@ export function ChatInput({
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [submittingEdit, setSubmittingEdit] = useState(false)
   // The draft (text and files) put aside while a message is edited.
-  const stashed = useRef<{ value: string; files: Array<File> } | null>(null)
+  const stashed = useRef<{ value: string; files: Array<Attachment> } | null>(
+    null,
+  )
   const editId = editing?.eventId ?? null
-  const [files, setFiles] = useState<Array<File>>([])
+  const [files, setFiles] = useState<Array<Attachment>>([])
   const [isDragging, setIsDragging] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -119,11 +127,15 @@ export function ChatInput({
     if (!prefill || prefill.nonce === lastPrefill.current) return
     lastPrefill.current = prefill.nonce
     if (editId !== null) return
-    setValue((prev) => {
-      const next = prev.trim() ? `${prefill.text}\n\n${prev}` : prefill.text
-      drafts.set(sessionId, next)
-      return next
-    })
+    if (prefill.text) {
+      setValue((prev) => {
+        const next = prev.trim() ? `${prefill.text}\n\n${prev}` : prefill.text
+        drafts.set(sessionId, next)
+        return next
+      })
+    }
+    const back = prefill.attachments ?? []
+    if (back.length > 0) setFiles((prev) => [...prev, ...back])
     textareaRef.current?.focus()
   }, [prefill, editId, sessionId])
 
@@ -154,12 +166,16 @@ export function ChatInput({
     [],
   )
 
-  /** Files can't be added now: the input is disabled, or a reply streams. */
-  const locked = !!disabled || (!!isStreaming && !editing)
+  /**
+   * Files can't be added now: the input is disabled, or a message is being
+   * edited (an edit keeps its files). While a reply streams they can: they
+   * are uploaded and wait with the message.
+   */
+  const locked = !!disabled || !!editing
 
   const handlePaste = useCallback(
     (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-      // Files can't wait for the reply: leave the paste alone.
+      // No files can be added now: leave the paste alone.
       if (locked) return
       const imageFiles: Array<File> = []
       for (const item of Array.from(e.clipboardData.items)) {
@@ -228,13 +244,11 @@ export function ChatInput({
     enableBeforeUnload: () => !!value.trim() || files.length > 0,
   })
 
-  // While a reply streams, text can be sent (it waits for the reply to take
-  // it in); files can't, so they don't count.
+  // While a reply streams, a message can be sent too: it waits for the reply
+  // to take it in.
   const canSend = editing
     ? !!value.trim() && !submittingEdit
-    : isStreaming
-      ? !!value.trim()
-      : !!value.trim() || files.length > 0
+    : !!value.trim() || files.length > 0
   /** The button stops the reply when there is nothing to send. */
   const stopMode = !!isStreaming && !editing && !canSend
 
@@ -257,17 +271,16 @@ export function ChatInput({
     if (!canSend || disabled) return
     drafts.delete(sessionId)
     const text = value.trim()
-    // Files wait for the reply to end; only the text is queued.
-    const sentFiles = isStreaming ? [] : files
+    const sentFiles = files
     const sent = onSend(text, sentFiles)
     setValue('')
-    if (!isStreaming) setFiles([])
+    setFiles([])
     if (sent instanceof Promise) {
       void sent.then((ok) => {
         if (ok) return
         // Don't overwrite what was typed meanwhile.
         setValue((prev) => (prev ? prev : text))
-        if (!isStreaming) setFiles(sentFiles)
+        setFiles((prev) => (prev.length ? prev : sentFiles))
         if (text) drafts.set(sessionId, text)
       })
     }
@@ -280,7 +293,6 @@ export function ChatInput({
     sessionId,
     editing,
     submittingEdit,
-    isStreaming,
   ])
 
   return (
@@ -392,23 +404,28 @@ export function ChatInput({
                 </span>
               )
             })}
-            {files.map((file, i) => (
-              <span
-                key={`${file.name}-${i}`}
-                title={file.name}
-                className="inline-flex items-center gap-spacing-4 max-w-[12rem] rounded-full bg-surface-raised border border-border-subtle pl-spacing-8 pr-spacing-4 py-spacing-2 text-type-caption text-text-primary"
-              >
-                <span className="truncate">{file.name}</span>
-                <button
-                  type="button"
-                  onClick={() => removeFile(i)}
-                  aria-label={`移除 ${file.name}`}
-                  className="shrink-0 flex items-center justify-center rounded-full hover:bg-surface-selected transition-colors"
+            {files.map((file, i) => {
+              const name = isUploadedRef(file)
+                ? stripUploadPrefix(file.name)
+                : file.name
+              return (
+                <span
+                  key={`${name}-${i}`}
+                  title={name}
+                  className="inline-flex items-center gap-spacing-4 max-w-[12rem] rounded-full bg-surface-raised border border-border-subtle pl-spacing-8 pr-spacing-4 py-spacing-2 text-type-caption text-text-primary"
                 >
-                  <MaterialIcon name="close" size={24} />
-                </button>
-              </span>
-            ))}
+                  <span className="truncate">{name}</span>
+                  <button
+                    type="button"
+                    onClick={() => removeFile(i)}
+                    aria-label={`移除 ${name}`}
+                    className="shrink-0 flex items-center justify-center rounded-full hover:bg-surface-selected transition-colors"
+                  >
+                    <MaterialIcon name="close" size={24} />
+                  </button>
+                </span>
+              )
+            })}
           </div>
 
           <button

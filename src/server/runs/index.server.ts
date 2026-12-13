@@ -3,9 +3,10 @@
  * /run_sse to run, the session API to read and write the session.
  */
 import { createMiddleware } from '@tanstack/react-start'
-import { RunBusUnavailable, getRunBus } from './runBus.server'
+import { AdkRunError, RunBusUnavailable, getRunBus } from './runBus.server'
 import type { AdkAccess } from './adk.server'
 import type { RunBus } from './runBus.server'
+import type { AdkPart } from '@/lib/adk'
 import { ADK_APP_NAME, adkClient } from '@/lib/adkClient'
 import { AUTH_EXPIRED_MESSAGE } from '@/lib/authExpired'
 import { resolveAdkUserIdOrThrow } from '@/server/adkUser'
@@ -47,6 +48,44 @@ const adkAccess = (): AdkAccess => ({
     if (response.status === 404) return null
     if (!data) throw new Error(`ADK session read failed: ${response.status}`)
     return data.events ?? []
+  },
+
+  saveArtifact: async ({ userId, sessionId, filename, part }) => {
+    const { data, response } = await adkClient.POST(
+      '/apps/{app_name}/users/{user_id}/sessions/{session_id}/artifacts',
+      {
+        params: {
+          path: {
+            app_name: ADK_APP_NAME,
+            user_id: userId,
+            session_id: sessionId,
+          },
+        },
+        body: { filename, artifact: part as AdkPart },
+      },
+    )
+    if (!data) throw new AdkRunError(response.status)
+    return { version: data.version, canonicalUri: data.canonicalUri }
+  },
+
+  artifactVersion: async ({ userId, sessionId, filename, version }) => {
+    const { data, response } = await adkClient.GET(
+      '/apps/{app_name}/users/{user_id}/sessions/{session_id}/artifacts/{artifact_name}/versions/{version_id}/metadata',
+      {
+        params: {
+          path: {
+            app_name: ADK_APP_NAME,
+            user_id: userId,
+            session_id: sessionId,
+            artifact_name: filename,
+            version_id: version,
+          },
+        },
+      },
+    )
+    if (response.status === 404) return null
+    if (!data) throw new Error(`ADK artifact read failed: ${response.status}`)
+    return { version: data.version, canonicalUri: data.canonicalUri }
   },
 
   patchState: async (userId, sessionId, stateDelta) => {

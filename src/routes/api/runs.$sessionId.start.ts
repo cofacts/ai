@@ -3,6 +3,7 @@ import { getCookie } from '@tanstack/react-start/server'
 import type { StartRequest, StartResponse } from '@/lib/runsApi'
 import {
   AdkRunError,
+  InvalidAttachment,
   RewindStopTimeout,
   RewindTargetNotFound,
   RunBusUnavailable,
@@ -14,9 +15,11 @@ import { SESSION_COOKIE_NAME } from '@/server/sessionCookie'
 //
 // 202 `{queued: false}` once ADK has accepted the run. While the session
 // has a run, a text message is queued behind it: 202 `{queued: true,
-// pendingId}` (StartResponse in src/lib/runsApi.ts). 409 `{detail: {reason:
-// 'busy'}}` only for what can't wait: a message with attachments (until
-// they can be queued), or an edit that lost a race for the session.
+// pendingId}` (StartResponse in src/lib/runsApi.ts), attachments included
+// (uploaded to ADK's artifact store first, so this can take a while). 409
+// `{detail: {reason: 'busy'}}` only for what can't wait: an edit that lost a
+// race for the session. 400 when a `fileData` part isn't an artifact of this
+// user's session.
 // With `rewindTo` (an edit) a run in progress is stopped first instead; then
 // 404 when that event isn't a live user message of the session, and 503
 // `{detail: {reason: 'stop_timeout'}}` when the run didn't let go in time
@@ -59,6 +62,9 @@ export const Route = createFileRoute('/api/runs/$sessionId/start')({
         } catch (err) {
           if (err instanceof RunBusUnavailable) {
             return json({ detail: { reason: 'shutting_down' } }, 503)
+          }
+          if (err instanceof InvalidAttachment) {
+            return json({ message: 'Invalid attachment' }, 400)
           }
           if (err instanceof RewindTargetNotFound) {
             return json({ message: 'Message to edit not found' }, 404)

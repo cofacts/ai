@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ChatSessionState } from '@/lib/chatCache'
+import type { Attachment } from '@/lib/runsApi'
 import {
   INITIAL_CHAT_STATE,
   chatCacheKey,
@@ -52,7 +53,7 @@ export function useChat({ sessionId }: UseChatOptions) {
    * wasn't sent (another window's run holds the session).
    */
   const sendMessage = useCallback(
-    (text: string, files: Array<File> = []) =>
+    (text: string, files: Array<Attachment> = []) =>
       sendChatMessage(queryClient, sessionId, text, files),
     [queryClient, sessionId],
   )
@@ -81,8 +82,8 @@ export function useChat({ sessionId }: UseChatOptions) {
   }, [sessionId])
 
   /**
-   * Take a message waiting for the run back. Resolves to its text for the
-   * input, or null when the run already has it (the notice says so).
+   * Take a message waiting for the run back. Resolves to its text and files for
+   * the input, or null when the run already has it (the notice says so).
    */
   const withdraw = useCallback(
     (id: string) => withdrawPending(queryClient, sessionId, id),
@@ -101,6 +102,7 @@ export function useChat({ sessionId }: UseChatOptions) {
     messages: data.messages,
     isStreaming: data.isStreaming,
     pending: data.pending,
+    uploading: data.uploading,
     error,
     notice: data.notice,
     interrupted: data.interrupted,

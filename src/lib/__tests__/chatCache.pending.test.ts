@@ -2,10 +2,12 @@
 import { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
+  ATTACHMENT_REJECTED_MESSAGE,
   INITIAL_CHAT_STATE,
   PENDING_SENT_NOTICE,
   chatCacheKey,
   connectSessionEvents,
+  ownFilesOf,
   pendingText,
   rebuildChatState,
   sendChatMessage,
@@ -255,7 +257,10 @@ describe('pending messages', () => {
       ...INITIAL_CHAT_STATE,
       pending: [item('p1', 'one'), item('p2', 'two')],
     })
-    expect(await withdrawPending(qc, 's', 'p1')).toBe('one')
+    expect(await withdrawPending(qc, 's', 'p1')).toEqual({
+      text: 'one',
+      attachments: [],
+    })
     expect(fetchMock.mock.calls[0]![1].method).toBe('DELETE')
     expect(state()?.pending.map((p) => p.id)).toEqual(['p2'])
     expect(state()?.notice).toBeNull()
@@ -265,17 +270,152 @@ describe('pending messages', () => {
     expect(state()?.notice).toBe(PENDING_SENT_NOTICE)
   })
 
-  test('a send with files while a run streams is not queued', async () => {
-    const feed = openFeed()
-    route([feed.response], {
-      '/api/runs/s/start': () => json({ detail: { reason: 'busy' } }, 409),
+  describe('attachments', () => {
+    const uploaded = {
+      fileData: {
+        fileUri: 'gs://bucket/cofacts_ai/u/s/user-upload-a.png/0',
+        mimeType: 'image/png',
+        displayName: 'user-upload-a.png',
+      },
+    }
+    const queuedWithFile = (id: string): PendingItem => ({
+      id,
+      parts: [
+        { text: 'look' },
+        { text: '[Uploaded Artifact: "user-upload-a.png"]' },
+        uploaded,
+        { text: '[SYSTEM] This message was sent at now.' },
+      ],
+      createdAt: 1,
     })
-    connect()
-    feed.push(hist(ev('cur', 'user', 'q')), msg(searching()), synced(true))
-    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
-    const file = new File(['x'], 'a.txt', { type: 'text/plain' })
-    expect(await sendChatMessage(qc, 's', 'with file', [file])).toBe(false)
-    expect(state()?.pending).toEqual([])
-    expect(state()?.notice).toBeTruthy()
+
+    async function streaming(handlers: Parameters<typeof route>[1]) {
+      const feed = openFeed()
+      route([feed.response], handlers)
+      connect()
+      feed.push(hist(ev('cur', 'user', 'q')), msg(searching()), synced(true))
+      await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+      return feed
+    }
+
+    test('a send with a file while a run streams is queued; the window shows it as uploading, then queued with its own File', async () => {
+      let answer!: () => void
+      const gate = new Promise<void>((r) => (answer = r))
+      await streaming({
+        '/api/runs/s/start': async () => {
+          await gate
+          return json({ queued: true, pendingId: 'p1' }, 202)
+        },
+      })
+      const file = new File(['x'], 'a.png', { type: 'image/png' })
+      const sent = sendChatMessage(qc, 's', 'look', [file])
+      await vi.waitFor(() => expect(state()?.uploading).toHaveLength(1))
+      expect(state()?.uploading[0]).toMatchObject({
+        text: 'look',
+        attachments: [file],
+      })
+      expect(state()?.pending).toEqual([])
+      answer()
+      expect(await sent).toBe(true)
+      expect(state()?.uploading).toEqual([])
+      expect(state()?.pending.map((p) => p.id)).toEqual(['p1'])
+      const call = fetchMock.mock.calls.find(
+        (c) => c[0] === '/api/runs/s/start',
+      )!
+      const parts = JSON.parse(call[1].body as string).newMessage.parts
+      expect(parts[1].inlineData).toMatchObject({
+        mimeType: 'image/png',
+        displayName: 'user-upload-a.png',
+      })
+      expect(ownFilesOf('s', 'p1')).toEqual([file])
+    })
+
+    test('withdrawing your own message gives back the File; another window gets references', async () => {
+      route([], {
+        '/api/runs/s/pending/p1': () => json({}, 200),
+        '/api/runs/s/pending/p2': () => json({}, 200),
+      })
+      const file = new File(['x'], 'a.png', { type: 'image/png' })
+      qc.setQueryData<ChatSessionState>(chatCacheKey('s'), {
+        ...INITIAL_CHAT_STATE,
+        pending: [queuedWithFile('p1'), queuedWithFile('p2')],
+      })
+      // p1 was sent by this window.
+      await sendLocal(file, 'p1')
+      expect(await withdrawPending(qc, 's', 'p1')).toEqual({
+        text: 'look',
+        attachments: [file],
+      })
+      expect(ownFilesOf('s', 'p1')).toBeUndefined()
+      expect(await withdrawPending(qc, 's', 'p2')).toEqual({
+        text: 'look',
+        attachments: [
+          {
+            kind: 'uploaded',
+            name: 'user-upload-a.png',
+            mimeType: 'image/png',
+            fileUri: uploaded.fileData.fileUri,
+          },
+        ],
+      })
+    })
+
+    /** Queues a message with `file` from this window, answered with `id`. */
+    async function sendLocal(file: File, id: string) {
+      qc.setQueryData<ChatSessionState>(chatCacheKey('s'), (prev) => ({
+        ...prev!,
+        isStreaming: true,
+      }))
+      fetchMock.mockImplementationOnce(() =>
+        Promise.resolve(json({ queued: true, pendingId: id }, 202)),
+      )
+      await sendChatMessage(qc, 's', 'look', [file])
+    }
+
+    test('sending an uploaded reference sends fileData and the placeholder, no bytes', async () => {
+      await streaming({
+        '/api/runs/s/start': () => json({ queued: true, pendingId: 'p1' }, 202),
+      })
+      await sendChatMessage(qc, 's', 'again', [
+        {
+          kind: 'uploaded',
+          name: 'user-upload-a.png',
+          mimeType: 'image/png',
+          fileUri: uploaded.fileData.fileUri,
+        },
+      ])
+      const call = fetchMock.mock.calls.find(
+        (c) => c[0] === '/api/runs/s/start',
+      )!
+      const parts = JSON.parse(call[1].body as string).newMessage.parts
+      expect(parts.slice(0, 3)).toEqual([
+        { text: 'again' },
+        { text: '[Uploaded Artifact: "user-upload-a.png"]' },
+        uploaded,
+      ])
+      expect(ownFilesOf('s', 'p1')).toBeUndefined() // nothing local to restore
+    })
+
+    test('a refused upload ends the uploading state and reports it', async () => {
+      await streaming({
+        '/api/runs/s/start': () => json({ message: 'Invalid' }, 400),
+      })
+      const file = new File(['x'], 'a.txt', { type: 'text/plain' })
+      expect(await sendChatMessage(qc, 's', 'with file', [file])).toBe(false)
+      expect(state()?.uploading).toEqual([])
+      expect(state()?.pending).toEqual([])
+      expect(state()?.error).toBe(ATTACHMENT_REJECTED_MESSAGE)
+    })
+
+    test('a message leaving the queue forgets its own files', async () => {
+      const feed = await streaming({})
+      const file = new File(['x'], 'a.png', { type: 'image/png' })
+      await sendLocal(file, 'p1')
+      feed.push(pendingFrame([queuedWithFile('p1')]))
+      await vi.waitFor(() => expect(state()?.pending).toHaveLength(1))
+      feed.push(pendingFrame([]))
+      await vi.waitFor(() => expect(state()?.pending).toEqual([]))
+      expect(ownFilesOf('s', 'p1')).toBeUndefined()
+    })
   })
 })

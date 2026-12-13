@@ -34,6 +34,27 @@ export interface AdkAccess {
     userId: string,
     sessionId: string,
   ) => Promise<Array<AdkEvent> | null>
+  /**
+   * Saves a file as an artifact of the session (ADK's POST .../artifacts).
+   * It writes the artifact service only, not the session, so it can't make a
+   * running invocation stale. `canonicalUri` is where the bytes live.
+   */
+  saveArtifact: (args: {
+    userId: string
+    sessionId: string
+    filename: string
+    part: unknown
+  }) => Promise<{ version: number; canonicalUri: string }>
+  /**
+   * One version's metadata of one of the session's artifacts; null when the
+   * session has no such artifact version.
+   */
+  artifactVersion: (args: {
+    userId: string
+    sessionId: string
+    filename: string
+    version: number
+  }) => Promise<{ version: number; canonicalUri: string } | null>
   /** Writes session state (ADK's PATCH). */
   patchState: (
     userId: string,

@@ -51,7 +51,7 @@ plugin has nothing to inject into.
 How it works:
 
 - **The queue** is a Redis list `cofacts-ai:pending:{user}:{sid}` (items `{id, parts, createdAt}`,
-  text parts only, 24 h TTL). `POST /api/runs/:sid/start` while a run holds the lock does not 409
+  text parts and `fileData` references, never base64; 24 h TTL). `POST /api/runs/:sid/start` while a run holds the lock does not 409
   any more: one Lua script checks the lock and pushes (`{queued: true, pendingId}`). Edits still
   stop the run, and drop the queue. `DELETE /api/runs/:sid/pending/:pendingId` takes a message
   back (404 when the run has taken it in already).
@@ -71,8 +71,38 @@ How it works:
   answer these instead", so a stop continues too. After an interruption (a redeploy, the time limit,
   an ADK error) nothing continues; the messages stay queued and go along with the user's next
   message (`start()` takes them first, as one user message).
-- **Attachments** are not queued yet: a message with files sent while a run holds the session still
-  gets 409 `{detail: {reason: 'busy'}}` and the browser disables attaching while a reply streams.
+- **Attachments** wait in the queue as references. When `/start` would queue a message with
+  `inlineData` parts, the BFF first saves each file as an artifact of the session through ADK's
+  `POST /apps/{app}/users/{user}/sessions/{sid}/artifacts` (named by the part's `displayName`, with
+  the `user-upload-` prefix). That route writes the artifact service only, never the session, so
+  it can't make the running invocation stale. Each inline part is replaced by what
+  `SaveFilesAsArtifactsPlugin` would have made: the `[Uploaded Artifact: "<name>"]` text, then a
+  `fileData {fileUri: canonicalUri, mimeType, displayName}`. Only then does the enqueue Lua script
+  run; if the run ended meanwhile (it returns 0) a run starts with the same already-uploaded parts
+  (the plugin passes `fileData` through, so nothing is uploaded twice). The injected event copies
+  parts verbatim, which is why the queue must never hold base64.
+  _Local development_: ADK's in-memory artifact service gives a `memory://` URI the model can't
+  read; the plugin skips `fileData` for those too. Such a file stays `inlineData` in the queue item
+  (bytes in Redis and in the stored event); it is for dev only and not an issue on GCS.
+- **`fileData` from the browser is checked on every `/start`** (not for an edit, whose attachments
+  come from ADK's stored copy): a withdrawn message is sent again by its references, and without a
+  check a user could name another user's `gs://` object and have the verifier read it with the
+  service account. The BFF takes `<filename>/<version>` from the URI's tail (the filename is the
+  part's `displayName` when the URI ends with it, else the last path segment, so names with a `/`
+  work), asks ADK `GET .../sessions/{sid}/artifacts/{name}/versions/{version}/metadata` for this
+  user's session, and accepts only if the returned `canonicalUri` equals the given URI exactly;
+  anything else (malformed, not found, other session or user, another bucket) is 400. No bucket
+  setting is needed in the BFF, and so no deploy change. (The verifier's own check against the
+  session's artifacts stays: this keeps junk out of the queue and the stored event.)
+- **Withdrawing does not delete artifacts.** ADK's delete route removes a filename with all its
+  versions, and the same `displayName` (say `user-upload-a.png`) can belong to another message of
+  the session. The files stay under the session, as every upload does.
+- **Browser**: the input holds `File | UploadedRef`. A message sent while a run goes shows as
+  「上傳中」 (with local previews) until the server's item arrives. The window that sent a queued
+  message keeps its `File`s by pending id, so withdrawing it restores them with previews; another
+  window, or a reload, restores `UploadedRef`s from the item's `fileData` parts, which are sent
+  again as references without uploading. Attaching, pasting and dropping stay open while a reply
+  streams.
 
 ### Consequences
 
@@ -94,7 +124,8 @@ How it works:
 
 `src/server/runs/__tests__/runBus.test.ts` (real Redis: queue, withdraw, the end-of-run race in both
 orders, continuation (also after a stop), edit drops the queue, cross-process, feed open, an
-injected event before its predecessor), `src/lib/__tests__/chatCache.pending.test.ts`, the chat
+injected event before its predecessor, attachments: upload then queue with no base64 in Redis, the
+dev inline fallback, the run ending during the upload, and the `fileData` check), `src/lib/__tests__/chatCache.pending.test.ts`, the chat
 component tests, and `adk/cofacts_ai/tests/test_pending_messages_plugin.py`.
 
 ## Pros and Cons of the Options

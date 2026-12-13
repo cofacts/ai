@@ -3,16 +3,21 @@ import { UserMessage, messageText } from './UserMessage'
 import { AgentMessage } from './AgentMessage'
 import { FeedbackButtons } from './FeedbackButtons'
 import { ChatInput } from './ChatInput'
-import { PendingMessage } from './PendingMessage'
+import { PendingMessage, UploadingMessage } from './PendingMessage'
 import styles from './ChatArea.module.css'
 import type { EditingMessage } from './ChatInput'
 import type { ChatMessage } from '@/lib/adk'
-import type { PendingItem } from '@/lib/runsApi'
+import type { Attachment, PendingItem } from '@/lib/runsApi'
+import type { UploadingItem, WithdrawnMessage } from '@/lib/chatCache'
+import { ownFilesOf } from '@/lib/chatCache'
 
 interface ChatAreaProps {
   messages: Array<ChatMessage>
   isStreaming: boolean
-  onSendMessage: (text: string, files: Array<File>) => void | Promise<boolean>
+  onSendMessage: (
+    text: string,
+    files: Array<Attachment>,
+  ) => void | Promise<boolean>
   onStop?: () => void
   /**
    * Replaces the user message `eventId` (see editAndRewind). Resolves to
@@ -21,11 +26,13 @@ interface ChatAreaProps {
   onEditMessage?: (eventId: string, text: string) => Promise<boolean>
   /** Messages sent while the run went, waiting for it to take them in. */
   pending?: Array<PendingItem>
+  /** Messages of this window whose files are still going up. */
+  uploading?: Array<UploadingItem>
   /**
-   * Takes a waiting message back; resolves to its text, or null when the
-   * run already has it.
+   * Takes a waiting message back; resolves to its text and files, or null
+   * when the run already has it.
    */
-  onWithdrawPending?: (id: string) => Promise<string | null>
+  onWithdrawPending?: (id: string) => Promise<WithdrawnMessage | null>
   /** Takes a waiting message back and drops it. */
   onDeletePending?: (id: string) => Promise<void>
   sessionId?: string
@@ -40,6 +47,7 @@ export function ChatArea({
   onStop,
   onEditMessage,
   pending = [],
+  uploading = [],
   onWithdrawPending,
   onDeletePending,
   sessionId,
@@ -71,12 +79,15 @@ export function ChatArea({
   // A withdrawn message on its way into the input (see ChatInput `prefill`).
   const [prefill, setPrefill] = useState<{
     text: string
+    attachments: Array<Attachment>
     nonce: number
   } | null>(null)
   const recall = useCallback(
     async (id: string) => {
-      const text = await onWithdrawPending?.(id)
-      if (text) setPrefill((prev) => ({ text, nonce: (prev?.nonce ?? 0) + 1 }))
+      const taken = await onWithdrawPending?.(id)
+      if (taken && (taken.text || taken.attachments.length > 0)) {
+        setPrefill((prev) => ({ ...taken, nonce: (prev?.nonce ?? 0) + 1 }))
+      }
     },
     [onWithdrawPending],
   )
@@ -90,7 +101,7 @@ export function ChatArea({
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight
     }
-  }, [messages, pending.length])
+  }, [messages, pending.length, uploading.length])
 
   return (
     <>
@@ -150,8 +161,17 @@ export function ChatArea({
           <PendingMessage
             key={item.id}
             item={item}
+            files={ownFilesOf(sessionId ?? '', item.id)}
             onEdit={(i) => void recall(i.id)}
             onDelete={(i) => void onDeletePending?.(i.id)}
+          />
+        ))}
+
+        {uploading.map((u) => (
+          <UploadingMessage
+            key={u.id}
+            text={u.text}
+            attachments={u.attachments}
           />
         ))}
 
