@@ -481,12 +481,15 @@ function ReplyRequestsPanel({
   const queryClient = useQueryClient()
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: ['GetArticle', articleId] })
+  const [statusMessage, setStatusMessage] = useState<string | null>(null)
 
   const vote = useMutation({
     mutationFn: (input: { replyRequestId: string; vote: ReplyRequestVote }) =>
       voteReplyRequest({ data: input }),
+    onMutate: () => setStatusMessage(null),
     // Keep the votes disabled until the page shows the new counts: the buttons show ownVote.
     onSuccess: refresh,
+    onError: () => setStatusMessage('沒有成功，請稍後再試。'),
   })
 
   const visible = visibleReplyRequests(replyRequests, { loggedIn: !!user })
@@ -500,7 +503,8 @@ function ReplyRequestsPanel({
         return {
           id: request.id,
           user: author ?? null,
-          reason: request.reason ?? '',
+          // Some end with many blank lines, which whitespace-pre-wrap would show.
+          reason: (request.reason ?? '').trim(),
           date: request.updatedAt ?? request.createdAt,
           positiveCount: request.positiveFeedbackCount ?? 0,
           negativeCount: request.negativeFeedbackCount ?? 0,
@@ -530,6 +534,7 @@ function ReplyRequestsPanel({
               : undefined,
         }
       })}
+      statusMessage={statusMessage}
       form={
         <ReplyRequestForm
           user={user}

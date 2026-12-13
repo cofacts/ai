@@ -27,7 +27,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '網友回報補充 in 原始訊息 on /article/:id (Penpot MessagePage-1440, block Comment): the 補充 (Content/MessageListItem), then the form under a dashed line. Not in Penpot: the text when there is no 補充.',
+          '網友回報補充 in 原始訊息 on /article/:id (Penpot MessagePage-1440, block Comment): the 補充 (Content/MessageListItem), then the form under a dashed line. Not in Penpot: the text when there is no 補充, and the message when a vote fails.',
       },
     },
   },
@@ -76,5 +76,15 @@ export const Empty: Story = {
     await expect(
       within(canvasElement).getByText('還沒有網友補充。'),
     ).toBeInTheDocument()
+  },
+}
+
+/** A vote that failed, e.g. the login expired. */
+export const VoteFailed: Story = {
+  args: { statusMessage: '沒有成功，請稍後再試。' },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText('沒有成功，請稍後再試。'),
+    ).toHaveAttribute('role', 'status')
   },
 }

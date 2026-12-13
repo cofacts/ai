@@ -12,9 +12,12 @@ export type ReplyRequestEntry = ReplyRequestItemProps & { id: string }
  */
 export function ReplyRequests({
   replyRequests,
+  statusMessage,
   form,
 }: {
   replyRequests: ReadonlyArray<ReplyRequestEntry>
+  /** Why a vote failed, announced to screen readers. */
+  statusMessage?: string | null
   /** ReplyRequestForm, with the page's data and writes. */
   form: ReactNode
 }) {
@@ -40,6 +43,13 @@ export function ReplyRequests({
           ))}
         </ul>
       )}
+      {/* Always mounted, so a new message is announced; takes no space while empty. */}
+      <p
+        role="status"
+        className="text-type-caption text-text-secondary empty:-mt-spacing-16"
+      >
+        {statusMessage}
+      </p>
       <div className="border-t border-dashed border-border-control pt-spacing-16">
         {form}
       </div>
