@@ -370,6 +370,13 @@ export type GetArticleQuery = {
         avatarData: string | null
       } | null
     } | null> | null
+    stats: Array<{
+      date: string
+      webVisit: number | null
+      lineVisit: number | null
+      liffVisit: number
+      liff: Array<{ source: string; visit: number }>
+    } | null> | null
     articleReplies: Array<{
       replyId: string
       replyType: ReplyTypeEnum | null
@@ -1561,6 +1568,45 @@ export const GetArticleDocument = {
                             {
                               kind: 'Field',
                               name: { kind: 'Name', value: 'avatarData' },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'stats' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'date' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'webVisit' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'lineVisit' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'liffVisit' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'liff' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'source' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'visit' },
                             },
                           ],
                         },
