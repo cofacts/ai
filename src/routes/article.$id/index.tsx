@@ -25,6 +25,7 @@ import { ReplyRequestForm } from './-components/ReplyRequestForm'
 import { ReplyRequests } from './-components/ReplyRequests'
 import { ViewChart, ViewChartPlaceholder } from './-components/ViewChart'
 import { RelatedArticles } from './-components/RelatedArticles'
+import { ReplySubmittedNotice } from './-components/ReplySubmittedNotice'
 import {
   addArticleCategory,
   categoriesQuery,
@@ -370,6 +371,9 @@ function ArticlePage() {
             replyRequests={article.replyRequests}
           />
         </ArticleSection>
+
+        {/* Above the banner, not under it: the replies hang from the banner with no gap. */}
+        {location.state.replySubmitted && <ReplySubmittedNotice />}
 
         <ArticleSection
           id={ARTICLE_SECTION_IDS.replies}
@@ -1050,6 +1054,7 @@ function ArticleActionsPanel({
 
   return (
     <ArticleActions
+      replyHref={`/article/${encodeURIComponent(articleId)}/reply/new`}
       onShare={() => void share()}
       onReport={
         authorId && canReportAbuse(user?.id, authorId)
