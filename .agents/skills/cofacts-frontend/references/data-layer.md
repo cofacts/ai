@@ -68,7 +68,10 @@ through TanStack Start server functions and the TanStack Query cache.
 6. **Set `staleTime` per query**, greater than 0 (otherwise the browser refetches right after SSR).
 7. Data the page can render without (a sidebar widget, below-the-fold extras) uses `useQuery`
    or a nested Suspense boundary instead, so its failure doesn't fail the page. To start it
-   early, call `ensureQueryData` in the loader without `await`.
+   early, call `ensureQueryData` in the loader without `await`. A query started that way is read
+   with `useSuspenseQuery` in a Suspense boundary, not `useQuery`: its data often reaches the
+   browser before hydration, and `useQuery` would then render it over the server's loading HTML
+   (a hydration error). Example: the view chart in `src/routes/article.$id/index.tsx`.
 8. **A route that only works with history state** (data handed over by `navigate({ state })`,
    kept out of the URL) sets `ssr: false` and, in `beforeLoad`, throws
    `redirect({ to: <the page that sets the state>, replace: true })` when the state is missing.
