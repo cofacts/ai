@@ -126,12 +126,14 @@ export const countArticles = createServerFn({ method: 'GET' })
     return data.ListArticles?.totalCount ?? 0
   })
 
-// The RSS feed of the list as filtered. Feeds are read by anyone, so 我… filters are left out.
+// The RSS feed of the list as filtered. As on rumors-site, the 我… filters carry the logged-in
+// visitor's id, so the feed lists what the page lists.
 export const articlesFeedUrl = createServerFn({ method: 'GET' })
   .validator(readSearch)
-  .handler(({ data: { search } }) =>
-    getFeedUrl(articleListVariables(search, { userId: undefined })),
-  )
+  .handler(async ({ data: { search } }) => {
+    const userId = needsVisitor(search) ? await getVisitorId() : undefined
+    return getFeedUrl(articleListVariables(search, { userId }))
+  })
 
 // queryKey = [GraphQL operation name, variables]; key and queryFn live together.
 export const articlesQuery = (search: ArticleListSearch) =>
