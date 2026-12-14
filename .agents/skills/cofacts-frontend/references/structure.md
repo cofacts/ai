@@ -39,13 +39,12 @@ Colocate per component: `Foo.tsx`, `Foo.stories.tsx`, `Foo.module.css` (only whe
   keyframes, `::before` decoration, scroll-driven animation, third-party DOM. **No CSS-in-JS.**
 - `src/styles/global.css` holds only truly global rules (Tailwind import, tokens, body base,
   focus ring). Component styles never go there.
-- Variants with `class-variance-authority` (cva). Penpot's named variant properties map 1:1 to
-  cva `variants`.
+- Variants with `class-variance-authority` (cva).
 - Merge classes with `cn()` from `@/lib/utils`. It is configured with the token names
   (`twMergeTheme`); a plain `twMerge` would drop `text-type-body-m` when merged with `text-text-primary`.
 - Props: plain TypeScript types describing the fields a component needs. No GraphQL fragments.
   When a component should reuse a query's type, take a subtype of the codegen result type.
-- One responsive component replaces Penpot's desktop / `-Mobile` pairs.
+- One responsive component per UI element, never separate desktop and mobile components.
 - Icons live in `src/components/icons/`, as three components (all `aria-hidden`, colored by
   `currentColor`):
   - `MaterialIcon`: a Material Symbol (Rounded, the designer's settings) by name, `filled` for

@@ -125,8 +125,7 @@ board, a screenshot or another draft) attached to the issue or PR; the Penpot fi
 **Cofacts-2026** holds the original drafts and is no longer kept in step. The
 `cofacts-frontend` skill (`.agents/skills/cofacts-frontend/`) holds the working rules: token →
 class mapping, Penpot MCP recipes for reading sketches, accessibility, file layout, and the data
-layer. This section
-is only the overview.
+layer. This section is only the overview.
 
 - **Tokens:** `design/tokens.json` is the only source, edited directly. `pnpm tokens` generates
   `src/styles/tokens.css` (CSS variables + Tailwind `@theme`), `src/styles/tokens.generated.ts`
@@ -139,7 +138,7 @@ is only the overview.
   `prefers-color-scheme` unless `<html data-theme>` forces one. Components never use `dark:`.
 - **Global CSS:** `src/styles/global.css` holds only site-wide rules (tokens, body base, the
   focus ring).
-- **Components:** `src/components/ui/` holds the Penpot Base components (Button, Badge,
+- **Components:** `src/components/ui/` holds the base UI components (Button, Badge,
   Toggle, Input, Checkbox, Switch, RadioGroup, Select); icons (`MaterialIcon`, `BrandIcon`,
   `StatusIcon`) are in `src/components/icons/`; shared Cofacts components such as
   `FactCheckReplyTitle` live in `src/components/`. Each has a story; older ones also link their
