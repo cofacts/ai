@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest'
+
+import { articleListVariables, needsVisitor, toggleStatus } from '../-lib'
+import { articleListSearchSchema } from '@/lib/search-params'
+
+const parse = (search: Record<string, string>) =>
+  articleListSearchSchema.parse(search)
+
+describe('articleListVariables', () => {
+  it('with nothing chosen, lists everything, most recently reported first', () => {
+    expect(articleListVariables(parse({}), { userId: undefined })).toEqual({
+      filter: {},
+      orderBy: [{ lastRequestedAt: 'DESC' }],
+    })
+  })
+
+  it('maps 篩選條件 as rumors-site does', () => {
+    const { filter } = articleListVariables(
+      parse({ status: 'asked-many,replied-many,has-useful-reply' }),
+      { userId: undefined },
+    )
+    expect(filter).toEqual({
+      replyRequestCount: { GTE: 2 },
+      replyCount: { GTE: 3 },
+      hasArticleReplyWithMorePositiveFeedback: true,
+    })
+    expect(
+      articleListVariables(parse({ status: 'no-reply' }), { userId: undefined })
+        .filter,
+    ).toEqual({ replyCount: { EQ: 0 } })
+  })
+
+  it('skips only the statuses about the visitor when nobody is logged in', () => {
+    const search = parse({
+      status: 'asked-once,replied-by-me,reported-by-me',
+    })
+    expect(articleListVariables(search, { userId: undefined }).filter).toEqual({
+      replyRequestCount: { EQ: 1 },
+    })
+    expect(articleListVariables(search, { userId: 'u1' }).filter).toEqual({
+      replyRequestCount: { EQ: 1 },
+      articleRepliesFrom: { userId: 'u1', exists: true },
+      selfOnly: true,
+    })
+    expect(
+      articleListVariables(parse({ status: 'not-replied-by-me' }), {
+        userId: 'u1',
+      }).filter,
+    ).toEqual({ articleRepliesFrom: { userId: 'u1', exists: false } })
+  })
+
+  it('maps 被認為, 格式 and 主題 to the API values', () => {
+    const { filter } = articleListVariables(
+      parse({
+        replyType: 'rumor,not-article',
+        media: 'image,video',
+        topic: 'c2,c1',
+      }),
+      { userId: undefined },
+    )
+    expect(filter).toEqual({
+      articleReply: { replyTypes: ['RUMOR', 'NOT_ARTICLE'] },
+      articleTypes: ['IMAGE', 'VIDEO'],
+      categoryIds: ['c1', 'c2'],
+    })
+  })
+
+  it('filters 時間 on when the message was first reported', () => {
+    expect(
+      articleListVariables(parse({ period: '7d' }), { userId: undefined })
+        .filter.createdAt,
+    ).toEqual({ GTE: 'now+8h-7d/d-8h' })
+    expect(
+      articleListVariables(parse({ from: '2026-11-01', to: '2026-11-30' }), {
+        userId: undefined,
+      }).filter.createdAt,
+    ).toEqual({
+      GTE: '2026-11-01T00:00:00.000+08:00',
+      LTE: '2026-11-30T23:59:59.999+08:00',
+    })
+  })
+
+  it.each([
+    ['most-requested', { replyRequestCount: 'DESC' }],
+    ['last-replied', { lastRepliedAt: 'DESC' }],
+  ])('sorts %s', (sort, orderBy) => {
+    expect(
+      articleListVariables(parse({ sort }), { userId: undefined }).orderBy,
+    ).toEqual([orderBy])
+  })
+})
+
+describe('needsVisitor', () => {
+  it('is true only with a status about the visitor', () => {
+    expect(needsVisitor(parse({ status: 'asked-once' }))).toBe(false)
+    expect(needsVisitor(parse({ status: 'not-replied-by-me' }))).toBe(true)
+  })
+})
+
+describe('toggleStatus', () => {
+  it('adds and removes a status', () => {
+    expect(toggleStatus([], 'replied-many')).toEqual(['replied-many'])
+    expect(toggleStatus(['replied-many'], 'replied-many')).toEqual([])
+  })
+
+  it('selecting one of an exclusive pair unselects the other', () => {
+    expect(toggleStatus(['asked-once', 'replied-many'], 'asked-many')).toEqual([
+      'replied-many',
+      'asked-many',
+    ])
+    expect(toggleStatus(['replied-many'], 'no-reply')).toEqual(['no-reply'])
+    expect(toggleStatus(['has-useful-reply'], 'no-useful-reply')).toEqual([
+      'no-useful-reply',
+    ])
+  })
+})

@@ -27,9 +27,22 @@ msgstr "{author} 認為不在查證範圍"
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, other {被引用 # 次}}"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "{draftCount, plural, one {Show # result} other {Show # results}}"
+msgstr "{draftCount, plural, other {顯示 # 則結果}}"
+
 #: src/components/ArticleCard.tsx
 msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
 msgstr "{replyRequestCount, plural, other {被回報 # 次}}"
+
+#: src/routes/(lists)/-components/ArticleList.tsx
+msgid "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
+msgstr "{totalCount, plural, other {共 # 則訊息，已顯示 {shown} 則}}"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgctxt "Time range dropdown"
+msgid "All"
+msgstr "時間不限"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Anonymous user"
@@ -39,7 +52,16 @@ msgstr "匿名使用者"
 msgid "Anything else you'd like to add?"
 msgstr "還有什麼想補充的嗎？"
 
+#: src/routes/(lists)/-lib.ts
+msgid "Asked many times"
+msgstr "熱門回報"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Asked only once"
+msgstr "僅一人回報"
+
 #: src/components/ArticleMedia.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "Audio"
 msgstr "語音訊息"
 
@@ -47,17 +69,45 @@ msgstr "語音訊息"
 msgid "Bust Hoaxes"
 msgstr "查核闢謠"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Choose topics"
+msgstr "選擇主題"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Clear"
+msgstr "清除"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Close"
+msgstr "關閉"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Conditions"
+msgstr "篩選條件"
+
 #: src/components/FactCheckReplyTitle.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "contains misinformation"
 msgstr "含有不實訊息"
 
 #: src/components/FactCheckReplyTitle.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "contains personal perspective"
 msgstr "含有個人意見"
 
 #: src/components/FactCheckReplyTitle.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "contains true information"
 msgstr "含有正確訊息"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgctxt "Time range dropdown"
+msgid "Custom"
+msgstr "自訂範圍"
+
+#: src/routes/(lists)/articles.tsx
+msgid "Dubious Messages"
+msgstr "可疑訊息"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to load."
@@ -66,6 +116,14 @@ msgstr "載入失敗。"
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to send. Please try again later."
 msgstr "送出失敗，請稍後再試。"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Filter"
+msgstr "篩選"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Filter ({chosen})"
+msgstr "篩選（{chosen}）"
 
 #: src/components/DisputedMessage.tsx
 msgctxt "disputed message"
@@ -83,12 +141,26 @@ msgctxt "disputed message"
 msgid "First reported <0>{0}</0>"
 msgstr "首次回報於 <0>{0}</0>"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Format"
+msgstr "格式"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgctxt "date range"
+msgid "From"
+msgstr "從"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Has useful replies"
+msgstr "查核有效"
+
 #: src/components/ReactionGroup.tsx
 #: src/components/ReplyFeedback.tsx
 msgid "Helpful"
 msgstr "有幫助"
 
 #: src/components/ArticleMedia.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "Image"
 msgstr "圖片"
 
@@ -96,7 +168,20 @@ msgstr "圖片"
 msgid "Image message"
 msgstr "圖片訊息"
 
+#: src/routes/(lists)/-lib.ts
+msgid "In 1 Day"
+msgstr "一天內"
+
+#: src/routes/(lists)/-lib.ts
+msgid "In 1 Month"
+msgstr "一個月內"
+
+#: src/routes/(lists)/-lib.ts
+msgid "In 1 Week"
+msgstr "一週內"
+
 #: src/components/FactCheckReplyTitle.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "invalid request"
 msgstr "不在查證範圍"
 
@@ -104,9 +189,39 @@ msgstr "不在查證範圍"
 msgid "Load More"
 msgstr "載入更多"
 
+#: src/routes/(lists)/-components/ArticleList.tsx
+msgctxt "message list"
+msgid "Load More"
+msgstr "查看更多"
+
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(lists)/-components/ArticleList.tsx
 msgid "Loading…"
 msgstr "載入中…"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Marked as"
+msgstr "被認為"
+
+#: src/routes/(lists)/-components/ArticleList.tsx
+msgid "Message list"
+msgstr "訊息列表"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Most asked"
+msgstr "最多人回報"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Most recently asked"
+msgstr "最近被回報"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Most recently replied"
+msgstr "最近被查核"
+
+#: src/routes/(lists)/-components/ArticleList.tsx
+msgid "No messages match these filters."
+msgstr "沒有符合條件的訊息。"
 
 #: src/components/ReplyFeedback.tsx
 msgid "No one has said why it is helpful yet."
@@ -120,10 +235,18 @@ msgstr "還沒有人留下沒幫助的理由。"
 msgid "No preview"
 msgstr "無法預覽"
 
+#: src/routes/(lists)/-lib.ts
+msgid "No useful reply yet"
+msgstr "尚無有效查核"
+
 #: src/components/ReactionGroup.tsx
 #: src/components/ReplyFeedback.tsx
 msgid "Not helpful"
 msgstr "沒幫助"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Not replied by me"
+msgstr "我沒查過的"
 
 #: src/components/ArticleCard.tsx
 msgid "Original message"
@@ -153,10 +276,22 @@ msgstr "大家留下的理由"
 msgid "References"
 msgstr "資料佐證"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Remove the topic {title}"
+msgstr "取消主題「{title}」"
+
 #. placeholder {0}: formatDate(created, new Date(now), locale)
 #: src/components/FactCheckReply.tsx
 msgid "Replied <0>{0}</0>"
 msgstr "回應於 <0>{0}</0>"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Replied by me"
+msgstr "我查核過的"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Replied many times"
+msgstr "多份查核"
 
 #: src/components/ArticleStats.tsx
 msgid "replies"
@@ -178,6 +313,10 @@ msgstr "檢舉這則理由（另開新分頁）"
 #: src/components/ReactionGroup.tsx
 msgid "Report this reply"
 msgstr "檢舉這則回應"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Reported by me"
+msgstr "我送出的"
 
 #: src/components/ArticleStats.tsx
 msgid "reports"
@@ -203,9 +342,21 @@ msgstr "收合全文"
 msgid "Show More"
 msgstr "閱讀全文"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Show results"
+msgstr "顯示結果"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Sort by"
+msgstr "排序"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Submit"
 msgstr "送出"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Text"
+msgstr "文字"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Thanks for your feedback"
@@ -219,7 +370,20 @@ msgstr "圖片暫時無法顯示"
 msgid "This is a video message. Open it to see the original video."
 msgstr "這則是影片訊息，點開查看原始影片"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Time"
+msgstr "時間"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "to"
+msgstr "到"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Topic"
+msgstr "主題"
+
 #: src/components/ArticleMedia.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "Video"
 msgstr "影片"
 
@@ -230,3 +394,7 @@ msgstr "影片訊息"
 #: src/components/ReplyFeedback.tsx
 msgid "Why do you think it is not useful?"
 msgstr "為什麼你覺得沒有幫助？"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Zero replies"
+msgstr "無人查核"
