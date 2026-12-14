@@ -4,6 +4,8 @@ msgstr ""
 "Language: en\n"
 
 #: src/components/HyperlinkPreview.tsx
+#: src/routes/(lists)/-components/IftttDialog.tsx
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid " (opens in a new tab)"
 msgstr " (opens in a new tab)"
 
@@ -36,6 +38,7 @@ msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times
 msgstr "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/ReplyList.tsx
 msgid "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
 msgstr "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
 
@@ -43,6 +46,10 @@ msgstr "{totalCount, plural, one {# message, {shown} shown} other {# messages, {
 msgctxt "LineChart"
 msgid "{value, plural, one {# time} other {# times}}"
 msgstr "{value, plural, one {# time} other {# times}}"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Advanced"
+msgstr "Advanced"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
@@ -89,6 +96,7 @@ msgstr "Clear"
 
 #: src/components/DialogCloseButton.tsx
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
+#: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Close"
 msgstr "Close"
 
@@ -116,6 +124,23 @@ msgstr "Contains personal perspective"
 msgid "contains true information"
 msgstr "Contains true information"
 
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Copied"
+msgstr "Copied"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Copied to clipboard!"
+msgstr "Copied to clipboard!"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Copy"
+msgstr "Copy"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Copy this list's RSS URL"
+msgstr "Copy this list's RSS URL"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
 msgid "Custom"
@@ -130,6 +155,10 @@ msgstr "Dr.Message"
 msgid "Dubious Messages"
 msgstr "Dubious Messages"
 
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Email"
+msgstr "Email"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to load."
 msgstr "Failed to load."
@@ -137,6 +166,10 @@ msgstr "Failed to load."
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to send. Please try again later."
 msgstr "Failed to send. Please try again later."
+
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Feedly"
+msgstr "Feedly"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Filter"
@@ -162,6 +195,14 @@ msgctxt "disputed message"
 msgid "First reported <0>{0}</0>"
 msgstr "First reported <0>{0}</0>"
 
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "For \"If this\", choose RSS Feed, and paste the Feed URL you copied when it asks for one."
+msgstr "For \"If this\", choose RSS Feed, and paste the Feed URL you copied when it asks for one."
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "For \"Then that\", choose where the news should go. IFTTT will walk you through signing in and setting it up."
+msgstr "For \"Then that\", choose where the news should go. IFTTT will walk you through signing in and setting it up."
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Format"
 msgstr "Format"
@@ -171,6 +212,14 @@ msgctxt "date range"
 msgid "From"
 msgstr "From"
 
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Get RSS Feed Link"
+msgstr "Get RSS Feed Link"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Go to <0>https://ifttt.com/create/<1> (opens in a new tab)</1></0>"
+msgstr "Go to <0>https://ifttt.com/create/<1> (opens in a new tab)</1></0>"
+
 #: src/routes/(lists)/-lib.ts
 msgid "Has useful replies"
 msgstr "Has useful replies"
@@ -179,6 +228,10 @@ msgstr "Has useful replies"
 #: src/components/ReplyFeedback.tsx
 msgid "Helpful"
 msgstr "Helpful"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "IFTTT (If this then that) links a trigger (this) to an action (that). You can set it up to send what is new in Cofacts' Dubious Messages, Latest replies or Hoax for you, filtered as you like, to LINE, Slack or Telegram."
+msgstr "IFTTT (If this then that) links a trigger (this) to an action (that). You can set it up to send what is new in Cofacts' Dubious Messages, Latest replies or Hoax for you, filtered as you like, to LINE, Slack or Telegram."
 
 #: src/components/ArticleMedia.tsx
 #: src/routes/(lists)/-lib.ts
@@ -206,6 +259,11 @@ msgstr "In 1 Week"
 msgid "invalid request"
 msgstr "Outside the scope of fact-checking"
 
+#: src/routes/(lists)/replies.tsx
+msgctxt "page heading"
+msgid "Latest replies"
+msgstr "Latest replies"
+
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Line Inquery: {totalLineVisits}"
 msgstr "LINE inquiries: {totalLineVisits}"
@@ -219,12 +277,15 @@ msgid "Load More"
 msgstr "Load More"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/ReplyList.tsx
 msgctxt "message list"
 msgid "Load More"
 msgstr "Load More"
 
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/IftttDialog.tsx
+#: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Loading…"
 msgstr "Loading…"
 
@@ -233,6 +294,7 @@ msgid "Marked as"
 msgstr "Marked as"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Message list"
 msgstr "Message list"
 
@@ -249,6 +311,7 @@ msgid "Most recently replied"
 msgstr "Most recently replied"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/ReplyList.tsx
 msgid "No messages match these filters."
 msgstr "No messages match these filters."
 
@@ -284,6 +347,10 @@ msgstr "Opinion Sources"
 #: src/components/ArticleCard.tsx
 msgid "Original message"
 msgstr "Original message"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Quick setup"
+msgstr "Quick setup"
 
 #: src/components/ReactionGroup.tsx
 msgid "Rate this comment"
@@ -387,6 +454,22 @@ msgstr "Sort by"
 msgid "Submit"
 msgstr "Submit"
 
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Subscribe"
+msgstr "Subscribe"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Subscribe to {name} through IFTTT"
+msgstr "Subscribe to {name} through IFTTT"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Subscribe to Hoax for you"
+msgstr "Subscribe to Hoax for you"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Subscribe to Hoax for you on {name}"
+msgstr "Subscribe to Hoax for you on {name}"
+
 #: src/routes/(lists)/-lib.ts
 msgid "Text"
 msgstr "Text"
@@ -402,6 +485,10 @@ msgstr "The image can't be shown right now."
 #: src/components/ArticleMedia.tsx
 msgid "This is a video message. Open it to see the original video."
 msgstr "This is a video message. Open it to see the original video."
+
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Through IFTTT to"
+msgstr "Through IFTTT to"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Time"
@@ -424,6 +511,10 @@ msgctxt "TrendPlot"
 msgid "Unknown"
 msgstr "Unknown source"
 
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Via Feedrabbit"
+msgstr "Via Feedrabbit"
+
 #: src/components/ArticleMedia.tsx
 #: src/routes/(lists)/-lib.ts
 msgid "Video"
@@ -432,6 +523,10 @@ msgstr "Video"
 #: src/components/ArticleMedia.tsx
 msgid "Video message"
 msgstr "Video message"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Video: subscribe to {name} through IFTTT"
+msgstr "Video: subscribe to {name} through IFTTT"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Views in the past 30 days"

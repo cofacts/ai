@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useLingui } from '@lingui/react/macro'
 
 import { IFTTT_PLATFORMS, IftttDialog, iftttPlatforms } from './IftttDialog'
 import type { IftttPlatform } from './IftttDialog'
@@ -41,6 +42,7 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
     open: boolean
   }>({ platform: 'line', open: false })
 
+  const { t } = useLingui()
   const copyLink = () => {
     if (!feedUrl) return
     void navigator.clipboard.writeText(withSource(feedUrl, 'Others')).then(
@@ -60,7 +62,7 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
         <DropdownMenuTrigger
           ref={triggerRef}
           // The text shows from md up; below it the icon alone, so the name comes from here.
-          aria-label="訂閱本頁"
+          aria-label={t`Subscribe`}
           // 36px tall as in Penpot, which draws the 1px stroke inside the box: CSS adds the
           // border outside the padding, so the padding is 7px, not 8px, around the 20px icon.
           className={cn(
@@ -69,7 +71,7 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
           )}
         >
           <MaterialIcon name="rss_feed" />
-          <span className="hidden md:inline">訂閱本頁</span>
+          <span className="hidden md:inline">{t`Subscribe`}</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[224px]">
           <DropdownMenuItem
@@ -86,11 +88,11 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
             }
             className="flex-col items-start gap-0"
           >
-            <span>電子郵件訂閱</span>
+            <span>{t`Email`}</span>
             <span className="text-type-ui-xs text-text-secondary">
-              透過 Feedrabbit
+              {t`Via Feedrabbit`}
             </span>
-            <span className="sr-only">（另開新分頁）</span>
+            <span className="sr-only">{t` (opens in a new tab)`}</span>
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={!feedUrl}
@@ -105,8 +107,8 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
               />
             }
           >
-            Feedly 訂閱
-            <span className="sr-only">（另開新分頁）</span>
+            {t`Feedly`}
+            <span className="sr-only">{t` (opens in a new tab)`}</span>
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={!feedUrl}
@@ -115,11 +117,11 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
             onClick={copyLink}
           >
             <MaterialIcon name={copied ? 'check' : 'content_copy'} size={16} />
-            {copied ? '已複製到剪貼簿！' : '取得 RSS Feed 連結'}
+            {copied ? t`Copied to clipboard!` : t`Get RSS Feed Link`}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
-            <DropdownMenuLabel>透過 IFTTT 訂閱到</DropdownMenuLabel>
+            <DropdownMenuLabel>{t`Through IFTTT to`}</DropdownMenuLabel>
             {iftttPlatforms.map((platform) => (
               <DropdownMenuItem
                 key={platform}
@@ -143,7 +145,7 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
       />
       {/* Read out by screen readers too, since the focused item's new text may not be. */}
       <span role="status" className="sr-only">
-        {copied ? '已複製到剪貼簿' : ''}
+        {copied ? t`Copied to clipboard!` : ''}
       </span>
     </>
   )

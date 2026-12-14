@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { Trans, useLingui } from '@lingui/react/macro'
 import type { RefObject } from 'react'
 
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
@@ -65,6 +66,7 @@ export function IftttDialog({
   feedUrl,
   finalFocus,
 }: IftttDialogProps) {
+  const { t } = useLingui()
   const { name } = IFTTT_PLATFORMS[platform]
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -73,9 +75,9 @@ export function IftttDialog({
         className="max-h-[calc(100dvh-2rem)] max-w-[600px] overflow-y-auto"
       >
         <div className="flex items-start justify-between gap-spacing-8">
-          <DialogTitle>透過 IFTTT 訂閱到 {name}</DialogTitle>
+          <DialogTitle>{t`Subscribe to ${name} through IFTTT`}</DialogTitle>
           <DialogClose
-            aria-label="關閉"
+            aria-label={t`Close`}
             className="-mt-spacing-4 -mr-spacing-8 flex size-spacing-32 shrink-0 items-center justify-center rounded-radius-5 text-text-primary hover:bg-surface-raised"
           >
             <MaterialIcon name="close" />
@@ -92,6 +94,7 @@ function IftttTabs({
   platform,
   feedUrl,
 }: Pick<IftttDialogProps, 'platform' | 'feedUrl'>) {
+  const { t } = useLingui()
   const { name, appletUrl, youtubeId } = IFTTT_PLATFORMS[platform]
   const inputId = useId()
   const [copied, setCopied] = useState(false)
@@ -107,8 +110,8 @@ function IftttTabs({
   return (
     <Tabs defaultValue="quick">
       <TabsList>
-        <TabsTab value="quick">快速訂閱</TabsTab>
-        <TabsTab value="advanced">進階設定</TabsTab>
+        <TabsTab value="quick">{t`Quick setup`}</TabsTab>
+        <TabsTab value="advanced">{t`Advanced`}</TabsTab>
       </TabsList>
 
       {/* tabIndex -1 on both panels: each has a link or button to land on, so the panel itself
@@ -119,22 +122,24 @@ function IftttTabs({
         className="flex flex-col items-center gap-spacing-16 text-center"
       >
         <iframe
-          title={`教學影片：用 IFTTT 訂閱到 ${name}`}
+          title={t`Video: subscribe to ${name} through IFTTT`}
           // rumors-site's player parameters.
           src={`https://www.youtube.com/embed/${youtubeId}?rel=0&modestbranding=1`}
           allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
           className="aspect-video w-full rounded-radius-5 border-0"
         />
-        <p className="text-type-heading-xs">訂閱「等你來答」到 {name}</p>
+        <p className="text-type-heading-xs">
+          {t`Subscribe to Hoax for you on ${name}`}
+        </p>
         <a
           href={appletUrl}
           target="_blank"
           rel="noopener noreferrer"
           className={buttonVariants({ size: 'lg' })}
         >
-          快速訂閱等你來答
-          <span className="sr-only">（另開新分頁）</span>
+          {t`Subscribe to Hoax for you`}
+          <span className="sr-only">{t` (opens in a new tab)`}</span>
         </a>
       </TabsPanel>
 
@@ -144,21 +149,17 @@ function IftttTabs({
         className="flex flex-col gap-spacing-12 text-type-body-m text-text-primary"
       >
         <p>
-          IFTTT（If this then
-          that）是能把觸發事件（this）與執行動作（that）串在一起的平台。您可以設定
-          IFTTT，將您篩選過後
-          Cofacts「可疑訊息」、「最新查核」或「等你來答」的新資訊，傳到指定的
-          LINE、Slack 或 Telegram 中。
+          {t`IFTTT (If this then that) links a trigger (this) to an action (that). You can set it up to send what is new in Cofacts' Dubious Messages, Latest replies or Hoax for you, filtered as you like, to LINE, Slack or Telegram.`}
         </p>
         <ol className="flex list-decimal flex-col gap-spacing-12 pl-spacing-20">
           <li>
-            <label htmlFor={inputId}>複製這個列表的 RSS URL</label>
+            <label htmlFor={inputId}>{t`Copy this list's RSS URL`}</label>
             <div className="mt-spacing-8 flex gap-spacing-8">
               <Input
                 id={inputId}
                 readOnly
                 value={feedUrl ?? ''}
-                placeholder="載入中…"
+                placeholder={t`Loading…`}
                 onFocus={(e) => e.currentTarget.select()}
               />
               <Button
@@ -167,33 +168,33 @@ function IftttTabs({
                 disabled={!feedUrl}
                 onClick={copy}
               >
-                {copied ? '已複製' : '複製'}
+                {copied ? t`Copied` : t`Copy`}
               </Button>
             </div>
           </li>
           <li>
-            進到{' '}
-            <a
-              href="https://ifttt.com/create/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-text-link underline"
-            >
-              https://ifttt.com/create/
-              <span className="sr-only">（另開新分頁）</span>
-            </a>
+            <Trans>
+              Go to{' '}
+              <a
+                href="https://ifttt.com/create/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-text-link underline"
+              >
+                https://ifttt.com/create/
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </Trans>
           </li>
           <li>
-            「If this」選擇 RSS Feed，在要填入 Feed URL 的時候貼上剛才複製的
-            Feed URL
+            {t`For "If this", choose RSS Feed, and paste the Feed URL you copied when it asks for one.`}
           </li>
           <li>
-            「Then that」選擇您要傳送新資訊的平台。IFTTT
-            會指導您進行必要的登入與設定。
+            {t`For "Then that", choose where the news should go. IFTTT will walk you through signing in and setting it up.`}
           </li>
         </ol>
         <span role="status" className="sr-only">
-          {copied ? '已複製到剪貼簿' : ''}
+          {copied ? t`Copied to clipboard!` : ''}
         </span>
       </TabsPanel>
     </Tabs>

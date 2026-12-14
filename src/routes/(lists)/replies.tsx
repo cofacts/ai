@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLingui } from '@lingui/react/macro'
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import {
@@ -222,6 +223,7 @@ export const Route = createFileRoute('/(lists)/replies')({
 })
 
 function RepliesPage() {
+  const { t } = useLingui()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
   const { user } = useAuth()
@@ -251,7 +253,7 @@ function RepliesPage() {
       <div className="mx-auto flex w-full max-w-[1040px] flex-col px-spacing-20 md:gap-spacing-4 md:px-0">
         <div className="flex items-center justify-between gap-spacing-16 pt-spacing-24 pb-spacing-16 md:pt-spacing-48 md:pb-spacing-20">
           <h1 className="text-type-heading-m text-text-primary">
-            最新查核訊息
+            {t({ message: 'Latest replies', context: 'page heading' })}
           </h1>
           <SubscribeMenu feedUrl={feedUrl} onOpenChange={setSubscribeOpen} />
         </div>

@@ -1,3 +1,5 @@
+import { Plural, useLingui } from '@lingui/react/macro'
+
 import type { ArticleCardProps } from '@/components/ArticleCard'
 import type { FactCheckReplyProps } from '@/components/FactCheckReply'
 import { ArticleCard } from '@/components/ArticleCard'
@@ -46,22 +48,29 @@ export function ReplyList({
   loadingMore: boolean
   onLoadMore: () => void
 }) {
+  const { t } = useLingui()
+  const shown = items.length
+
   if (!items.length)
     return (
       // Not in Penpot. rumors-site shows an empty list; a sentence says why the page is empty.
       <p className="py-spacing-48 text-center text-type-body-m text-text-secondary">
-        沒有符合條件的訊息。
+        {t`No messages match these filters.`}
       </p>
     )
 
   return (
     <section
-      aria-label="訊息列表"
+      aria-label={t`Message list`}
       className="flex flex-col pt-spacing-8 pb-spacing-48 md:pt-0"
     >
       {/* Screen readers hear the count; the design shows none. */}
       <p className="sr-only" aria-live="polite">
-        共 {totalCount} 則訊息，已顯示 {items.length} 則
+        <Plural
+          value={totalCount}
+          one={`# message, ${shown} shown`}
+          other={`# messages, ${shown} shown`}
+        />
       </p>
       <ul className="flex flex-col">
         {items.map((item) => (
@@ -92,7 +101,9 @@ export function ReplyList({
           disabled={loadingMore}
           onClick={onLoadMore}
         >
-          {loadingMore ? '載入中…' : '查看更多'}
+          {loadingMore
+            ? t`Loading…`
+            : t({ message: 'Load More', context: 'message list' })}
         </Button>
       )}
     </section>
