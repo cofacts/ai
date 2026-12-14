@@ -17,10 +17,9 @@ Non-component code those routes share (constants, small helpers) goes in one `-l
 them, e.g. `routes/report/-lib.ts`.
 A `-components/` folder serves the routes in its directory. **Never import another directory's
 `-components/`.** When a second place needs a component, move it to `src/components/` and give it
-a story and `parameters.penpot`.
-A component the app uses that has no Penpot design still gets a story: tag it `not-in-penpot` and
-say in `parameters.docs.description.component` where the app uses it, so the designer can find it
-and decide whether to keep it or add it to Penpot.
+a story. Say in `parameters.docs.description.component` where the app uses it, so the designer can
+find it. New stories get neither `parameters.penpot` nor the `not-in-penpot` tag; older stories
+keep theirs as history.
 
 **Site shell:** `__root.tsx` renders the nav and footer around every page; routes sit directly
 under `routes/` (no `_site` layout). Pages scroll the document (keep it that way: scroll

@@ -1,11 +1,13 @@
 # Penpot → Tailwind mapping rules
 
-Apply in this order.
+Use these when the sketch for a change is a Penpot board. A Penpot board is a sketch: where it
+and Storybook disagree, follow Storybook. Apply in this order.
 
 ## 1. Component instances first
 
 If `shape.isComponentInstance()`, look up `shape.component()` (path/name) among
-`src/components/` stories (`parameters.penpot`) and use that component. Variant properties become
+`src/components/` stories (`parameters.penpot`, which older stories still carry) and use that
+component. Variant properties become
 props, values in kebab-case: Button `Size: Icon-Touch` → `size="icon-touch"`,
 `Style: OnDark` → `variant="on-dark"`. `Device: Desktop/Mobile` and `-Mobile` component pairs are
 **one responsive component**, not a prop. Never re-implement a component's internals in a page.

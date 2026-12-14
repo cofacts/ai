@@ -119,16 +119,20 @@ callback.
 
 ## Frontend design system
 
-The UI follows the Penpot file **Cofacts-2026** and the designer's accessibility guide. The
+The design lives in code: Storybook is the reference for components and the PR preview for
+pages, together with the designer's accessibility guide. New designs start as sketches (a Penpot
+board, a screenshot or another draft) attached to the issue or PR; the Penpot file
+**Cofacts-2026** holds the original drafts and is no longer kept in step. The
 `cofacts-frontend` skill (`.agents/skills/cofacts-frontend/`) holds the working rules: token →
-class mapping, Penpot MCP recipes, accessibility, file layout, and the data layer. This section
+class mapping, Penpot MCP recipes for reading sketches, accessibility, file layout, and the data
+layer. This section
 is only the overview.
 
-- **Tokens:** `design/tokens.json` (exported from Penpot) is the source. `pnpm tokens` generates
+- **Tokens:** `design/tokens.json` is the only source, edited directly. `pnpm tokens` generates
   `src/styles/tokens.css` (CSS variables + Tailwind `@theme`), `src/styles/tokens.generated.ts`
   (names for `cn()`'s tailwind-merge). Storybook's Tokens page reads `design/tokens.json` directly.
   CI runs `pnpm tokens:check`. Every color token is a Tailwind color named like the
-  Penpot token, so any color utility takes it (`bg-surface-raised`, `text-text-primary`); typography, spacing
+  token in `design/tokens.json`, so any color utility takes it (`bg-surface-raised`, `text-text-primary`); typography, spacing
   and radius keep their names too (`text-type-body-m`, `p-spacing-16`, `rounded-radius-5`);
   Tailwind's default palette, font sizes, radii and shadows are switched off.
 - **Themes:** each semantic token is `light-dark(light, dark)`; `color-scheme` follows
@@ -138,7 +142,8 @@ is only the overview.
 - **Components:** `src/components/ui/` holds the Penpot Base components (Button, Badge,
   Toggle, Input, Checkbox, Switch, RadioGroup, Select); icons (`MaterialIcon`, `BrandIcon`,
   `StatusIcon`) are in `src/components/icons/`; shared Cofacts components such as
-  `FactCheckReplyTitle` live in `src/components/`. Each has a story with `parameters.penpot`.
+  `FactCheckReplyTitle` live in `src/components/`. Each has a story; older ones also link their
+  Penpot component with `parameters.penpot`.
 - **Data:** the browser never calls rumors-api; route files define server functions, and data
   flows through the TanStack Query cache (see the skill's `references/data-layer.md`).
   `src/routes/(lists)/articles.tsx` is the working example; `src/server/cofacts.server.ts`

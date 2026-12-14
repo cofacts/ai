@@ -1,5 +1,5 @@
 /*
- * Global stylesheet for the new design system (Penpot "Cofacts-2026").
+ * Global stylesheet for the new design system (tokens from design/tokens.json).
  *
  * Keep this file small: only rules that truly apply site-wide belong here. Component styles
  * go in the component (Tailwind classes, or a CSS Module when Tailwind can't express it).
