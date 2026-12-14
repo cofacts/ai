@@ -1,11 +1,16 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
+import { IFTTT_PLATFORMS, IftttDialog, iftttPlatforms } from './IftttDialog'
+import type { IftttPlatform } from './IftttDialog'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { buttonVariants } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
@@ -24,10 +29,17 @@ type SubscribeMenuProps = {
 /**
  * 訂閱本頁 on the list pages: Penpot `Base/Button` (Medium / Outline, rss icon in front), icon only
  * on mobile. The menu it opens is not in Penpot; its choices are rumors-site's: email through
- * Feedrabbit, Feedly, and copying the feed link. The two links open in a new tab.
+ * Feedrabbit, Feedly, copying the feed link, and LINE, Telegram and Slack through IFTTT, each of
+ * which opens IftttDialog. The two links open in a new tab.
  */
 export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
   const [copied, setCopied] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  // The platform stays set after closing, so the dialog keeps its content while it fades out.
+  const [ifttt, setIfttt] = useState<{
+    platform: IftttPlatform
+    open: boolean
+  }>({ platform: 'line', open: false })
 
   const copyLink = () => {
     if (!feedUrl) return
@@ -46,6 +58,7 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
         }}
       >
         <DropdownMenuTrigger
+          ref={triggerRef}
           // The text shows from md up; below it the icon alone, so the name comes from here.
           aria-label="訂閱本頁"
           // 36px tall as in Penpot, which draws the 1px stroke inside the box: CSS adds the
@@ -104,8 +117,30 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
             <MaterialIcon name={copied ? 'check' : 'content_copy'} size={16} />
             {copied ? '已複製到剪貼簿！' : '取得 RSS Feed 連結'}
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>透過 IFTTT 訂閱到</DropdownMenuLabel>
+            {iftttPlatforms.map((platform) => (
+              <DropdownMenuItem
+                key={platform}
+                aria-haspopup="dialog"
+                onClick={() => setIfttt({ platform, open: true })}
+              >
+                {IFTTT_PLATFORMS[platform].name}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
+      <IftttDialog
+        platform={ifttt.platform}
+        open={ifttt.open}
+        onOpenChange={(open) => setIfttt((prev) => ({ ...prev, open }))}
+        feedUrl={
+          feedUrl && withSource(feedUrl, IFTTT_PLATFORMS[ifttt.platform].source)
+        }
+        finalFocus={triggerRef}
+      />
       {/* Read out by screen readers too, since the focused item's new text may not be. */}
       <span role="status" className="sr-only">
         {copied ? '已複製到剪貼簿' : ''}

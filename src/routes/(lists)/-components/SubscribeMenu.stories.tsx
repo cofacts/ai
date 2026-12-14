@@ -104,7 +104,10 @@ export const Open: Story = {
   },
 }
 
-/** Not in Penpot. The feed link is still loading: the choices are there but disabled. */
+/**
+ * Not in Penpot. The feed link is still loading: the three choices that need it are there but
+ * disabled. The IFTTT ones still open their dialog, whose ready-made applet needs no feed link.
+ */
 export const Loading: Story = {
   tags: ['not-in-penpot'],
   args: { feedUrl: undefined },
@@ -113,8 +116,94 @@ export const Loading: Story = {
       within(canvasElement).getByRole('button', { name: '訂閱本頁' }),
     )
     const body = menuOf(canvasElement)
-    for (const item of await body.findAllByRole('menuitem')) {
+    const items = await body.findAllByRole('menuitem')
+    for (const item of items.slice(0, 3)) {
       await expect(item).toHaveAttribute('aria-disabled', 'true')
     }
+    for (const item of items.slice(3)) {
+      await expect(item).not.toHaveAttribute('aria-disabled', 'true')
+    }
+
+    await userEvent.click(body.getByRole('menuitem', { name: 'Slack' }))
+    const dialog = await body.findByRole('dialog', {
+      name: '透過 IFTTT 訂閱到 Slack',
+    })
+    await userEvent.click(within(dialog).getByRole('tab', { name: '進階設定' }))
+    await expect(
+      within(dialog).getByRole('textbox', { name: '複製這個列表的 RSS URL' }),
+    ).toHaveValue('')
+    await expect(
+      within(dialog).getByRole('button', { name: '複製' }),
+    ).toBeDisabled()
+  },
+}
+
+/**
+ * Not in Penpot: rumors-site's IFTTT dialog. 快速訂閱 has the tutorial and the ready-made applet
+ * for 等你來答; 進階設定 copies this page's feed with the platform's `source`. Esc closes it and
+ * focus goes back to 訂閱本頁.
+ */
+export const Ifttt: Story = {
+  tags: ['not-in-penpot'],
+  beforeEach: () => {
+    const writeText = fn().mockResolvedValue(undefined)
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+    return () => {
+      if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard)
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('button', {
+      name: '訂閱本頁',
+    })
+    const body = menuOf(canvasElement)
+    await userEvent.click(trigger)
+    const group = within(
+      await body.findByRole('group', { name: '透過 IFTTT 訂閱到' }),
+    )
+    await expect(
+      group.getAllByRole('menuitem').map((item) => item.textContent),
+    ).toEqual(['LINE', 'Telegram', 'Slack'])
+    await userEvent.click(group.getByRole('menuitem', { name: 'LINE' }))
+
+    const dialog = within(
+      await body.findByRole('dialog', { name: '透過 IFTTT 訂閱到 LINE' }),
+    )
+    await expect(dialog.getByRole('tab', { name: '快速訂閱' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await expect(
+      dialog.getByTitle('教學影片：用 IFTTT 訂閱到 LINE'),
+    ).toHaveAttribute(
+      'src',
+      'https://www.youtube.com/embed/kT7jKzWTxZs?rel=0&modestbranding=1',
+    )
+    const applet = dialog.getByRole('link', { name: /快速訂閱等你來答/ })
+    await expect(applet).toHaveAttribute(
+      'href',
+      'https://ifttt.com/applets/VrzvihCR-cofacts-rss-line',
+    )
+    await expect(applet).toHaveAccessibleName(/（另開新分頁）/)
+
+    await userEvent.click(dialog.getByRole('tab', { name: '進階設定' }))
+    const feedLink = `${FEED_URL}&source=IFTTT_Line`
+    await expect(
+      dialog.getByRole('textbox', { name: '複製這個列表的 RSS URL' }),
+    ).toHaveValue(feedLink)
+    await userEvent.click(dialog.getByRole('button', { name: '複製' }))
+    await expect(navigator.clipboard.writeText).toHaveBeenCalledWith(feedLink)
+    await expect(
+      await dialog.findByRole('button', { name: '已複製' }),
+    ).toBeVisible()
+    await expect(dialog.getByRole('status')).toHaveTextContent('已複製到剪貼簿')
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(trigger).toHaveFocus())
   },
 }
