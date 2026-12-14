@@ -338,7 +338,8 @@ const usableDay = (day: string) =>
  * The days of 自訂範圍, as on rumors-site: two date fields, 從 … 到 …. Not in Penpot.
  *
  * The fields keep what is being typed, and a day goes into the URL only once it is usable and
- * the range still runs forward. Typing a year passes through 0002, 0020, 0202 before 2026; sent
+ * the range still runs forward (then both fields' days go, as one may have been held back).
+ * Typing a year passes through 0002, 0020, 0202 before 2026; sent
  * as it goes, `to=0002-…` would come before `from`, and the schema would drop both days.
  */
 function CustomDays({
@@ -348,8 +349,8 @@ function CustomDays({
 }: {
   from?: string
   to?: string
-  /** One day changed: `from` or `to`, `undefined` when cleared. */
-  onChange: (day: { from?: string } | { to?: string }) => void
+  /** The days to change: `undefined` clears one. A day not named stays as the URL has it. */
+  onChange: (days: { from?: string; to?: string }) => void
 }) {
   const [typed, setTyped] = useState({ from: from ?? '', to: to ?? '' })
   // Follow the URL when it changes elsewhere (Back, a period chosen).
@@ -364,11 +365,16 @@ function CustomDays({
     setTyped(next)
     if (!usableDay(value)) return
     if (next.from && next.to && next.from > next.to) return
-    onChange(
-      field === 'from'
-        ? { from: value || undefined }
-        : { to: value || undefined },
-    )
+    // The other field may hold a day that was held back while the range ran backward (from
+    // typed after to, say). Now that the range runs forward, it goes along.
+    const other = field === 'from' ? 'to' : 'from'
+    const inUrl = (other === 'from' ? from : to) ?? ''
+    onChange({
+      [field]: value || undefined,
+      ...(usableDay(next[other]) && next[other] !== inUrl
+        ? { [other]: next[other] || undefined }
+        : {}),
+    })
   }
 
   return (

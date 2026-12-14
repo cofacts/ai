@@ -51,6 +51,21 @@ describe('自訂範圍', () => {
     expect(latest()).toMatchObject({ from: '2026-12-01', to: '2026-12-05' })
   })
 
+  it('sends a day held back while the range ran backward once the range runs forward', () => {
+    const { latest, rerender } = setup(
+      parse({ from: '2026-11-01', to: '2026-11-05' }),
+    )
+    // 從 after 到: held back.
+    fireEvent.change(field('從'), { target: { value: '2026-12-01' } })
+    expect(latest()).toMatchObject({ from: '2026-11-01', to: '2026-11-05' })
+    // 到 now makes the range forward: both go.
+    fireEvent.change(field('到'), { target: { value: '2026-12-10' } })
+    expect(latest()).toMatchObject({ from: '2026-12-01', to: '2026-12-10' })
+    rerender(latest())
+    expect(field('從')).toHaveProperty('value', '2026-12-01')
+    expect(field('到')).toHaveProperty('value', '2026-12-10')
+  })
+
   it('does not send a day while its year is still being typed', () => {
     const { onChange } = setup(parse({ from: '2026-12-01' }))
     for (const value of ['0002-12-05', '0020-12-05', '0202-12-05'])
