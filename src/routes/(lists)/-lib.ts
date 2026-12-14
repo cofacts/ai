@@ -105,8 +105,9 @@ export function articleListVariables(
 }
 
 // Labels, in the order the filters show them. Penpot `Doubious Message-1440` gives 格式,
-// 篩選條件 and 被認為; it shows only the default of 時間 and 排序, so their other labels follow
-// rumors-site's Chinese labels. 篩選條件's 尚無回應 and 我送出的 are not in Penpot yet.
+// 篩選條件 and 被認為; it shows only the default of 時間 and 排序. 時間's other labels follow
+// rumors-site's; 排序's 最近被回報 and 最多人回報 are ours, in neither. 篩選條件's 無人查核 is
+// rumors-site's and 我送出的 is from cofacts/ai#183; neither is in Penpot yet.
 
 export const MEDIA_TYPE_LABELS: Record<MediaType, string> = {
   text: '文字',
@@ -118,7 +119,7 @@ export const MEDIA_TYPE_LABELS: Record<MediaType, string> = {
 export const STATUS_LABELS: Record<ArticleStatus, string> = {
   'asked-once': '僅一人回報',
   'asked-many': '熱門回報',
-  'no-reply': '尚無回應',
+  'no-reply': '無人查核',
   'replied-many': '多份查核',
   'no-useful-reply': '尚無有效查核',
   'has-useful-reply': '查核有效',

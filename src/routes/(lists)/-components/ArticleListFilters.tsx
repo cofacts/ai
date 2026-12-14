@@ -49,7 +49,7 @@ import {
 import { cn } from '@/lib/utils'
 
 /**
- * 篩選條件 on /articles: Penpot's, plus 尚無回應 (`no-reply`) and 我送出的 (`reported-by-me`), which
+ * 篩選條件 on /articles: Penpot's, plus 無人查核 (`no-reply`) and 我送出的 (`reported-by-me`), which
  * Penpot does not show yet. Order as on rumors-site, 我送出的 last.
  */
 const SHOWN_STATUSES: ReadonlyArray<ArticleStatus> = [
