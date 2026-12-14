@@ -47,8 +47,8 @@ const taipeiDay = new Intl.DateTimeFormat('en-CA', {
 })
 
 /**
- * The 30 days that end on the day of `now`, with zeros for days without a row. Pass the
- * time the stats were fetched as `now`, so SSR and the browser draw the same days.
+ * The 30 days that end on the day of `now`, with zeros for days without a row. Call it on
+ * the server only, so SSR and the browser draw the same days.
  */
 export function buildViewTrend(
   stats: ReadonlyArray<DailyStats | null> | null | undefined,

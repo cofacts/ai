@@ -370,6 +370,20 @@ export type GetArticleQuery = {
         avatarData: string | null
       } | null
     } | null> | null
+    articleReplies: Array<{
+      replyId: string
+      replyType: ReplyTypeEnum | null
+      reply: { text: string | null } | null
+    }>
+  } | null
+}
+
+export type GetArticleStatsQueryVariables = Exact<{
+  id: string
+}>
+
+export type GetArticleStatsQuery = {
+  GetArticle: {
     stats: Array<{
       date: string
       webVisit: number | null
@@ -377,11 +391,6 @@ export type GetArticleQuery = {
       liffVisit: number
       liff: Array<{ source: string; visit: number }>
     } | null> | null
-    articleReplies: Array<{
-      replyId: string
-      replyType: ReplyTypeEnum | null
-      reply: { text: string | null } | null
-    }>
   } | null
 }
 
@@ -1577,45 +1586,6 @@ export const GetArticleDocument = {
                 },
                 {
                   kind: 'Field',
-                  name: { kind: 'Name', value: 'stats' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'date' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'webVisit' },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'lineVisit' },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'liffVisit' },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'liff' },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'source' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'visit' },
-                            },
-                          ],
-                        },
-                      },
-                    ],
-                  },
-                },
-                {
-                  kind: 'Field',
                   name: { kind: 'Name', value: 'articleReplies' },
                   arguments: [
                     {
@@ -1662,6 +1632,95 @@ export const GetArticleDocument = {
     },
   ],
 } as unknown as DocumentNode<GetArticleQuery, GetArticleQueryVariables>
+export const GetArticleStatsDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetArticleStats' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'GetArticle' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'stats' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'date' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'webVisit' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'lineVisit' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'liffVisit' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'liff' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'source' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'visit' },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  GetArticleStatsQuery,
+  GetArticleStatsQueryVariables
+>
 export const GetOgArticleDocument = {
   kind: 'Document',
   definitions: [

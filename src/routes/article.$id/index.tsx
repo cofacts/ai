@@ -1,5 +1,10 @@
-import { useState } from 'react'
-import { createFileRoute, notFound, useLocation } from '@tanstack/react-router'
+import { Suspense, useState } from 'react'
+import {
+  CatchBoundary,
+  createFileRoute,
+  notFound,
+  useLocation,
+} from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import {
   queryOptions,
@@ -17,7 +22,7 @@ import { ArticleSection } from './-components/ArticleSection'
 import { CategoryDialog } from './-components/CategoryDialog'
 import { ReplyRequestForm } from './-components/ReplyRequestForm'
 import { ReplyRequests } from './-components/ReplyRequests'
-import { ViewChart } from './-components/ViewChart'
+import { ViewChart, ViewChartPlaceholder } from './-components/ViewChart'
 import {
   addArticleCategory,
   categoriesQuery,
@@ -116,16 +121,6 @@ const getArticle = createServerFn({ method: 'GET' })
                 avatarData
               }
             }
-            stats {
-              date
-              webVisit
-              lineVisit
-              liffVisit
-              liff {
-                source
-                visit
-              }
-            }
             articleReplies(statuses: [NORMAL]) {
               replyId
               replyType
@@ -148,6 +143,54 @@ const articleQuery = (id: string) =>
     staleTime: 60_000,
   })
 
+/**
+ * The last 30 days of views, or null when they can't be loaded: the page reads fine
+ * without the chart. The days are worked out here, so SSR and the browser draw the same
+ * ones even when the visitor's clock is off. (A query streamed while pending gets its
+ * `dataUpdatedAt` from the browser's clock.)
+ */
+export const getArticleViewTrend = createServerFn({ method: 'GET' })
+  .validator((id: string) => {
+    if (typeof id !== 'string' || !id) throw new Error('id must be text')
+    return id
+  })
+  .handler(async ({ data: id }) => {
+    try {
+      const { GetArticle: article } = await cofactsExec(
+        graphql(`
+          query GetArticleStats($id: String!) {
+            GetArticle(id: $id) {
+              stats {
+                date
+                webVisit
+                lineVisit
+                liffVisit
+                liff {
+                  source
+                  visit
+                }
+              }
+            }
+          }
+        `),
+        { id },
+      )
+      return buildViewTrend(article?.stats, new Date())
+    } catch (error) {
+      console.error('GetArticleStats failed', error)
+      return null
+    }
+  })
+
+const viewTrendQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['GetArticleStats', id],
+    queryFn: () => getArticleViewTrend({ data: id }),
+    staleTime: 60_000,
+    // Only a lost request fails; hide the chart then, rather than hold its space to retry.
+    retry: false,
+  })
+
 const TITLE_LENGTH = 60
 const DESCRIPTION_LENGTH = 160
 
@@ -156,6 +199,10 @@ export const Route = createFileRoute('/article/$id/')({
   // answers an unknown id with null, which is a 404 here. Only head()'s fields are returned:
   // the page reads the cache.
   loader: async ({ context, params }) => {
+    // Started early but not awaited: the article doesn't wait for its chart.
+    context.queryClient
+      .ensureQueryData(viewTrendQuery(params.id))
+      .catch(() => {}) // ArticleViewTrend's boundary handles it
     const { GetArticle: article } = await context.queryClient.ensureQueryData(
       articleQuery(params.id),
     )
@@ -182,7 +229,7 @@ export const Route = createFileRoute('/article/$id/')({
 
 function ArticlePage() {
   const { id } = Route.useParams()
-  const { data, dataUpdatedAt } = useSuspenseQuery(articleQuery(id))
+  const { data } = useSuspenseQuery(articleQuery(id))
   // The loader threw notFound() when there was no article.
   const article = data.GetArticle!
   const replies = article.articleReplies
@@ -219,12 +266,13 @@ function ArticlePage() {
             articleId={article.id}
             articleCategories={article.articleCategories}
           />
-          <ViewChart
-            // The query's own time, so SSR and the browser draw the same days.
-            trend={buildViewTrend(article.stats, new Date(dataUpdatedAt))}
-            // With the section's gap, Penpot's 20px (mobile) and 48px above the chart.
-            className="mt-spacing-4 lg:mt-spacing-32"
-          />
+          <CatchBoundary getResetKey={() => id} errorComponent={() => null}>
+            <Suspense
+              fallback={<ViewChartPlaceholder className={VIEW_CHART_MARGIN} />}
+            >
+              <ArticleViewTrend articleId={id} />
+            </Suspense>
+          </CatchBoundary>
           <ArticleActionsPanel
             articleId={article.id}
             authorId={article.user?.id}
@@ -283,6 +331,19 @@ function ArticlePage() {
       </div>
     </main>
   )
+}
+
+// With the section's gap, Penpot's 20px (mobile) and 48px above the chart.
+const VIEW_CHART_MARGIN = 'mt-spacing-4 lg:mt-spacing-32'
+
+/**
+ * Suspends instead of using useQuery: the data often reaches the browser before it
+ * hydrates the server's loading state, and useQuery would then render the chart over
+ * HTML that has none (a hydration error).
+ */
+function ArticleViewTrend({ articleId }: { articleId: string }) {
+  const { data: trend } = useSuspenseQuery(viewTrendQuery(articleId))
+  return trend && <ViewChart trend={trend} className={VIEW_CHART_MARGIN} />
 }
 
 type ArticleCategoryRow = NonNullable<

@@ -1,7 +1,6 @@
 import { useId, useState } from 'react'
 import { msg } from '@lingui/core/macro'
 import { Plural, useLingui } from '@lingui/react/macro'
-import { scaleLinear } from 'd3-scale'
 import { curveMonotoneX, line } from 'd3-shape'
 
 import { COFACTS_LINE_SOURCE } from '../-viewTrend'
@@ -102,6 +101,16 @@ export function ViewChart({ trend, className }: ViewChartProps) {
   )
 }
 
+/** Holds the open chart's height while its data loads, so the page below doesn't jump. */
+export function ViewChartPlaceholder({ className }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn('h-[155px] lg:h-[186px]', className)}
+    />
+  )
+}
+
 function LineChart({ days }: { days: Array<DailyViews> }) {
   const locale = useLocale()
   const [hovered, setHovered] = useState<number | null>(null)
@@ -120,8 +129,8 @@ function LineChart({ days }: { days: Array<DailyViews> }) {
   const highest = Math.max(...days.flatMap((d) => [d.webVisits, d.lineVisits]))
   const top = Math.max(Math.ceil(highest / 10) * 10, 10)
   const last = days.length - 1
-  const x = scaleLinear().domain([0, last]).range([0, 100])
-  const y = scaleLinear().domain([0, top]).range([100, 0])
+  const x = (i: number) => (i / last) * 100
+  const y = (visits: number) => 100 - (visits / top) * 100
   const series = [
     { stroke: 'stroke-chart-series-1', visits: days.map((d) => d.webVisits) },
     { stroke: 'stroke-chart-series-2', visits: days.map((d) => d.lineVisits) },
@@ -136,7 +145,7 @@ function LineChart({ days }: { days: Array<DailyViews> }) {
 
   const hover = (event: PointerEvent<HTMLDivElement>) => {
     const { left, width } = event.currentTarget.getBoundingClientRect()
-    const day = Math.round(x.invert(((event.clientX - left) / width) * 100))
+    const day = Math.round(((event.clientX - left) / width) * last)
     setHovered(Math.min(Math.max(day, 0), last))
   }
 
