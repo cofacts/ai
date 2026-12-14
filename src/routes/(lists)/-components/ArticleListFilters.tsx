@@ -480,7 +480,7 @@ function BadgeFilters({
         onChange={(update) => onChange((v) => ({ topic: update(v.topic) }))}
       />
     ) : (
-      <Group key="topic" title="主題">
+      <FilterSection key="topic" title="主題" loose>
         {topics.map((t) => (
           <Badge
             key={t.id}
@@ -492,7 +492,7 @@ function BadgeFilters({
             {t.title}
           </Badge>
         ))}
-      </Group>
+      </FilterSection>
     ),
   ]
 
@@ -534,9 +534,12 @@ function FilterRow({
 
 function FilterSection({
   title,
+  loose = false,
   children,
 }: {
   title: string
+  /** Penpot spaces the 主題 badges 12px apart, the other sections 8px. */
+  loose?: boolean
   children: ReactNode
 }) {
   const id = useId()
@@ -548,7 +551,10 @@ function FilterSection({
       <div
         role="group"
         aria-labelledby={id}
-        className="flex flex-wrap gap-spacing-8"
+        className={cn(
+          'flex flex-wrap gap-y-spacing-12',
+          loose ? 'gap-x-spacing-12' : 'gap-x-spacing-8',
+        )}
       >
         {children}
       </div>
@@ -586,7 +592,7 @@ function TopicRow({
         <PopoverContent
           align="start"
           aria-label="選擇主題"
-          className="w-[min(810px,calc(100vw-2rem))] flex-row flex-wrap gap-spacing-8 p-spacing-20"
+          className="w-[min(810px,calc(100vw-2rem))] flex-row flex-wrap gap-x-spacing-20 gap-y-spacing-12 p-spacing-20"
         >
           {topics.map((t) => (
             <Badge
