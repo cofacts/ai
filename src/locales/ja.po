@@ -130,6 +130,10 @@ msgid "Original message"
 msgstr "元の情報"
 
 #: src/components/ReactionGroup.tsx
+msgid "Rate this comment"
+msgstr "このコメントを評価する"
+
+#: src/components/ReactionGroup.tsx
 msgid "Rate this reply"
 msgstr "このリプライを評価する"
 
@@ -161,6 +165,10 @@ msgstr "リプライ"
 #: src/components/ReplyFeedback.tsx
 msgid "Report"
 msgstr "通報"
+
+#: src/components/ReactionGroup.tsx
+msgid "Report this comment"
+msgstr "このコメントを通報する"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Report this reason (opens in a new tab)"

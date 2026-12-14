@@ -27,8 +27,10 @@ export type ReactionGroupProps = {
   onVote?: (vote: ReplyVote) => void
   /** 看理由 (`type="reason"`). */
   onShowReasons?: () => void
-  /** The flag button (`type="report"`). */
+  /** The flag button (`type="report"`). Without it there is no flag, e.g. for one's own item. */
   onReport?: () => void
+  /** What is rated, for the accessible names: a reply (回應) or a comment (網友補充). */
+  item?: 'reply' | 'comment'
   /** Disables both vote buttons (R5), e.g. while a vote is being saved. */
   voteDisabled?: boolean
   className?: string
@@ -65,6 +67,7 @@ export function ReactionGroup({
   onShowReasons,
   onReport,
   voteDisabled,
+  item = 'reply',
   className,
 }: ReactionGroupProps) {
   const { t } = useLingui()
@@ -74,7 +77,9 @@ export function ReactionGroup({
   return (
     <div
       role="group"
-      aria-label={t`Rate this reply`}
+      aria-label={
+        item === 'comment' ? t`Rate this comment` : t`Rate this reply`
+      }
       data-slot="reaction-group"
       className={cn('flex w-full md:inline-flex md:w-auto', className)}
     >
@@ -103,20 +108,27 @@ export function ReactionGroup({
           {t`See Reasons`}
         </button>
       ) : (
-        <button
-          type="button"
-          aria-label={t`Report this reply`}
-          className={cn(segment, 'group/action md:px-spacing-12')}
-          onClick={onReport}
-        >
-          {/* While pressed, the flag turns solid. */}
-          <MaterialIcon name="flag_2" className="group-active/action:hidden" />
-          <MaterialIcon
-            name="flag_2"
-            filled
-            className="hidden group-active/action:inline-flex"
-          />
-        </button>
+        onReport && (
+          <button
+            type="button"
+            aria-label={
+              item === 'comment' ? t`Report this comment` : t`Report this reply`
+            }
+            className={cn(segment, 'group/action md:px-spacing-12')}
+            onClick={onReport}
+          >
+            {/* While pressed, the flag turns solid. */}
+            <MaterialIcon
+              name="flag_2"
+              className="group-active/action:hidden"
+            />
+            <MaterialIcon
+              name="flag_2"
+              filled
+              className="hidden group-active/action:inline-flex"
+            />
+          </button>
+        )
       )}
     </div>
   )
