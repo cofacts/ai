@@ -24,6 +24,7 @@ import { Route as ArticleIdOgDotpngRouteImport } from './routes/article.$id/og[.
 import { Route as ApiRunsSessionIdCancelRouteImport } from './routes/api/runs.$sessionId.cancel'
 import { Route as ApiRunsSessionIdEventsRouteImport } from './routes/api/runs.$sessionId.events'
 import { Route as ApiRunsSessionIdStartRouteImport } from './routes/api/runs.$sessionId.start'
+import { Route as ArticleIdReplyNewRouteImport } from './routes/article.$id/reply.new'
 import { Route as AiSessionSessionIdToolToolCallIdRouteImport } from './routes/_ai/session.$sessionId.tool.$toolCallId'
 
 const AiRoute = AiRouteImport.update({
@@ -100,6 +101,11 @@ const ApiRunsSessionIdStartRoute = ApiRunsSessionIdStartRouteImport.update({
   path: '/api/runs/$sessionId/start',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArticleIdReplyNewRoute = ArticleIdReplyNewRouteImport.update({
+  id: '/article/$id/reply/new',
+  path: '/article/$id/reply/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AiSessionSessionIdToolToolCallIdRoute =
   AiSessionSessionIdToolToolCallIdRouteImport.update({
     id: '/tool/$toolCallId',
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/api/runs/$sessionId/cancel': typeof ApiRunsSessionIdCancelRoute
   '/api/runs/$sessionId/events': typeof ApiRunsSessionIdEventsRoute
   '/api/runs/$sessionId/start': typeof ApiRunsSessionIdStartRoute
+  '/article/$id/reply/new': typeof ArticleIdReplyNewRoute
   '/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
 }
 export interface FileRoutesByTo {
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/api/runs/$sessionId/cancel': typeof ApiRunsSessionIdCancelRoute
   '/api/runs/$sessionId/events': typeof ApiRunsSessionIdEventsRoute
   '/api/runs/$sessionId/start': typeof ApiRunsSessionIdStartRoute
+  '/article/$id/reply/new': typeof ArticleIdReplyNewRoute
   '/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
 }
 export interface FileRoutesById {
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/api/runs/$sessionId/cancel': typeof ApiRunsSessionIdCancelRoute
   '/api/runs/$sessionId/events': typeof ApiRunsSessionIdEventsRoute
   '/api/runs/$sessionId/start': typeof ApiRunsSessionIdStartRoute
+  '/article/$id/reply/new': typeof ArticleIdReplyNewRoute
   '/_ai/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
 }
 export interface FileRouteTypes {
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/api/runs/$sessionId/cancel'
     | '/api/runs/$sessionId/events'
     | '/api/runs/$sessionId/start'
+    | '/article/$id/reply/new'
     | '/session/$sessionId/tool/$toolCallId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/api/runs/$sessionId/cancel'
     | '/api/runs/$sessionId/events'
     | '/api/runs/$sessionId/start'
+    | '/article/$id/reply/new'
     | '/session/$sessionId/tool/$toolCallId'
   id:
     | '__root__'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/api/runs/$sessionId/cancel'
     | '/api/runs/$sessionId/events'
     | '/api/runs/$sessionId/start'
+    | '/article/$id/reply/new'
     | '/_ai/session/$sessionId/tool/$toolCallId'
   fileRoutesById: FileRoutesById
 }
@@ -229,6 +241,7 @@ export interface RootRouteChildren {
   ApiRunsSessionIdCancelRoute: typeof ApiRunsSessionIdCancelRoute
   ApiRunsSessionIdEventsRoute: typeof ApiRunsSessionIdEventsRoute
   ApiRunsSessionIdStartRoute: typeof ApiRunsSessionIdStartRoute
+  ArticleIdReplyNewRoute: typeof ArticleIdReplyNewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -338,6 +351,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRunsSessionIdStartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/article/$id/reply/new': {
+      id: '/article/$id/reply/new'
+      path: '/article/$id/reply/new'
+      fullPath: '/article/$id/reply/new'
+      preLoaderRoute: typeof ArticleIdReplyNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_ai/session/$sessionId/tool/$toolCallId': {
       id: '/_ai/session/$sessionId/tool/$toolCallId'
       path: '/tool/$toolCallId'
@@ -385,6 +405,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRunsSessionIdCancelRoute: ApiRunsSessionIdCancelRoute,
   ApiRunsSessionIdEventsRoute: ApiRunsSessionIdEventsRoute,
   ApiRunsSessionIdStartRoute: ApiRunsSessionIdStartRoute,
+  ArticleIdReplyNewRoute: ArticleIdReplyNewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
