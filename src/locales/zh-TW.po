@@ -244,6 +244,10 @@ msgstr "查核有效"
 msgid "Helpful"
 msgstr "有幫助"
 
+#: src/routes/(lists)/hoax-for-you.tsx
+msgid "Hoax for you"
+msgstr "等你來答"
+
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "IFTTT (If this then that) links a trigger (this) to an action (that). You can set it up to send what is new in Cofacts' Dubious Messages, Latest replies or Hoax for you, filtered as you like, to LINE, Slack or Telegram."
 msgstr "IFTTT（If this then that）是能把觸發事件（this）與執行動作（that）串在一起的平台。您可以設定 IFTTT，將您篩選過後 Cofacts「可疑訊息」、「最新查核」或「等你來答」的新資訊，傳到指定的 LINE、Slack 或 Telegram 中。"
