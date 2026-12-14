@@ -2,19 +2,41 @@ import { useRef, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 
 import { IFTTT_PLATFORMS, IftttDialog, iftttPlatforms } from './IftttDialog'
+
+// rumors-site's icons (components/Subscribe/images). Its mail, rss, telegram and slack files are
+// PNGs inside an SVG, so they are kept as PNGs, at twice the size they show at.
+import mailIcon from './subscribe-icons/mail.png'
+import feedlyIcon from './subscribe-icons/feedly.svg'
+import rssIcon from './subscribe-icons/rss.png'
+import lineIcon from './subscribe-icons/line.svg'
+import telegramIcon from './subscribe-icons/telegram.png'
+import slackIcon from './subscribe-icons/slack.png'
 import type { IftttPlatform } from './IftttDialog'
-import { MaterialIcon } from '@/components/icons/MaterialIcon'
-import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { cn } from '@/lib/utils'
+import { buttonVariants } from '@/components/ui/button'
+import { MaterialIcon } from '@/components/icons/MaterialIcon'
+
+const IFTTT_ICONS: Record<IftttPlatform, string> = {
+  line: lineIcon,
+  telegram: telegramIcon,
+  slack: slackIcon,
+}
+
+/** rumors-site's list item: a 28px icon, 28px to the text, 25px from each side. */
+const itemClassName =
+  'min-h-[56px] gap-[28px] px-[25px] py-spacing-8 text-type-body-m'
+
+function ItemIcon({ src }: { src: string }) {
+  return <img src={src} alt="" width={28} height={28} className="shrink-0" />
+}
 
 /** Which way of subscribing the feed is for; the feed's article links carry it as `utm_source`. */
 function withSource(feedUrl: string, source: string) {
@@ -29,9 +51,10 @@ type SubscribeMenuProps = {
 
 /**
  * 訂閱本頁 on the list pages: Penpot `Base/Button` (Medium / Outline, rss icon in front), icon only
- * on mobile. The menu it opens is not in Penpot; its choices are rumors-site's: email through
- * Feedrabbit, Feedly, copying the feed link, and LINE, Telegram and Slack through IFTTT, each of
- * which opens IftttDialog. The two links open in a new tab.
+ * on mobile. The menu it opens is not in Penpot, so it follows rumors-site's FeedDisplay, icons
+ * and layout included: email through Feedrabbit, Feedly and copying the feed link as a list, then
+ * LINE, Telegram and Slack through IFTTT as a row of logos, each of which opens IftttDialog. The
+ * two links open in a new tab.
  */
 export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
   const [copied, setCopied] = useState(false)
@@ -73,7 +96,7 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
           <MaterialIcon name="rss_feed" />
           <span className="hidden md:inline">{t`Subscribe`}</span>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-[224px]">
+        <DropdownMenuContent align="end" className="w-[300px] px-0">
           <DropdownMenuItem
             disabled={!feedUrl}
             render={
@@ -86,11 +109,14 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
                 rel="noopener noreferrer"
               />
             }
-            className="flex-col items-start gap-0"
+            className={itemClassName}
           >
-            <span>{t`Email`}</span>
-            <span className="text-type-ui-xs text-text-secondary">
-              {t`Via Feedrabbit`}
+            <ItemIcon src={mailIcon} />
+            <span className="flex flex-col gap-spacing-4">
+              <span>{t`Email`}</span>
+              <span className="text-type-ui-xs text-text-secondary">
+                {t`Via Feedrabbit`}
+              </span>
             </span>
             <span className="sr-only">{t` (opens in a new tab)`}</span>
           </DropdownMenuItem>
@@ -106,7 +132,9 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
                 rel="noopener noreferrer"
               />
             }
+            className={itemClassName}
           >
+            <ItemIcon src={feedlyIcon} />
             {t`Feedly`}
             <span className="sr-only">{t` (opens in a new tab)`}</span>
           </DropdownMenuItem>
@@ -115,22 +143,38 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
             // Stays open, so the item itself can say it was copied.
             closeOnClick={false}
             onClick={copyLink}
+            className={itemClassName}
           >
-            <MaterialIcon name={copied ? 'check' : 'content_copy'} size={16} />
+            <ItemIcon src={rssIcon} />
             {copied ? t`Copied to clipboard!` : t`Get RSS Feed Link`}
           </DropdownMenuItem>
-          <DropdownMenuSeparator />
           <DropdownMenuGroup>
-            <DropdownMenuLabel>{t`Through IFTTT to`}</DropdownMenuLabel>
-            {iftttPlatforms.map((platform) => (
-              <DropdownMenuItem
-                key={platform}
-                aria-haspopup="dialog"
-                onClick={() => setIfttt({ platform, open: true })}
-              >
-                {IFTTT_PLATFORMS[platform].name}
-              </DropdownMenuItem>
-            ))}
+            {/* A line on each side of the label, as rumors-site's DividerWithText. */}
+            <DropdownMenuLabel className="flex items-center gap-spacing-12 py-spacing-12 text-type-ui-s text-text-secondary before:h-px before:flex-1 before:bg-border-subtle after:h-px after:flex-1 after:bg-border-subtle">
+              {t`Through IFTTT to`}
+            </DropdownMenuLabel>
+            <div className="flex justify-center gap-spacing-8 px-spacing-20 pb-spacing-4">
+              {iftttPlatforms.map((platform) => (
+                <DropdownMenuItem
+                  key={platform}
+                  aria-haspopup="dialog"
+                  onClick={() => setIfttt({ platform, open: true })}
+                  className="w-[72px] flex-col gap-spacing-4 px-spacing-4 py-spacing-8"
+                >
+                  <img
+                    src={IFTTT_ICONS[platform]}
+                    alt=""
+                    width={44}
+                    height={44}
+                    // Telegram's PNG has white corners, which show on a dark menu.
+                    className="rounded-radius-10"
+                  />
+                  <span className="text-type-ui-xs text-text-secondary">
+                    {IFTTT_PLATFORMS[platform].name}
+                  </span>
+                </DropdownMenuItem>
+              ))}
+            </div>
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
