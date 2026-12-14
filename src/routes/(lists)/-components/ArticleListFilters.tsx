@@ -676,7 +676,10 @@ function MobileFilterPanel({
           aria-modal="true"
           className="fixed inset-x-0 bottom-0 z-50 flex max-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-t-radius-10 bg-surface-raised outline-none"
         >
-          <div className="flex min-h-[48px] items-center justify-between gap-spacing-4 bg-surface-dark py-spacing-8 pr-spacing-8 pl-spacing-20 text-text-on-dark">
+          <div
+            data-surface="dark"
+            className="flex min-h-[48px] items-center justify-between gap-spacing-4 bg-surface-dark py-spacing-8 pr-spacing-8 pl-spacing-20 text-text-on-dark"
+          >
             <DialogTitle className="text-type-heading-xs">篩選</DialogTitle>
             <DialogClose
               aria-label="關閉"
@@ -687,7 +690,10 @@ function MobileFilterPanel({
           </div>
           {draft && (
             // 68px under the last option, so it can scroll clear of the buttons (a11y guide).
-            <div className="flex-1 overflow-y-auto pb-[68px]">
+            // tabIndex -1: Firefox makes a scrollable region a tab stop, which
+            // drew a focus ring around the whole list; the badges inside are
+            // already reachable, so keep the region out of the tab order.
+            <div tabIndex={-1} className="flex-1 overflow-y-auto pb-[68px]">
               <BadgeFilters
                 value={draft}
                 onChange={(change) =>
