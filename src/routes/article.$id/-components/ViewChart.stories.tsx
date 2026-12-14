@@ -2,7 +2,7 @@ import { expect, within } from 'storybook/test'
 
 import { viewportOptions } from '../../../../.storybook/viewports'
 import { buildViewTrend } from '../-viewTrend'
-import { ViewChart } from './ViewChart'
+import { ViewChart, ViewChartPlaceholder } from './ViewChart'
 import type { DailyStats } from '../-viewTrend'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
@@ -142,6 +142,30 @@ export const NoVisits: Story = {
   tags: ['not-in-penpot'],
   args: { trend: trendOf([]) },
   decorators: Desktop.decorators,
+}
+
+/** The empty space that waits for the data is as high as the chart above it. */
+export const Placeholder: Story = {
+  tags: ['not-in-penpot'],
+  render: (args) => (
+    <>
+      <ViewChart {...args} />
+      <ViewChartPlaceholder />
+    </>
+  ),
+  decorators: Desktop.decorators,
+  play: async ({ canvasElement }) => {
+    const chart = canvasElement.querySelector('h3')!.parentElement!
+      .parentElement as HTMLElement
+    const placeholder = chart.nextElementSibling as HTMLElement
+    await expect(placeholder.offsetHeight).toBe(chart.offsetHeight)
+  },
+}
+
+export const PlaceholderMobile: Story = {
+  ...Placeholder,
+  decorators: [],
+  globals: { viewport: { value: 'penpotMobile', isRotated: false } },
 }
 
 /** A viral message: five digits on the axis, and LINE flat against the shared scale. */
