@@ -76,9 +76,10 @@ type FiltersProps = {
   /** 主題's choices. Empty while they load: the 主題 control is then disabled. */
   topics: ReadonlyArray<Topic>
   /**
-   * Without a login, 我查核過的, 我沒查過的 and 我送出的 are disabled (they would match nothing).
-   * One the URL already has stays pressed and the query skips it, so it applies again after
-   * logging in, as on rumors-site.
+   * Without a login, 我查核過的, 我沒查過的 and 我送出的 are disabled (they would match nothing)
+   * and show as not chosen, even if the URL has them: the query skips them, so showing them
+   * chosen would claim a filter that is not applied. The URL keeps them, so they apply again
+   * after logging in.
    */
   loggedIn: boolean
   /**
@@ -416,6 +417,8 @@ function BadgeFilters({
   layout: 'rows' | 'sections'
 }) {
   const Group = layout === 'rows' ? FilterRow : FilterSection
+  const loginRequired = (s: ArticleStatus) =>
+    !loggedIn && LOGIN_ONLY_STATUSES.includes(s)
   const groups = [
     <Group key="type" title="格式">
       {MEDIA_TYPES.map((t) => (
@@ -434,8 +437,8 @@ function BadgeFilters({
       {SHOWN_STATUSES.map((s) => (
         <Badge
           key={s}
-          pressed={value.status.includes(s)}
-          disabled={!loggedIn && LOGIN_ONLY_STATUSES.includes(s)}
+          pressed={value.status.includes(s) && !loginRequired(s)}
+          disabled={loginRequired(s)}
           onPressedChange={() =>
             onChange((v) => ({ status: toggleStatus(v.status, s) }))
           }
@@ -641,8 +644,10 @@ function MobileFilterPanel({
   const [draft, setDraft] = useState<ArticleListSearch | null>(null)
   // The route counts the draft for 顯示 N 則結果.
   useEffect(() => onDraftChange(draft), [draft, onDraftChange])
+  // The statuses a visitor without a login cannot use are not applied, so they do not count.
   const chosen =
-    search.status.length +
+    search.status.filter((s) => loggedIn || !LOGIN_ONLY_STATUSES.includes(s))
+      .length +
     search.replyType.length +
     search.media.length +
     search.topic.length

@@ -17,14 +17,14 @@ const parse = (search: Record<string, string>) =>
  * merged into the latest search, as the route's navigate does. The rendered props do not follow,
  * as on the real page while the new list is loading.
  */
-function setup(search: ArticleListSearch) {
+function setup(search: ArticleListSearch, loggedIn = false) {
   let latest = search
   const onChange = vi.fn((update: SearchUpdate) => {
     latest = { ...latest, ...update(latest) }
   })
   const props = {
     topics: [],
-    loggedIn: false,
+    loggedIn,
     onChange,
     onDraftChange: () => {},
     draftCount: undefined,
@@ -72,5 +72,33 @@ describe('自訂範圍', () => {
     rerender(parse({}))
     expect(timeValue()).toBe('時間不限')
     expect(screen.queryAllByLabelText('從')).toHaveLength(0)
+  })
+})
+
+describe('我查核過的, 我沒查過的 and 我送出的', () => {
+  const search = parse({ status: 'not-replied-by-me,asked-once' })
+  const badge = (name: string) =>
+    screen.getAllByRole('button', { name })[0] as HTMLButtonElement
+
+  it('show as not chosen and disabled without a login, though the URL has them', () => {
+    setup(search)
+    expect(badge('我沒查過的').disabled).toBe(true)
+    expect(badge('我沒查過的').getAttribute('aria-pressed')).toBe('false')
+    // Others are unaffected.
+    expect(badge('僅一人回報').getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('stay chosen with a login', () => {
+    setup(search, true)
+    expect(badge('我沒查過的').disabled).toBe(false)
+    expect(badge('我沒查過的').getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('are left out of the count on 篩選 without a login', () => {
+    setup(search)
+    expect(screen.getByRole('button', { name: '篩選（1）' })).toBeTruthy()
+    cleanup()
+    setup(search, true)
+    expect(screen.getByRole('button', { name: '篩選（2）' })).toBeTruthy()
   })
 })
