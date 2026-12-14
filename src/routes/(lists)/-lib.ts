@@ -4,6 +4,8 @@
 // The mapping of 篩選條件 follows rumors-site's ArticleStatusFilter (`getFilter`), so a filter
 // shows the same messages on both sites.
 
+import { msg } from '@lingui/core/macro'
+import type { MessageDescriptor } from '@lingui/core'
 import type {
   ArticleListSearch,
   ArticleSort,
@@ -104,52 +106,62 @@ export function articleListVariables(
   return { filter, orderBy: [ARTICLE_ORDER[search.sort]] }
 }
 
-// Labels, in the order the filters show them. Penpot `Doubious Message-1440` gives 格式,
-// 篩選條件 and 被認為; it shows only the default of 時間 and 排序. 時間's other labels follow
-// rumors-site's; 排序's 最近被回報 and 最多人回報 are ours, in neither. 篩選條件's 無人查核 is
-// rumors-site's and 我送出的 is from cofacts/ai#183; neither is in Penpot yet.
+// Labels, in the order the filters show them; components translate them with `t`. The zh-TW
+// text is in src/locales. Penpot `Doubious Message-1440` gives 格式, 篩選條件 and 被認為; it
+// shows only the default of 時間 and 排序. 時間's other labels follow rumors-site's; 排序's
+// 最近被回報 and 最多人回報 are ours, in neither. 篩選條件's 無人查核 is rumors-site's and
+// 我送出的 is from cofacts/ai#183; neither is in Penpot yet. The msgids are rumors-site's where
+// it has the label.
 
-export const MEDIA_TYPE_LABELS: Record<MediaType, string> = {
-  text: '文字',
-  image: '圖片',
-  video: '影片',
-  audio: '語音訊息',
+export const MEDIA_TYPE_LABELS: Record<MediaType, MessageDescriptor> = {
+  text: msg`Text`,
+  image: msg`Image`,
+  video: msg`Video`,
+  audio: msg`Audio`,
 }
 
-export const STATUS_LABELS: Record<ArticleStatus, string> = {
-  'asked-once': '僅一人回報',
-  'asked-many': '熱門回報',
-  'no-reply': '無人查核',
-  'replied-many': '多份查核',
-  'no-useful-reply': '尚無有效查核',
-  'has-useful-reply': '查核有效',
-  'replied-by-me': '我查核過的',
-  'not-replied-by-me': '我沒查過的',
-  'reported-by-me': '我送出的',
+export const STATUS_LABELS: Record<ArticleStatus, MessageDescriptor> = {
+  'asked-once': msg`Asked only once`,
+  'asked-many': msg`Asked many times`,
+  'no-reply': msg`Zero replies`,
+  'replied-many': msg`Replied many times`,
+  'no-useful-reply': msg`No useful reply yet`,
+  'has-useful-reply': msg`Has useful replies`,
+  'replied-by-me': msg`Replied by me`,
+  'not-replied-by-me': msg`Not replied by me`,
+  'reported-by-me': msg`Reported by me`,
 }
 
 /** Penpot's order, which is not REPLY_TYPES'. */
 export const REPLY_TYPE_OPTIONS: ReadonlyArray<{
   value: ReplyType
-  label: string
+  label: MessageDescriptor
   icon: ReplyTypeEnum
 }> = [
-  { value: 'not-article', label: '不在查證範圍', icon: 'NOT_ARTICLE' },
-  { value: 'opinionated', label: '含有個人意見', icon: 'OPINIONATED' },
-  { value: 'not-rumor', label: '含有正確訊息', icon: 'NOT_RUMOR' },
-  { value: 'rumor', label: '含有不實訊息', icon: 'RUMOR' },
+  { value: 'not-article', label: msg`invalid request`, icon: 'NOT_ARTICLE' },
+  {
+    value: 'opinionated',
+    label: msg`contains personal perspective`,
+    icon: 'OPINIONATED',
+  },
+  {
+    value: 'not-rumor',
+    label: msg`contains true information`,
+    icon: 'NOT_RUMOR',
+  },
+  { value: 'rumor', label: msg`contains misinformation`, icon: 'RUMOR' },
 ]
 
-export const PERIOD_LABELS: Record<Period, string> = {
-  '1d': '一天內',
-  '7d': '一週內',
-  '30d': '一個月內',
+export const PERIOD_LABELS: Record<Period, MessageDescriptor> = {
+  '1d': msg`In 1 Day`,
+  '7d': msg`In 1 Week`,
+  '30d': msg`In 1 Month`,
 }
 
-export const ARTICLE_SORT_LABELS: Record<ArticleSort, string> = {
-  'last-requested': '最近被回報',
-  'most-requested': '最多人回報',
-  'last-replied': '最近被查核',
+export const ARTICLE_SORT_LABELS: Record<ArticleSort, MessageDescriptor> = {
+  'last-requested': msg`Most recently asked`,
+  'most-requested': msg`Most asked`,
+  'last-replied': msg`Most recently replied`,
 }
 
 /**

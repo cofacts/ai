@@ -27,9 +27,22 @@ msgstr "{author} さんは検証の範囲外と考えています"
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, other {# 回引用されました}}"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "{draftCount, plural, one {Show # result} other {Show # results}}"
+msgstr "{draftCount, plural, other {# 件の結果を表示}}"
+
 #: src/components/ArticleCard.tsx
 msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
 msgstr "{replyRequestCount, plural, other {# 回報告されました}}"
+
+#: src/routes/(lists)/-components/ArticleList.tsx
+msgid "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
+msgstr "{totalCount, plural, other {全 # 件中 {shown} 件を表示}}"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgctxt "Time range dropdown"
+msgid "All"
+msgstr "全て"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Anonymous user"
@@ -39,7 +52,16 @@ msgstr "匿名ユーザー"
 msgid "Anything else you'd like to add?"
 msgstr "ほかに付け加えたいことはありますか？"
 
+#: src/routes/(lists)/-lib.ts
+msgid "Asked many times"
+msgstr "人気の報告"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Asked only once"
+msgstr "報告が1件のみ"
+
 #: src/components/ArticleMedia.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "Audio"
 msgstr "音声"
 
@@ -47,17 +69,45 @@ msgstr "音声"
 msgid "Bust Hoaxes"
 msgstr "デマを検証します"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Choose topics"
+msgstr "トピックを選択"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Clear"
+msgstr "クリア"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Close"
+msgstr "閉じる"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Conditions"
+msgstr "条件"
+
 #: src/components/FactCheckReplyTitle.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "contains misinformation"
 msgstr "間違いの情報が含まれています"
 
 #: src/components/FactCheckReplyTitle.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "contains personal perspective"
 msgstr "個人の意見が含まれています"
 
 #: src/components/FactCheckReplyTitle.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "contains true information"
 msgstr "正しい情報が含まれています"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgctxt "Time range dropdown"
+msgid "Custom"
+msgstr "期間を指定"
+
+#: src/routes/(lists)/articles.tsx
+msgid "Dubious Messages"
+msgstr "怪しい情報"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to load."
@@ -66,6 +116,14 @@ msgstr "読み込めませんでした。"
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to send. Please try again later."
 msgstr "送信できませんでした。しばらくしてからもう一度お試しください。"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Filter"
+msgstr "絞り込み"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Filter ({chosen})"
+msgstr "絞り込み（{chosen}）"
 
 #: src/components/DisputedMessage.tsx
 msgctxt "disputed message"
@@ -83,12 +141,26 @@ msgctxt "disputed message"
 msgid "First reported <0>{0}</0>"
 msgstr "<0>{0}</0>に最初の報告"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Format"
+msgstr "形式"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgctxt "date range"
+msgid "From"
+msgstr "開始"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Has useful replies"
+msgstr "有効なリプライあり"
+
 #: src/components/ReactionGroup.tsx
 #: src/components/ReplyFeedback.tsx
 msgid "Helpful"
 msgstr "役に立った"
 
 #: src/components/ArticleMedia.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "Image"
 msgstr "画像"
 
@@ -96,7 +168,20 @@ msgstr "画像"
 msgid "Image message"
 msgstr "画像"
 
+#: src/routes/(lists)/-lib.ts
+msgid "In 1 Day"
+msgstr "１日以内"
+
+#: src/routes/(lists)/-lib.ts
+msgid "In 1 Month"
+msgstr "1ヵ月以内"
+
+#: src/routes/(lists)/-lib.ts
+msgid "In 1 Week"
+msgstr "1週間以内"
+
 #: src/components/FactCheckReplyTitle.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "invalid request"
 msgstr "検証の範囲外"
 
@@ -104,9 +189,39 @@ msgstr "検証の範囲外"
 msgid "Load More"
 msgstr "もっと見る"
 
+#: src/routes/(lists)/-components/ArticleList.tsx
+msgctxt "message list"
+msgid "Load More"
+msgstr "もっと見る"
+
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(lists)/-components/ArticleList.tsx
 msgid "Loading…"
 msgstr "読み込み中…"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Marked as"
+msgstr "このように認定されます"
+
+#: src/routes/(lists)/-components/ArticleList.tsx
+msgid "Message list"
+msgstr "情報一覧"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Most asked"
+msgstr "報告が多い順"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Most recently asked"
+msgstr "最近報告された順"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Most recently replied"
+msgstr "最近検証された順"
+
+#: src/routes/(lists)/-components/ArticleList.tsx
+msgid "No messages match these filters."
+msgstr "条件に合う情報はありません。"
 
 #: src/components/ReplyFeedback.tsx
 msgid "No one has said why it is helpful yet."
@@ -120,10 +235,18 @@ msgstr "役に立たなかった理由はまだ寄せられていません。"
 msgid "No preview"
 msgstr "プレビューできません"
 
+#: src/routes/(lists)/-lib.ts
+msgid "No useful reply yet"
+msgstr "まだ有効なリプライはありません"
+
 #: src/components/ReactionGroup.tsx
 #: src/components/ReplyFeedback.tsx
 msgid "Not helpful"
 msgstr "役に立たなかった"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Not replied by me"
+msgstr "まだリプライしていない"
 
 #: src/components/ArticleCard.tsx
 msgid "Original message"
@@ -153,10 +276,22 @@ msgstr "寄せられた理由"
 msgid "References"
 msgstr "情報源"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Remove the topic {title}"
+msgstr "トピック「{title}」を外す"
+
 #. placeholder {0}: formatDate(created, new Date(now), locale)
 #: src/components/FactCheckReply.tsx
 msgid "Replied <0>{0}</0>"
 msgstr "<0>{0}</0>にリプライ"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Replied by me"
+msgstr "リプライしました"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Replied many times"
+msgstr "人気のリプライ"
 
 #: src/components/ArticleStats.tsx
 msgid "replies"
@@ -178,6 +313,10 @@ msgstr "この理由を通報する（新しいタブで開きます）"
 #: src/components/ReactionGroup.tsx
 msgid "Report this reply"
 msgstr "このリプライを通報する"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Reported by me"
+msgstr "自分が報告した"
 
 #: src/components/ArticleStats.tsx
 msgid "reports"
@@ -203,9 +342,21 @@ msgstr "一部のみ開く"
 msgid "Show More"
 msgstr "全文を読む"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Show results"
+msgstr "結果を表示"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Sort by"
+msgstr "並び替え"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Submit"
 msgstr "送信"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Text"
+msgstr "テキスト"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Thanks for your feedback"
@@ -219,7 +370,20 @@ msgstr "現在、画像を表示できません。"
 msgid "This is a video message. Open it to see the original video."
 msgstr "動画です。開いて元の動画をご覧ください。"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Time"
+msgstr "期間"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "to"
+msgstr "～"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Topic"
+msgstr "トピック"
+
 #: src/components/ArticleMedia.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "Video"
 msgstr "動画"
 
@@ -230,3 +394,7 @@ msgstr "動画"
 #: src/components/ReplyFeedback.tsx
 msgid "Why do you think it is not useful?"
 msgstr "役に立たなかったと思う理由を教えてください。"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Zero replies"
+msgstr "リプライなし"

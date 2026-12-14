@@ -1,5 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
+import { msg } from '@lingui/core/macro'
+import { Plural, useLingui } from '@lingui/react/macro'
 import {
   ARTICLE_SORT_LABELS,
   MEDIA_TYPE_LABELS,
@@ -10,6 +12,7 @@ import {
   toggleStatus,
 } from '../-lib'
 import type { ReactNode } from 'react'
+import type { MessageDescriptor } from '@lingui/core'
 
 import type {
   ArticleListSearch,
@@ -111,6 +114,7 @@ export function ArticleListFilters({
   onDraftChange,
   draftCount,
 }: FiltersProps) {
+  const { t } = useLingui()
   return (
     <>
       {/* Mobile: 時間 and 排序 under the title, with a line under them. */}
@@ -119,7 +123,7 @@ export function ArticleListFilters({
       </div>
 
       <section
-        aria-label="篩選"
+        aria-label={t`Filter`}
         className="hidden flex-col gap-spacing-16 py-spacing-24 md:flex"
       >
         <div className="flex flex-wrap items-center gap-x-spacing-48 gap-y-spacing-16">
@@ -161,10 +165,10 @@ type TimeChoice = 'all' | Period | 'custom'
 
 const TIME_CHOICES: ReadonlyArray<TimeChoice> = ['all', ...PERIODS, 'custom']
 
-const TIME_LABELS: Record<TimeChoice, string> = {
-  all: '時間不限',
+const TIME_LABELS: Record<TimeChoice, MessageDescriptor> = {
+  all: msg({ message: 'All', context: 'Time range dropdown' }),
   ...PERIOD_LABELS,
-  custom: '自訂範圍',
+  custom: msg({ message: 'Custom', context: 'Time range dropdown' }),
 }
 
 /** 時間 (with the days of a custom range) and 排序. */
@@ -190,6 +194,7 @@ function TimeAndSort({
   const customShown = hasDays || customChosenAt === timeKey
   const choice: TimeChoice = customShown ? 'custom' : (search.period ?? 'all')
   const id = useId()
+  const { t } = useLingui()
 
   return (
     <>
@@ -211,13 +216,13 @@ function TimeAndSort({
               id={`${id}-range`}
               className="text-type-ui-m text-text-secondary"
             >
-              時間
+              {t`Time`}
             </span>
           )}
           <Select
             items={TIME_CHOICES.map((c) => ({
               value: c,
-              label: TIME_LABELS[c],
+              label: t(TIME_LABELS[c]),
             }))}
             value={choice}
             onValueChange={(value) => {
@@ -238,7 +243,7 @@ function TimeAndSort({
             }}
           >
             <SelectTrigger
-              aria-label={labelled ? undefined : '時間'}
+              aria-label={labelled ? undefined : t`Time`}
               aria-labelledby={labelled ? `${id}-range` : undefined}
               className={cn(stretch && 'w-full')}
             >
@@ -247,7 +252,7 @@ function TimeAndSort({
             <SelectContent>
               {TIME_CHOICES.map((c) => (
                 <SelectItem key={c} value={c}>
-                  {TIME_LABELS[c]}
+                  {t(TIME_LABELS[c])}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -289,19 +294,20 @@ function SortSelect({
   stretch?: boolean
 }) {
   const id = useId()
+  const { t } = useLingui()
   return (
     <div
       className={cn('flex items-center gap-spacing-20', stretch && 'w-full')}
     >
       {labelled && (
         <span id={id} className="text-type-ui-m text-text-secondary">
-          排序
+          {t`Sort by`}
         </span>
       )}
       <Select
         items={ARTICLE_SORTS.map((s) => ({
           value: s,
-          label: ARTICLE_SORT_LABELS[s],
+          label: t(ARTICLE_SORT_LABELS[s]),
         }))}
         value={search.sort}
         onValueChange={(value) =>
@@ -309,7 +315,7 @@ function SortSelect({
         }
       >
         <SelectTrigger
-          aria-label={labelled ? undefined : '排序'}
+          aria-label={labelled ? undefined : t`Sort by`}
           aria-labelledby={labelled ? id : undefined}
           className={cn(stretch && 'w-full')}
         >
@@ -318,7 +324,7 @@ function SortSelect({
         <SelectContent>
           {ARTICLE_SORTS.map((s) => (
             <SelectItem key={s} value={s}>
-              {ARTICLE_SORT_LABELS[s]}
+              {t(ARTICLE_SORT_LABELS[s])}
             </SelectItem>
           ))}
         </SelectContent>
@@ -352,6 +358,7 @@ function CustomDays({
   /** The days to change: `undefined` clears one. A day not named stays as the URL has it. */
   onChange: (days: { from?: string; to?: string }) => void
 }) {
+  const { t } = useLingui()
   const [typed, setTyped] = useState({ from: from ?? '', to: to ?? '' })
   // Follow the URL when it changes elsewhere (Back, a period chosen).
   const [shown, setShown] = useState({ from, to })
@@ -379,9 +386,11 @@ function CustomDays({
 
   return (
     <fieldset className="flex flex-wrap items-center gap-spacing-8">
-      <legend className="sr-only">自訂範圍</legend>
+      <legend className="sr-only">
+        {t({ message: 'Custom', context: 'Time range dropdown' })}
+      </legend>
       <label className="flex items-center gap-spacing-8 text-type-ui-m text-text-secondary">
-        從
+        {t({ message: 'From', context: 'date range' })}
         <Input
           type="date"
           value={typed.from}
@@ -392,7 +401,7 @@ function CustomDays({
         />
       </label>
       <label className="flex items-center gap-spacing-8 text-type-ui-m text-text-secondary">
-        到
+        {t`to`}
         <Input
           type="date"
           value={typed.to}
@@ -422,24 +431,25 @@ function BadgeFilters({
   loggedIn: boolean
   layout: 'rows' | 'sections'
 }) {
+  const { t } = useLingui()
   const Group = layout === 'rows' ? FilterRow : FilterSection
   const loginRequired = (s: ArticleStatus) =>
     !loggedIn && LOGIN_ONLY_STATUSES.includes(s)
   const groups = [
-    <Group key="type" title="格式">
-      {MEDIA_TYPES.map((t) => (
+    <Group key="type" title={t`Format`}>
+      {MEDIA_TYPES.map((m) => (
         <Badge
-          key={t}
-          pressed={value.media.includes(t)}
+          key={m}
+          pressed={value.media.includes(m)}
           onPressedChange={() =>
-            onChange((v) => ({ media: toggle(v.media, t) }))
+            onChange((v) => ({ media: toggle(v.media, m) }))
           }
         >
-          {MEDIA_TYPE_LABELS[t]}
+          {t(MEDIA_TYPE_LABELS[m])}
         </Badge>
       ))}
     </Group>,
-    <Group key="status" title="篩選條件">
+    <Group key="status" title={t`Conditions`}>
       {SHOWN_STATUSES.map((s) => (
         <Badge
           key={s}
@@ -449,11 +459,11 @@ function BadgeFilters({
             onChange((v) => ({ status: toggleStatus(v.status, s) }))
           }
         >
-          {STATUS_LABELS[s]}
+          {t(STATUS_LABELS[s])}
         </Badge>
       ))}
     </Group>,
-    <Group key="replyType" title="被認為">
+    <Group key="replyType" title={t`Marked as`}>
       {REPLY_TYPE_OPTIONS.map((o) => (
         <Badge
           key={o.value}
@@ -468,7 +478,7 @@ function BadgeFilters({
             onChange((v) => ({ replyType: toggle(v.replyType, o.value) }))
           }
         >
-          {o.label}
+          {t(o.label)}
         </Badge>
       ))}
     </Group>,
@@ -480,16 +490,16 @@ function BadgeFilters({
         onChange={(update) => onChange((v) => ({ topic: update(v.topic) }))}
       />
     ) : (
-      <FilterSection key="topic" title="主題" loose>
-        {topics.map((t) => (
+      <FilterSection key="topic" title={t`Topic`} loose>
+        {topics.map((topic) => (
           <Badge
-            key={t.id}
-            pressed={value.topic.includes(t.id)}
+            key={topic.id}
+            pressed={value.topic.includes(topic.id)}
             onPressedChange={() =>
-              onChange((v) => ({ topic: toggle(v.topic, t.id) }))
+              onChange((v) => ({ topic: toggle(v.topic, topic.id) }))
             }
           >
-            {t.title}
+            {topic.title}
           </Badge>
         ))}
       </FilterSection>
@@ -575,7 +585,8 @@ function TopicRow({
   topics: ReadonlyArray<Topic>
   onChange: (update: (chosen: Array<string>) => Array<string>) => void
 }) {
-  const titleOf = (id: string) => topics.find((t) => t.id === id)?.title
+  const { t } = useLingui()
+  const titleOf = (id: string) => topics.find((topic) => topic.id === id)?.title
   return (
     <div className="flex flex-wrap items-center gap-spacing-8">
       <Popover>
@@ -583,7 +594,7 @@ function TopicRow({
           disabled={!topics.length}
           className="mr-spacing-12 flex h-[36px] items-center gap-[6px] rounded-radius-5 border border-border-control bg-surface-base pr-[6px] pl-spacing-12 text-type-ui-m text-text-primary disabled:opacity-50"
         >
-          主題
+          {t`Topic`}
           <MaterialIcon
             name="keyboard_arrow_down"
             className="text-icon-default"
@@ -591,32 +602,34 @@ function TopicRow({
         </PopoverTrigger>
         <PopoverContent
           align="start"
-          aria-label="選擇主題"
+          aria-label={t`Choose topics`}
           className="w-[min(810px,calc(100vw-2rem))] flex-row flex-wrap gap-x-spacing-20 gap-y-spacing-12 p-spacing-20"
         >
-          {topics.map((t) => (
+          {topics.map((topic) => (
             <Badge
-              key={t.id}
-              pressed={selected.includes(t.id)}
-              onPressedChange={() => onChange((chosen) => toggle(chosen, t.id))}
+              key={topic.id}
+              pressed={selected.includes(topic.id)}
+              onPressedChange={() =>
+                onChange((chosen) => toggle(chosen, topic.id))
+              }
             >
-              {t.title}
+              {topic.title}
             </Badge>
           ))}
         </PopoverContent>
       </Popover>
       {selected.map((id) => {
-        const title = titleOf(id)
+        const title = titleOf(id) ?? id
         return (
           <Badge
             key={id}
             pressed
-            aria-label={`取消主題「${title ?? id}」`}
+            aria-label={t`Remove the topic ${title}`}
             onPressedChange={() =>
-              onChange((chosen) => chosen.filter((t) => t !== id))
+              onChange((chosen) => chosen.filter((c) => c !== id))
             }
           >
-            #{title ?? id}
+            #{title}
           </Badge>
         )
       })}
@@ -653,6 +666,7 @@ function MobileFilterPanel({
   onDraftChange: (draft: ArticleListSearch | null) => void
   draftCount: number | undefined
 }) {
+  const { t } = useLingui()
   const [draft, setDraft] = useState<ArticleListSearch | null>(null)
   // The route counts the draft for 顯示 N 則結果.
   useEffect(() => onDraftChange(draft), [draft, onDraftChange])
@@ -677,7 +691,7 @@ function MobileFilterPanel({
             iconStart="filter_list"
             className="fixed right-spacing-20 bottom-spacing-20 z-40 rounded-full shadow-btn-shadow md:hidden"
           >
-            篩選{chosen > 0 && `（${chosen}）`}
+            {chosen > 0 ? t`Filter (${chosen})` : t`Filter`}
           </Button>
         }
       />
@@ -692,9 +706,9 @@ function MobileFilterPanel({
             data-surface="dark"
             className="flex min-h-[48px] items-center justify-between gap-spacing-4 bg-surface-dark py-spacing-8 pr-spacing-8 pl-spacing-20 text-text-on-dark"
           >
-            <DialogTitle className="text-type-heading-xs">篩選</DialogTitle>
+            <DialogTitle className="text-type-heading-xs">{t`Filter`}</DialogTitle>
             <DialogClose
-              aria-label="關閉"
+              aria-label={t`Close`}
               className="flex size-spacing-32 items-center justify-center rounded-radius-5 text-icon-on-dark"
             >
               <MaterialIcon name="close" />
@@ -723,7 +737,7 @@ function MobileFilterPanel({
               className="w-[96px]"
               onClick={() => setDraft((prev) => prev && cleared(prev))}
             >
-              清除
+              {t`Clear`}
             </Button>
             <Button
               className="flex-1"
@@ -733,9 +747,15 @@ function MobileFilterPanel({
               }}
             >
               <span aria-live="polite">
-                {draftCount === undefined
-                  ? '顯示結果'
-                  : `顯示 ${draftCount} 則結果`}
+                {draftCount === undefined ? (
+                  t`Show results`
+                ) : (
+                  <Plural
+                    value={draftCount}
+                    one="Show # result"
+                    other="Show # results"
+                  />
+                )}
               </span>
             </Button>
           </div>

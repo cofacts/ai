@@ -1,13 +1,26 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-
+import { I18nProvider } from '@lingui/react'
 import { ArticleListFilters } from '../-components/ArticleListFilters'
+import type { I18n } from '@lingui/core'
+import type { ReactNode } from 'react'
+
 import type { SearchUpdate } from '../-components/ArticleListFilters'
 import type { ArticleListSearch } from '@/lib/search-params'
 import { articleListSearchSchema } from '@/lib/search-params'
+import { getI18n } from '@/lib/i18n/i18n'
 
 afterEach(cleanup)
+
+// The page is zh-TW, as on cofacts.tw.
+let i18n: I18n
+beforeAll(async () => {
+  i18n = await getI18n('zh-TW')
+})
+const inZh = (node: ReactNode) => (
+  <I18nProvider i18n={i18n}>{node}</I18nProvider>
+)
 
 const parse = (search: Record<string, string>) =>
   articleListSearchSchema.parse(search)
@@ -29,12 +42,12 @@ function setup(search: ArticleListSearch, loggedIn = false) {
     onDraftChange: () => {},
     draftCount: undefined,
   }
-  const view = render(<ArticleListFilters search={search} {...props} />)
+  const view = render(inZh(<ArticleListFilters search={search} {...props} />))
   return {
     onChange,
     latest: () => latest,
     rerender: (next: ArticleListSearch) =>
-      view.rerender(<ArticleListFilters search={next} {...props} />),
+      view.rerender(inZh(<ArticleListFilters search={next} {...props} />)),
   }
 }
 

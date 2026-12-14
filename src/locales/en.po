@@ -27,9 +27,22 @@ msgstr "{author} thinks it is outside the scope of fact-checking"
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, one {Used # time} other {Used # times}}"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "{draftCount, plural, one {Show # result} other {Show # results}}"
+msgstr "{draftCount, plural, one {Show # result} other {Show # results}}"
+
 #: src/components/ArticleCard.tsx
 msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
 msgstr "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
+
+#: src/routes/(lists)/-components/ArticleList.tsx
+msgid "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
+msgstr "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgctxt "Time range dropdown"
+msgid "All"
+msgstr "All"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Anonymous user"
@@ -39,7 +52,16 @@ msgstr "Anonymous user"
 msgid "Anything else you'd like to add?"
 msgstr "Anything else you'd like to add?"
 
+#: src/routes/(lists)/-lib.ts
+msgid "Asked many times"
+msgstr "Asked many times"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Asked only once"
+msgstr "Asked only once"
+
 #: src/components/ArticleMedia.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "Audio"
 msgstr "Audio"
 
@@ -47,17 +69,45 @@ msgstr "Audio"
 msgid "Bust Hoaxes"
 msgstr "Bust Hoaxes"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Choose topics"
+msgstr "Choose topics"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Clear"
+msgstr "Clear"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Close"
+msgstr "Close"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Conditions"
+msgstr "Conditions"
+
 #: src/components/FactCheckReplyTitle.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "contains misinformation"
 msgstr "Contains misinformation"
 
 #: src/components/FactCheckReplyTitle.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "contains personal perspective"
 msgstr "Contains personal perspective"
 
 #: src/components/FactCheckReplyTitle.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "contains true information"
 msgstr "Contains true information"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgctxt "Time range dropdown"
+msgid "Custom"
+msgstr "Custom"
+
+#: src/routes/(lists)/articles.tsx
+msgid "Dubious Messages"
+msgstr "Dubious Messages"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to load."
@@ -66,6 +116,14 @@ msgstr "Failed to load."
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to send. Please try again later."
 msgstr "Failed to send. Please try again later."
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Filter"
+msgstr "Filter"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Filter ({chosen})"
+msgstr "Filter ({chosen})"
 
 #: src/components/DisputedMessage.tsx
 msgctxt "disputed message"
@@ -83,12 +141,26 @@ msgctxt "disputed message"
 msgid "First reported <0>{0}</0>"
 msgstr "First reported <0>{0}</0>"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Format"
+msgstr "Format"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgctxt "date range"
+msgid "From"
+msgstr "From"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Has useful replies"
+msgstr "Has useful replies"
+
 #: src/components/ReactionGroup.tsx
 #: src/components/ReplyFeedback.tsx
 msgid "Helpful"
 msgstr "Helpful"
 
 #: src/components/ArticleMedia.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "Image"
 msgstr "Image"
 
@@ -96,7 +168,20 @@ msgstr "Image"
 msgid "Image message"
 msgstr "Image message"
 
+#: src/routes/(lists)/-lib.ts
+msgid "In 1 Day"
+msgstr "In 1 Day"
+
+#: src/routes/(lists)/-lib.ts
+msgid "In 1 Month"
+msgstr "In 1 Month"
+
+#: src/routes/(lists)/-lib.ts
+msgid "In 1 Week"
+msgstr "In 1 Week"
+
 #: src/components/FactCheckReplyTitle.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "invalid request"
 msgstr "Outside the scope of fact-checking"
 
@@ -104,9 +189,39 @@ msgstr "Outside the scope of fact-checking"
 msgid "Load More"
 msgstr "Load More"
 
+#: src/routes/(lists)/-components/ArticleList.tsx
+msgctxt "message list"
+msgid "Load More"
+msgstr "Load More"
+
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(lists)/-components/ArticleList.tsx
 msgid "Loading…"
 msgstr "Loading…"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Marked as"
+msgstr "Marked as"
+
+#: src/routes/(lists)/-components/ArticleList.tsx
+msgid "Message list"
+msgstr "Message list"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Most asked"
+msgstr "Most asked"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Most recently asked"
+msgstr "Most recently asked"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Most recently replied"
+msgstr "Most recently replied"
+
+#: src/routes/(lists)/-components/ArticleList.tsx
+msgid "No messages match these filters."
+msgstr "No messages match these filters."
 
 #: src/components/ReplyFeedback.tsx
 msgid "No one has said why it is helpful yet."
@@ -120,10 +235,18 @@ msgstr "No one has said why it is not helpful yet."
 msgid "No preview"
 msgstr "No preview"
 
+#: src/routes/(lists)/-lib.ts
+msgid "No useful reply yet"
+msgstr "No useful reply yet"
+
 #: src/components/ReactionGroup.tsx
 #: src/components/ReplyFeedback.tsx
 msgid "Not helpful"
 msgstr "Not helpful"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Not replied by me"
+msgstr "Not replied by me"
 
 #: src/components/ArticleCard.tsx
 msgid "Original message"
@@ -153,10 +276,22 @@ msgstr "Reasons people gave"
 msgid "References"
 msgstr "References"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Remove the topic {title}"
+msgstr "Remove the topic {title}"
+
 #. placeholder {0}: formatDate(created, new Date(now), locale)
 #: src/components/FactCheckReply.tsx
 msgid "Replied <0>{0}</0>"
 msgstr "Replied <0>{0}</0>"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Replied by me"
+msgstr "Replied by me"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Replied many times"
+msgstr "Replied many times"
 
 #: src/components/ArticleStats.tsx
 msgid "replies"
@@ -178,6 +313,10 @@ msgstr "Report this reason (opens in a new tab)"
 #: src/components/ReactionGroup.tsx
 msgid "Report this reply"
 msgstr "Report this reply"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Reported by me"
+msgstr "Reported by me"
 
 #: src/components/ArticleStats.tsx
 msgid "reports"
@@ -203,9 +342,21 @@ msgstr "Show Less"
 msgid "Show More"
 msgstr "Show More"
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Show results"
+msgstr "Show results"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Sort by"
+msgstr "Sort by"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Submit"
 msgstr "Submit"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Text"
+msgstr "Text"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Thanks for your feedback"
@@ -219,7 +370,20 @@ msgstr "The image can't be shown right now."
 msgid "This is a video message. Open it to see the original video."
 msgstr "This is a video message. Open it to see the original video."
 
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Time"
+msgstr "Time"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "to"
+msgstr "to"
+
+#: src/routes/(lists)/-components/ArticleListFilters.tsx
+msgid "Topic"
+msgstr "Topic"
+
 #: src/components/ArticleMedia.tsx
+#: src/routes/(lists)/-lib.ts
 msgid "Video"
 msgstr "Video"
 
@@ -230,3 +394,7 @@ msgstr "Video message"
 #: src/components/ReplyFeedback.tsx
 msgid "Why do you think it is not useful?"
 msgstr "Why do you think it is not useful?"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Zero replies"
+msgstr "Zero replies"
