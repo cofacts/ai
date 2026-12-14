@@ -35,14 +35,13 @@ token is the source. Weights are only 400 and 700.
 ## 3. Unbound values
 
 - **Color:** hex → primitive → the semantic token of the right role that points to it in the
-  current theme (text → `text-text-*`). Use it only if it's the **only** candidate, and list it in the
-  PR's "unbound values" for the designer. Zero or several candidates: stop and ask. Never write
-  `bg-[#xxxxxx]`.
+  current theme (text → `text-text-*`). Use it only if it's the **only** candidate. Zero or
+  several candidates: stop and ask. Never write `bg-[#xxxxxx]`.
 - **Spacing:** use the token if equal; otherwise round to the nearest step
-  (2/4/8/12/16/20/24/32/48/64/120) and list it. Page widths (e.g. 200px side margins on a 1440
-  board) are not spacing: use the content max width (1040, centered).
+  (2/4/8/12/16/20/24/32/48/64/120). Page widths (e.g. 200px side margins on a 1440 board) are
+  not spacing: use the content max width (1040, centered).
 - **Text without a typography token:** pick from heading / body / ui by size, weight and whether
-  it wraps; list it.
+  it wraps.
 
 ## 4. Layout
 

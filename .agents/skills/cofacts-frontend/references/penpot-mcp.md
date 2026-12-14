@@ -27,8 +27,8 @@ made since. A token value read from a board is only a hint of what the sketch me
 
 ## Audit a board
 
-Returns component instances, token bindings and unbound values for one board. Unbound values are
-questions for the designer, not values to copy.
+Returns component instances, token bindings and unbound values for one board. Map unbound values
+to tokens with `mapping-rules.md`; never copy them as raw values.
 
 ```js
 const board = penpotUtils.findShape((s) => s.name === 'BOARD NAME')
