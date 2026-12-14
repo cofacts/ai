@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import {
   articleListVariables,
+  hoaxForYouVariables,
   needsVisitor,
   replyListVariables,
   toggleStatus,
 } from '../-lib'
 import {
   articleListSearchSchema,
+  hoaxForYouSearchSchema,
   replyListSearchSchema,
 } from '@/lib/search-params'
 
@@ -180,5 +182,43 @@ describe('toggleStatus', () => {
     expect(toggleStatus(['has-useful-reply'], 'no-useful-reply')).toEqual([
       'no-useful-reply',
     ])
+  })
+})
+
+describe('hoaxForYouVariables', () => {
+  const variables = (search: Record<string, string>) =>
+    hoaxForYouVariables(hoaxForYouSearchSchema.parse(search))
+
+  it('lists messages reported twice or more without a useful reply, most recently reported first', () => {
+    expect(variables({})).toEqual({
+      filter: {
+        replyRequestCount: { GTE: 2 },
+        hasArticleReplyWithMorePositiveFeedback: false,
+      },
+      orderBy: [{ lastRequestedAt: 'DESC' }],
+    })
+  })
+
+  it('adds 主題 and filters 時間 by when the message was first reported', () => {
+    const { filter } = variables({
+      topic: 't1,t2',
+      from: '2026-12-01',
+      to: '2026-12-05',
+    })
+    expect(filter.categoryIds).toEqual(['t1', 't2'])
+    expect(filter.createdAt).toEqual({
+      GTE: '2026-12-01T00:00:00.000+08:00',
+      LTE: '2026-12-05T23:59:59.999+08:00',
+    })
+  })
+
+  it('ignores the other lists’ filters and sorts, so the fixed ones stay', () => {
+    expect(
+      variables({
+        status: 'asked-once,has-useful-reply',
+        sort: 'most-requested',
+        media: 'image',
+      }),
+    ).toEqual(variables({}))
   })
 })

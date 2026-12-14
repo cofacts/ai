@@ -10,6 +10,7 @@ import type {
   ArticleListSearch,
   ArticleSort,
   ArticleStatus,
+  HoaxForYouSearch,
   MediaType,
   Period,
   ReplyListSearch,
@@ -132,6 +133,24 @@ export function replyListVariables(
   const repliedAt = resolveTimeRange(search)
   if (repliedAt) filter.repliedAt = repliedAt
   return { filter, orderBy: [ARTICLE_ORDER[search.sort]] }
+}
+
+/**
+ * `ListArticles` variables for /hoax-for-you (等你來答), as on rumors-site: messages two or more
+ * people reported that have no reply with more helpful votes than unhelpful ones, most recently
+ * reported first. Only 主題 and 時間 (`createdAt`) can be chosen.
+ */
+export function hoaxForYouVariables(
+  search: HoaxForYouSearch,
+): ArticleListVariables {
+  const filter: ListArticleFilter = {
+    replyRequestCount: { GTE: 2 },
+    hasArticleReplyWithMorePositiveFeedback: false,
+  }
+  if (search.topic.length) filter.categoryIds = search.topic
+  const createdAt = resolveTimeRange(search)
+  if (createdAt) filter.createdAt = createdAt
+  return { filter, orderBy: [ARTICLE_ORDER['last-requested']] }
 }
 
 // Labels, in the order the filters show them; components translate them with `t`. The zh-TW
