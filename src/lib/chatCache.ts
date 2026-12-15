@@ -91,9 +91,10 @@ const pendingStops = new Set<string>()
  * Sessions whose run this window stopped and already shows as stopped,
  * until the run's `end` (or a new run's `started`) comes: the server takes
  * a moment longer to settle, and the stopped run's late frames must not
- * bring it back.
+ * bring it back. The value is the stopped run's startedAt, to tell its own
+ * `started` (replayed on a feed reconnect) from a new run's.
  */
-const stoppedRuns = new Set<string>()
+const stoppedRuns = new Map<string, number | undefined>()
 
 // Messages are only ever appended or have their last entry updated, so a
 // message's position is a stable id: recomputing the screen from events
@@ -354,7 +355,10 @@ async function sendParts(
   // What the screen showed before: put back if this send starts nothing.
   let before: ChatSessionState['live'] = null
   setChat(queryClient, sessionId, (prev) => {
-    before = prev.live
+    // A run this window already shows as stopped is over: if this send
+    // starts nothing, don't put it back as running (its `end` may well have
+    // come and gone while the send was out).
+    before = stoppedRuns.has(sessionId) ? null : prev.live
     return {
       ...applyEventToState(prev, optimistic),
       live: { invocationId: null, sendId, events: [optimistic] },
@@ -620,12 +624,17 @@ function applyFrame(
     case 'started': {
       // A run began, from this window or another; its frames come next.
       conn.fresh = false
-      stoppedRuns.delete(sessionId)
       let started: Partial<StartedPayload> = {}
       try {
         started = JSON.parse(frame.data) as StartedPayload
       } catch {
         // keep the defaults: still a run
+      }
+      if (stoppedRuns.has(sessionId)) {
+        const stoppedAt = stoppedRuns.get(sessionId)
+        // A reconnect replays the stopped run from its `started`: still over.
+        if (stoppedAt !== undefined && stoppedAt === started.startedAt) return
+        stoppedRuns.delete(sessionId)
       }
       setChat(queryClient, sessionId, (prev) => {
         const own =
@@ -818,7 +827,11 @@ async function requestCancel(queryClient: QueryClient, sessionId: string) {
   // Stopped, as far as this window is concerned: the server still waits for
   // ADK to settle (up to a few seconds) before the run's `end`, but a send
   // meanwhile waits for that on the server instead of failing.
-  stoppedRuns.add(sessionId)
+  stoppedRuns.set(
+    sessionId,
+    queryClient.getQueryData<ChatSessionState>(chatCacheKey(sessionId))?.live
+      ?.startedAt,
+  )
   setChat(queryClient, sessionId, (prev) => {
     const live =
       prev.live && !result.questionStored

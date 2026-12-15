@@ -400,6 +400,61 @@ describe('the session feed', () => {
     expect(await sent).toBe(true)
   })
 
+  test.each([409, 503])(
+    'a send after a stop that fails (%i) leaves the page idle',
+    async (status) => {
+      let releaseStart!: () => void
+      const startGate = new Promise<void>((r) => (releaseStart = r))
+      const feed = openFeed()
+      route([feed.response], {
+        '/api/runs/s/cancel': () => json({ questionStored: true }, 202),
+        '/api/runs/s/start': async () => {
+          await startGate
+          return json({ message: 'no' }, status)
+        },
+      })
+      connect()
+      feed.push(
+        synced(false),
+        started('q', clock),
+        msg(ev('cur', 'model', 'half', { partial: true })),
+      )
+      await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+      await stopRun(qc, 's')
+      const sent = sendChatMessage(qc, 's', 'q2')
+      feed.push(end('cancelled')) // the stopped run's, while the send is out
+      await new Promise((r) => setTimeout(r, 20))
+      releaseStart()
+      expect(await sent).toBe(false)
+      // Nothing runs: no stopped run brought back as streaming.
+      expect(state()?.isStreaming).toBe(false)
+      expect(state()?.live).toBeNull()
+    },
+  )
+
+  test("a reconnect replaying the stopped run's started doesn't undo the stop", async () => {
+    const first = openFeed()
+    const second = openFeed()
+    route([first.response, second.response], {
+      '/api/runs/s/cancel': () => json({ questionStored: false }, 202),
+    })
+    connect()
+    const at = clock
+    first.push(synced(false), started('q', at))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    await stopRun(qc, 's')
+    expect(state()?.restoredDraft?.text).toBe('q')
+    first.close() // the feed drops while the stopped run still settles
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
+    second.push(started('q', at), synced(true))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(state()?.isStreaming).toBe(false)
+    expect(state()?.messages).toEqual([])
+    // A new run's started still counts.
+    second.push(end('cancelled'), started('q2', at + 1))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+  })
+
   test("the stopped run's end after the next send's 202 doesn't flicker", async () => {
     const feed = openFeed()
     route([feed.response], {
@@ -558,6 +613,8 @@ describe('the session feed', () => {
     await stopRun(qc, 's')
     expect(state()?.messages.map((m) => m.role)).toEqual(['user'])
     expect(state()?.restoredDraft).toBeNull()
+    feed.push(end('cancelled'))
+    await vi.waitFor(() => expect(state()?.live).toBeNull())
   })
 
   test('a stop request that fails lets the button work again', async () => {
