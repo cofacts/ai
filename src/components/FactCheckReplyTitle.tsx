@@ -2,6 +2,7 @@ import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 
 import { StatusIcon } from './icons/StatusIcon'
+import type { MessageDescriptor } from '@lingui/core'
 import type { ReplyType } from './icons/StatusIcon'
 import { cn } from '@/lib/utils'
 
@@ -32,6 +33,16 @@ const TITLE_BY_AUTHOR = {
     message: '{author} thinks it is outside the scope of fact-checking',
   }),
 } as const
+
+/**
+ * The heading above a reply's references (rumors-site TYPE_REFERENCE_TITLE). NOT_ARTICLE has
+ * none: rumors-site shows no references for it.
+ */
+export const REFERENCE_TITLE: Partial<Record<ReplyType, MessageDescriptor>> = {
+  RUMOR: msg`References`,
+  NOT_RUMOR: msg`References`,
+  OPINIONATED: msg`Opinion Sources`,
+}
 
 const textClass: Record<ReplyType, string> = {
   RUMOR: 'text-status-incorrect',

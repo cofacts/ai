@@ -3,10 +3,10 @@ import { useId, useState } from 'react'
 import { categoryVoteShares } from '../-lib'
 import type { CategoryVotes } from '../-lib'
 
+import { DialogCloseButton } from '@/components/DialogCloseButton'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -86,7 +86,10 @@ export function CategoryDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-2xl flex-col gap-spacing-16 overflow-hidden">
         <div className="flex flex-col gap-spacing-8">
-          <DialogTitle>為這則訊息分類</DialogTitle>
+          <div className="flex items-start justify-between gap-spacing-12">
+            <DialogTitle>為這則訊息分類</DialogTitle>
+            <DialogCloseButton className="shrink-0" />
+          </div>
           <DialogDescription>
             訊息大多由 AI
             依現有資料自動分類，你可以提供自己的看法，讓分類更準確。
@@ -131,14 +134,6 @@ export function CategoryDialog({
             </ul>
           )}
         </div>
-
-        <DialogClose
-          render={
-            <Button variant="outline" className="self-end">
-              關閉
-            </Button>
-          }
-        />
       </DialogContent>
     </Dialog>
   )

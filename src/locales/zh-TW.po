@@ -87,6 +87,7 @@ msgstr "選擇主題"
 msgid "Clear"
 msgstr "清除"
 
+#: src/components/DialogCloseButton.tsx
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Close"
 msgstr "關閉"
@@ -276,6 +277,10 @@ msgstr "沒幫助"
 msgid "Not replied by me"
 msgstr "我沒查過的"
 
+#: src/components/FactCheckReplyTitle.tsx
+msgid "Opinion Sources"
+msgstr "不同意見出處"
+
 #: src/components/ArticleCard.tsx
 msgid "Original message"
 msgstr "訊息原文"
@@ -300,7 +305,7 @@ msgstr "沒幫助的理由"
 msgid "Reasons people gave"
 msgstr "大家留下的理由"
 
-#: src/components/FactCheckReply.tsx
+#: src/components/FactCheckReplyTitle.tsx
 msgid "References"
 msgstr "資料佐證"
 

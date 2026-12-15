@@ -87,6 +87,7 @@ msgstr "Choose topics"
 msgid "Clear"
 msgstr "Clear"
 
+#: src/components/DialogCloseButton.tsx
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Close"
 msgstr "Close"
@@ -276,6 +277,10 @@ msgstr "Not helpful"
 msgid "Not replied by me"
 msgstr "Not replied by me"
 
+#: src/components/FactCheckReplyTitle.tsx
+msgid "Opinion Sources"
+msgstr "Opinion Sources"
+
 #: src/components/ArticleCard.tsx
 msgid "Original message"
 msgstr "Original message"
@@ -300,7 +305,7 @@ msgstr "Reasons it is not helpful"
 msgid "Reasons people gave"
 msgstr "Reasons people gave"
 
-#: src/components/FactCheckReply.tsx
+#: src/components/FactCheckReplyTitle.tsx
 msgid "References"
 msgstr "References"
 

@@ -1,4 +1,5 @@
 import type { ReplyType } from '@/components/FactCheckReplyTitle'
+import { termsText } from '@/lib/terms'
 
 // Shared by the article page and its -components: the section anchors of
 // /article/:id (Phase 3 design doc §2.4), so links into the page keep working.
@@ -78,6 +79,69 @@ export function categoryVoteShares({
     agree: Math.floor((agree / total) * 100),
     disagree: Math.floor((disagree / total) * 100),
   }
+}
+
+/**
+ * The replies the 查核回應 section lists, and those their authors deleted, which
+ * rumors-site keeps behind 「有 N 則回應被作者自行刪除」. A reply in neither
+ * NORMAL nor DELETED (e.g. BLOCKED) is not listed.
+ */
+export function splitArticleReplies<T extends { status?: string | null }>(
+  articleReplies: ReadonlyArray<T>,
+): { normal: Array<T>; deleted: Array<T> } {
+  return {
+    normal: articleReplies.filter((reply) => reply.status === 'NORMAL'),
+    deleted: articleReplies.filter((reply) => reply.status === 'DELETED'),
+  }
+}
+
+/**
+ * The og:image card and what 分享 sends are in zh-TW whatever the reader's language, so
+ * their wording stays here instead of going through lingui. Wording from the a11y guide:
+ * always 含有不實訊息, never 含有錯誤訊息.
+ */
+const replyTypeText: Record<ReplyType, string> = {
+  RUMOR: '含有不實訊息',
+  NOT_RUMOR: '含有正確訊息',
+  OPINIONATED: '含有個人意見',
+  NOT_ARTICLE: '不在查證範圍',
+}
+
+/** REFERENCE_TITLE (FactCheckReplyTitle) in zh-TW; keep the two in step. */
+const referenceTitleText: Partial<Record<ReplyType, string>> = {
+  RUMOR: '資料佐證',
+  NOT_RUMOR: '資料佐證',
+  OPINIONATED: '不同意見出處',
+}
+
+/**
+ * What 分享 sends or copies for one reply, as rumors-site's ReplyShare: the
+ * result, the reason, the page link, the references, and the license.
+ */
+export function replyShareText({
+  type,
+  text,
+  reference,
+  articleUrl,
+}: {
+  type: ReplyType
+  text: string | null | undefined
+  reference: string | null | undefined
+  /** The article page, without its query or hash. */
+  articleUrl: string
+}) {
+  const referenceTitle = referenceTitleText[type]
+  return (
+    `${replyTypeText[type]}\n` +
+    `【理由】${(text ?? '').trim()}\n` +
+    `↓詳細解釋↓\n` +
+    `${articleUrl}\n` +
+    (referenceTitle
+      ? `↓${referenceTitle}↓\n${(reference ?? '').trim()}\n`
+      : '') +
+    `--\n` +
+    `ℹ️ ${termsText('此資訊')}\n`
+  )
 }
 
 /**
@@ -234,18 +298,6 @@ export function ogReplyTypeCounts(
   }))
     .filter(({ count }) => count > 0)
     .sort((a, b) => b.count - a.count) // stable: ties keep REPLY_TYPE_ORDER
-}
-
-/**
- * The card is drawn in zh-TW whatever the reader's language, so its wording
- * stays here instead of going through lingui. Wording from the a11y guide:
- * always 含有不實訊息, never 含有錯誤訊息.
- */
-const replyTypeText: Record<ReplyType, string> = {
-  RUMOR: '含有不實訊息',
-  NOT_RUMOR: '含有正確訊息',
-  OPINIONATED: '含有個人意見',
-  NOT_ARTICLE: '不在查證範圍',
 }
 
 /** One reply type's count as the card writes it: 「2 人認為含有不實訊息」. */
