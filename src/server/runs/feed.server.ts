@@ -2,11 +2,17 @@ import { dataFrame, endFrame, historyFrame, startedFrame } from './sse.server'
 import type { AdkAccess, AdkEvent } from './adk.server'
 import type { RunEnd } from './keys.server'
 import type { Entry } from './stream.server'
+import type { StartedPayload } from '@/lib/runsApi'
+
+/** ADK stamps events on its own clock; allow for it differing from ours. */
+const CLOCK_SLACK_S = 5
 
 /** One feed's view of the runs it has seen. */
 export class Feed {
   runId: string | null = null
   invocationId: string | null = null
+  /** Epoch seconds, from the run's `started` entry. */
+  private startedAt: number | null = null
 
   constructor(
     private adk: AdkAccess,
@@ -31,6 +37,12 @@ export class Feed {
       this.invocationId = null
     }
     if (e.type === 'started') {
+      try {
+        const { startedAt } = JSON.parse(e.data) as StartedPayload
+        if (typeof startedAt === 'number') this.startedAt = startedAt
+      } catch {
+        // the frame is passed on as is
+      }
       yield startedFrame(e.data)
       return
     }
@@ -57,9 +69,16 @@ export class Feed {
     // A run stopped before its first frame never named its invocation; the
     // events this feed hasn't sent are then the run's (it held the session),
     // such as the question and ADK's abort marker.
+    //
+    // Events stored since the run started count too: an edit's rewind marker
+    // carries ADK's own invocation id and never comes through /run_sse.
+    const since =
+      this.startedAt === null ? null : this.startedAt - CLOCK_SLACK_S
     const missed = (stored ?? []).filter(
       (e) =>
-        (!this.invocationId || e.invocationId === this.invocationId) &&
+        (!this.invocationId ||
+          e.invocationId === this.invocationId ||
+          (since !== null && (e.timestamp ?? 0) >= since)) &&
         !e.partial &&
         e.id &&
         !this.sent.has(e.id),
@@ -70,6 +89,7 @@ export class Feed {
     }
     this.runId = null
     this.invocationId = null
+    this.startedAt = null
     yield endFrame(outcome)
   }
 }

@@ -179,6 +179,18 @@ written, from this window or any other. Stop is `POST .../cancel`. ADK's server 
 plugin (`KeepPartialOnAbortPlugin`) keeps the answer text a stopped run had streamed (not its thoughts). Redis is
 required: the rumors-line-bot container on GCE, Redis Cloud on Cloud Run (`REDIS_URL`, read by
 the BFF); without it, or while it is down, the chat answers 503.
+
+**Editing a sent message** rewinds the session (ADK's built-in rewind, which appends a marker
+event and deletes nothing). The start request carries `rewindTo`, the id of the stored user event.
+The BFF stops a run in progress and waits for it to let go of the session (503 `stop_timeout` if
+it doesn't; 404 if the event isn't a live user message), copies that event's attachments from
+ADK's stored copy, and calls `/run_sse` with `customMetadata.cofacts_rewind_before_invocation_id`.
+`RewindOnMessagePlugin` (`adk/cofacts_ai/rewind_plugin.py`) then rewinds and stores the new message
+inside that one request. The rewind reverts session state like ADK's default, except the session
+`title`, which it keeps. The marker never comes through `/run_sse`: the `started` frame names the
+rewound invocation (`rewindBeforeInvocationId`) so every window hides the rewound messages at once
+with a stand-in marker, and the run's end catch-up delivers ADK's real one. The browser applies
+the same filter as ADK (`src/lib/rewinds.ts`, a port of `_apply_rewinds`) to the history.
 → decision, with sequence diagrams and the Redis keys:
 [background runs on Redis Streams](decisions/20261114-background-runs-redis-streams.md).
 

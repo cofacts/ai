@@ -5,6 +5,7 @@ import {
   INITIAL_CHAT_STATE,
   chatCacheKey,
   connectSessionEvents,
+  editAndRewind,
   retryInterruptedTurn,
   sendChatMessage,
   stopRun,
@@ -55,6 +56,16 @@ export function useChat({ sessionId }: UseChatOptions) {
     [queryClient, sessionId],
   )
 
+  /**
+   * Replace the user message `eventId` with `text` and run again from there;
+   * what came after it is dropped. Resolves to false when nothing was sent.
+   */
+  const editMessage = useCallback(
+    (eventId: string, text: string) =>
+      editAndRewind(queryClient, sessionId, eventId, text),
+    [queryClient, sessionId],
+  )
+
   /** Ask the last question again after an interrupted turn. */
   const retry = useCallback(
     () => retryInterruptedTurn(queryClient, sessionId),
@@ -77,6 +88,7 @@ export function useChat({ sessionId }: UseChatOptions) {
     toolInvocations: data.toolInvocations,
     lastReplyDraftId: data.lastReplyDraftId,
     sendMessage,
+    editMessage,
     retry,
     stopGeneration,
   }

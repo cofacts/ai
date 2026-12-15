@@ -1,9 +1,10 @@
-import React, { useEffect, useRef } from 'react'
-import { UserMessage } from './UserMessage'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { UserMessage, messageText } from './UserMessage'
 import { AgentMessage } from './AgentMessage'
 import { FeedbackButtons } from './FeedbackButtons'
 import { ChatInput } from './ChatInput'
 import styles from './ChatArea.module.css'
+import type { EditingMessage } from './ChatInput'
 import type { ChatMessage } from '@/lib/adk'
 
 interface ChatAreaProps {
@@ -11,6 +12,11 @@ interface ChatAreaProps {
   isStreaming: boolean
   onSendMessage: (text: string, files: Array<File>) => void | Promise<boolean>
   onStop?: () => void
+  /**
+   * Replaces the user message `eventId` (see editAndRewind). Resolves to
+   * false when nothing was sent. Without it, messages can't be edited.
+   */
+  onEditMessage?: (eventId: string, text: string) => Promise<boolean>
   sessionId?: string
   focusedToolCallId?: string | null
   onToolBadgeClick?: (id: string) => void
@@ -21,11 +27,32 @@ export function ChatArea({
   isStreaming,
   onSendMessage,
   onStop,
+  onEditMessage,
   sessionId,
   focusedToolCallId,
   onToolBadgeClick,
 }: ChatAreaProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const [editing, setEditing] = useState<EditingMessage | null>(null)
+
+  const startEdit = useCallback((message: ChatMessage) => {
+    if (!message.eventId) return
+    setEditing({
+      eventId: message.eventId,
+      text: messageText(message),
+      attachments: (message.parts ?? []).filter((p) => p.fileData),
+    })
+  }, [])
+
+  const confirmEdit = useCallback(
+    async (text: string) => {
+      if (!editing || !onEditMessage) return false
+      const sent = await onEditMessage(editing.eventId, text)
+      if (sent) setEditing(null)
+      return sent
+    },
+    [editing, onEditMessage],
+  )
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -48,7 +75,10 @@ export function ChatArea({
           return (
             <React.Fragment key={msg.id}>
               {msg.author === 'user' ? (
-                <UserMessage message={msg} />
+                <UserMessage
+                  message={msg}
+                  onEdit={onEditMessage ? startEdit : undefined}
+                />
               ) : (
                 <AgentMessage
                   message={msg}
@@ -96,6 +126,9 @@ export function ChatArea({
         isStreaming={isStreaming}
         key={sessionId} // Reset input when session changes
         sessionId={sessionId}
+        editing={editing}
+        onCancelEdit={() => setEditing(null)}
+        onConfirmEdit={confirmEdit}
       />
     </>
   )

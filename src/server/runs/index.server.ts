@@ -13,7 +13,7 @@ import { resolveAdkUserIdOrThrow } from '@/server/adkUser'
 const ADK_BASE_URL = process.env.ADK_URL || 'http://localhost:8000'
 
 const adkAccess = (): AdkAccess => ({
-  runSse: ({ userId, sessionId, newMessage, token, signal }) =>
+  runSse: ({ userId, sessionId, newMessage, customMetadata, token, signal }) =>
     fetch(`${ADK_BASE_URL}/run_sse`, {
       method: 'POST',
       headers: {
@@ -25,6 +25,7 @@ const adkAccess = (): AdkAccess => ({
         userId,
         sessionId,
         newMessage,
+        ...(customMetadata ? { customMetadata } : {}),
         streaming: true,
       }),
       signal,

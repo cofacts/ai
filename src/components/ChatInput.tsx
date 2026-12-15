@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBlocker } from '@tanstack/react-router'
+import type { AdkPart } from '@/lib/adk'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { stripUploadPrefix } from '@/lib/adk'
 
 // Map of draft messages by sessionId
 const drafts = new Map<string, string>()
@@ -10,6 +19,14 @@ const drafts = new Map<string, string>()
 // accept the broad set of types Gemini supports rather than just images/PDF.
 const ACCEPT = 'image/*,application/pdf,audio/*,video/*,text/plain'
 
+/** A sent message being edited in the input. */
+export interface EditingMessage {
+  eventId: string
+  text: string
+  /** The message's files (`fileData` parts), shown read-only: an edit keeps them. */
+  attachments: Array<AdkPart>
+}
+
 interface ChatInputProps {
   /** May resolve to false when the message wasn't sent; the draft comes back. */
   onSend: (text: string, files: Array<File>) => void | Promise<boolean>
@@ -18,6 +35,15 @@ interface ChatInputProps {
   disabled?: boolean
   placeholder?: string
   sessionId?: string
+  /**
+   * Edit mode: the input holds this message's text, its files show as fixed
+   * chips, and sending asks for confirmation, then calls `onConfirmEdit`.
+   * The input works while a reply streams: the edit stops it.
+   */
+  editing?: EditingMessage | null
+  onCancelEdit?: () => void
+  /** Resolves to false when nothing was sent; the edit then stays open. */
+  onConfirmEdit?: (text: string) => Promise<boolean>
 }
 
 export function ChatInput({
@@ -27,8 +53,16 @@ export function ChatInput({
   disabled,
   placeholder = '詢問後續問題或要求修改...',
   sessionId = '', // ChatInput without sessionId will connect to empty sessionId
+  editing = null,
+  onCancelEdit,
+  onConfirmEdit,
 }: ChatInputProps) {
   const [value, setValue] = useState(() => drafts.get(sessionId) ?? '')
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [submittingEdit, setSubmittingEdit] = useState(false)
+  // The draft (text and files) put aside while a message is edited.
+  const stashed = useRef<{ value: string; files: Array<File> } | null>(null)
+  const editId = editing?.eventId ?? null
   const [files, setFiles] = useState<Array<File>>([])
   const [isDragging, setIsDragging] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -43,13 +77,38 @@ export function ChatInput({
     el.style.height = `${Math.min(el.scrollHeight, 128)}px`
   }, [value])
 
+  // Entering edit mode loads the message; leaving it (cancel, or sent)
+  // puts the earlier draft back.
+  const draftRef = useRef({ value, files })
+  draftRef.current = { value, files }
+  useEffect(() => {
+    if (editId === null) return
+    stashed.current = draftRef.current
+    setValue(editing?.text ?? '')
+    setFiles([])
+    textareaRef.current?.focus()
+    return () => {
+      const draft = stashed.current
+      stashed.current = null
+      setConfirmOpen(false)
+      setSubmittingEdit(false)
+      if (draft) {
+        setValue(draft.value)
+        setFiles(draft.files)
+      }
+    }
+    // Only a different message restarts the edit; its text is read once.
+  }, [editId])
+
   const handleChange = useCallback(
     (newValue: string) => {
       setValue(newValue)
+      // An edited message isn't the draft.
+      if (editId !== null) return
       if (newValue) drafts.set(sessionId, newValue)
       else drafts.delete(sessionId)
     },
-    [sessionId],
+    [sessionId, editId],
   )
 
   const handleFilesPicked = useCallback(
@@ -97,15 +156,17 @@ export function ChatInput({
     setFiles((prev) => prev.filter((_, i) => i !== index))
   }, [])
 
+  const locked = !!disabled || (!!isStreaming && !editing)
+
   const handleDragOver = useCallback(
     (e: React.DragEvent) => {
-      if (disabled || isStreaming) return
+      if (locked) return
       if (!e.dataTransfer.types.includes('Files')) return
       e.preventDefault()
       e.stopPropagation()
       setIsDragging(true)
     },
-    [disabled, isStreaming],
+    [locked],
   )
 
   const handleDragLeave = useCallback((e: React.DragEvent) => {
@@ -123,11 +184,11 @@ export function ChatInput({
       e.preventDefault()
       e.stopPropagation()
       setIsDragging(false)
-      if (disabled || isStreaming) return
+      if (locked) return
       const dropped = Array.from(e.dataTransfer.files)
       if (dropped.length > 0) setFiles((prev) => [...prev, ...dropped])
     },
-    [disabled, isStreaming],
+    [locked],
   )
 
   useBlocker({
@@ -137,9 +198,26 @@ export function ChatInput({
     enableBeforeUnload: () => !!value.trim() || files.length > 0,
   })
 
-  const canSend = !!value.trim() || files.length > 0
+  const canSend = editing
+    ? !!value.trim() && !submittingEdit
+    : !!value.trim() || files.length > 0
+
+  const confirmEdit = useCallback(() => {
+    setConfirmOpen(false)
+    if (!onConfirmEdit || !value.trim()) return
+    setSubmittingEdit(true)
+    // On success the parent closes the edit (and the cleanup above resets);
+    // otherwise the edit stays, text intact.
+    void onConfirmEdit(value.trim()).then((ok) => {
+      if (!ok) setSubmittingEdit(false)
+    })
+  }, [onConfirmEdit, value])
 
   const handleSubmit = useCallback(() => {
+    if (editing) {
+      if (value.trim() && !disabled && !submittingEdit) setConfirmOpen(true)
+      return
+    }
     if ((!value.trim() && files.length === 0) || disabled) return
     drafts.delete(sessionId)
     const text = value.trim()
@@ -154,18 +232,33 @@ export function ChatInput({
         if (text) drafts.set(sessionId, text)
       })
     }
-  }, [value, files, disabled, onSend, sessionId])
+  }, [value, files, disabled, onSend, sessionId, editing, submittingEdit])
 
   return (
     <div className="px-spacing-12 md:px-spacing-16 pb-spacing-12 md:pb-spacing-16 pt-spacing-8 bg-surface-base shrink-0 z-10">
+      {editing && (
+        <div className="flex items-center gap-spacing-8 mb-spacing-8 px-spacing-12 py-spacing-4 rounded-radius-10 bg-surface-raised border border-border-subtle text-type-body-s text-text-primary">
+          <MaterialIcon name="edit" size={24} />
+          <span role="status">正在編輯先前的訊息</span>
+          <Button
+            variant="outline"
+            size="sm"
+            className="ml-auto"
+            onClick={onCancelEdit}
+            disabled={submittingEdit}
+          >
+            取消
+          </Button>
+        </div>
+      )}
       <div
-        className={`relative rounded-radius-10 shadow-btn-shadow border bg-surface-base focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-border-strong transition-all ${isDragging && !disabled && !isStreaming ? 'border-border-accent' : 'border-border-subtle'}`}
+        className={`relative rounded-radius-10 shadow-btn-shadow border bg-surface-base focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-border-strong transition-all ${isDragging && !locked ? 'border-border-accent' : 'border-border-subtle'}`}
         onDragOver={handleDragOver}
         onDragEnter={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        {isDragging && !disabled && !isStreaming && (
+        {isDragging && !locked && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-spacing-4 rounded-radius-10 bg-surface-base pointer-events-none">
             <MaterialIcon
               name="upload_file"
@@ -193,7 +286,7 @@ export function ChatInput({
               handleSubmit()
             }
           }}
-          disabled={disabled || isStreaming}
+          disabled={locked}
           className="w-full bg-transparent border-none px-spacing-12 py-spacing-8 min-h-[40px] max-h-[128px] resize-none text-type-body-s rounded-radius-10 focus-visible:[box-shadow:none] focus-visible:outline-none"
           placeholder={placeholder}
         />
@@ -208,17 +301,36 @@ export function ChatInput({
             className="hidden"
             onChange={handleFilesPicked}
           />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={disabled || isStreaming}
-            title="附加檔案"
-            className="shrink-0 p-[6px] text-text-tertiary rounded-radius-10 hover:bg-surface-raised transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <MaterialIcon name="attach_file" size={24} />
-          </button>
+          {/* An edit keeps the message's files: nothing to add. */}
+          {!editing && (
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={locked}
+              title="附加檔案"
+              className="shrink-0 p-[6px] text-text-tertiary rounded-radius-10 hover:bg-surface-raised transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <MaterialIcon name="attach_file" size={24} />
+            </button>
+          )}
 
           <div className="flex flex-1 flex-wrap items-center gap-[6px] min-w-0">
+            {editing?.attachments.map((part, i) => {
+              const file = part.fileData
+              const name = file?.displayName
+                ? stripUploadPrefix(file.displayName)
+                : (file?.fileUri?.split('/').pop() ?? '附件')
+              return (
+                <span
+                  key={`${name}-${i}`}
+                  title={name}
+                  className="inline-flex items-center gap-spacing-4 max-w-[12rem] rounded-full bg-surface-raised border border-border-subtle px-spacing-8 py-spacing-2 text-type-caption text-text-primary"
+                >
+                  <MaterialIcon name="attach_file" size={24} />
+                  <span className="truncate">{name}</span>
+                </span>
+              )
+            })}
             {files.map((file, i) => (
               <span
                 key={`${file.name}-${i}`}
@@ -239,14 +351,34 @@ export function ChatInput({
           </div>
 
           <button
-            onClick={isStreaming ? onStop : handleSubmit}
-            disabled={(!isStreaming && !canSend) || disabled}
+            onClick={isStreaming && !editing ? onStop : handleSubmit}
+            aria-label={editing ? '送出修改' : undefined}
+            disabled={
+              (editing ? !canSend : !isStreaming && !canSend) || disabled
+            }
             className="shrink-0 p-[6px] bg-surface-accent text-text-on-accent rounded-radius-10 hover:bg-surface-accent-subtle transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <MaterialIcon name={isStreaming ? 'stop' : 'send'} size={24} />
+            <MaterialIcon
+              name={isStreaming && !editing ? 'stop' : 'send'}
+              size={24}
+            />
           </button>
         </div>
       </div>
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent>
+          <DialogTitle>退回到這則訊息之前？</DialogTitle>
+          <DialogDescription>
+            這則訊息之後的對話會被捨棄，並從修改後的訊息重新進行。
+          </DialogDescription>
+          <div className="flex justify-end gap-spacing-8">
+            <Button variant="outline" onClick={() => setConfirmOpen(false)}>
+              取消
+            </Button>
+            <Button onClick={confirmEdit}>確定</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <div className="text-center mt-spacing-8">
         <span className="text-[10px] text-text-tertiary">
           AI 可能會犯錯，請務必查核事實。

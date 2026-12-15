@@ -39,6 +39,12 @@ export const stripUploadPrefix = (name: string): string =>
     ? name.slice(UPLOAD_FILENAME_PREFIX.length)
     : name
 
+/**
+ * SaveFilesAsArtifactsPlugin inserts a standalone text part whose entire
+ * content is this placeholder: the file is already shown via its fileData part.
+ */
+export const ARTIFACT_PLACEHOLDER = /^\[Uploaded Artifact: ".*"\]$/
+
 // ── Chat message types for UI ──────────────────────────────────────
 
 export type MessageRole = 'user' | 'model'
@@ -49,6 +55,13 @@ export interface ChatMessage extends AdkContent {
   isStreaming?: boolean
   timestamp?: Date
   langfuseTraceId?: string
+  /**
+   * For user messages from ADK's stored history: the stored event's id and
+   * invocation, which an edit names (see `editAndRewind`). Absent on a
+   * question shown before ADK stored it, which can't be edited yet.
+   */
+  eventId?: string
+  invocationId?: string
 }
 
 /** A source URL/title pair included in grounded investigator / verifier responses. */
