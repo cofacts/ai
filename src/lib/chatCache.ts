@@ -649,10 +649,11 @@ function applyFrame(
     case 'end': {
       stoppedRuns.delete(sessionId)
       setChat(queryClient, sessionId, (prev) => {
-        // A send right after a stop may be on its way already: keep its
-        // question (its `started` comes once the stopped run lets go).
-        const live =
-          pendingSends.has(sessionId) && prev.live?.sendId ? prev.live : null
+        // A send right after a stop may be on its way, or already accepted
+        // with its `started` still to come (the stopped run's `end` can
+        // arrive after the new run's 202): keep its question, still running.
+        const ownNext = !!prev.live?.sendId && prev.live.startedAt === undefined
+        const live = ownNext ? prev.live : null
         const next = rebuildChatState(prev, prev.historyEvents, live)
         return {
           ...next,
@@ -661,7 +662,7 @@ function applyFrame(
           // end's outcome can, while this window watches.
           interrupted: next.interrupted || frame.data === 'interrupted',
           // This window may already be sending the next message.
-          isStreaming: pendingSends.has(sessionId),
+          isStreaming: pendingSends.has(sessionId) || ownNext,
           stopping: false,
         }
       })

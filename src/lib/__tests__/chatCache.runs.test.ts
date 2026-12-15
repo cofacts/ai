@@ -400,6 +400,23 @@ describe('the session feed', () => {
     expect(await sent).toBe(true)
   })
 
+  test("the stopped run's end after the next send's 202 doesn't flicker", async () => {
+    const feed = openFeed()
+    route([feed.response], {
+      '/api/runs/s/cancel': () => json({ questionStored: true }, 202),
+      '/api/runs/s/start': () => json({}, 202),
+    })
+    connect()
+    feed.push(synced(false), started('q', clock))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    await stopRun(qc, 's')
+    expect(await sendChatMessage(qc, 's', 'q2')).toBe(true)
+    feed.push(end('cancelled')) // the stopped run's, late
+    await new Promise((r) => setTimeout(r, 20))
+    expect(state()?.isStreaming).toBe(true)
+    expect(state()?.messages.at(-1)?.role).toBe('user')
+  })
+
   test('stop pressed while the start request is in flight cancels the run', async () => {
     let releaseStart!: () => void
     const startGate = new Promise<void>((r) => (releaseStart = r))
