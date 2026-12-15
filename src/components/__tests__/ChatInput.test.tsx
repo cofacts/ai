@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ChatInput } from '../ChatInput'
+import { getDraft, restoreDraft } from '@/lib/drafts'
 
 vi.mock('@tanstack/react-router', () => ({ useBlocker: () => undefined }))
 
@@ -9,21 +10,29 @@ afterEach(cleanup)
 
 const box = () => screen.getByRole<HTMLTextAreaElement>('textbox')
 
-describe('ChatInput restoredDraft', () => {
-  test('puts a stopped question back once, ahead of what was typed', () => {
-    const props = { onSend: vi.fn(), sessionId: 'restore-1' }
-    const { rerender } = render(<ChatInput {...props} restoredDraft={null} />)
+describe('ChatInput drafts', () => {
+  test('a question given back by a stop shows up, ahead of what was typed', () => {
+    render(<ChatInput onSend={vi.fn()} sessionId="restore-1" />)
     fireEvent.change(box(), { target: { value: 'typed' } })
-    rerender(<ChatInput {...props} restoredDraft={{ text: 'q', id: 1 }} />)
-    expect(box().value).toBe('q\ntyped')
-    // The same restore again (any re-render) is not applied twice.
-    rerender(<ChatInput {...props} restoredDraft={{ text: 'q', id: 1 }} />)
+    act(() => restoreDraft('restore-1', 'q'))
     expect(box().value).toBe('q\ntyped')
   })
 
-  test('a restore already applied is not applied again on remount', () => {
-    const props = { onSend: vi.fn(), sessionId: 'restore-2' }
-    render(<ChatInput {...props} restoredDraft={{ text: 'q', id: 2 }} />)
-    expect(box().value).toBe('')
+  test('a draft restored while the box is unmounted is there when it mounts', () => {
+    restoreDraft('restore-2', 'q')
+    render(<ChatInput onSend={vi.fn()} sessionId="restore-2" />)
+    expect(box().value).toBe('q')
+  })
+
+  test('sending clears the draft; a send that fails gives it back', async () => {
+    let resolve!: (ok: boolean) => void
+    const onSend = vi.fn(() => new Promise<boolean>((r) => (resolve = r)))
+    render(<ChatInput onSend={onSend} sessionId="restore-3" />)
+    fireEvent.change(box(), { target: { value: 'hello' } })
+    fireEvent.keyDown(box(), { key: 'Enter' })
+    expect(onSend).toHaveBeenCalledWith('hello', [])
+    expect(getDraft('restore-3')).toBe('')
+    await act(async () => resolve(false))
+    expect(box().value).toBe('hello')
   })
 })

@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBlocker } from '@tanstack/react-router'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
-
-// Map of draft messages by sessionId
-const drafts = new Map<string, string>()
+import { useChatDraft } from '@/lib/drafts'
 
 // Files Gemini can ingest. Attachments are uploaded inline (base64) and the
 // backend's SaveFilesAsArtifactsPlugin moves them to the artifact store, so we
@@ -17,11 +15,6 @@ interface ChatInputProps {
   isStreaming?: boolean
   /** Stop was pressed and the run hasn't ended yet: the button waits. */
   isStopping?: boolean
-  /**
-   * Text of a question stopped before it was stored: put back in the box
-   * (ahead of anything typed since), once per `id`.
-   */
-  restoredDraft?: { text: string; id: number } | null
   disabled?: boolean
   placeholder?: string
   sessionId?: string
@@ -32,12 +25,12 @@ export function ChatInput({
   onStop,
   isStreaming,
   isStopping,
-  restoredDraft,
   disabled,
   placeholder = '詢問後續問題或要求修改...',
   sessionId = '', // ChatInput without sessionId will connect to empty sessionId
 }: ChatInputProps) {
-  const [value, setValue] = useState(() => drafts.get(sessionId) ?? '')
+  // The session's unsent text; a stop can also put a question back in it.
+  const [value, setValue] = useChatDraft(sessionId)
   const [files, setFiles] = useState<Array<File>>([])
   const [isDragging, setIsDragging] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -51,29 +44,6 @@ export function ChatInput({
     el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight, 128)}px`
   }, [value])
-
-  const restoredId = useRef(restoredDraft?.id)
-  useEffect(() => {
-    if (!restoredDraft || restoredDraft.id === restoredId.current) return
-    restoredId.current = restoredDraft.id
-    setValue((typed) => {
-      const next = typed.trim()
-        ? `${restoredDraft.text}\n${typed}`
-        : restoredDraft.text
-      drafts.set(sessionId, next)
-      return next
-    })
-    textareaRef.current?.focus()
-  }, [restoredDraft, sessionId])
-
-  const handleChange = useCallback(
-    (newValue: string) => {
-      setValue(newValue)
-      if (newValue) drafts.set(sessionId, newValue)
-      else drafts.delete(sessionId)
-    },
-    [sessionId],
-  )
 
   const handleFilesPicked = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -164,7 +134,6 @@ export function ChatInput({
 
   const handleSubmit = useCallback(() => {
     if ((!value.trim() && files.length === 0) || disabled) return
-    drafts.delete(sessionId)
     const text = value.trim()
     const sent = onSend(text, files)
     setValue('')
@@ -174,10 +143,9 @@ export function ChatInput({
         if (ok) return
         setValue(text)
         setFiles(files)
-        if (text) drafts.set(sessionId, text)
       })
     }
-  }, [value, files, disabled, onSend, sessionId])
+  }, [value, files, disabled, onSend, setValue])
 
   return (
     <div className="px-spacing-12 md:px-spacing-16 pb-spacing-12 md:pb-spacing-16 pt-spacing-8 bg-surface-base shrink-0 z-10">
@@ -204,7 +172,7 @@ export function ChatInput({
         <textarea
           ref={textareaRef}
           value={value}
-          onChange={(e) => handleChange(e.target.value)}
+          onChange={(e) => setValue(e.target.value)}
           onPaste={handlePaste}
           onKeyDown={(e) => {
             if (

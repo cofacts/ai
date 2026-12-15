@@ -1,3 +1,4 @@
+import { getDraft, setDraft } from '../drafts'
 import { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
@@ -183,6 +184,7 @@ describe('the session feed', () => {
   }
 
   beforeEach(() => {
+    setDraft('s', '')
     qc = new QueryClient()
     vi.stubGlobal('fetch', fetchMock)
     fetchMock.mockReset()
@@ -443,7 +445,7 @@ describe('the session feed', () => {
     first.push(synced(false), started('q', at))
     await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
     await stopRun(qc, 's')
-    expect(state()?.restoredDraft?.text).toBe('q')
+    expect(getDraft('s')).toBe('q')
     first.close() // the feed drops while the stopped run still settles
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
     second.push(started('q', at), synced(true))
@@ -569,7 +571,7 @@ describe('the session feed', () => {
     await stopRun(qc, 's')
     // Off the screen and back in the input box, without the hidden date.
     expect(state()?.messages).toEqual([])
-    expect(state()?.restoredDraft?.text).toBe('q')
+    expect(getDraft('s')).toBe('q')
     expect(state()?.isStreaming).toBe(false)
     feed.push(end('cancelled'))
     await new Promise((r) => setTimeout(r, 20))
@@ -612,7 +614,7 @@ describe('the session feed', () => {
     await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
     await stopRun(qc, 's')
     expect(state()?.messages.map((m) => m.role)).toEqual(['user'])
-    expect(state()?.restoredDraft).toBeNull()
+    expect(getDraft('s')).toBe('')
     feed.push(end('cancelled'))
     await vi.waitFor(() => expect(state()?.live).toBeNull())
   })

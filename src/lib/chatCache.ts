@@ -1,6 +1,7 @@
 import { handleAuthExpired } from './authExpired'
 import { sseFrames } from './sse'
 import { UPLOAD_FILENAME_PREFIX } from './adk'
+import { restoreDraft } from './drafts'
 import type { SseFrame } from './sse'
 import type { QueryClient } from '@tanstack/react-query'
 import type { AdkEvent, AdkPart, ChatMessage, ToolInvocation } from './adk'
@@ -51,12 +52,6 @@ export interface ChatSessionState {
    * it is working instead of looking ignored. Never true unless isStreaming.
    */
   stopping: boolean
-  /**
-   * Text to put back in the input box: this window stopped a run before ADK
-   * had stored its question. A new `id` each time, so the input applies it
-   * once.
-   */
-  restoredDraft: { text: string; id: number } | null
 }
 
 export const INITIAL_CHAT_STATE: ChatSessionState = {
@@ -70,7 +65,6 @@ export const INITIAL_CHAT_STATE: ChatSessionState = {
   notice: null,
   interrupted: false,
   stopping: false,
-  restoredDraft: null,
 }
 
 export function chatCacheKey(): readonly ['chat']
@@ -178,7 +172,6 @@ export function rebuildChatState(
     error: prev.error,
     notice: prev.notice,
     stopping: prev.stopping,
-    restoredDraft: prev.restoredDraft,
   }
   const liveId = live?.invocationId
   const liveSince = liveId ? undefined : live?.startedAt
@@ -848,12 +841,9 @@ async function requestCancel(queryClient: QueryClient, sessionId: string) {
       ),
       isStreaming: false,
       stopping: false,
-      restoredDraft:
-        !result.questionStored && asked
-          ? { text: asked, id: Date.now() }
-          : prev.restoredDraft,
     }
   })
+  if (!result.questionStored && asked) restoreDraft(sessionId, asked)
 }
 
 /** The text of the question at the head of `live`, as the user typed it. */
