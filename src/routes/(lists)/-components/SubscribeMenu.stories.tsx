@@ -24,7 +24,7 @@ const meta = {
       },
     },
   },
-  args: { feedUrl: FEED_URL, onOpenChange: fn() },
+  args: { feedUrl: FEED_URL },
 } satisfies Meta<typeof SubscribeMenu>
 
 export default meta
@@ -67,13 +67,11 @@ export const Open: Story = {
       if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard)
     }
   },
-  play: async ({ canvasElement, args }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const body = menuOf(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: '訂閱本頁' }))
     const email = await body.findByRole('menuitem', { name: /電子郵件訂閱/ })
-    // The page loads the feed link only once the menu opens.
-    await waitFor(() => expect(args.onOpenChange).toHaveBeenCalledWith(true))
     await expect(email).toHaveAccessibleName(/（另開新分頁）/)
     await expect(email).toHaveAttribute(
       'href',
@@ -106,22 +104,36 @@ export const Open: Story = {
 
 /**
  * Not in Penpot. The feed link is still loading: the three choices that need it are there but
- * disabled. The IFTTT ones still open their dialog, whose ready-made applet needs no feed link.
+ * look unavailable. The IFTTT ones still open their dialog, whose ready-made applet needs no feed link.
  */
 export const Loading: Story = {
   tags: ['not-in-penpot'],
   args: { feedUrl: undefined },
   play: async ({ canvasElement }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole('button', { name: '訂閱本頁' }),
-    )
+    const trigger = within(canvasElement).getByRole('button', {
+      name: '訂閱本頁',
+    })
+    // Opened by keyboard before the feed has loaded, focus still lands on the first item.
+    trigger.focus()
+    await userEvent.keyboard('{Enter}')
     const body = menuOf(canvasElement)
+    await waitFor(() =>
+      expect(
+        body.getByRole('menuitem', { name: /電子郵件訂閱/ }),
+      ).toHaveFocus(),
+    )
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(body.queryByRole('menu')).toBeNull())
+
+    await userEvent.click(trigger)
     const items = await body.findAllByRole('menuitem')
+    // They only look unavailable: a disabled item would be skipped when the menu opens.
     for (const item of items.slice(0, 3)) {
-      await expect(item).toHaveAttribute('aria-disabled', 'true')
+      await expect(item).toHaveClass('opacity-50')
+      await expect(item).not.toHaveAttribute('href')
     }
     for (const item of items.slice(3)) {
-      await expect(item).not.toHaveAttribute('aria-disabled', 'true')
+      await expect(item).not.toHaveClass('opacity-50')
     }
 
     await userEvent.click(body.getByRole('menuitem', { name: 'Slack' }))

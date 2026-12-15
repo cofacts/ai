@@ -44,9 +44,8 @@ function withSource(feedUrl: string, source: string) {
 }
 
 type SubscribeMenuProps = {
-  /** The page's RSS feed. Undefined until it is loaded, which the page starts when the menu opens. */
+  /** The page's RSS feed. Undefined until it is loaded, which the page starts with the page itself. */
   feedUrl: string | undefined
-  onOpenChange?: (open: boolean) => void
 }
 
 /**
@@ -56,7 +55,7 @@ type SubscribeMenuProps = {
  * LINE, Telegram and Slack through IFTTT as a row of logos, each of which opens IftttDialog. The
  * two links open in a new tab.
  */
-export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
+export function SubscribeMenu({ feedUrl }: SubscribeMenuProps) {
   const [copied, setCopied] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   // The platform stays set after closing, so the dialog keeps its content while it fades out.
@@ -66,6 +65,10 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
   }>({ platform: 'line', open: false })
 
   const { t } = useLingui()
+  // The first three items need the feed URL, which loads with the page, so only a slow connection sees it missing. While it loads they
+  // only look unavailable (opacity) and are not disabled or aria-disabled: both make the menu skip
+  // them when it picks the item to focus on opening, so the first open would land on LINE. Without
+  // the URL they have no href and the copy does nothing, so a click does nothing either; aria-busy tells screen readers why.
   const copyLink = () => {
     if (!feedUrl) return
     void navigator.clipboard.writeText(withSource(feedUrl, 'Others')).then(
@@ -79,7 +82,6 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
       <DropdownMenu
         onOpenChange={(open) => {
           if (!open) setCopied(false)
-          onOpenChange?.(open)
         }}
       >
         <DropdownMenuTrigger
@@ -98,7 +100,6 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[300px] px-0">
           <DropdownMenuItem
-            disabled={!feedUrl}
             render={
               <a
                 href={
@@ -109,7 +110,8 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
                 rel="noopener noreferrer"
               />
             }
-            className={itemClassName}
+            aria-busy={!feedUrl}
+            className={cn(itemClassName, !feedUrl && 'opacity-50')}
           >
             <ItemIcon src={mailIcon} />
             <span className="flex flex-col gap-spacing-4">
@@ -121,7 +123,6 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
             <span className="sr-only">{t` (opens in a new tab)`}</span>
           </DropdownMenuItem>
           <DropdownMenuItem
-            disabled={!feedUrl}
             render={
               <a
                 href={
@@ -132,18 +133,19 @@ export function SubscribeMenu({ feedUrl, onOpenChange }: SubscribeMenuProps) {
                 rel="noopener noreferrer"
               />
             }
-            className={itemClassName}
+            aria-busy={!feedUrl}
+            className={cn(itemClassName, !feedUrl && 'opacity-50')}
           >
             <ItemIcon src={feedlyIcon} />
             {t`Feedly`}
             <span className="sr-only">{t` (opens in a new tab)`}</span>
           </DropdownMenuItem>
           <DropdownMenuItem
-            disabled={!feedUrl}
             // Stays open, so the item itself can say it was copied.
             closeOnClick={false}
             onClick={copyLink}
-            className={itemClassName}
+            aria-busy={!feedUrl}
+            className={cn(itemClassName, !feedUrl && 'opacity-50')}
           >
             <ItemIcon src={rssIcon} />
             {copied ? t`Copied to clipboard!` : t`Get RSS Feed Link`}

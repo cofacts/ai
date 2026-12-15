@@ -247,12 +247,8 @@ function RepliesPage() {
     enabled: draft !== null,
     placeholderData: keepPreviousData,
   })
-  // Loaded once 訂閱本頁 is opened.
-  const [subscribeOpen, setSubscribeOpen] = useState(false)
-  const feedUrl = useQuery({
-    ...repliesFeedQuery(search, user?.id ?? null),
-    enabled: subscribeOpen,
-  }).data
+  // Loaded with the page, so 訂閱本頁 has the feed link when it opens.
+  const feedUrl = useQuery(repliesFeedQuery(search, user?.id ?? null)).data
 
   return (
     // Desktop: 4px between the page's sections (nav, title, filters, list, footer), as in Penpot.
@@ -262,7 +258,7 @@ function RepliesPage() {
           <h1 className="text-type-heading-m text-text-primary">
             {t({ message: 'Latest replies', context: 'page heading' })}
           </h1>
-          <SubscribeMenu feedUrl={feedUrl} onOpenChange={setSubscribeOpen} />
+          <SubscribeMenu feedUrl={feedUrl} />
         </div>
         <ArticleListFilters
           search={search}
