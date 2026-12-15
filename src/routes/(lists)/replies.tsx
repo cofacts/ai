@@ -196,9 +196,14 @@ export const replyCountQuery = (search: ReplyListSearch) =>
     staleTime: 60_000,
   })
 
-export const repliesFeedQuery = (search: ReplyListSearch) =>
+// The URL carries the visitor's id for the 我… filters, so the key holds who is logged in too: after
+// logging out in the same tab, 訂閱本頁 loads the URL again instead of the previous user's.
+export const repliesFeedQuery = (
+  search: ReplyListSearch,
+  userId: string | null,
+) =>
   queryOptions({
-    queryKey: ['RepliesFeedUrl', search],
+    queryKey: ['RepliesFeedUrl', search, userId],
     queryFn: () => repliesFeedUrl({ data: { search } }),
     staleTime: Infinity,
   })
@@ -245,7 +250,7 @@ function RepliesPage() {
   // Loaded once 訂閱本頁 is opened.
   const [subscribeOpen, setSubscribeOpen] = useState(false)
   const feedUrl = useQuery({
-    ...repliesFeedQuery(search),
+    ...repliesFeedQuery(search, user?.id ?? null),
     enabled: subscribeOpen,
   }).data
 

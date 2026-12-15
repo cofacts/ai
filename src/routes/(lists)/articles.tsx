@@ -153,9 +153,14 @@ export const articleCountQuery = (search: ArticleListSearch) =>
     staleTime: 60_000,
   })
 
-export const articlesFeedQuery = (search: ArticleListSearch) =>
+// The URL carries the visitor's id for the 我… filters, so the key holds who is logged in too: after
+// logging out in the same tab, 訂閱本頁 loads the URL again instead of the previous user's.
+export const articlesFeedQuery = (
+  search: ArticleListSearch,
+  userId: string | null,
+) =>
   queryOptions({
-    queryKey: ['ArticlesFeedUrl', search],
+    queryKey: ['ArticlesFeedUrl', search, userId],
     queryFn: () => articlesFeedUrl({ data: { search } }),
     staleTime: Infinity,
   })
@@ -203,7 +208,7 @@ function ArticlesPage() {
   // Loaded once 訂閱本頁 is opened.
   const [subscribeOpen, setSubscribeOpen] = useState(false)
   const feedUrl = useQuery({
-    ...articlesFeedQuery(search),
+    ...articlesFeedQuery(search, user?.id ?? null),
     enabled: subscribeOpen,
   }).data
 
