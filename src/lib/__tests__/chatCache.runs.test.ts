@@ -420,6 +420,34 @@ describe('the session feed', () => {
     )
   })
 
+  test("a stop parked for a send that 409s doesn't leave the button stuck", async () => {
+    const feed = openFeed()
+    let releaseStart!: () => void
+    const startGate = new Promise<void>((r) => (releaseStart = r))
+    route([feed.response], {
+      '/api/runs/s/start': async () => {
+        await startGate
+        return json({ message: 'busy' }, 409)
+      },
+      '/api/runs/s/cancel': () => json({ questionStored: true }, 202),
+    })
+    connect()
+    // Another window's run, which this window's send then collides with.
+    feed.push(synced(false), started('other', clock))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    const sent = sendChatMessage(qc, 's', 'hello')
+    await stopRun(qc, 's') // parked until the start answers
+    expect(state()?.stopping).toBe(true)
+    releaseStart()
+    expect(await sent).toBe(false)
+    // The other run still shows, and this window can stop it.
+    expect(state()?.isStreaming).toBe(true)
+    expect(state()?.stopping).toBe(false)
+    expect(fetchMock.mock.calls.map((c) => c[0])).not.toContain(
+      '/api/runs/s/cancel',
+    )
+  })
+
   test('stop shows as stopping until the run ends', async () => {
     const feed = openFeed()
     route([feed.response], {

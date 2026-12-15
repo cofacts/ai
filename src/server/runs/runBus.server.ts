@@ -410,8 +410,14 @@ export class RunBus {
       .sessionEvents(userId, sessionId)
       .catch(() => null)
     return {
+      // With content: ADK's state PATCH (a title, "opened") also stores a
+      // user-authored event, with only a state delta, and one can land
+      // after startedAt while start() waits out a state write's lock.
       questionStored: !!stored?.some(
-        (e) => e.author === 'user' && (e.timestamp ?? 0) >= startedAt,
+        (e) =>
+          e.author === 'user' &&
+          !!e.content?.parts?.length &&
+          (e.timestamp ?? 0) >= startedAt,
       ),
     }
   }

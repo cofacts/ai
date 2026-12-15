@@ -239,7 +239,7 @@ export function sendChatMessage(
   text: string,
   files: Array<File> = [],
 ): Promise<boolean> {
-  return trackSend(sessionId, () =>
+  return trackSend(queryClient, sessionId, () =>
     buildAndSend(queryClient, sessionId, text, files),
   )
 }
@@ -284,13 +284,22 @@ function beginSend(queryClient: QueryClient, sessionId: string) {
 }
 
 /** Marks a send in flight until `send` has attached (or failed). */
-async function trackSend<T>(sessionId: string, send: () => Promise<T>) {
+async function trackSend<T>(
+  queryClient: QueryClient,
+  sessionId: string,
+  send: () => Promise<T>,
+) {
   pendingSends.add(sessionId)
   try {
     return await send()
   } finally {
     pendingSends.delete(sessionId)
-    pendingStops.delete(sessionId)
+    // A stop parked for a send that started nothing (409, 503, network) was
+    // never sent: the button must work again, e.g. on the other window's
+    // run that a 409 shows.
+    if (pendingStops.delete(sessionId)) {
+      setChat(queryClient, sessionId, (prev) => ({ ...prev, stopping: false }))
+    }
   }
 }
 
@@ -317,7 +326,9 @@ export function retryInterruptedTurn(
   )
   if (parts.length === 0) return
   beginSend(queryClient, sessionId)
-  void trackSend(sessionId, () => sendParts(queryClient, sessionId, parts))
+  void trackSend(queryClient, sessionId, () =>
+    sendParts(queryClient, sessionId, parts),
+  )
 }
 
 async function sendParts(
@@ -402,7 +413,7 @@ async function sendParts(
   }
 
   // The run's `started` frame, then its events, come on the feed.
-  if (pendingStops.has(sessionId)) void requestCancel(queryClient, sessionId)
+  if (pendingStops.delete(sessionId)) void requestCancel(queryClient, sessionId)
   return true
 }
 

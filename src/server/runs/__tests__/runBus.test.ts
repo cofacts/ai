@@ -153,11 +153,20 @@ class FakeAdk implements AdkAccess {
   /** How long a state write takes; a slow database. */
   patchDelayMs = 0
 
-  patchState: AdkAccess['patchState'] = async (_u, _s, delta) => {
+  patchState: AdkAccess['patchState'] = async (_u, sessionId, delta) => {
     if (this.patchDelayMs) {
       await new Promise((r) => setTimeout(r, this.patchDelayMs))
     }
     Object.assign(this.state, delta)
+    // Like ADK's PATCH: a user-authored event with only a state delta.
+    clock++
+    this.sessions.get(sessionId)?.push({
+      id: `p-${clock}`,
+      invocationId: `p-${clock}`,
+      author: 'user',
+      timestamp: ts(),
+      actions: { stateDelta: delta },
+    } as AdkEvent)
   }
 }
 
@@ -504,6 +513,27 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
     await idle(bus)
     expect(adk.sessions.get(SID)!.some((e) => e.author === 'user')).toBe(false)
     expect(frames.find(([k]) => k === 'end')?.[1]).toBe('cancelled')
+  })
+
+  test("a state write stored meanwhile isn't taken for the question", async () => {
+    const adk = new FakeAdk([
+      { delay: 5000, event: (inv) => textEvent(inv, 'never', false) },
+    ])
+    adk.patchDelayMs = 200
+    adk.questionDelayMs = 300
+    const bus = await makeBus(adk)
+    // start() waits out the write's lock; ADK stores its state event then.
+    const write = bus.writeState(USER, SID, { title: 'x' })
+    await new Promise((r) => setTimeout(r, 20))
+    await bus.start({
+      userId: USER,
+      sessionId: SID,
+      newMessage: msg(),
+      token: 't',
+    })
+    await write
+    expect(await bus.cancel(USER, SID)).toEqual({ questionStored: false })
+    await idle(bus)
   })
 
   test('a stop after ADK stored the question says so', async () => {
