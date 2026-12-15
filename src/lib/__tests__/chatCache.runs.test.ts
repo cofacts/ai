@@ -448,22 +448,41 @@ describe('the session feed', () => {
     )
   })
 
-  test('stop shows as stopping until the run ends', async () => {
+  test('a stop shows as stopped once the server answers', async () => {
+    let answer!: () => void
+    const cancelGate = new Promise<void>((r) => (answer = r))
     const feed = openFeed()
     route([feed.response], {
-      '/api/runs/s/cancel': () => json({ questionStored: true }, 202),
+      '/api/runs/s/cancel': async () => {
+        await cancelGate
+        return json({ questionStored: true }, 202)
+      },
     })
     connect()
-    feed.push(synced(false), started('q', clock), msg(ev('cur', 'user', 'q')))
+    feed.push(
+      synced(false),
+      started('q', clock),
+      msg(ev('cur', 'model', 'half', { partial: true })),
+    )
     await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
-    expect(state()?.stopping).toBe(false)
-    await stopRun(qc, 's')
-    // The run ends once ADK has settled, a moment later.
+    const stopping = stopRun(qc, 's')
     expect(state()?.stopping).toBe(true)
-    expect(state()?.isStreaming).toBe(true)
-    feed.push(end('cancelled'))
-    await vi.waitFor(() => expect(state()?.isStreaming).toBe(false))
+    answer()
+    await stopping
+    // Stopped right away: no need to wait for the run's end.
+    expect(state()?.isStreaming).toBe(false)
     expect(state()?.stopping).toBe(false)
+    expect(state()?.messages.map((m) => m.isStreaming)).not.toContain(true)
+    // The stopped run's late frames don't bring it back.
+    feed.push(
+      msg(ev('cur', 'model', 'half more', { partial: true })),
+      synced(true),
+    )
+    await new Promise((r) => setTimeout(r, 20))
+    expect(state()?.isStreaming).toBe(false)
+    feed.push(end('cancelled'))
+    await vi.waitFor(() => expect(state()?.live).toBeNull())
+    expect(state()?.isStreaming).toBe(false)
   })
 
   test('a stop before ADK stored the question gives its text back', async () => {
@@ -479,11 +498,36 @@ describe('the session feed', () => {
     // Off the screen and back in the input box, without the hidden date.
     expect(state()?.messages).toEqual([])
     expect(state()?.restoredDraft?.text).toBe('q')
-    // Still stopping until the run's end.
-    expect(state()?.stopping).toBe(true)
+    expect(state()?.isStreaming).toBe(false)
     feed.push(end('cancelled'))
-    await vi.waitFor(() => expect(state()?.isStreaming).toBe(false))
+    await new Promise((r) => setTimeout(r, 20))
     expect(state()?.messages).toEqual([])
+  })
+
+  test('sending right after a stop keeps the new question through the old end', async () => {
+    let releaseStart!: () => void
+    const startGate = new Promise<void>((r) => (releaseStart = r))
+    const feed = openFeed()
+    route([feed.response], {
+      '/api/runs/s/cancel': () => json({ questionStored: false }, 202),
+      // The server waits for the stopped run to let go before answering.
+      '/api/runs/s/start': async () => {
+        await startGate
+        return json({}, 202)
+      },
+    })
+    connect()
+    feed.push(synced(false), started('q', clock))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    await stopRun(qc, 's')
+    const sent = sendChatMessage(qc, 's', 'q2')
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    feed.push(end('cancelled')) // the stopped run's
+    await new Promise((r) => setTimeout(r, 20))
+    expect(state()?.messages.map((m) => m.role)).toEqual(['user'])
+    expect(state()?.isStreaming).toBe(true)
+    releaseStart()
+    expect(await sent).toBe(true)
   })
 
   test('a stop after ADK stored the question keeps it on screen', async () => {

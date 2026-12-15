@@ -536,6 +536,45 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
     await idle(bus)
   })
 
+  test('a start right after a stop waits for the stopped run, not 409', async () => {
+    const adk = new FakeAdk([
+      { delay: 50, event: (inv) => textEvent(inv, 'done', false) },
+    ])
+    adk.questionDelayMs = 300
+    const bus = await makeBus(adk)
+    const other = await makeBus(adk)
+    await bus.start({
+      userId: USER,
+      sessionId: SID,
+      newMessage: msg(),
+      token: 't',
+    })
+    // A run that isn't being stopped still turns a start away.
+    expect(
+      (
+        await other.start({
+          userId: USER,
+          sessionId: SID,
+          newMessage: msg(),
+          token: 't',
+        })
+      ).started,
+    ).toBe(false)
+    expect(await bus.cancel(USER, SID)).toEqual({ questionStored: false })
+    // The stopped run waits for an abort marker that never comes (setup was
+    // cancelled); a start on any process waits for it to let go.
+    adk.questionDelayMs = 0
+    const second = await other.start({
+      userId: USER,
+      sessionId: SID,
+      newMessage: msg(),
+      token: 't',
+    })
+    expect(second.started).toBe(true)
+    await idle(other)
+    await idle(bus)
+  })
+
   test('a stop after ADK stored the question says so', async () => {
     const adk = new FakeAdk([
       { delay: 10, event: (inv) => textEvent(inv, 'half', true) },

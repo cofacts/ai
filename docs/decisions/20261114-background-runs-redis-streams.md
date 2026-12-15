@@ -187,8 +187,15 @@ Details:
   pressed stop takes the question off the screen and puts its text (not its attachments) back in
   the input box, to edit and send again. The read can come a moment before ADK finishes a write
   already under way; the user then sees the question twice, which we accept over losing it. A
-  failed read likewise counts as not stored. ADK is unchanged. The stop button shows as stopping
-  until the run's end, so the wait for ADK to settle doesn't look like an ignored click.
+  failed read likewise counts as not stored. Only user events with content count: ADK's state
+  PATCH also stores a user-authored event. ADK is unchanged.
+- **The window shows a stop as done once the cancel answers.** The run's `end` still waits for
+  ADK's abort marker (up to 2s, all of it when the stop cancelled setup and no marker comes), but
+  the window that pressed stop doesn't wait for it: on the 202 it shows the run as stopped and
+  ignores that run's late frames until its `end`. A send right after that would find the session
+  still locked, so every stop sets the cancel key (not only one relayed to another process), and
+  a start that finds the lock held by a run with its cancel key set waits for it to let go (up to
+  5s) instead of answering 409. The lock is still only released once ADK has settled.
 - **A stopped run's thoughts are not kept.** The plugin keeps answer text only. A thought
   summary that was streaming when the run stopped disappears once the run ends. That is
   acceptable: the next message makes the model think again anyway, and a kept thought would have

@@ -46,9 +46,9 @@ export interface ChatSessionState {
    */
   interrupted: boolean
   /**
-   * This window asked the run to stop and its end hasn't come yet (up to a
-   * few seconds while ADK settles), so the stop button shows it is working
-   * instead of looking ignored. Never true unless isStreaming.
+   * This window asked the run to stop and the server hasn't answered yet
+   * (the stop waits for a send still on its way), so the stop button shows
+   * it is working instead of looking ignored. Never true unless isStreaming.
    */
   stopping: boolean
   /**
@@ -87,6 +87,13 @@ export function chatCacheKey(sessionId?: string) {
 const pendingSends = new Set<string>()
 /** Stop pressed during a send in flight; carried out once the run starts. */
 const pendingStops = new Set<string>()
+/**
+ * Sessions whose run this window stopped and already shows as stopped,
+ * until the run's `end` (or a new run's `started`) comes: the server takes
+ * a moment longer to settle, and the stopped run's late frames must not
+ * bring it back.
+ */
+const stoppedRuns = new Set<string>()
 
 // Messages are only ever appended or have their last entry updated, so a
 // message's position is a stable id: recomputing the screen from events
@@ -588,6 +595,7 @@ function applyFrame(
     case 'synced': {
       const { running } = JSON.parse(frame.data) as SyncedPayload
       if (running) {
+        if (stoppedRuns.has(sessionId)) return
         setChat(queryClient, sessionId, (prev) => ({
           ...prev,
           isStreaming: true,
@@ -612,6 +620,7 @@ function applyFrame(
     case 'started': {
       // A run began, from this window or another; its frames come next.
       conn.fresh = false
+      stoppedRuns.delete(sessionId)
       let started: Partial<StartedPayload> = {}
       try {
         started = JSON.parse(frame.data) as StartedPayload
@@ -638,8 +647,13 @@ function applyFrame(
       return
     }
     case 'end': {
+      stoppedRuns.delete(sessionId)
       setChat(queryClient, sessionId, (prev) => {
-        const next = rebuildChatState(prev, prev.historyEvents, null)
+        // A send right after a stop may be on its way already: keep its
+        // question (its `started` comes once the stopped run lets go).
+        const live =
+          pendingSends.has(sessionId) && prev.live?.sendId ? prev.live : null
+        const next = rebuildChatState(prev, prev.historyEvents, live)
         return {
           ...next,
           // The stored history can't tell a redeploy or the time limit from
@@ -658,6 +672,17 @@ function applyFrame(
     case 'message': {
       const event = parseEvent(frame.data)
       if (!event) return
+      if (stoppedRuns.has(sessionId)) {
+        // The stopped run's last frames, sent before the abort reached it:
+        // keep complete events for the history, show nothing new.
+        if (!event.partial) {
+          setChat(queryClient, sessionId, (prev) => ({
+            ...prev,
+            historyEvents: withEvent(prev.historyEvents, event),
+          }))
+        }
+        return
+      }
       const fresh = conn.fresh
       conn.fresh = false
       setChat(queryClient, sessionId, (prev) => {
@@ -789,16 +814,30 @@ async function requestCancel(queryClient: QueryClient, sessionId: string) {
     setChat(queryClient, sessionId, (prev) => ({ ...prev, stopping: false }))
     return
   }
-  if (result.questionStored) return
+  // Stopped, as far as this window is concerned: the server still waits for
+  // ADK to settle (up to a few seconds) before the run's `end`, but a send
+  // meanwhile waits for that on the server instead of failing.
+  stoppedRuns.add(sessionId)
   setChat(queryClient, sessionId, (prev) => {
-    const live = prev.live && {
-      ...prev.live,
-      events: prev.live.events.filter((e) => e.author !== 'user'),
-    }
+    const live =
+      prev.live && !result.questionStored
+        ? {
+            ...prev.live,
+            events: prev.live.events.filter((e) => e.author !== 'user'),
+          }
+        : prev.live
+    const next = rebuildChatState(prev, prev.historyEvents, live)
     return {
-      ...prev,
-      ...rebuildChatState(prev, prev.historyEvents, live),
-      restoredDraft: asked ? { text: asked, id: Date.now() } : null,
+      ...next,
+      messages: next.messages.map((m) =>
+        m.isStreaming ? { ...m, isStreaming: false } : m,
+      ),
+      isStreaming: false,
+      stopping: false,
+      restoredDraft:
+        !result.questionStored && asked
+          ? { text: asked, id: Date.now() }
+          : prev.restoredDraft,
     }
   })
 }

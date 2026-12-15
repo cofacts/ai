@@ -180,17 +180,25 @@ export class RunBus {
     const startedAt = Date.now() / 1000
     const lockValue = JSON.stringify({ runId, owner: this.ownerId, startedAt })
     const key = lockKey(userId, sessionId)
-    const deadline = Date.now() + LIMITS.stateWriteLockMs
+    const waitFrom = Date.now()
     while (
       (await this.redis.set(key, lockValue, {
         condition: 'NX',
         expiration: { type: 'PX', value: LIMITS.lockTtlMs },
       })) !== 'OK'
     ) {
-      // A run holds the session: the caller watches that one instead. A
-      // session-state write holds it for a moment: wait it out.
-      if (await this.readRunLock(userId, sessionId)) return { started: false }
-      if (Date.now() > deadline) return { started: false }
+      // A run holds the session: the caller watches that one instead,
+      // unless it is being stopped (it ends within seconds). A session-state
+      // write holds it for a moment. Wait those out.
+      const lock = await this.readRunLock(userId, sessionId)
+      const stopping =
+        !!lock &&
+        (await this.redis.get(cancelKey(userId, sessionId))) === lock.runId
+      if (lock && !stopping) return { started: false }
+      const limit = stopping
+        ? LIMITS.stoppingRunWaitMs
+        : LIMITS.stateWriteLockMs
+      if (Date.now() - waitFrom > limit) return { started: false }
       await new Promise((r) => setTimeout(r, 50))
     }
 
@@ -386,20 +394,25 @@ export class RunBus {
     sessionId: string,
   ): Promise<CancelResult | null> {
     let startedAt: number
+    let runId: string
     const run = this.runs.get(RunBus.k(userId, sessionId))
     if (run) {
       this.stop(run, 'cancelled')
       startedAt = run.startedAt
+      runId = run.runId
     } else {
       const lock = await this.readRunLock(userId, sessionId)
       if (!lock?.runId) return null
-      // Another process owns it; it checks this key every second.
-      await this.redis.set(cancelKey(userId, sessionId), lock.runId, {
-        expiration: { type: 'EX', value: LIMITS.cancelTtlS },
-      })
       // A lock from before startedAt was in it: any question counts.
       startedAt = lock.startedAt ?? 0
+      runId = lock.runId
     }
+    // Another process holding the run checks this key every second; and a
+    // start on any process sees from it that the run is ending, and waits
+    // for it instead of answering 409.
+    await this.redis.set(cancelKey(userId, sessionId), runId, {
+      expiration: { type: 'EX', value: LIMITS.cancelTtlS },
+    })
     // ADK stores the question while it sets the run up, before the first
     // frame; a stop during setup cancels that, and the question is never
     // stored. Tell the window so it can give the text back to the user.
