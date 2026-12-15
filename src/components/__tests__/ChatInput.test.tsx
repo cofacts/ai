@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ChatInput } from '../ChatInput'
-import { getDraft, restoreDraft } from '@/lib/drafts'
+import { getDraft, restoreDraft } from '@/lib/chatDraft'
 
 vi.mock('@tanstack/react-router', () => ({ useBlocker: () => undefined }))
 

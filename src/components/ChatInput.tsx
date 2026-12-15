@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBlocker } from '@tanstack/react-router'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
-import { useChatDraft } from '@/lib/drafts'
+import { useChatDraft } from '@/lib/chatDraft'
 
 // Files Gemini can ingest. Attachments are uploaded inline (base64) and the
 // backend's SaveFilesAsArtifactsPlugin moves them to the artifact store, so we

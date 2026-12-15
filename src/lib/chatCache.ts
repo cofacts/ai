@@ -1,7 +1,7 @@
 import { handleAuthExpired } from './authExpired'
 import { sseFrames } from './sse'
 import { UPLOAD_FILENAME_PREFIX } from './adk'
-import { restoreDraft } from './drafts'
+import { restoreDraft } from './chatDraft'
 import type { SseFrame } from './sse'
 import type { QueryClient } from '@tanstack/react-query'
 import type { AdkEvent, AdkPart, ChatMessage, ToolInvocation } from './adk'

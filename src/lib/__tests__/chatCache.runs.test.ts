@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { getDraft, setDraft } from '../drafts'
+import { getDraft, setDraft } from '../chatDraft'
 import {
   BUSY_NOTICE,
   INITIAL_CHAT_STATE,
