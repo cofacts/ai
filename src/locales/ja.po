@@ -87,6 +87,7 @@ msgstr "トピックを選択"
 msgid "Clear"
 msgstr "クリア"
 
+#: src/components/DialogCloseButton.tsx
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Close"
 msgstr "閉じる"
@@ -276,6 +277,10 @@ msgstr "役に立たなかった"
 msgid "Not replied by me"
 msgstr "まだリプライしていない"
 
+#: src/components/FactCheckReplyTitle.tsx
+msgid "Opinion Sources"
+msgstr "異なる意見の情報源"
+
 #: src/components/ArticleCard.tsx
 msgid "Original message"
 msgstr "元の情報"
@@ -300,7 +305,7 @@ msgstr "役に立たなかった理由"
 msgid "Reasons people gave"
 msgstr "寄せられた理由"
 
-#: src/components/FactCheckReply.tsx
+#: src/components/FactCheckReplyTitle.tsx
 msgid "References"
 msgstr "情報源"
 

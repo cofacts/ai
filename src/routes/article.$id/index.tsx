@@ -30,6 +30,11 @@ import {
   removeArticleCategory,
   voteArticleCategory,
 } from './-categories.functions'
+import {
+  articleReplyFeedbacksQuery,
+  updateArticleReplyStatus,
+  voteArticleReply,
+} from './-replies.functions'
 import { saveReplyRequest, voteReplyRequest } from './-replyRequests.functions'
 import {
   ARTICLE_SECTION_IDS,
@@ -39,6 +44,8 @@ import {
   ogImageVersion,
   ogReplyTypeCounts,
   replyAnchorId,
+  replyShareText,
+  splitArticleReplies,
   summarizeText,
   visibleReplyRequests,
 } from './-lib'
@@ -47,12 +54,24 @@ import type { CategoryVote } from './-categories.functions'
 import type { CategoryOptionData } from './-components/CategoryDialog'
 import type { ReplyRequestVote } from './-replyRequests.functions'
 import type { ReplyType } from '@/components/FactCheckReplyTitle'
+import type { ReplyFeedbackReason } from '@/components/ReplyFeedback'
 import type { GetArticleQuery } from '@/server/gql/graphql'
 
-import { FactCheckReplyTitle } from '@/components/FactCheckReplyTitle'
+import { FactCheckReply } from '@/components/FactCheckReply'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { DialogCloseButton } from '@/components/DialogCloseButton'
 import { useAuth } from '@/lib/auth'
 import { getPageOrigin } from '@/lib/pageOrigin'
 import { canReportAbuse, getSpamReportUrl } from '@/lib/spamReport'
+import { cn } from '@/lib/utils'
+import {
+  TERMS_AUTHOR,
+  TERMS_AUTHOR_URL,
+  TERMS_LICENSE,
+  TERMS_LICENSE_URL,
+  TERMS_SHORT_LICENSE,
+} from '@/lib/terms'
 import { cofactsExec } from '@/server/cofacts.server'
 import { graphql } from '@/server/gql'
 
@@ -121,11 +140,39 @@ const getArticle = createServerFn({ method: 'GET' })
                 avatarData
               }
             }
-            articleReplies(statuses: [NORMAL]) {
+            # DELETED too, for 「有 N 則回應被作者自行刪除」 (rumors-site). rumors-site
+            # also shows a blocked user their BLOCKED ones; not done here.
+            articleReplies(statuses: [NORMAL, DELETED]) {
               replyId
               replyType
+              status
+              createdAt
+              # Only the reply's author may delete or restore it here.
+              canUpdateStatus
+              positiveFeedbackCount
+              negativeFeedbackCount
+              ownVote
+              user {
+                id
+                name
+                avatarUrl
+                avatarType
+                avatarData
+              }
               reply {
+                id
                 text
+                reference
+                hyperlinks {
+                  url
+                  title
+                  summary
+                  topImageUrl
+                }
+                # 被引用 N 次: the messages that use this reply.
+                articleReplies(statuses: [NORMAL]) {
+                  articleId
+                }
               }
             }
           }
@@ -196,8 +243,8 @@ const DESCRIPTION_LENGTH = 160
 
 export const Route = createFileRoute('/article/$id/')({
   // Awaited so a failed query reaches the router (500 + error component). rumors-api
-  // answers an unknown id with null, which is a 404 here. Only head()'s fields are returned:
-  // the page reads the cache.
+  // answers an unknown id with null, which is a 404 here. Only head()'s fields and
+  // `now` are returned: the page reads the rest from the cache.
   loader: async ({ context, params }) => {
     // Started early but not awaited: the article doesn't wait for its chart.
     context.queryClient
@@ -207,7 +254,11 @@ export const Route = createFileRoute('/article/$id/')({
       articleQuery(params.id),
     )
     if (!article) throw notFound()
-    const replyTypes = article.articleReplies.map((reply) => reply.replyType)
+    // NORMAL only, as og[.]png.ts counts them: GetArticle also has the DELETED ones, and
+    // counting those would give og:image a ?v= the card doesn't have.
+    const replyTypes = splitArticleReplies(article.articleReplies).normal.map(
+      (reply) => reply.replyType,
+    )
     const url = `${getPageOrigin()}/article/${encodeURIComponent(params.id)}`
     const version = ogImageVersion({
       status: article.status,
@@ -221,6 +272,9 @@ export const Route = createFileRoute('/article/$id/')({
       imageUrl: `${url}/og.png?v=${version}`,
       replyTypeCounts: ogReplyTypeCounts(replyTypes),
       blocked: article.status === 'BLOCKED',
+      // Taken once, on the server for the first render, so the server and the
+      // browser write 「3 小時前」 alike (FactCheckReply `now`).
+      now: new Date().toISOString(),
     }
   },
   head: ({ loaderData }) => (loaderData ? getArticleHead(loaderData) : {}),
@@ -232,7 +286,10 @@ function ArticlePage() {
   const { data } = useSuspenseQuery(articleQuery(id))
   // The loader threw notFound() when there was no article.
   const article = data.GetArticle!
-  const replies = article.articleReplies
+  const { now } = Route.useLoaderData()
+  const { normal: replies, deleted: deletedReplies } = splitArticleReplies(
+    article.articleReplies,
+  )
   const quickNavItems = getQuickNavItems({ replyCount: replies.length })
   const { user, login } = useAuth()
   const location = useLocation()
@@ -285,32 +342,18 @@ function ArticlePage() {
 
         <ArticleSection
           id={ARTICLE_SECTION_IDS.replies}
-          title={`查核回應 (${replies.length})`}
+          title={`本訊息有${replies.length}則查核回應`}
+          // Penpot MessagePage: the heading is a yellow banner, and the replies
+          // hang from it with no gap.
+          className="gap-0"
+          headingClassName="rounded-t-radius-10 border border-border-accent bg-surface-accent-subtle p-spacing-20 text-type-heading-xs text-text-on-accent md:px-spacing-32 md:text-type-heading-s"
         >
-          {replies.length === 0 ? (
-            <p className="text-type-body-m text-text-secondary">
-              這則訊息還沒有查核回應。
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-spacing-24">
-              {replies.map((articleReply) => (
-                <li
-                  key={articleReply.replyId}
-                  id={replyAnchorId(articleReply.replyId)}
-                  className="flex scroll-mt-[124px] flex-col gap-spacing-8 lg:scroll-mt-[88px]"
-                >
-                  {articleReply.replyType && (
-                    <FactCheckReplyTitle
-                      type={articleReply.replyType as ReplyType}
-                    />
-                  )}
-                  <p className="text-type-body-m whitespace-pre-wrap text-text-primary">
-                    {articleReply.reply?.text}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ArticleRepliesPanel
+            articleId={article.id}
+            replies={replies}
+            deletedReplies={deletedReplies}
+            now={now}
+          />
         </ArticleSection>
 
         {replies.length === 0 && (
@@ -479,6 +522,333 @@ function ArticleCategoriesPanel({
         }
       />
     </>
+  )
+}
+
+type ArticleReplyRow = NonNullable<
+  GetArticleQuery['GetArticle']
+>['articleReplies'][number]
+
+const REPLY_TYPES: ReadonlyArray<string> = [
+  'RUMOR',
+  'NOT_RUMOR',
+  'OPINIONATED',
+  'NOT_ARTICLE',
+] satisfies ReadonlyArray<ReplyType>
+
+const isReplyType = (type: string | null | undefined): type is ReplyType =>
+  !!type && REPLY_TYPES.includes(type)
+
+/** The page's address without its query or #anchor, for a reply's 分享 and 檢舉. */
+const articleUrl = () => window.location.origin + window.location.pathname
+
+/**
+ * 查核回應: the replies, the ones their authors deleted, and the license notice.
+ * Holds the writes so FactCheckReply stays presentational. A message to the
+ * user (shared, copied, deleted, a failure) goes to one status line.
+ */
+function ArticleRepliesPanel({
+  articleId,
+  replies,
+  deletedReplies,
+  now,
+}: {
+  articleId: string
+  replies: Array<ArticleReplyRow>
+  deletedReplies: Array<ArticleReplyRow>
+  now: string
+}) {
+  const { user } = useAuth()
+  const queryClient = useQueryClient()
+  const [statusMessage, setStatusMessage] = useState<string | null>(null)
+  const [deletedOpen, setDeletedOpen] = useState(false)
+
+  const updateStatus = useMutation({
+    mutationFn: (input: { replyId: string; status: 'NORMAL' | 'DELETED' }) =>
+      updateArticleReplyStatus({ data: { articleId, ...input } }),
+    onMutate: () => setStatusMessage(null),
+    onSuccess: async (_, { status }) => {
+      // Keep the button disabled until the page shows the change.
+      await queryClient.invalidateQueries({
+        queryKey: ['GetArticle', articleId],
+      })
+      setStatusMessage(
+        status === 'DELETED' ? '已刪除這則回應。' : '已恢復這則回應。',
+      )
+      if (status === 'NORMAL') setDeletedOpen(false)
+    },
+    onError: () => setStatusMessage('沒有成功，請稍後再試。'),
+  })
+
+  const statusButton = (articleReply: ArticleReplyRow) =>
+    // A cached GetArticle may still say so after logout; rumors-api would refuse.
+    user &&
+    articleReply.canUpdateStatus && (
+      <Button
+        variant="outline"
+        size="sm"
+        className="self-start"
+        disabled={updateStatus.isPending}
+        onClick={() =>
+          updateStatus.mutate({
+            replyId: articleReply.replyId,
+            status: articleReply.status === 'DELETED' ? 'NORMAL' : 'DELETED',
+          })
+        }
+      >
+        {articleReply.status === 'DELETED' ? '恢復這則回應' : '刪除這則回應'}
+      </Button>
+    )
+
+  return (
+    // Penpot: the license sits 12px (mobile) / 20px (desktop) under the replies.
+    <div className="flex flex-col gap-spacing-12 md:gap-spacing-20">
+      {replies.length === 0 ? (
+        // Not in Penpot: framed like a reply so the banner above does not hang open.
+        <p className="border border-t-0 border-border-accent bg-surface-base p-spacing-20 text-type-body-m text-text-secondary md:px-spacing-32">
+          目前沒有已撰寫的回應，建議對其抱持健康的懷疑。
+        </p>
+      ) : (
+        // Penpot: the replies are stacked with no gap, under the banner.
+        <ul className="flex flex-col">
+          {replies.map((articleReply) => {
+            const button = statusButton(articleReply)
+            return (
+              <li
+                key={articleReply.replyId}
+                id={replyAnchorId(articleReply.replyId)}
+                className="flex scroll-mt-[124px] flex-col lg:scroll-mt-[88px]"
+              >
+                <ArticleReplyItem
+                  articleId={articleId}
+                  articleReply={articleReply}
+                  now={now}
+                  onStatusMessage={setStatusMessage}
+                />
+                {button && (
+                  // Not in Penpot: a strip under one's own reply, inside the same frame.
+                  <div className="flex border border-t-0 border-border-accent bg-surface-base px-spacing-20 pb-spacing-20 md:px-spacing-32 md:pb-spacing-24">
+                    {button}
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      {deletedReplies.length > 0 && (
+        <p className="text-type-body-m text-text-secondary">
+          有{' '}
+          <button
+            type="button"
+            className="cursor-pointer text-text-link underline"
+            onClick={() => setDeletedOpen(true)}
+          >
+            {deletedReplies.length} 則回應
+          </button>
+          被作者自行刪除。
+        </p>
+      )}
+
+      {/* Always in the page, so a screen reader announces the text when it changes. */}
+      <p
+        role="status"
+        className={cn(
+          'text-type-body-s text-text-secondary',
+          !statusMessage && 'sr-only',
+        )}
+      >
+        {statusMessage}
+      </p>
+
+      {replies.length > 0 && (
+        <p className="text-type-caption text-text-secondary md:text-type-body-s">
+          以上內容由
+          <a href={TERMS_AUTHOR_URL} className="underline">
+            {TERMS_AUTHOR}
+          </a>
+          提供，以{' '}
+          <a href={TERMS_LICENSE_URL} className="underline">
+            {TERMS_LICENSE} ({TERMS_SHORT_LICENSE})
+          </a>{' '}
+          釋出，於後續重製或散布時，原社群顯名及每一則查證的出處連結皆必須被完整引用。
+        </p>
+      )}
+
+      <Dialog open={deletedOpen} onOpenChange={setDeletedOpen}>
+        <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-spacing-16 overflow-hidden md:max-w-[720px]">
+          <div className="flex items-start justify-between gap-spacing-12">
+            <DialogTitle>已刪除的回應</DialogTitle>
+            <DialogCloseButton className="shrink-0" />
+          </div>
+          <div className="-mx-spacing-24 overflow-y-auto overscroll-contain px-spacing-24">
+            <ul className="flex flex-col gap-spacing-24">
+              {deletedReplies.map((articleReply) => (
+                <li
+                  key={articleReply.replyId}
+                  className="flex flex-col gap-spacing-8"
+                >
+                  <ArticleReplyItem
+                    articleId={articleId}
+                    articleReply={articleReply}
+                    now={now}
+                    onStatusMessage={setStatusMessage}
+                    readOnly
+                  />
+                  {statusButton(articleReply)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+/**
+ * One reply on this message: FactCheckReply (with-link) with its votes,
+ * reasons, 分享 and 檢舉. `readOnly` (a deleted reply) takes no votes.
+ */
+function ArticleReplyItem({
+  articleId,
+  articleReply,
+  now,
+  onStatusMessage,
+  readOnly = false,
+}: {
+  articleId: string
+  articleReply: ArticleReplyRow
+  now: string
+  onStatusMessage: (message: string) => void
+  readOnly?: boolean
+}) {
+  const { user, login } = useAuth()
+  const location = useLocation()
+  const queryClient = useQueryClient()
+  const { replyId, reply } = articleReply
+  const ids = { articleId, replyId }
+  const [reasonsWanted, setReasonsWanted] = useState(false)
+  const feedbacks = useQuery({
+    ...articleReplyFeedbacksQuery(ids),
+    enabled: reasonsWanted,
+  })
+
+  if (!isReplyType(articleReply.replyType)) return null
+  const replyType = articleReply.replyType
+  const author = articleReply.user
+  // A cached GetArticle may still hold the previous user's vote after logout.
+  const ownVote = user ? articleReply.ownVote : null
+
+  const reasons: Array<ReplyFeedbackReason> | undefined = feedbacks.data?.map(
+    (feedback) => ({
+      id: feedback.id,
+      vote: feedback.vote,
+      comment: feedback.comment,
+      createdAt: feedback.createdAt ?? '',
+      user: feedback.user,
+      reportHref:
+        feedback.user && canReportAbuse(user?.id, feedback.user.id)
+          ? getSpamReportUrl({
+              itemType: 'articleReplyFeedback',
+              itemId: `${articleId},${replyId}`,
+              userId: feedback.user.id,
+              pageUrl: articleUrl(),
+            })
+          : undefined,
+    }),
+  )
+
+  return (
+    <FactCheckReply
+      variant="with-link"
+      replyType={replyType}
+      author={{
+        name: author?.name ?? null,
+        avatarUrl: author?.avatarUrl ?? null,
+        avatarType: author?.avatarType ?? null,
+        avatarData: author?.avatarData ?? null,
+      }}
+      text={reply?.text ?? ''}
+      createdAt={articleReply.createdAt ?? ''}
+      now={now}
+      citationCount={reply?.articleReplies.length ?? 0}
+      reference={reply?.reference}
+      // The schema lets both a hyperlink and its url be null; a card needs a url.
+      hyperlinks={reply?.hyperlinks?.flatMap((link) =>
+        link?.url ? [{ ...link, url: link.url }] : [],
+      )}
+      feedback={{
+        positiveCount: articleReply.positiveFeedbackCount,
+        negativeCount: articleReply.negativeFeedbackCount,
+        ownVote:
+          ownVote === 'UPVOTE' || ownVote === 'DOWNVOTE' ? ownVote : null,
+        voteDisabled: readOnly,
+      }}
+      onSubmitVote={async (input) => {
+        await voteArticleReply({ data: { ...ids, ...input } })
+        // Resolve once the page shows the new vote: FactCheckReply shows ownVote, not the press.
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: ['GetArticle', articleId],
+          }),
+          queryClient.invalidateQueries({
+            queryKey: articleReplyFeedbacksQuery(ids).queryKey,
+          }),
+        ])
+      }}
+      reasons={{
+        status: feedbacks.status === 'pending' ? 'loading' : feedbacks.status,
+        feedbacks: reasons ?? [],
+      }}
+      onLoadReasons={() => {
+        if (reasonsWanted) void feedbacks.refetch()
+        else setReasonsWanted(true)
+      }}
+      onLoginRequired={user ? undefined : () => login(location.pathname)}
+      // A deleted reply is not shared.
+      onShare={
+        readOnly
+          ? undefined
+          : async () => {
+              const text = replyShareText({
+                type: replyType,
+                text: reply?.text,
+                reference: reply?.reference,
+                articleUrl: articleUrl(),
+              })
+              try {
+                if (typeof navigator.share === 'function') {
+                  await navigator.share({ text })
+                  onStatusMessage('分享成功！')
+                } else {
+                  await navigator.clipboard.writeText(text)
+                  onStatusMessage('已複製到剪貼簿！')
+                }
+              } catch (error) {
+                // Closing the share sheet is not a failure.
+                if (
+                  error instanceof DOMException &&
+                  error.name === 'AbortError'
+                )
+                  return
+                onStatusMessage('沒有成功，請稍後再試。')
+              }
+            }
+      }
+      onReport={
+        author && canReportAbuse(user?.id, author.id)
+          ? () =>
+              openSpamReport({
+                itemType: 'reply',
+                itemId: replyId,
+                userId: author.id,
+                pageUrl: articleUrl(),
+              })
+          : undefined
+      }
+    />
   )
 }
 

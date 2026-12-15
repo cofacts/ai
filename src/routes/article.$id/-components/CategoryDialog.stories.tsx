@@ -133,3 +133,17 @@ export const Voted: Story = {
     await expect(dialog.getByRole('status')).toHaveTextContent('感謝你的回饋。')
   },
 }
+
+/** ✕ on the title row closes it, and so does Esc (cofacts/ai#230). */
+export const Close: Story = {
+  play: async ({ args, userEvent }) => {
+    const dialog = await findDialog()
+    await userEvent.click(dialog.getByRole('button', { name: '關閉' }))
+    await expect(args.onOpenChange).toHaveBeenLastCalledWith(
+      false,
+      expect.anything(),
+    )
+    await userEvent.keyboard('{Escape}')
+    await expect(args.onOpenChange).toHaveBeenCalledTimes(2)
+  },
+}

@@ -2,14 +2,16 @@ import { useId } from 'react'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 
 import { ExpandableText } from './ExpandableText'
-import { FactCheckReplyTitle } from './FactCheckReplyTitle'
+import { FactCheckReplyTitle, REFERENCE_TITLE } from './FactCheckReplyTitle'
 import { HyperlinkPreview } from './HyperlinkPreview'
 import { ReactionGroup } from './ReactionGroup'
+import { ReplyFeedback } from './ReplyFeedback'
 import { UserAvatar } from './UserAvatar'
 import type { ReactNode } from 'react'
 import type { ReplyType } from './FactCheckReplyTitle'
 import type { Hyperlink } from './HyperlinkPreview'
 import type { ReactionGroupProps, ReplyVote } from './ReactionGroup'
+import type { ReplyFeedbackProps } from './ReplyFeedback'
 import type { CofactsUser } from '@/lib/auth'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { Button } from '@/components/ui/button'
@@ -22,9 +24,9 @@ export type FactCheckReplyProps = {
   /**
    * Penpot Type, chosen by the page, not by the data. List pages (/replies, the report flow)
    * use `default`; the article and reply pages use `with-link`, which adds the brand-yellow
-   * border, the 資料佐證 section, and 分享 / 檢舉 on desktop, and drops the avatar's level.
-   * 資料佐證 shows only when there is a `reference` or `hyperlinks`, so a NOT_ARTICLE reply
-   * on the article page has no empty section.
+   * border, the references section, and 分享 / 檢舉 on desktop, and drops the avatar's level.
+   * The references are titled by `replyType` (資料佐證, or 不同意見出處 for OPINIONATED), show
+   * only when there is a `reference` or `hyperlinks`, and never for NOT_ARTICLE (rumors-site).
    */
   variant?: 'default' | 'with-link'
   replyType: ReplyType
@@ -64,9 +66,23 @@ export type FactCheckReplyProps = {
   onVote?: (vote: ReplyVote) => void
   /** 看理由. */
   onShowReasons?: () => void
-  /** with-link: 分享. */
+  /**
+   * Takes votes the way rumors-site does (ReplyFeedback): a vote asks for a reason before it is
+   * sent, and 看理由 lists everyone's. When given, `onVote` and `onShowReasons` are not used.
+   */
+  onSubmitVote?: ReplyFeedbackProps['onSubmitVote']
+  /** With `onSubmitVote`: what 看理由 lists. See ReplyFeedback. */
+  reasons?: ReplyFeedbackProps['reasons']
+  /** With `onSubmitVote`: called each time 看理由 opens. */
+  onLoadReasons?: () => void
+  /** With `onSubmitVote`: a logged-out visitor's vote calls this instead. See ReplyFeedback. */
+  onLoginRequired?: () => void
+  /** with-link: 分享. Without it, there is no 分享 button. */
   onShare?: () => void
-  /** with-link: the flag button, 檢舉. */
+  /**
+   * with-link: the flag button, 檢舉. Without it, there is no flag button, e.g. for a logged-out
+   * visitor or on one's own reply, which one can't report.
+   */
   onReport?: () => void
   className?: string
 }
@@ -93,6 +109,10 @@ export function FactCheckReply({
   feedback,
   onVote,
   onShowReasons,
+  onSubmitVote,
+  reasons,
+  onLoadReasons,
+  onLoginRequired,
   onShare,
   onReport,
   className,
@@ -101,7 +121,10 @@ export function FactCheckReply({
   const locale = useLocale()
   const withLink = variant === 'with-link'
   const titleId = useId()
-  const hasReferences = Boolean(reference || hyperlinks?.length)
+  const referenceTitle = REFERENCE_TITLE[replyType]
+  const hasReferences = Boolean(
+    referenceTitle && (reference || hyperlinks?.length),
+  )
   // An unparseable date drops the date line instead of throwing while rendering.
   const created = new Date(createdAt)
   const hasCreatedAt = !Number.isNaN(created.getTime())
@@ -146,11 +169,11 @@ export function FactCheckReply({
           </ExpandableText>
         </div>
 
-        {withLink && hasReferences && (
+        {withLink && referenceTitle && hasReferences && (
           <>
             <hr className="border-t border-dashed border-border-control" />
             <p className="text-type-heading-xs text-text-primary">
-              {t`References`}
+              {t(referenceTitle)}
             </p>
             {reference && (
               <p className="text-type-body-m whitespace-pre-line wrap-anywhere text-text-primary">
@@ -189,35 +212,46 @@ export function FactCheckReply({
             />
           </p>
           <div className="flex w-full md:w-auto md:gap-spacing-20">
-            <ReactionGroup
-              {...feedback}
-              onVote={onVote}
-              onShowReasons={onShowReasons}
-            />
-            {withLink && (
-              <>
-                {/* Penpot ReplyCard-Mobile has no 分享 or 檢舉. */}
-                <Button
-                  variant="outline"
-                  className="hidden md:inline-flex"
-                  onClick={onShare}
-                >
-                  {t`Share`}
-                </Button>
-                {/*
-                  Base/Button Icon = Only with Penpot's solid flag (flag_2, filled). Button's
-                  iconStart has no filled option, so the icon is a child and the classes are
-                  the ones Button uses for an icon-only md button.
-                */}
-                <Button
-                  variant="outline"
-                  aria-label={t`Report this reply`}
-                  className="hidden size-[36px] p-spacing-8 md:inline-flex"
-                  onClick={onReport}
-                >
-                  <MaterialIcon name="flag_2" filled />
-                </Button>
-              </>
+            {onSubmitVote ? (
+              <ReplyFeedback
+                {...feedback}
+                onSubmitVote={onSubmitVote}
+                reasons={reasons}
+                onLoadReasons={onLoadReasons}
+                onLoginRequired={onLoginRequired}
+                className="w-full md:w-auto"
+              />
+            ) : (
+              <ReactionGroup
+                {...feedback}
+                onVote={onVote}
+                onShowReasons={onShowReasons}
+              />
+            )}
+            {/* Penpot ReplyCard-Mobile has no 分享 or 檢舉. */}
+            {withLink && onShare && (
+              <Button
+                variant="outline"
+                className="hidden md:inline-flex"
+                onClick={onShare}
+              >
+                {t`Share`}
+              </Button>
+            )}
+            {withLink && onReport && (
+              /*
+                Base/Button Icon = Only with Penpot's solid flag (flag_2, filled). Button's
+                iconStart has no filled option, so the icon is a child and the classes are
+                the ones Button uses for an icon-only md button.
+              */
+              <Button
+                variant="outline"
+                aria-label={t`Report this reply`}
+                className="hidden size-[36px] p-spacing-8 md:inline-flex"
+                onClick={onReport}
+              >
+                <MaterialIcon name="flag_2" filled />
+              </Button>
             )}
           </div>
         </div>
