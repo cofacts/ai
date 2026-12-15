@@ -2,7 +2,6 @@ import { useId, useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { RefObject } from 'react'
 
-import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Dialog,
@@ -77,11 +76,16 @@ export function IftttDialog({
         <div className="flex items-start justify-between gap-spacing-8">
           <DialogTitle>{t`Subscribe to ${name} through IFTTT`}</DialogTitle>
           <DialogClose
-            aria-label={t`Close`}
-            className="-mt-spacing-4 -mr-spacing-8 flex size-spacing-32 shrink-0 items-center justify-center rounded-radius-5 text-text-primary hover:bg-surface-raised"
-          >
-            <MaterialIcon name="close" />
-          </DialogClose>
+            render={
+              <Button
+                variant="outline"
+                size="icon-touch"
+                iconStart="close"
+                aria-label={t`Close`}
+                className="-mt-spacing-4 -mr-spacing-8 border-transparent"
+              />
+            }
+          />
         </div>
         <IftttTabs platform={platform} feedUrl={feedUrl} />
       </DialogContent>
