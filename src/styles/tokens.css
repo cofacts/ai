@@ -65,7 +65,7 @@
   :root {
     --color-text-primary: var(--neutral-900);
     --color-text-secondary: var(--neutral-700);
-    --color-text-tertiary: var(--neutral-500);
+    --color-text-tertiary: var(--neutral-600);
     --color-text-disabled: var(--neutral-400);
     --color-text-inverse: var(--white);
     --color-text-link: var(--blue-600);
@@ -192,7 +192,7 @@
 
   --color-text-primary: light-dark(var(--neutral-900), var(--neutral-100));
   --color-text-secondary: light-dark(var(--neutral-700), var(--neutral-300));
-  --color-text-tertiary: light-dark(var(--neutral-500), var(--neutral-400));
+  --color-text-tertiary: light-dark(var(--neutral-600), var(--neutral-400));
   --color-text-disabled: light-dark(var(--neutral-400), var(--neutral-600));
   --color-text-inverse: light-dark(var(--white), var(--neutral-900));
   --color-text-link: light-dark(var(--blue-600), var(--blue-300));

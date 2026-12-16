@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useLingui } from '@lingui/react/macro'
 
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { cn } from '@/lib/utils'
@@ -34,6 +35,7 @@ export function ExpandableText({
   id,
   className,
 }: ExpandableTextProps) {
+  const { t } = useLingui()
   const [expanded, setExpanded] = useState(false)
   // Starts false so a short text never shows 閱讀全文; a long one gets it once measured.
   const [clamped, setClamped] = useState(false)
@@ -94,7 +96,7 @@ export function ExpandableText({
           }}
           className="flex items-center gap-spacing-4 text-type-ui-s text-text-link md:text-type-ui-m"
         >
-          {expanded ? '收合全文' : '閱讀全文'}
+          {expanded ? t`Show Less` : t`Show More`}
           <MaterialIcon name={expanded ? 'arrow_drop_up' : 'arrow_drop_down'} />
         </button>
       )}

@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { Plural, Trans, useLingui } from '@lingui/react/macro'
 
 import { ExpandableText } from './ExpandableText'
 import { FactCheckReplyTitle } from './FactCheckReplyTitle'
@@ -13,6 +14,7 @@ import type { CofactsUser } from '@/lib/auth'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { Button } from '@/components/ui/button'
 import { splitLinks } from '@/lib/linkify'
+import { useLocale } from '@/lib/i18n/useLocale'
 import { formatDate, formatDateTime } from '@/lib/timeAgo'
 import { cn } from '@/lib/utils'
 
@@ -95,6 +97,8 @@ export function FactCheckReply({
   onReport,
   className,
 }: FactCheckReplyProps) {
+  const { t } = useLingui()
+  const locale = useLocale()
   const withLink = variant === 'with-link'
   const titleId = useId()
   const hasReferences = Boolean(reference || hyperlinks?.length)
@@ -145,7 +149,9 @@ export function FactCheckReply({
         {withLink && hasReferences && (
           <>
             <hr className="border-t border-dashed border-border-control" />
-            <p className="text-type-heading-xs text-text-primary">資料佐證</p>
+            <p className="text-type-heading-xs text-text-primary">
+              {t`References`}
+            </p>
             {reference && (
               <p className="text-type-body-m whitespace-pre-line wrap-anywhere text-text-primary">
                 {linkify(reference)}
@@ -164,17 +170,23 @@ export function FactCheckReply({
           <p className="text-type-body-s text-text-secondary md:text-type-body-m">
             {hasCreatedAt && (
               <>
-                回應於{' '}
-                <time
-                  dateTime={created.toISOString()}
-                  title={formatDateTime(created)}
-                >
-                  {formatDate(created, new Date(now))}
-                </time>
+                <Trans>
+                  Replied{' '}
+                  <time
+                    dateTime={created.toISOString()}
+                    title={formatDateTime(created, locale)}
+                  >
+                    {formatDate(created, new Date(now), locale)}
+                  </time>
+                </Trans>
                 ｜
               </>
             )}
-            被引用 {citationCount} 次
+            <Plural
+              value={citationCount}
+              one="Used # time"
+              other="Used # times"
+            />
           </p>
           <div className="flex w-full md:w-auto md:gap-spacing-20">
             <ReactionGroup
@@ -190,7 +202,7 @@ export function FactCheckReply({
                   className="hidden md:inline-flex"
                   onClick={onShare}
                 >
-                  分享
+                  {t`Share`}
                 </Button>
                 {/*
                   Base/Button Icon = Only with Penpot's solid flag (flag_2, filled). Button's
@@ -199,7 +211,7 @@ export function FactCheckReply({
                 */}
                 <Button
                   variant="outline"
-                  aria-label="檢舉這則回應"
+                  aria-label={t`Report this reply`}
                   className="hidden size-[36px] p-spacing-8 md:inline-flex"
                   onClick={onReport}
                 >

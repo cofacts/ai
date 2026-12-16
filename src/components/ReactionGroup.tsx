@@ -1,4 +1,5 @@
 import { Toggle as TogglePrimitive } from '@base-ui/react/toggle'
+import { useLingui } from '@lingui/react/macro'
 
 import type { MaterialSymbol } from '@/components/icons/material-symbols'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
@@ -15,8 +16,8 @@ export type ReactionGroupProps = {
    */
   type?: 'reason' | 'report' | 'none'
   /**
-   * The group's and the votes' accessible names. Defaults to a reply's 評價這則回應 / 有幫助 /
-   * 沒幫助; CategoryDialog passes 同意 / 不同意.
+   * Overrides the group's and the votes' accessible names, which otherwise follow `item`
+   * (translated). CategoryDialog passes 同意 / 不同意.
    */
   labels?: { group?: string; positive?: string; negative?: string }
   /** 有幫助 votes. */
@@ -32,8 +33,10 @@ export type ReactionGroupProps = {
   onVote?: (vote: ReplyVote) => void
   /** 看理由 (`type="reason"`). */
   onShowReasons?: () => void
-  /** The flag button (`type="report"`). */
+  /** The flag button (`type="report"`). Without it there is no flag, e.g. for one's own item. */
   onReport?: () => void
+  /** What is rated, for the accessible names: a reply (回應) or a comment (網友補充). */
+  item?: 'reply' | 'comment'
   /** Disables both vote buttons (R5), e.g. while a vote is being saved. */
   voteDisabled?: boolean
   className?: string
@@ -70,22 +73,27 @@ export function ReactionGroup({
   onShowReasons,
   onReport,
   voteDisabled,
+  item = 'reply',
   labels,
   className,
 }: ReactionGroupProps) {
+  const { t } = useLingui()
   const vote = (value: 'UPVOTE' | 'DOWNVOTE') => () =>
     onVote?.(ownVote === value ? 'NEUTRAL' : value)
 
   return (
     <div
       role="group"
-      aria-label={labels?.group ?? '評價這則回應'}
+      aria-label={
+        labels?.group ??
+        (item === 'comment' ? t`Rate this comment` : t`Rate this reply`)
+      }
       data-slot="reaction-group"
       className={cn('flex w-full md:inline-flex md:w-auto', className)}
     >
       <VoteToggle
         icon="thumb_up"
-        label={labels?.positive ?? '有幫助'}
+        label={labels?.positive ?? t`Helpful`}
         count={positiveCount}
         pressed={ownVote === 'UPVOTE'}
         onPressedChange={vote('UPVOTE')}
@@ -93,7 +101,7 @@ export function ReactionGroup({
       />
       <VoteToggle
         icon="thumb_down"
-        label={labels?.negative ?? '沒幫助'}
+        label={labels?.negative ?? t`Not helpful`}
         count={negativeCount}
         pressed={ownVote === 'DOWNVOTE'}
         onPressedChange={vote('DOWNVOTE')}
@@ -105,23 +113,30 @@ export function ReactionGroup({
           className={cn(segment, 'md:px-spacing-12')}
           onClick={onShowReasons}
         >
-          看理由
+          {t`See Reasons`}
         </button>
       ) : (
-        <button
-          type="button"
-          aria-label="檢舉這則回應"
-          className={cn(segment, 'group/action md:px-spacing-12')}
-          onClick={onReport}
-        >
-          {/* While pressed, the flag turns solid. */}
-          <MaterialIcon name="flag_2" className="group-active/action:hidden" />
-          <MaterialIcon
-            name="flag_2"
-            filled
-            className="hidden group-active/action:inline-flex"
-          />
-        </button>
+        onReport && (
+          <button
+            type="button"
+            aria-label={
+              item === 'comment' ? t`Report this comment` : t`Report this reply`
+            }
+            className={cn(segment, 'group/action md:px-spacing-12')}
+            onClick={onReport}
+          >
+            {/* While pressed, the flag turns solid. */}
+            <MaterialIcon
+              name="flag_2"
+              className="group-active/action:hidden"
+            />
+            <MaterialIcon
+              name="flag_2"
+              filled
+              className="hidden group-active/action:inline-flex"
+            />
+          </button>
+        )
       )}
     </div>
   )

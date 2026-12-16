@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'vitest'
-import { INITIAL_CHAT_STATE, applyEventToState } from '../chatCache'
+import {
+  INITIAL_CHAT_STATE,
+  applyEventToState,
+  dateNotePart,
+} from '../chatCache'
 import type { AdkEvent } from '../adk'
 
 /**
@@ -127,5 +131,47 @@ describe('applyEventToState / lastReplyDraftId', () => {
       },
     } as unknown as AdkEvent)
     expect(state.lastReplyDraftId).toBeNull()
+  })
+})
+
+/**
+ * sendChatMessage adds a date part to each message so the writer knows today's
+ * date (cofacts/ai#217). It reaches ADK but must never be shown in the chat.
+ */
+describe('dateNotePart', () => {
+  test("is the browser's own rendering of the current time", () => {
+    const now = new Date(2026, 11, 8, 0, 30)
+    expect(dateNotePart(now)).toEqual({
+      text: `[SYSTEM] This message was sent at ${now.toString()}.`,
+    })
+  })
+
+  test('is hidden when the message comes back from session history', () => {
+    const state = applyEventToState(INITIAL_CHAT_STATE, {
+      author: 'user',
+      content: {
+        role: 'user',
+        parts: [{ text: '這是真的嗎？' }, dateNotePart()],
+      },
+    } as unknown as AdkEvent)
+
+    expect(state.messages).toHaveLength(1)
+    expect(state.messages[0]?.parts).toEqual([{ text: '這是真的嗎？' }])
+  })
+
+  test('keeps user text that only mentions the note', () => {
+    const state = applyEventToState(INITIAL_CHAT_STATE, {
+      author: 'user',
+      content: {
+        role: 'user',
+        parts: [
+          {
+            text: '[SYSTEM] This message was sent on 2026-12-08. 這是真的嗎？',
+          },
+        ],
+      },
+    } as unknown as AdkEvent)
+
+    expect(state.messages).toHaveLength(1)
   })
 })

@@ -1,5 +1,10 @@
-import { useState } from 'react'
-import { createFileRoute, notFound, useLocation } from '@tanstack/react-router'
+import { Suspense, useState } from 'react'
+import {
+  CatchBoundary,
+  createFileRoute,
+  notFound,
+  useLocation,
+} from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import {
   queryOptions,
@@ -9,11 +14,15 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query'
 
+import { ArticleActions } from './-components/ArticleActions'
 import { ArticleCategories } from './-components/ArticleCategories'
 import { ArticleOriginal } from './-components/ArticleOriginal'
 import { ArticleQuickNav } from './-components/ArticleQuickNav'
 import { ArticleSection } from './-components/ArticleSection'
 import { CategoryDialog } from './-components/CategoryDialog'
+import { ReplyRequestForm } from './-components/ReplyRequestForm'
+import { ReplyRequests } from './-components/ReplyRequests'
+import { ViewChart, ViewChartPlaceholder } from './-components/ViewChart'
 import {
   addArticleCategory,
   categoriesQuery,
@@ -21,14 +30,29 @@ import {
   removeArticleCategory,
   voteArticleCategory,
 } from './-categories.functions'
-import { ARTICLE_SECTION_IDS, getQuickNavItems, replyAnchorId } from './-lib'
+import { saveReplyRequest, voteReplyRequest } from './-replyRequests.functions'
+import {
+  ARTICLE_SECTION_IDS,
+  findOwnReplyRequest,
+  getArticleHead,
+  getQuickNavItems,
+  ogImageVersion,
+  ogReplyTypeCounts,
+  replyAnchorId,
+  summarizeText,
+  visibleReplyRequests,
+} from './-lib'
+import { buildViewTrend } from './-viewTrend'
 import type { CategoryVote } from './-categories.functions'
 import type { CategoryOptionData } from './-components/CategoryDialog'
+import type { ReplyRequestVote } from './-replyRequests.functions'
 import type { ReplyType } from '@/components/FactCheckReplyTitle'
 import type { GetArticleQuery } from '@/server/gql/graphql'
 
 import { FactCheckReplyTitle } from '@/components/FactCheckReplyTitle'
 import { useAuth } from '@/lib/auth'
+import { getPageOrigin } from '@/lib/pageOrigin'
+import { canReportAbuse, getSpamReportUrl } from '@/lib/spamReport'
 import { cofactsExec } from '@/server/cofacts.server'
 import { graphql } from '@/server/gql'
 
@@ -52,6 +76,7 @@ const getArticle = createServerFn({ method: 'GET' })
             id
             text
             articleType
+            status
             createdAt
             replyRequestCount
             attachmentUrl(variant: PREVIEW)
@@ -73,6 +98,28 @@ const getArticle = createServerFn({ method: 'GET' })
               negativeFeedbackCount
               ownVote
               canUpdateStatus
+            }
+            # The author, for 檢舉 on the message: one can't report one's own.
+            user {
+              id
+            }
+            # 網友補充. rumors-site also lists BLOCKED ones to a blocked user, so
+            # they don't notice; not done here, like articleCategories.
+            replyRequests(statuses: [NORMAL]) {
+              id
+              reason
+              positiveFeedbackCount
+              negativeFeedbackCount
+              ownVote
+              createdAt
+              updatedAt
+              user {
+                id
+                name
+                avatarUrl
+                avatarType
+                avatarData
+              }
             }
             articleReplies(statuses: [NORMAL]) {
               replyId
@@ -96,6 +143,54 @@ const articleQuery = (id: string) =>
     staleTime: 60_000,
   })
 
+/**
+ * The last 30 days of views, or null when they can't be loaded: the page reads fine
+ * without the chart. The days are worked out here, so SSR and the browser draw the same
+ * ones even when the visitor's clock is off. (A query streamed while pending gets its
+ * `dataUpdatedAt` from the browser's clock.)
+ */
+export const getArticleViewTrend = createServerFn({ method: 'GET' })
+  .validator((id: string) => {
+    if (typeof id !== 'string' || !id) throw new Error('id must be text')
+    return id
+  })
+  .handler(async ({ data: id }) => {
+    try {
+      const { GetArticle: article } = await cofactsExec(
+        graphql(`
+          query GetArticleStats($id: String!) {
+            GetArticle(id: $id) {
+              stats {
+                date
+                webVisit
+                lineVisit
+                liffVisit
+                liff {
+                  source
+                  visit
+                }
+              }
+            }
+          }
+        `),
+        { id },
+      )
+      return buildViewTrend(article?.stats, new Date())
+    } catch (error) {
+      console.error('GetArticleStats failed', error)
+      return null
+    }
+  })
+
+const viewTrendQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['GetArticleStats', id],
+    queryFn: () => getArticleViewTrend({ data: id }),
+    staleTime: 60_000,
+    // Only a lost request fails; hide the chart then, rather than hold its space to retry.
+    retry: false,
+  })
+
 const TITLE_LENGTH = 60
 const DESCRIPTION_LENGTH = 160
 
@@ -104,31 +199,31 @@ export const Route = createFileRoute('/article/$id/')({
   // answers an unknown id with null, which is a 404 here. Only head()'s fields are returned:
   // the page reads the cache.
   loader: async ({ context, params }) => {
+    // Started early but not awaited: the article doesn't wait for its chart.
+    context.queryClient
+      .ensureQueryData(viewTrendQuery(params.id))
+      .catch(() => {}) // ArticleViewTrend's boundary handles it
     const { GetArticle: article } = await context.queryClient.ensureQueryData(
       articleQuery(params.id),
     )
     if (!article) throw notFound()
-    const text = article.text?.trim() ?? ''
+    const replyTypes = article.articleReplies.map((reply) => reply.replyType)
+    const url = `${getPageOrigin()}/article/${encodeURIComponent(params.id)}`
+    const version = ogImageVersion({
+      status: article.status,
+      replyTypes,
+      replyRequestCount: article.replyRequestCount,
+    })
     return {
-      title: text.slice(0, TITLE_LENGTH),
-      description: text.slice(0, DESCRIPTION_LENGTH),
+      title: summarizeText(article.text, TITLE_LENGTH),
+      description: summarizeText(article.text, DESCRIPTION_LENGTH),
+      url,
+      imageUrl: `${url}/og.png?v=${version}`,
+      replyTypeCounts: ogReplyTypeCounts(replyTypes),
+      blocked: article.status === 'BLOCKED',
     }
   },
-  head: ({ loaderData }) => {
-    const title = `${loaderData?.title || '可疑訊息'} | Cofacts 真的假的`
-    return {
-      meta: [
-        { title },
-        { property: 'og:title', content: title },
-        ...(loaderData?.description
-          ? [
-              { name: 'description', content: loaderData.description },
-              { property: 'og:description', content: loaderData.description },
-            ]
-          : []),
-      ],
-    }
-  },
+  head: ({ loaderData }) => (loaderData ? getArticleHead(loaderData) : {}),
   component: ArticlePage,
 })
 
@@ -170,6 +265,21 @@ function ArticlePage() {
           <ArticleCategoriesPanel
             articleId={article.id}
             articleCategories={article.articleCategories}
+          />
+          <CatchBoundary getResetKey={() => id} errorComponent={() => null}>
+            <Suspense
+              fallback={<ViewChartPlaceholder className={VIEW_CHART_MARGIN} />}
+            >
+              <ArticleViewTrend articleId={id} />
+            </Suspense>
+          </CatchBoundary>
+          <ArticleActionsPanel
+            articleId={article.id}
+            authorId={article.user?.id}
+          />
+          <ReplyRequestsPanel
+            articleId={article.id}
+            replyRequests={article.replyRequests}
           />
         </ArticleSection>
 
@@ -221,6 +331,19 @@ function ArticlePage() {
       </div>
     </main>
   )
+}
+
+// With the section's gap, Penpot's 20px (mobile) and 48px above the chart.
+const VIEW_CHART_MARGIN = 'mt-spacing-4 lg:mt-spacing-32'
+
+/**
+ * Suspends instead of using useQuery: the data often reaches the browser before it
+ * hydrates the server's loading state, and useQuery would then render the chart over
+ * HTML that has none (a hydration error).
+ */
+function ArticleViewTrend({ articleId }: { articleId: string }) {
+  const { data: trend } = useSuspenseQuery(viewTrendQuery(articleId))
+  return trend && <ViewChart trend={trend} className={VIEW_CHART_MARGIN} />
 }
 
 type ArticleCategoryRow = NonNullable<
@@ -356,5 +479,152 @@ function ArticleCategoriesPanel({
         }
       />
     </>
+  )
+}
+
+/** The page's address without the #anchor, for 分享 and the 檢舉 form. */
+function pageUrl() {
+  const url = new URL(window.location.href)
+  url.hash = ''
+  return url.toString()
+}
+
+function openSpamReport(item: Parameters<typeof getSpamReportUrl>[0]) {
+  window.open(getSpamReportUrl(item), '_blank', 'noopener,noreferrer')
+}
+
+/** 分享 and 檢舉 for the message (rumors-site; not in Penpot). */
+function ArticleActionsPanel({
+  articleId,
+  authorId,
+}: {
+  articleId: string
+  authorId: string | null | undefined
+}) {
+  const { user } = useAuth()
+  const [statusMessage, setStatusMessage] = useState<string | null>(null)
+
+  const share = async () => {
+    setStatusMessage(null)
+    const url = pageUrl()
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ url })
+      } else {
+        await navigator.clipboard.writeText(url)
+        setStatusMessage('已複製這則訊息的連結。')
+      }
+    } catch (error) {
+      // Closing the share sheet is not a failure.
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      setStatusMessage('沒有成功，請稍後再試。')
+    }
+  }
+
+  return (
+    <ArticleActions
+      onShare={() => void share()}
+      onReport={
+        authorId && canReportAbuse(user?.id, authorId)
+          ? () =>
+              openSpamReport({
+                itemType: 'article',
+                itemId: articleId,
+                userId: authorId,
+                pageUrl: pageUrl(),
+              })
+          : undefined
+      }
+      statusMessage={statusMessage}
+    />
+  )
+}
+
+type ReplyRequestRows = NonNullable<
+  GetArticleQuery['GetArticle']
+>['replyRequests']
+
+/**
+ * 網友回報補充 and the 補充 form. A logged-out visitor sees only the 補充 that more people
+ * found helpful than not; voting, reporting and writing need a login.
+ */
+function ReplyRequestsPanel({
+  articleId,
+  replyRequests,
+}: {
+  articleId: string
+  replyRequests: ReplyRequestRows
+}) {
+  const { user, login } = useAuth()
+  const location = useLocation()
+  const queryClient = useQueryClient()
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ['GetArticle', articleId] })
+  const [statusMessage, setStatusMessage] = useState<string | null>(null)
+
+  const vote = useMutation({
+    mutationFn: (input: { replyRequestId: string; vote: ReplyRequestVote }) =>
+      voteReplyRequest({ data: input }),
+    onMutate: () => setStatusMessage(null),
+    // Keep the votes disabled until the page shows the new counts: the buttons show ownVote.
+    onSuccess: refresh,
+    onError: () => setStatusMessage('沒有成功，請稍後再試。'),
+  })
+
+  const visible = visibleReplyRequests(replyRequests, { loggedIn: !!user })
+  const own = findOwnReplyRequest(visible, user?.id)
+
+  return (
+    <ReplyRequests
+      replyRequests={visible.map((request) => {
+        const author = request.user
+        const isOwn = !!user && author?.id === user.id
+        return {
+          id: request.id,
+          user: author ?? null,
+          // Some end with many blank lines, which whitespace-pre-wrap would show.
+          reason: (request.reason ?? '').trim(),
+          date: request.updatedAt ?? request.createdAt,
+          positiveCount: request.positiveFeedbackCount ?? 0,
+          negativeCount: request.negativeFeedbackCount ?? 0,
+          // A cached GetArticle may still hold the previous user's vote after logout.
+          ownVote:
+            user &&
+            (request.ownVote === 'UPVOTE' || request.ownVote === 'DOWNVOTE')
+              ? request.ownVote
+              : null,
+          isOwn,
+          voteDisabled:
+            vote.isPending && vote.variables.replyRequestId === request.id,
+          onVote: (value) =>
+            user
+              ? vote.mutate({ replyRequestId: request.id, vote: value })
+              : login(location.pathname),
+          onReport:
+            author && canReportAbuse(user?.id, author.id)
+              ? () =>
+                  openSpamReport({
+                    // rumors-site reports a 補充 by its article.
+                    itemType: 'replyRequest',
+                    itemId: articleId,
+                    userId: author.id,
+                    pageUrl: pageUrl(),
+                  })
+              : undefined,
+        }
+      })}
+      statusMessage={statusMessage}
+      form={
+        <ReplyRequestForm
+          user={user}
+          ownReason={own?.reason}
+          onSubmit={async (reason) => {
+            await saveReplyRequest({ data: { articleId, reason } })
+            await refresh()
+          }}
+          onLogin={() => login(location.pathname)}
+        />
+      }
+    />
   )
 }

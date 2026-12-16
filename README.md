@@ -4,7 +4,8 @@ This is the web application for [Cofacts.ai](https://cofacts.ai), a chat-based A
 
 ## Prerequisites
 
-- Node.js 22.18+ (`pnpm tokens` runs a `.ts` script with Node's built-in type stripping)
+- Node.js 22.19+ (lingui needs it; `pnpm tokens` runs a `.ts` script with Node's built-in type
+  stripping)
 - Python 3.12+
 - Google Cloud CLI (`gcloud`) with application default credentials
 - pnpm
@@ -59,13 +60,18 @@ cp .env.example .env
 
 Edit `.env` to configure your browser-safe variables (e.g. Langfuse keys).
 
+The chat needs Redis (`REDIS_URL`, `redis://localhost:6379` in `.env.example`): a turn keeps
+going after the browser tab closes, and every open window shows every run live. `pnpm dev`
+starts it for you with `docker compose up -d redis` (published on `127.0.0.1:6379`), so Docker
+must be running. Without Redis, the chat answers 503.
+
 5. Start the development server:
 
 ```bash
 pnpm dev
 ```
 
-This will start both the UI and agent servers concurrently:
+This starts Redis (`docker compose up -d redis`), then the UI and agent servers concurrently:
 
 - http://localhost:3000 for UI
 - http://localhost:8000 for ADK web
@@ -167,6 +173,8 @@ The following scripts can also be run using pnpm:
 - `install:agent` - Installs Python dependencies for the agent using `uv`
 - `storybook` - Starts Storybook (component catalog) on port 6006
 - `build-storybook` - Builds static Storybook; deployed images serve it at `/storybook/`
+- `i18n:extract` - Adds new UI strings to the catalogs in `src/locales/`; fill in the zh-TW translations after running it
+- `i18n:validate` - Fails if the catalogs miss a string in the code or zh-TW or ja lacks a translation; CI runs it
 - `codegen` - Regenerates `src/server/gql/` from the rumors-api GraphQL schema. Run after editing any `graphql(\`...\`)` document so the generated types stay in sync.
 
 ### GraphQL Codegen
