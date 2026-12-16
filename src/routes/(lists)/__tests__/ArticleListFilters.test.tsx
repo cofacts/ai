@@ -3,7 +3,11 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { I18nProvider } from '@lingui/react'
 import { ArticleListFilters } from '../-components/ArticleListFilters'
-import { ARTICLE_LIST_STATUSES, REPLY_LIST_STATUSES } from '../-lib'
+import {
+  ARTICLE_LIST_STATUSES,
+  REPLY_LIST_STATUSES,
+  USER_REPLY_SORT_LABELS,
+} from '../-lib'
 import type { I18n } from '@lingui/core'
 import type { ReactNode } from 'react'
 
@@ -12,6 +16,7 @@ import type { ArticleListSearch } from '@/lib/search-params'
 import {
   ARTICLE_SORTS,
   REPLY_LIST_SORTS,
+  USER_REPLY_SORTS,
   articleListSearchSchema,
   replyListSearchSchema,
 } from '@/lib/search-params'
@@ -194,6 +199,31 @@ describe('the badges and sorts a page offers', () => {
     for (const name of ['格式', '篩選條件', '被認為'])
       expect(screen.queryAllByRole('group', { name })).toHaveLength(0)
     expect(screen.getByRole('button', { name: '主題' })).toBeTruthy()
+  })
+
+  it('a user page names its own 排序 choices, and takes the one chosen', () => {
+    const onChange = vi.fn()
+    render(
+      inZh(
+        <ArticleListFilters
+          search={{ ...parse({}), sort: 'my-reply' }}
+          statuses={[]}
+          sorts={USER_REPLY_SORTS}
+          sortLabels={USER_REPLY_SORT_LABELS}
+          groups={['media', 'replyType', 'topic']}
+          topics={[]}
+          loggedIn={false}
+          onChange={onChange}
+          onDraftChange={() => {}}
+          draftCount={undefined}
+        />,
+      ),
+    )
+    // Its own reply and anyone's latest read apart.
+    expect(
+      screen.getAllByRole('combobox', { name: '排序' })[0]!.textContent,
+    ).toBe('最近被查核')
+    expect(screen.queryAllByRole('group', { name: '篩選條件' })).toHaveLength(0)
   })
 
   it('a page with only 時間 has no badge rows and no 篩選 button', () => {
