@@ -39,7 +39,7 @@ const parse = (search: Record<string, string>) =>
 function setup(search: ArticleListSearch, loggedIn = false) {
   let latest = search
   const onChange = vi.fn((update: SearchUpdate) => {
-    latest = { ...latest, ...update(latest) }
+    latest = { ...latest, ...(update(latest) as Partial<ArticleListSearch>) }
   })
   const props = {
     statuses: ARTICLE_LIST_STATUSES,
@@ -194,5 +194,26 @@ describe('the badges and sorts a page offers', () => {
     for (const name of ['格式', '篩選條件', '被認為'])
       expect(screen.queryAllByRole('group', { name })).toHaveLength(0)
     expect(screen.getByRole('button', { name: '主題' })).toBeTruthy()
+  })
+
+  it('a page with only 時間 has no badge rows and no 篩選 button', () => {
+    render(
+      inZh(
+        <ArticleListFilters
+          search={parse({})}
+          statuses={[]}
+          sorts={[]}
+          groups={[]}
+          topics={[]}
+          loggedIn={false}
+          onChange={() => {}}
+          onDraftChange={() => {}}
+          draftCount={undefined}
+        />,
+      ),
+    )
+    expect(screen.getAllByRole('combobox', { name: '時間' })).toHaveLength(2)
+    expect(screen.queryByRole('separator')).toBeNull()
+    expect(screen.queryByRole('button', { name: '篩選' })).toBeNull()
   })
 })
