@@ -32,6 +32,11 @@ export type ArticleCardProps = {
   /** How many times the message was reported (rumors-api `replyRequestCount`). 「被回報 N 次」. */
   replyRequestCount: number
   /**
+   * How many replies the message has (rumors-api `replyCount`). 「N 則回應」 after the date; nothing
+   * for 0. Leave it out where the replies are listed under the card.
+   */
+  replyCount?: number
+  /**
    * When the message was first reported (rumors-api `createdAt`, ISO string). 「最初回報於 3 小時前」
    * within 48 hours, the date after that, and the full time on hover.
    */
@@ -68,6 +73,7 @@ export function ArticleCard({
   text,
   thumbnailUrl,
   replyRequestCount,
+  replyCount = 0,
   createdAt,
   now,
   href,
@@ -146,6 +152,14 @@ export function ArticleCard({
                     {formatDate(created, new Date(now), locale)}
                   </time>
                 </Trans>
+              </>
+            )}
+            {replyCount > 0 && (
+              <>
+                ｜
+                <span className="whitespace-nowrap">
+                  <Plural value={replyCount} one="# reply" other="# replies" />
+                </span>
               </>
             )}
           </p>

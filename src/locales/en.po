@@ -59,8 +59,16 @@ msgid "{otherReplyCount, plural, one {# other reply} other {# other replies}}"
 msgstr "{otherReplyCount, plural, one {# other reply} other {# other replies}}"
 
 #: src/components/ArticleCard.tsx
+msgid "{replyCount, plural, one {# reply} other {# replies}}"
+msgstr "{replyCount, plural, one {# reply} other {# replies}}"
+
+#: src/components/ArticleCard.tsx
 msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
 msgstr "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
+
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "{totalCount, plural, one {# comment, {shown} shown} other {# comments, {shown} shown}}"
+msgstr "{totalCount, plural, one {# comment, {shown} shown} other {# comments, {shown} shown}}"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
@@ -143,6 +151,7 @@ msgid "Analyze the content"
 msgstr "Analyze the content"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(lists)/user.$slug.tsx
 msgid "Anonymous user"
 msgstr "Anonymous user"
 
@@ -313,6 +322,14 @@ msgstr "Cofacts needs all of you to help our current program to be more efficien
 #: src/routes/(guide)/about.tsx
 msgid "Cofacts originated as an open-source project in 2016. In 2023, the core members of Cofacts established an NGO named Cofacts Association in Taiwan to sustain the Cofacts community."
 msgstr "Cofacts originated as an open-source project in 2016. In 2023, the core members of Cofacts established an NGO named Cofacts Association in Taiwan to sustain the Cofacts community."
+
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "Comment list"
+msgstr "Comment list"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Comments"
+msgstr "Comments"
 
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Commercial promotion"
@@ -844,6 +861,7 @@ msgstr "Load More"
 
 #: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/CommentList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgctxt "message list"
 msgid "Load More"
@@ -852,6 +870,7 @@ msgstr "Load More"
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/CommentList.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Loading…"
@@ -934,6 +953,10 @@ msgstr "Most recently asked"
 msgid "Most recently replied"
 msgstr "Most recently replied"
 
+#: src/routes/(lists)/-lib.ts
+msgid "Most recently replied by any user"
+msgstr "Most recently replied by any user"
+
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Narrow the search results by time and topic. You can also go to \"Dubious Messages\" to filter by format, or to sort by \"Most asked\" or \"Most recently replied\"."
 msgstr "Narrow the search results by time and topic. You can also go to \"Dubious Messages\" to filter by format, or to sort by \"Most asked\" or \"Most recently replied\"."
@@ -941,6 +964,14 @@ msgstr "Narrow the search results by time and topic. You can also go to \"Dubiou
 #: src/routes/(guide)/-components/LineTutorial.tsx
 msgid "Next image"
 msgstr "Next image"
+
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "No comments in this time range."
+msgstr "No comments in this time range."
+
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "No comments yet."
+msgstr "No comments yet."
 
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "No consensus yet"
@@ -962,6 +993,10 @@ msgstr "No one has said why it is not helpful yet."
 #: src/components/ArticleMedia.tsx
 msgid "No preview"
 msgstr "No preview"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "No replied messages."
+msgstr "No replied messages."
 
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "No replies match these filters."
@@ -1183,6 +1218,10 @@ msgstr "Replied by me"
 #: src/routes/(lists)/-lib.ts
 msgid "Replied many times"
 msgstr "Replied many times"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Replied messages"
+msgstr "Replied messages"
 
 #: src/components/ArticleStats.tsx
 msgid "replies"
@@ -1543,6 +1582,10 @@ msgstr "This is a meaningless message sent as a test."
 msgid "This is a suggestion for Cofacts."
 msgstr "This is a suggestion for Cofacts."
 
+#: src/routes/(lists)/user.$slug.tsx
+msgid "This is a user of <0>Cofacts chatbot</0>. The profile picture and the pseudonym are randomly generated."
+msgstr "This is a user of <0>Cofacts chatbot</0>. The profile picture and the pseudonym are randomly generated."
+
 #: src/components/ArticleMedia.tsx
 msgid "This is a video message. Open it to see the original video."
 msgstr "This is a video message. Open it to see the original video."
@@ -1639,6 +1682,14 @@ msgstr "Use existing replies"
 #: src/routes/terms.tsx
 msgid "User Agreement"
 msgstr "User Agreement"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "User not found"
+msgstr "User not found"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "User page sections"
+msgstr "User page sections"
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Via Feedrabbit"
