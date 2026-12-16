@@ -59,6 +59,7 @@ export const MATERIAL_SYMBOLS = [
   'open_in_new',
   'person',
   'picture_as_pdf',
+  'refresh',
   'rss_feed',
   'search',
   'send',

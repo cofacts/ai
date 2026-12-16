@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { viewportOptions } from '../../../../.storybook/viewports'
@@ -147,6 +148,83 @@ export const Loading: Story = {
     await expect(
       within(dialog).getByRole('button', { name: '複製' }),
     ).toBeDisabled()
+  },
+}
+
+/** Plays the page: loading the feed failed, the first 重試 fails again, the second loads it. */
+function FailingFeed() {
+  const [feed, setFeed] = useState<{
+    url?: string
+    failed: boolean
+    retrying: boolean
+  }>({ failed: true, retrying: false })
+  const attempts = useRef(0)
+  const retry = () => {
+    setFeed((prev) => ({ ...prev, retrying: true }))
+    const loads = attempts.current++ > 0
+    setTimeout(
+      () =>
+        setFeed(
+          loads
+            ? { url: FEED_URL, failed: false, retrying: false }
+            : { failed: true, retrying: false },
+        ),
+      50,
+    )
+  }
+  return (
+    <SubscribeMenu
+      feedUrl={feed.url}
+      feedError={
+        feed.failed ? { retrying: feed.retrying, onRetry: retry } : undefined
+      }
+    />
+  )
+}
+
+/**
+ * Not in Penpot. Loading the feed link failed: the menu says so above 重試, which takes the focus,
+ * and the three choices that need the link are disabled. A 重試 that fails again is read out; one
+ * that loads the link enables them and moves the focus to the first. The IFTTT ones still work,
+ * as while loading.
+ */
+export const Failed: Story = {
+  tags: ['not-in-penpot'],
+  render: () => <FailingFeed />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = menuOf(canvasElement)
+    canvas.getByRole('button', { name: '訂閱本頁' }).focus()
+    await userEvent.keyboard('{Enter}')
+    const retry = await body.findByRole('menuitem', { name: '重試' })
+    await waitFor(() => expect(retry).toHaveFocus())
+    await expect(
+      body.getByRole('group', { name: '訂閱連結載入失敗。' }),
+    ).toContainElement(retry)
+    const email = body.getByRole('menuitem', { name: /電子郵件訂閱/ })
+    await expect(email).toHaveAttribute('aria-disabled', 'true')
+    await expect(email).not.toHaveAttribute('aria-busy', 'true')
+    await expect(
+      body.getByRole('menuitem', { name: 'LINE' }),
+    ).not.toHaveAttribute('aria-disabled')
+
+    // The first 重試 fails again, and says so.
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() =>
+      expect(canvas.getByRole('status')).toHaveTextContent('訂閱連結載入失敗'),
+    )
+    await expect(retry).toHaveFocus()
+
+    // The second loads the link.
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() =>
+      expect(body.queryByRole('menuitem', { name: '重試' })).toBeNull(),
+    )
+    const loaded = body.getByRole('menuitem', { name: /電子郵件訂閱/ })
+    await waitFor(() => expect(loaded).toHaveFocus())
+    await expect(loaded).not.toHaveAttribute('aria-disabled')
+    await expect(loaded).toHaveAttribute('href')
+    await expect(canvas.getByRole('status')).toBeEmptyDOMElement()
   },
 }
 

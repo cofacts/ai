@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 
 import { IFTTT_PLATFORMS, IftttDialog, iftttPlatforms } from './IftttDialog'
@@ -46,6 +46,11 @@ function withSource(feedUrl: string, source: string) {
 type SubscribeMenuProps = {
   /** The page's RSS feed. Undefined until it is loaded, which the page starts with the page itself. */
   feedUrl: string | undefined
+  /**
+   * Set when loading the feed failed. The menu then says so and offers 重試 instead of looking
+   * like it is still loading. `retrying` is true while 重試 is loading it again.
+   */
+  feedError?: { retrying: boolean; onRetry: () => void }
 }
 
 /**
@@ -55,8 +60,12 @@ type SubscribeMenuProps = {
  * LINE, Telegram and Slack through IFTTT as a row of logos, each of which opens IftttDialog. The
  * two links open in a new tab.
  */
-export function SubscribeMenu({ feedUrl }: SubscribeMenuProps) {
+export function SubscribeMenu({ feedUrl, feedError }: SubscribeMenuProps) {
   const [copied, setCopied] = useState(false)
+  // 重試 was pressed since the menu opened: a new failure is then read out, since focus stays on
+  // 重試 and nothing else would say it failed again.
+  const [retried, setRetried] = useState(false)
+  const firstItemRef = useRef<HTMLAnchorElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   // The platform stays set after closing, so the dialog keeps its content while it fades out.
   const [ifttt, setIfttt] = useState<{
@@ -69,6 +78,16 @@ export function SubscribeMenu({ feedUrl }: SubscribeMenuProps) {
   // only look unavailable (opacity) and are not disabled or aria-disabled: both make the menu skip
   // them when it picks the item to focus on opening, so the first open would land on LINE. Without
   // the URL they have no href and the copy does nothing, so a click does nothing either; aria-busy tells screen readers why.
+  // Once loading failed they are disabled instead, and 重試 above them takes the focus.
+  const failed = !feedUrl && !!feedError
+  const loading = !feedUrl && !feedError
+  const unavailable = !feedUrl
+
+  // 重試 is removed once the URL loads; focus moves to the first item instead of being lost.
+  useEffect(() => {
+    if (feedUrl && retried) firstItemRef.current?.focus()
+  }, [feedUrl, retried])
+
   const copyLink = () => {
     if (!feedUrl) return
     void navigator.clipboard.writeText(withSource(feedUrl, 'Others')).then(
@@ -81,7 +100,10 @@ export function SubscribeMenu({ feedUrl }: SubscribeMenuProps) {
     <>
       <DropdownMenu
         onOpenChange={(open) => {
-          if (!open) setCopied(false)
+          if (!open) {
+            setCopied(false)
+            setRetried(false)
+          }
         }}
       >
         <DropdownMenuTrigger
@@ -99,9 +121,36 @@ export function SubscribeMenu({ feedUrl }: SubscribeMenuProps) {
           <span className="hidden md:inline">{t`Subscribe`}</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[300px] px-0">
+          {failed && (
+            // Not in Penpot. The group is named by the message, so a screen reader
+            // says why when focus lands on 重試.
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="px-[25px] pt-spacing-8 text-type-body-s text-text-secondary">
+                {t`Couldn't load the subscription link.`}
+              </DropdownMenuLabel>
+              <DropdownMenuItem
+                // Stays open, so the items can be used once the link loads.
+                closeOnClick={false}
+                onClick={() => {
+                  if (feedError.retrying) return
+                  setRetried(true)
+                  feedError.onRetry()
+                }}
+                aria-busy={feedError.retrying}
+                className={cn(
+                  itemClassName,
+                  feedError.retrying && 'opacity-50',
+                )}
+              >
+                <MaterialIcon name="refresh" size={28} />
+                {t`Retry`}
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          )}
           <DropdownMenuItem
             render={
               <a
+                ref={firstItemRef}
                 href={
                   feedUrl &&
                   `https://feedrabbit.com/?url=${encodeURIComponent(withSource(feedUrl, 'Feedrabbit'))}`
@@ -110,8 +159,9 @@ export function SubscribeMenu({ feedUrl }: SubscribeMenuProps) {
                 rel="noopener noreferrer"
               />
             }
-            aria-busy={!feedUrl}
-            className={cn(itemClassName, !feedUrl && 'opacity-50')}
+            aria-busy={loading}
+            disabled={failed}
+            className={cn(itemClassName, unavailable && 'opacity-50')}
           >
             <ItemIcon src={mailIcon} />
             <span className="flex flex-col gap-spacing-4">
@@ -133,8 +183,9 @@ export function SubscribeMenu({ feedUrl }: SubscribeMenuProps) {
                 rel="noopener noreferrer"
               />
             }
-            aria-busy={!feedUrl}
-            className={cn(itemClassName, !feedUrl && 'opacity-50')}
+            aria-busy={loading}
+            disabled={failed}
+            className={cn(itemClassName, unavailable && 'opacity-50')}
           >
             <ItemIcon src={feedlyIcon} />
             {t`Feedly`}
@@ -144,8 +195,9 @@ export function SubscribeMenu({ feedUrl }: SubscribeMenuProps) {
             // Stays open, so the item itself can say it was copied.
             closeOnClick={false}
             onClick={copyLink}
-            aria-busy={!feedUrl}
-            className={cn(itemClassName, !feedUrl && 'opacity-50')}
+            aria-busy={loading}
+            disabled={failed}
+            className={cn(itemClassName, unavailable && 'opacity-50')}
           >
             <ItemIcon src={rssIcon} />
             {copied ? t`Copied to clipboard!` : t`Get RSS Feed Link`}
@@ -191,7 +243,11 @@ export function SubscribeMenu({ feedUrl }: SubscribeMenuProps) {
       />
       {/* Read out by screen readers too, since the focused item's new text may not be. */}
       <span role="status" className="sr-only">
-        {copied ? t`Copied to clipboard!` : ''}
+        {copied
+          ? t`Copied to clipboard!`
+          : retried && failed && !feedError.retrying
+            ? t`Couldn't load the subscription link.`
+            : ''}
       </span>
     </>
   )

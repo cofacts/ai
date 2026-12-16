@@ -206,7 +206,7 @@ function ArticlesPage() {
     placeholderData: keepPreviousData,
   })
   // Loaded with the page, so 訂閱本頁 has the feed link when it opens.
-  const feedUrl = useQuery(articlesFeedQuery(search, user?.id ?? null)).data
+  const feed = useQuery(articlesFeedQuery(search, user?.id ?? null))
 
   return (
     // Desktop: 4px between the page's sections (nav, title, filters, list, footer), as in Penpot.
@@ -216,7 +216,17 @@ function ArticlesPage() {
           <h1 className="text-type-heading-m text-text-primary">
             {t`Dubious Messages`}
           </h1>
-          <SubscribeMenu feedUrl={feedUrl} />
+          <SubscribeMenu
+            feedUrl={feed.data}
+            feedError={
+              feed.isError
+                ? {
+                    retrying: feed.isFetching,
+                    onRetry: () => void feed.refetch(),
+                  }
+                : undefined
+            }
+          />
         </div>
         <ArticleListFilters
           search={search}

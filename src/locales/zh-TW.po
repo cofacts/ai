@@ -145,6 +145,10 @@ msgstr "複製"
 msgid "Copy this list's RSS URL"
 msgstr "複製這個列表的 RSS URL"
 
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Couldn't load the subscription link."
+msgstr "訂閱連結載入失敗。"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
 msgid "Custom"
@@ -427,6 +431,7 @@ msgid "reports"
 msgstr "回報"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"
 msgstr "重試"
 

@@ -145,6 +145,10 @@ msgstr "Copy"
 msgid "Copy this list's RSS URL"
 msgstr "Copy this list's RSS URL"
 
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Couldn't load the subscription link."
+msgstr "Couldn't load the subscription link."
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
 msgid "Custom"
@@ -427,6 +431,7 @@ msgid "reports"
 msgstr "Reports"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"
 msgstr "Retry"
 
