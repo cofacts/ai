@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { expect, fn, waitFor, within } from 'storybook/test'
 
 import { CategoryDialog } from './CategoryDialog'
+import type { CategoryOptionData } from './CategoryDialog'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 const meta = {
@@ -125,25 +127,108 @@ export const Loading: Story = {
   },
 }
 
-/** After a vote, the result is announced (role=status). */
+const health: CategoryOptionData = {
+  id: 'c-health',
+  title: '保健秘訣、食品安全',
+  description: '和健康、飲食相關的說法。',
+  marked: true,
+  canUnmark: false,
+  ownVote: null,
+  positiveFeedbackCount: 2,
+  negativeFeedbackCount: 1,
+}
+
+/**
+ * After a vote, the result shows next to the card and is announced (role=status). The story
+ * keeps the vote in state, as the page does.
+ */
 export const Voted: Story = {
-  args: {
-    statusMessage: '感謝你的回饋。',
-    categories: [
-      {
-        id: 'c-health',
-        title: '保健秘訣、食品安全',
-        description: '和健康、飲食相關的說法。',
-        marked: true,
-        canUnmark: false,
-        ownVote: 'UPVOTE',
-        positiveFeedbackCount: 3,
-        negativeFeedbackCount: 1,
-      },
-    ],
+  args: { categories: [health] },
+  render: function Render(args) {
+    const [voted, setVoted] = useState(false)
+    return (
+      <CategoryDialog
+        {...args}
+        categories={[
+          voted
+            ? { ...health, ownVote: 'UPVOTE', positiveFeedbackCount: 3 }
+            : health,
+        ]}
+        statusMessage={voted ? '感謝你的回饋。' : null}
+        onAgree={(categoryId) => {
+          args.onAgree(categoryId)
+          setVoted(true)
+        }}
+      />
+    )
   },
-  play: async () => {
+  play: async ({ userEvent }) => {
     const dialog = await findDialog()
+    await userEvent.click(dialog.getByRole('button', { name: /^同意/ }))
     await expect(dialog.getByRole('status')).toHaveTextContent('感謝你的回饋。')
+    // Shown on the card, so the status line itself is for screen readers only.
+    await expect(dialog.getByRole('status')).toHaveClass('sr-only')
+    const card = within(dialog.getByRole('listitem'))
+    await expect(card.getByText('感謝你的回饋。')).toBeInTheDocument()
+  },
+}
+
+/** Marking moves the category to a card, and focus follows it there. */
+export const Marked: Story = {
+  render: function Render(args) {
+    const [categories, setCategories] = useState(args.categories)
+    return (
+      <CategoryDialog
+        {...args}
+        categories={categories}
+        onMark={(categoryId) => {
+          args.onMark(categoryId)
+          setCategories((current) =>
+            current?.map((category) =>
+              category.id === categoryId
+                ? { ...category, marked: true, canUnmark: true }
+                : category,
+            ),
+          )
+        }}
+      />
+    )
+  },
+  play: async ({ userEvent }) => {
+    const dialog = await findDialog()
+    await userEvent.click(
+      dialog.getByRole('button', { name: '標記「有意義但不是闢謠的資訊」' }),
+    )
+    await waitFor(() =>
+      expect(
+        dialog.getByRole('heading', { name: '有意義但不是闢謠的資訊' }),
+      ).toHaveFocus(),
+    )
+  },
+}
+
+/** A failed mark leaves no card to show the result on: it shows above the list. */
+export const MarkFailed: Story = {
+  render: function Render(args) {
+    const [failed, setFailed] = useState(false)
+    return (
+      <CategoryDialog
+        {...args}
+        statusMessage={failed ? '沒有成功，請稍後再試。' : null}
+        onMark={(categoryId) => {
+          args.onMark(categoryId)
+          setFailed(true)
+        }}
+      />
+    )
+  },
+  play: async ({ userEvent }) => {
+    const dialog = await findDialog()
+    await userEvent.click(
+      dialog.getByRole('button', { name: '標記「有意義但不是闢謠的資訊」' }),
+    )
+    const status = dialog.getByRole('status')
+    await expect(status).toHaveTextContent('沒有成功，請稍後再試。')
+    await expect(status).not.toHaveClass('sr-only')
   },
 }

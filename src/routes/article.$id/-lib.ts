@@ -65,21 +65,6 @@ export function isCategoryDisputed({
   return (negativeFeedbackCount ?? 0) > (positiveFeedbackCount ?? 0)
 }
 
-/** Agree / disagree shares in whole percent, or null when nobody has voted. */
-export function categoryVoteShares({
-  positiveFeedbackCount,
-  negativeFeedbackCount,
-}: CategoryVotes): { agree: number; disagree: number } | null {
-  const agree = positiveFeedbackCount ?? 0
-  const disagree = negativeFeedbackCount ?? 0
-  const total = agree + disagree
-  if (total === 0) return null
-  return {
-    agree: Math.floor((agree / total) * 100),
-    disagree: Math.floor((disagree / total) * 100),
-  }
-}
-
 /**
  * How long a 補充 must be before 送出 works, in characters (rumors-site's
  * CreateReplyRequestForm), so it says more than 「這是假的」.

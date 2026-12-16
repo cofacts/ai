@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import type { CategoryVotes } from '../-lib'
 
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { cn } from '@/lib/utils'
 
 export type CategoryOptionData = CategoryVotes & {
   id: string
@@ -86,18 +87,42 @@ export function CategoryDialog({
   onCancelDisagree,
   onDisagree,
 }: CategoryDialogProps) {
-  // Which card the last write came from, so its result shows next to it.
+  // Which category the last write came from, so its result shows next to its card.
   const [lastCategoryId, setLastCategoryId] = useState<string | null>(null)
-  const track =
-    <A extends Array<unknown>>(fn: (categoryId: string, ...args: A) => void) =>
-    (categoryId: string, ...args: A) => {
-      setLastCategoryId(categoryId)
-      fn(categoryId, ...args)
-    }
   const marked = categories?.filter((category) => category.marked)
   const unmarked = categories?.filter((category) => !category.marked)
   const currentId = useId()
   const addId = useId()
+  // A failed mark, or an unmark, leaves no card to show the result next to: it
+  // shows above the list instead.
+  const resultOnCard =
+    marked?.some((category) => category.id === lastCategoryId) ?? false
+
+  // Marking moves a category from its Badge to a card, and unmarking moves it
+  // back, so the pressed control is gone: move focus to where the category went.
+  const listRef = useRef<HTMLDivElement>(null)
+  const pendingFocusId = useRef<string | null>(null)
+  useEffect(() => {
+    const categoryId = pendingFocusId.current
+    if (categoryId === null || busyCategoryId) return
+    pendingFocusId.current = null
+    // Two frames later: when the focused control is removed, Base UI's dialog
+    // moves focus to the popup on the next frame (restoreFocus="popup").
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        listRef.current
+          ?.querySelector<HTMLElement>(
+            `[data-category-focus="${CSS.escape(categoryId)}"]`,
+          )
+          ?.focus(),
+      ),
+    )
+  }, [busyCategoryId, categories])
+
+  const write = (categoryId: string, moves = false) => {
+    setLastCategoryId(categoryId)
+    if (moves) pendingFocusId.current = categoryId
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -110,11 +135,20 @@ export function CategoryDialog({
           </DialogDescription>
         </div>
 
-        <p role="status" className="sr-only">
+        <p
+          role="status"
+          className={cn(
+            'text-type-body-s text-text-primary',
+            (resultOnCard || !statusMessage) && 'sr-only',
+          )}
+        >
           {statusMessage}
         </p>
 
-        <div className="-mx-spacing-24 flex flex-col gap-spacing-24 overflow-y-auto overscroll-contain px-spacing-24">
+        <div
+          ref={listRef}
+          className="-mx-spacing-24 flex flex-col gap-spacing-24 overflow-y-auto overscroll-contain px-spacing-24"
+        >
           {loadFailed ? (
             <p className="text-type-body-m text-text-secondary">
               分類清單載入失敗，請稍後再試。
@@ -157,13 +191,20 @@ export function CategoryDialog({
                             ? disagreements
                             : undefined
                         }
-                        onUnmark={() => track(onUnmark)(category.id)}
-                        onAgree={() => track(onAgree)(category.id)}
+                        onUnmark={() => {
+                          write(category.id, true)
+                          onUnmark(category.id)
+                        }}
+                        onAgree={() => {
+                          write(category.id)
+                          onAgree(category.id)
+                        }}
                         onStartDisagree={() => onStartDisagree(category.id)}
                         onCancelDisagree={onCancelDisagree}
-                        onDisagree={(reason) =>
-                          track(onDisagree)(category.id, reason)
-                        }
+                        onDisagree={(reason) => {
+                          write(category.id)
+                          onDisagree(category.id, reason)
+                        }}
                       />
                     ))}
                   </ul>
@@ -186,7 +227,11 @@ export function CategoryDialog({
                         <Badge
                           pressed={false}
                           disabled={busyCategoryId === category.id}
-                          onPressedChange={() => track(onMark)(category.id)}
+                          onPressedChange={() => {
+                            write(category.id, true)
+                            onMark(category.id)
+                          }}
+                          data-category-focus={category.id}
                           icon={<MaterialIcon name="add" />}
                           aria-label={`標記「${category.title}」`}
                         >
@@ -248,7 +293,13 @@ function CategoryCard({
       className="flex flex-col gap-spacing-12 rounded-radius-10 border border-border-subtle p-spacing-16"
     >
       <div className="flex flex-col gap-spacing-4">
-        <h4 id={titleId} className="text-type-ui-m-bold text-text-primary">
+        <h4
+          id={titleId}
+          // Focused after marking (see CategoryDialog).
+          tabIndex={-1}
+          data-category-focus={category.id}
+          className="text-type-ui-m-bold text-text-primary"
+        >
           <span aria-hidden="true"># </span>
           {category.title}
         </h4>
