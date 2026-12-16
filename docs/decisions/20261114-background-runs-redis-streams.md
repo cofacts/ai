@@ -178,6 +178,24 @@ Details:
   remembers their text and puts it on the abort marker (`on_event_callback` sees every event
   before ADK stores it). The drain task waits up to 2s for that marker before writing `done`, so
   a window catching up at the end gets the kept text.
+- **A stop during setup gives the question back.** ADK stores the question while it sets the
+  run up, before `/run_sse`'s first frame. Closing `/run_sse` then cancels that setup outright
+  (`producer_task.cancel()`), so the question is never stored and no abort marker comes. The stop
+  still cuts `/run_sse` at once; the cancel endpoint then reads the session once and answers
+  `{ questionStored }`: whether a user event from after the run's start (kept in the lock, so a
+  process that doesn't hold the run can tell too) is stored. When it isn't, the window that
+  pressed stop takes the question off the screen and puts its text (not its attachments) back in
+  the input box, to edit and send again. The read can come a moment before ADK finishes a write
+  already under way; the user then sees the question twice, which we accept over losing it. A
+  failed read likewise counts as not stored. Only user events with content count: ADK's state
+  PATCH also stores a user-authored event. ADK is unchanged.
+- **The window shows a stop as done once the cancel answers.** The run's `end` still waits for
+  ADK's abort marker (up to 2s, all of it when the stop cancelled setup and no marker comes), but
+  the window that pressed stop doesn't wait for it: on the 202 it shows the run as stopped and
+  ignores that run's late frames until its `end`. A send right after that would find the session
+  still locked, so every stop sets the cancel key (not only one relayed to another process), and
+  a start that finds the lock held by a run with its cancel key set waits for it to let go (up to
+  5s) instead of answering 409. The lock is still only released once ADK has settled.
 - **A stopped run's thoughts are not kept.** The plugin keeps answer text only. A thought
   summary that was streaming when the run stopped disappears once the run ends. That is
   acceptable: the next message makes the model think again anyway, and a kept thought would have

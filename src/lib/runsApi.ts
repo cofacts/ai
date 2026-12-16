@@ -31,3 +31,12 @@ export interface SyncedPayload {
 
 /** `event: end` data: how the run finished. */
 export type RunEnd = 'completed' | 'cancelled' | 'interrupted'
+
+/**
+ * POST /api/runs/:sid/cancel's 202 body. `questionStored: false`: ADK had
+ * not stored the run's question when the stop came (the stop cancelled its
+ * setup), so the window gives the text back to the user to send again.
+ */
+export interface CancelResult {
+  questionStored: boolean
+}

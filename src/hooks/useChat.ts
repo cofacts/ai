@@ -65,12 +65,13 @@ export function useChat({ sessionId }: UseChatOptions) {
    * Stop generation for this session.
    */
   const stopGeneration = useCallback(() => {
-    void stopRun(sessionId)
-  }, [sessionId])
+    void stopRun(queryClient, sessionId)
+  }, [queryClient, sessionId])
 
   return {
     messages: data.messages,
     isStreaming: data.isStreaming,
+    isStopping: data.stopping,
     error,
     notice: data.notice,
     interrupted: data.interrupted,

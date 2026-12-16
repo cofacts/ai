@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBlocker } from '@tanstack/react-router'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
-
-// Map of draft messages by sessionId
-const drafts = new Map<string, string>()
+import { useChatDraft } from '@/lib/chatDraft'
 
 // Files Gemini can ingest. Attachments are uploaded inline (base64) and the
 // backend's SaveFilesAsArtifactsPlugin moves them to the artifact store, so we
@@ -15,6 +13,8 @@ interface ChatInputProps {
   onSend: (text: string, files: Array<File>) => void | Promise<boolean>
   onStop?: () => void
   isStreaming?: boolean
+  /** Stop was pressed and the run hasn't ended yet: the button waits. */
+  isStopping?: boolean
   disabled?: boolean
   placeholder?: string
   sessionId?: string
@@ -24,11 +24,13 @@ export function ChatInput({
   onSend,
   onStop,
   isStreaming,
+  isStopping,
   disabled,
   placeholder = '詢問後續問題或要求修改...',
   sessionId = '', // ChatInput without sessionId will connect to empty sessionId
 }: ChatInputProps) {
-  const [value, setValue] = useState(() => drafts.get(sessionId) ?? '')
+  // The session's unsent text; a stop can also put a question back in it.
+  const [value, setValue] = useChatDraft(sessionId)
   const [files, setFiles] = useState<Array<File>>([])
   const [isDragging, setIsDragging] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -42,15 +44,6 @@ export function ChatInput({
     el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight, 128)}px`
   }, [value])
-
-  const handleChange = useCallback(
-    (newValue: string) => {
-      setValue(newValue)
-      if (newValue) drafts.set(sessionId, newValue)
-      else drafts.delete(sessionId)
-    },
-    [sessionId],
-  )
 
   const handleFilesPicked = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -141,7 +134,6 @@ export function ChatInput({
 
   const handleSubmit = useCallback(() => {
     if ((!value.trim() && files.length === 0) || disabled) return
-    drafts.delete(sessionId)
     const text = value.trim()
     const sent = onSend(text, files)
     setValue('')
@@ -151,10 +143,9 @@ export function ChatInput({
         if (ok) return
         setValue(text)
         setFiles(files)
-        if (text) drafts.set(sessionId, text)
       })
     }
-  }, [value, files, disabled, onSend, sessionId])
+  }, [value, files, disabled, onSend, setValue])
 
   return (
     <div className="px-spacing-12 md:px-spacing-16 pb-spacing-12 md:pb-spacing-16 pt-spacing-8 bg-surface-base shrink-0 z-10">
@@ -181,7 +172,7 @@ export function ChatInput({
         <textarea
           ref={textareaRef}
           value={value}
-          onChange={(e) => handleChange(e.target.value)}
+          onChange={(e) => setValue(e.target.value)}
           onPaste={handlePaste}
           onKeyDown={(e) => {
             if (
@@ -240,8 +231,9 @@ export function ChatInput({
 
           <button
             onClick={isStreaming ? onStop : handleSubmit}
-            disabled={(!isStreaming && !canSend) || disabled}
-            className="shrink-0 p-[6px] bg-surface-accent text-text-on-accent rounded-radius-10 hover:bg-surface-accent-subtle transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={(!isStreaming && !canSend) || disabled || isStopping}
+            aria-busy={isStopping || undefined}
+            className={`${isStopping ? 'animate-pulse ' : ''}shrink-0 p-[6px] bg-surface-accent text-text-on-accent rounded-radius-10 hover:bg-surface-accent-subtle transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed`}
           >
             <MaterialIcon name={isStreaming ? 'stop' : 'send'} size={24} />
           </button>
