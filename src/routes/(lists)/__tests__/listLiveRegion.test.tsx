@@ -4,6 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { I18nProvider } from '@lingui/react'
 import { ArticleList } from '../-components/ArticleList'
 import { ReplyList } from '../-components/ReplyList'
+import type * as Router from '@tanstack/react-router'
 import type { I18n } from '@lingui/core'
 import type { ReactNode } from 'react'
 
@@ -11,7 +12,7 @@ import { getI18n } from '@/lib/i18n/i18n'
 
 // The cards link with the router's <Link>; a plain link is enough here, with no router.
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  ...(await importOriginal<typeof Router>()),
   Link: ({ to, ...props }: { to: string }) => <a href={to} {...props} />,
 }))
 
