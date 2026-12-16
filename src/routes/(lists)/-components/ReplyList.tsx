@@ -55,61 +55,74 @@ export function ReplyList({
 }) {
   const { t } = useLingui()
   const shown = items.length
-
-  if (!items.length)
-    return (
-      // Not in Penpot. rumors-site shows an empty list; a sentence says why the page is empty.
-      <p className="py-spacing-48 text-center text-type-body-m text-text-secondary">
-        {t`No messages match these filters.`}
-      </p>
-    )
+  const empty = !shown
 
   return (
     <section
       aria-label={t`Message list`}
-      className="flex flex-col pt-spacing-8 pb-spacing-48 md:pt-0"
+      className={
+        empty
+          ? 'py-spacing-48'
+          : 'flex flex-col pt-spacing-8 pb-spacing-48 md:pt-0'
+      }
     >
-      {/* Screen readers hear the count; the design shows none. */}
-      <p className="sr-only" aria-live="polite">
-        <Plural
-          value={totalCount}
-          one={`# message, ${shown} shown`}
-          other={`# messages, ${shown} shown`}
-        />
+      {/* One live region whether or not anything matches: removing it when the list empties
+          would leave a screen reader silent. With results it holds the count, which the design
+          doesn't show. With none it shows why the page is empty (not in Penpot; rumors-site
+          shows an empty list). */}
+      <p
+        aria-live="polite"
+        className={
+          empty ? 'text-center text-type-body-m text-text-secondary' : 'sr-only'
+        }
+      >
+        {empty ? (
+          t`No messages match these filters.`
+        ) : (
+          <Plural
+            value={totalCount}
+            one={`# message, ${shown} shown`}
+            other={`# messages, ${shown} shown`}
+          />
+        )}
       </p>
-      <ul className="flex flex-col">
-        {items.map((item) => (
-          <li key={item.id} className="py-spacing-16 md:py-spacing-32">
-            <ArticleCard {...item} now={now} href={`/article/${item.id}`} />
-            {item.replies.map((reply, i) => (
-              <FactCheckReply
-                key={reply.id}
-                {...reply}
-                now={now}
-                feedback={{
-                  positiveCount: reply.positiveCount,
-                  negativeCount: reply.negativeCount,
-                  voteDisabled: true,
-                }}
-                // One line between two replies, not two.
-                className={cn(i > 0 && 'border-t-0')}
-              />
+      {!empty && (
+        <>
+          <ul className="flex flex-col">
+            {items.map((item) => (
+              <li key={item.id} className="py-spacing-16 md:py-spacing-32">
+                <ArticleCard {...item} now={now} href={`/article/${item.id}`} />
+                {item.replies.map((reply, i) => (
+                  <FactCheckReply
+                    key={reply.id}
+                    {...reply}
+                    now={now}
+                    feedback={{
+                      positiveCount: reply.positiveCount,
+                      negativeCount: reply.negativeCount,
+                      voteDisabled: true,
+                    }}
+                    // One line between two replies, not two.
+                    className={cn(i > 0 && 'border-t-0')}
+                  />
+                ))}
+              </li>
             ))}
-          </li>
-        ))}
-      </ul>
-      {hasMore && (
-        <Button
-          variant="outline"
-          size="lg"
-          className="mt-spacing-48 self-center"
-          disabled={loadingMore}
-          onClick={onLoadMore}
-        >
-          {loadingMore
-            ? t`Loading…`
-            : t({ message: 'Load More', context: 'message list' })}
-        </Button>
+          </ul>
+          {hasMore && (
+            <Button
+              variant="outline"
+              size="lg"
+              className="mt-spacing-48 self-center"
+              disabled={loadingMore}
+              onClick={onLoadMore}
+            >
+              {loadingMore
+                ? t`Loading…`
+                : t({ message: 'Load More', context: 'message list' })}
+            </Button>
+          )}
+        </>
       )}
     </section>
   )
