@@ -4,14 +4,14 @@ import { ReplyRequestItem } from './ReplyRequestItem'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 const meta = {
-  title: 'article/ReplyRequestItem',
+  title: 'components/ReplyRequestItem',
   component: ReplyRequestItem,
   parameters: {
     penpot: { component: 'Content/MessageListItem' },
     docs: {
       description: {
         component:
-          'One 網友補充 in 原始訊息 on /article/:id (Penpot Content/MessageListItem): avatar, name, date, the reason, and Feedback/ReactionGroup with 檢舉. Not in Penpot: 「你的補充」 on the viewer’s own, whose votes are disabled as on rumors-site.',
+          'One 網友補充 (Penpot Content/MessageListItem): avatar, name, date, the reason, and Feedback/ReactionGroup with 檢舉. Used in 原始訊息 on /article/:id and on a user page’s comments tab. Not in Penpot: 「你的補充」 on the viewer’s own, whose votes are disabled as on rumors-site.',
       },
     },
   },

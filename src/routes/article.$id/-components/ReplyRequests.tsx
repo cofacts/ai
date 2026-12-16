@@ -1,7 +1,7 @@
-import { ReplyRequestItem } from './ReplyRequestItem'
 import type { ReactNode } from 'react'
 
-import type { ReplyRequestItemProps } from './ReplyRequestItem'
+import type { ReplyRequestItemProps } from '@/components/ReplyRequestItem'
+import { ReplyRequestItem } from '@/components/ReplyRequestItem'
 
 export type ReplyRequestEntry = ReplyRequestItemProps & { id: string }
 
