@@ -153,10 +153,22 @@ export const hoaxForYouFeedQuery = (search: HoaxForYouSearch) =>
     staleTime: Infinity,
   })
 
-/** The filters take /articles' search; this page's fills the fields it has. */
-const asListSearch = (search: HoaxForYouSearch): ArticleListSearch => ({
+/**
+ * The filters take /articles' search; this page's fills the fields it has. Only those: the route
+ * keeps params it does not own (`?status=` from an /articles link) as the raw text, which must
+ * not reach the filters in place of /articles' lists.
+ */
+export const asListSearch = ({
+  topic,
+  period,
+  from,
+  to,
+}: HoaxForYouSearch): ArticleListSearch => ({
   ...articleListDefaults,
-  ...search,
+  topic,
+  period,
+  from,
+  to,
 })
 
 export const Route = createFileRoute('/(lists)/hoax-for-you')({
@@ -233,7 +245,7 @@ function HoaxForYouPage() {
           loggedIn={false}
           onChange={(update) =>
             // From the latest search, so quick clicks add up. The filters offer only 時間 and
-            // 主題, and the route's schema drops anything else.
+            // 主題; the mobile panel also sends /articles' empty lists, which the URL leaves out.
             void navigate({
               search: (prev) => ({
                 ...prev,

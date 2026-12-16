@@ -4,8 +4,10 @@ vi.mock('@tanstack/react-start', () => import('@/test/createServerFnMock'))
 vi.mock('@/server/cofacts.server', () => ({ cofactsExec: vi.fn() }))
 
 const { cofactsExec } = await import('@/server/cofacts.server')
-const { listHoaxForYou, countHoaxForYou, PAGE_SIZE } =
+const { listHoaxForYou, countHoaxForYou, asListSearch, PAGE_SIZE } =
   await import('../hoax-for-you')
+const { articleListDefaults, hoaxForYouSearchSchema } =
+  await import('@/lib/search-params')
 
 const exec = vi.mocked(cofactsExec)
 
@@ -58,6 +60,26 @@ describe('listHoaxForYou', () => {
     const short = await listHoaxForYou({ data: { search: {} } })
     expect(short.nextCursor).toBeUndefined()
     expect(short.items[0]).toMatchObject({ id: 'a', replyRequestCount: 2 })
+  })
+})
+
+describe('asListSearch', () => {
+  it('passes the filters only this page’s fields, not params it does not own', () => {
+    // Route.useSearch() lays the parsed fields over the raw query, so a param the page does not
+    // own, such as /articles' `status`, is still there as text.
+    const search = {
+      ...hoaxForYouSearchSchema.parse({ topic: 't1', period: '7d' }),
+      status: 'asked-once',
+      media: 'image',
+      sort: 'most-requested',
+    }
+    expect(asListSearch(search)).toEqual({
+      ...articleListDefaults,
+      topic: ['t1'],
+      period: '7d',
+      from: undefined,
+      to: undefined,
+    })
   })
 })
 
