@@ -2,10 +2,9 @@ import { useId, useRef } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import type { RefObject } from 'react'
 
-import { Button } from '@/components/ui/button'
+import { DialogCloseButton } from '@/components/DialogCloseButton'
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -41,19 +40,9 @@ export function CopyFeedDialog({
         finalFocus={finalFocus}
         className="max-w-[480px]"
       >
-        <div className="flex items-start justify-between gap-spacing-8">
+        <div className="flex items-start justify-between gap-spacing-12">
           <DialogTitle>{t`RSS feed link`}</DialogTitle>
-          <DialogClose
-            render={
-              <Button
-                variant="outline"
-                size="icon-touch"
-                iconStart="close"
-                aria-label={t`Close`}
-                className="-mt-spacing-4 -mr-spacing-8 border-transparent"
-              />
-            }
-          />
+          <DialogCloseButton className="shrink-0" />
         </div>
         <DialogDescription className="text-type-body-m text-text-primary">
           {t`Couldn't copy it. Select the link below and copy it yourself.`}

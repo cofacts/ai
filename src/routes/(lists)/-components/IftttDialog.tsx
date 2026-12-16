@@ -2,13 +2,9 @@ import { useId, useRef, useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { RefObject } from 'react'
 
+import { DialogCloseButton } from '@/components/DialogCloseButton'
 import { Button, buttonVariants } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs'
 
@@ -69,25 +65,19 @@ export function IftttDialog({
   const { name } = IFTTT_PLATFORMS[platform]
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* The title row stays put and only what is below it scrolls, so ✕ shows on a short phone
+          screen too (designer, cofacts/ai#227), as in /article/:id's dialogs. */}
       <DialogContent
         finalFocus={finalFocus}
-        className="max-h-[calc(100dvh-2rem)] max-w-[600px] overflow-y-auto"
+        className="flex max-h-[calc(100dvh-2rem)] max-w-[600px] flex-col gap-spacing-16 overflow-hidden"
       >
-        <div className="flex items-start justify-between gap-spacing-8">
+        <div className="flex items-start justify-between gap-spacing-12">
           <DialogTitle>{t`Subscribe to ${name} through IFTTT`}</DialogTitle>
-          <DialogClose
-            render={
-              <Button
-                variant="outline"
-                size="icon-touch"
-                iconStart="close"
-                aria-label={t`Close`}
-                className="-mt-spacing-4 -mr-spacing-8 border-transparent"
-              />
-            }
-          />
+          <DialogCloseButton className="shrink-0" />
         </div>
-        <IftttTabs platform={platform} feedUrl={feedUrl} />
+        <div className="-mx-spacing-24 overflow-y-auto overscroll-contain px-spacing-24">
+          <IftttTabs platform={platform} feedUrl={feedUrl} />
+        </div>
       </DialogContent>
     </Dialog>
   )

@@ -370,6 +370,17 @@ export const Ifttt: Story = {
     ).toBeVisible()
     await expect(dialog.getByRole('status')).toHaveTextContent('已複製到剪貼簿')
 
+    // The title row stays put; only what is below it scrolls (designer, #227), so ✕ is never
+    // scrolled away on a short phone screen.
+    const scroller = dialog.getByRole('tablist').closest('.overflow-y-auto')
+    await expect(scroller).not.toBeNull()
+    await expect(scroller).not.toContainElement(
+      dialog.getByRole('button', { name: '關閉' }),
+    )
+    await expect(scroller).not.toContainElement(
+      dialog.getByRole('heading', { name: '透過 IFTTT 訂閱到 LINE' }),
+    )
+
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
     await waitFor(() => expect(trigger).toHaveFocus())

@@ -100,8 +100,6 @@ msgstr "クリア"
 
 #: src/components/DialogCloseButton.tsx
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
-#: src/routes/(lists)/-components/CopyFeedDialog.tsx
-#: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Close"
 msgstr "閉じる"
 
