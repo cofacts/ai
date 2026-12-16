@@ -215,15 +215,11 @@ export const Route = createFileRoute('/(lists)/replies')({
   ...replyListSearch,
   loaderDeps: ({ search }) => search,
   // Awaited so a failed query reaches the router (500 + error component) instead of an empty
-  // 200. Topics only fill the filter, so they don't fail the page (prefetchQuery never throws),
-  // but they are awaited too, alongside the list. Streamed in after the HTML, they could reach
-  // the cache before hydration: the first client render then enables 主題 while the HTML has it
-  // disabled, and React does not fix attributes that differ at hydration, so it stayed disabled.
+  // 200. Topics are left to RepliesPage's useQuery, which fetches them after hydration. Had
+  // they reached the cache before hydration, the first client render would enable 主題 while
+  // the HTML has it disabled, and React does not fix attributes that differ at hydration.
   loader: async ({ context, deps }) => {
-    await Promise.all([
-      context.queryClient.prefetchQuery(topicsQuery),
-      context.queryClient.ensureInfiniteQueryData(repliesQuery(deps)),
-    ])
+    await context.queryClient.ensureInfiniteQueryData(repliesQuery(deps))
   },
   head: () => ({
     meta: [
