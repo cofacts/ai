@@ -27,7 +27,11 @@ const articleReply = (replyId: string) => ({
     id: replyId,
     type: 'RUMOR',
     text: `reply ${replyId}`,
-    articleReplies: [{ articleId: 'a' }, { articleId: 'b' }],
+    articleReplies: [
+      { status: 'NORMAL' },
+      { status: 'NORMAL' },
+      { status: 'DELETED' },
+    ],
   },
 })
 
@@ -109,11 +113,37 @@ describe('listReplies', () => {
           text: 'reply a-r',
           createdAt: '2026-12-02T00:00:00Z',
           citationCount: 2,
+          citationCountCapped: false,
           positiveCount: 3,
           negativeCount: 1,
           author: { name: 'editor', avatarType: 'OpenPeeps', level: 4 },
         },
       ],
+    })
+  })
+
+  it('says the count may be short when rumors-api returned its maximum of 10 links', async () => {
+    const used = articleReply('used')
+    const reply = {
+      ...used,
+      reply: {
+        ...used.reply,
+        articleReplies: [
+          ...Array.from({ length: 9 }, () => ({ status: 'NORMAL' })),
+          { status: 'DELETED' },
+        ],
+      },
+    }
+    exec.mockResolvedValue({
+      ListArticles: {
+        totalCount: 1,
+        edges: [node('a', { articleReplies: [reply] })],
+      },
+    })
+    const page = await listReplies({ data: { search: {} } })
+    expect(page.items[0]?.replies[0]).toMatchObject({
+      citationCount: 9,
+      citationCountCapped: true,
     })
   })
 

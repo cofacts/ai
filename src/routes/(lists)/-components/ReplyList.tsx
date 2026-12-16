@@ -9,7 +9,12 @@ import { cn } from '@/lib/utils'
 
 export type ReplyListReply = Pick<
   FactCheckReplyProps,
-  'replyType' | 'author' | 'text' | 'createdAt' | 'citationCount'
+  | 'replyType'
+  | 'author'
+  | 'text'
+  | 'createdAt'
+  | 'citationCount'
+  | 'citationCountCapped'
 > & {
   id: string
   positiveCount: number

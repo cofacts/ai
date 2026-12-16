@@ -279,7 +279,7 @@ export type ListRepliesQuery = {
             id: string
             type: ReplyTypeEnum
             text: string | null
-            articleReplies: Array<{ articleId: string }>
+            articleReplies: Array<{ status: ArticleReplyStatusEnum }>
           } | null
         }>
       }
@@ -497,7 +497,7 @@ export type GetArticleQuery = {
           summary: string | null
           topImageUrl: string | null
         } | null> | null
-        articleReplies: Array<{ articleId: string }>
+        articleReplies: Array<{ status: ArticleReplyStatusEnum }>
       } | null
     }>
   } | null
@@ -1139,6 +1139,14 @@ export const ListRepliesDocument = {
                                                     kind: 'EnumValue',
                                                     value: 'NORMAL',
                                                   },
+                                                  {
+                                                    kind: 'EnumValue',
+                                                    value: 'DELETED',
+                                                  },
+                                                  {
+                                                    kind: 'EnumValue',
+                                                    value: 'BLOCKED',
+                                                  },
                                                 ],
                                               },
                                             },
@@ -1150,7 +1158,7 @@ export const ListRepliesDocument = {
                                                 kind: 'Field',
                                                 name: {
                                                   kind: 'Name',
-                                                  value: 'articleId',
+                                                  value: 'status',
                                                 },
                                               },
                                             ],
@@ -2563,6 +2571,8 @@ export const GetArticleDocument = {
                                     kind: 'ListValue',
                                     values: [
                                       { kind: 'EnumValue', value: 'NORMAL' },
+                                      { kind: 'EnumValue', value: 'DELETED' },
+                                      { kind: 'EnumValue', value: 'BLOCKED' },
                                     ],
                                   },
                                 },
@@ -2572,7 +2582,7 @@ export const GetArticleDocument = {
                                 selections: [
                                   {
                                     kind: 'Field',
-                                    name: { kind: 'Name', value: 'articleId' },
+                                    name: { kind: 'Name', value: 'status' },
                                   },
                                 ],
                               },

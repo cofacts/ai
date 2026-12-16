@@ -26,6 +26,10 @@ msgid "{author} thinks it is outside the scope of fact-checking"
 msgstr "{author} さんは検証の範囲外と考えています"
 
 #: src/components/FactCheckReply.tsx
+msgid "{citationCount, plural, one {Used # time or more} other {Used # times or more}}"
+msgstr "{citationCount, plural, other {# 回以上引用されました}}"
+
+#: src/components/FactCheckReply.tsx
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, other {# 回引用されました}}"
 

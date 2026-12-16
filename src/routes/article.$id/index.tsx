@@ -62,6 +62,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { DialogCloseButton } from '@/components/DialogCloseButton'
 import { useAuth } from '@/lib/auth'
+import { countCitations } from '@/lib/citations'
 import { getPageOrigin } from '@/lib/pageOrigin'
 import { canReportAbuse, getSpamReportUrl } from '@/lib/spamReport'
 import { cn } from '@/lib/utils'
@@ -169,9 +170,10 @@ const getArticle = createServerFn({ method: 'GET' })
                   summary
                   topImageUrl
                 }
-                # 被引用 N 次: the messages that use this reply.
-                articleReplies(statuses: [NORMAL]) {
-                  articleId
+                # 被引用 N 次: the messages that use this reply. Every status, to
+                # tell when rumors-api cut the list short: see countCitations.
+                articleReplies(statuses: [NORMAL, DELETED, BLOCKED]) {
+                  status
                 }
               }
             }
@@ -773,7 +775,7 @@ function ArticleReplyItem({
       text={reply?.text ?? ''}
       createdAt={articleReply.createdAt ?? ''}
       now={now}
-      citationCount={reply?.articleReplies.length ?? 0}
+      {...countCitations(reply?.articleReplies ?? [])}
       reference={reply?.reference}
       // The schema lets both a hyperlink and its url be null; a card needs a url.
       hyperlinks={reply?.hyperlinks?.flatMap((link) =>

@@ -21,6 +21,7 @@ import { cofactsExec } from '@/server/cofacts.server'
 import { getVisitorId } from '@/server/visitor.server'
 import { getFeedUrl } from '@/server/feed.server'
 import { useAuth } from '@/lib/auth'
+import { countCitations } from '@/lib/citations'
 import {
   REPLY_LIST_SORTS,
   replyListSearch,
@@ -93,8 +94,10 @@ export const listReplies = createServerFn({ method: 'GET' })
                     id
                     type
                     text
-                    articleReplies(statuses: [NORMAL]) {
-                      articleId
+                    # 被引用 N 次. Every status, to tell when rumors-api cut the
+                    # list short: see countCitations.
+                    articleReplies(statuses: [NORMAL, DELETED, BLOCKED]) {
+                      status
                     }
                   }
                 }
@@ -129,7 +132,7 @@ export const listReplies = createServerFn({ method: 'GET' })
                     text: reply.text ?? '',
                     // When the reply was added to this message.
                     createdAt: articleReply.createdAt ?? '',
-                    citationCount: reply.articleReplies.length,
+                    ...countCitations(reply.articleReplies),
                     positiveCount: articleReply.positiveFeedbackCount,
                     negativeCount: articleReply.negativeFeedbackCount,
                     author: {

@@ -26,6 +26,10 @@ msgid "{author} thinks it is outside the scope of fact-checking"
 msgstr "{author} thinks it is outside the scope of fact-checking"
 
 #: src/components/FactCheckReply.tsx
+msgid "{citationCount, plural, one {Used # time or more} other {Used # times or more}}"
+msgstr "{citationCount, plural, one {Used # time or more} other {Used # times or more}}"
+
+#: src/components/FactCheckReply.tsx
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, one {Used # time} other {Used # times}}"
 

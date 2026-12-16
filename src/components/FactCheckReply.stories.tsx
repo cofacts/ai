@@ -342,3 +342,17 @@ export const OlderReply: Story = {
     await expect(time).toHaveAttribute('title', '2026年11月4日 上午9:05')
   },
 }
+
+/**
+ * Not in Penpot: rumors-api returns at most 10 of the messages that use a reply, so the count
+ * may be short; 以上 says so (see `countCitations`).
+ */
+export const CitationCountCapped: Story = {
+  tags: ['not-in-penpot'],
+  args: { citationCount: 10, citationCountCapped: true },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText(/被引用 10 次以上/),
+    ).toBeVisible()
+  },
+}
