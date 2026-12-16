@@ -151,6 +151,84 @@ export const Loading: Story = {
   },
 }
 
+/** A browser that won't copy: no clipboard permission, or not a secure context. */
+const rejectClipboard = () => {
+  const writeText = fn().mockRejectedValue(
+    new DOMException('', 'NotAllowedError'),
+  )
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText },
+  })
+  return () => {
+    if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard)
+  }
+}
+
+/**
+ * Not in Penpot. The browser won't copy: the menu closes and a dialog shows the link selected in a
+ * field, to copy by hand. Closing it brings the focus back to 訂閱本頁.
+ */
+export const CopyFailed: Story = {
+  tags: ['not-in-penpot'],
+  beforeEach: rejectClipboard,
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('button', {
+      name: '訂閱本頁',
+    })
+    const body = menuOf(canvasElement)
+    await userEvent.click(trigger)
+    await userEvent.click(
+      await body.findByRole('menuitem', { name: '取得 RSS Feed 連結' }),
+    )
+    const dialog = await body.findByRole('dialog', { name: 'RSS Feed 連結' })
+    await waitFor(() => expect(body.queryByRole('menu')).toBeNull())
+    await expect(dialog).toHaveAccessibleDescription(/無法自動複製/)
+    const field = within(dialog).getByRole('textbox', { name: 'RSS Feed 連結' })
+    const link = `${FEED_URL}&source=Others`
+    await expect(field).toHaveValue(link)
+    await waitFor(() => expect(field).toHaveFocus())
+    await expect(field).toHaveProperty('selectionStart', 0)
+    await expect(field).toHaveProperty('selectionEnd', link.length)
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(trigger).toHaveFocus())
+  },
+}
+
+/**
+ * Not in Penpot. In the IFTTT dialog's 進階設定, a browser that won't copy selects the link in its
+ * field and says to copy it by hand.
+ */
+export const IftttCopyFailed: Story = {
+  tags: ['not-in-penpot'],
+  beforeEach: rejectClipboard,
+  play: async ({ canvasElement }) => {
+    const body = menuOf(canvasElement)
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: '訂閱本頁' }),
+    )
+    await userEvent.click(await body.findByRole('menuitem', { name: 'Slack' }))
+    const dialog = within(
+      await body.findByRole('dialog', { name: '透過 IFTTT 訂閱到 Slack' }),
+    )
+    await userEvent.click(dialog.getByRole('tab', { name: '進階設定' }))
+    await userEvent.click(dialog.getByRole('button', { name: '複製' }))
+    const field = dialog.getByRole('textbox', {
+      name: '複製這個列表的 RSS URL',
+    })
+    await waitFor(() => expect(field).toHaveFocus())
+    const link = `${FEED_URL}&source=IFTTT_Slack`
+    await expect(field).toHaveProperty('selectionEnd', link.length)
+    const status = dialog.getByRole('status')
+    await expect(status).toHaveTextContent('無法複製，請手動複製。')
+    await expect(status).not.toHaveClass('sr-only')
+    await expect(dialog.getByRole('button', { name: '複製' })).toBeVisible()
+  },
+}
+
 /** Plays the page: loading the feed failed, the first 重試 fails again, the second loads it. */
 function FailingFeed() {
   const [feed, setFeed] = useState<{

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { RefObject } from 'react'
 
@@ -101,15 +101,24 @@ function IftttTabs({
   const { t } = useLingui()
   const { name, appletUrl, youtubeId } = IFTTT_PLATFORMS[platform]
   const inputId = useId()
-  const [copied, setCopied] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle')
 
-  const copy = () => {
+  const copyLink = () => {
     if (!feedUrl) return
-    void navigator.clipboard.writeText(feedUrl).then(
-      () => setCopied(true),
-      () => setCopied(false),
-    )
+    // `clipboard` is missing outside a secure context, so a throw is caught too.
+    Promise.resolve()
+      .then(() => navigator.clipboard.writeText(feedUrl))
+      .then(
+        () => setCopy('copied'),
+        () => {
+          // The browser would not copy: select the link in its field, to copy by hand.
+          setCopy('failed')
+          inputRef.current?.focus()
+        },
+      )
   }
+  const copied = copy === 'copied'
 
   return (
     <Tabs defaultValue="quick">
@@ -160,6 +169,7 @@ function IftttTabs({
             <label htmlFor={inputId}>{t`Copy this list's RSS URL`}</label>
             <div className="mt-spacing-8 flex gap-spacing-8">
               <Input
+                ref={inputRef}
                 id={inputId}
                 readOnly
                 value={feedUrl ?? ''}
@@ -170,11 +180,25 @@ function IftttTabs({
                 variant="outline"
                 iconStart={copied ? 'check' : 'content_copy'}
                 disabled={!feedUrl}
-                onClick={copy}
+                onClick={copyLink}
               >
                 {copied ? t`Copied` : t`Copy`}
               </Button>
             </div>
+            {/* Shown only when copying failed; read out for both outcomes. */}
+            <p
+              role="status"
+              className={
+                copy === 'failed'
+                  ? 'mt-spacing-8 text-type-body-s text-text-secondary'
+                  : 'sr-only'
+              }
+            >
+              {copied ? t`Copied to clipboard!` : ''}
+              {copy === 'failed'
+                ? t`Couldn't copy. Copy the link yourself.`
+                : ''}
+            </p>
           </li>
           <li>
             <Trans>
@@ -197,9 +221,6 @@ function IftttTabs({
             {t`For "Then that", choose where the news should go. IFTTT will walk you through signing in and setting it up.`}
           </li>
         </ol>
-        <span role="status" className="sr-only">
-          {copied ? t`Copied to clipboard!` : ''}
-        </span>
       </TabsPanel>
     </Tabs>
   )

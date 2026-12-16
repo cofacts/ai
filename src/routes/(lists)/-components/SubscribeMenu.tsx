@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 
+import { CopyFeedDialog } from './CopyFeedDialog'
 import { IFTTT_PLATFORMS, IftttDialog, iftttPlatforms } from './IftttDialog'
 
 // rumors-site's icons (components/Subscribe/images). Its mail, rss, telegram and slack files are
@@ -61,7 +62,10 @@ type SubscribeMenuProps = {
  * two links open in a new tab.
  */
 export function SubscribeMenu({ feedUrl, feedError }: SubscribeMenuProps) {
+  const [menuOpen, setMenuOpen] = useState(false)
   const [copied, setCopied] = useState(false)
+  // The browser would not copy: CopyFeedDialog shows the link to copy by hand.
+  const [copyFailed, setCopyFailed] = useState(false)
   // 重試 was pressed since the menu opened: a new failure is then read out, since focus stays on
   // 重試 and nothing else would say it failed again.
   const [retried, setRetried] = useState(false)
@@ -90,16 +94,24 @@ export function SubscribeMenu({ feedUrl, feedError }: SubscribeMenuProps) {
 
   const copyLink = () => {
     if (!feedUrl) return
-    void navigator.clipboard.writeText(withSource(feedUrl, 'Others')).then(
-      () => setCopied(true),
-      () => setCopied(false),
-    )
+    // `clipboard` is missing outside a secure context, so a throw is caught too.
+    Promise.resolve()
+      .then(() => navigator.clipboard.writeText(withSource(feedUrl, 'Others')))
+      .then(
+        () => setCopied(true),
+        () => {
+          setMenuOpen(false)
+          setCopyFailed(true)
+        },
+      )
   }
 
   return (
     <>
       <DropdownMenu
+        open={menuOpen}
         onOpenChange={(open) => {
+          setMenuOpen(open)
           if (!open) {
             setCopied(false)
             setRetried(false)
@@ -241,6 +253,14 @@ export function SubscribeMenu({ feedUrl, feedError }: SubscribeMenuProps) {
         }
         finalFocus={triggerRef}
       />
+      {feedUrl && (
+        <CopyFeedDialog
+          open={copyFailed}
+          onOpenChange={setCopyFailed}
+          feedUrl={withSource(feedUrl, 'Others')}
+          finalFocus={triggerRef}
+        />
+      )}
       {/* Read out by screen readers too, since the focused item's new text may not be. */}
       <span role="status" className="sr-only">
         {copied

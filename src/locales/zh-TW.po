@@ -100,6 +100,7 @@ msgstr "清除"
 
 #: src/components/DialogCloseButton.tsx
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
+#: src/routes/(lists)/-components/CopyFeedDialog.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Close"
 msgstr "關閉"
@@ -144,6 +145,14 @@ msgstr "複製"
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Copy this list's RSS URL"
 msgstr "複製這個列表的 RSS URL"
+
+#: src/routes/(lists)/-components/CopyFeedDialog.tsx
+msgid "Couldn't copy it. Select the link below and copy it yourself."
+msgstr "無法自動複製，請選取下面的連結手動複製。"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Couldn't copy. Copy the link yourself."
+msgstr "無法複製，請手動複製。"
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Couldn't load the subscription link."
@@ -434,6 +443,10 @@ msgstr "回報"
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"
 msgstr "重試"
+
+#: src/routes/(lists)/-components/CopyFeedDialog.tsx
+msgid "RSS feed link"
+msgstr "RSS Feed 連結"
 
 #: src/components/ReactionGroup.tsx
 msgid "See Reasons"
