@@ -175,9 +175,10 @@ export const Route = createFileRoute('/(lists)/hoax-for-you')({
   ...hoaxForYouSearch,
   loaderDeps: ({ search }) => search,
   // Awaited so a failed query reaches the router (500 + error component) instead of an empty
-  // 200. Topics only fill the filter, so they don't fail the page.
+  // 200. Topics are left to HoaxForYouPage's useQuery, which fetches them after hydration. Had
+  // they reached the cache before hydration, the first client render would enable 主題 while
+  // the HTML has it disabled, and React does not fix attributes that differ at hydration.
   loader: async ({ context, deps }) => {
-    void context.queryClient.prefetchQuery(topicsQuery)
     await context.queryClient.ensureInfiniteQueryData(hoaxForYouQuery(deps))
   },
   head: () => ({
