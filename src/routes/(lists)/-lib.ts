@@ -15,6 +15,7 @@ import type {
   Period,
   ReplyListSearch,
   ReplyType,
+  UserReplySort,
 } from '@/lib/search-params'
 import type {
   ArticleTypeEnum,
@@ -44,10 +45,15 @@ const MEDIA_TYPE_ENUM: Record<MediaType, ArticleTypeEnum> = {
   audio: 'AUDIO',
 }
 
-const ARTICLE_ORDER: Record<ArticleSort, ListArticleOrderBy> = {
+/** 排序 on any list page. */
+export type ListSort = ArticleSort | UserReplySort
+
+const ARTICLE_ORDER: Record<ListSort, ListArticleOrderBy> = {
   'last-requested': { lastRequestedAt: 'DESC' },
   'most-requested': { replyRequestCount: 'DESC' },
   'last-replied': { lastRepliedAt: 'DESC' },
+  // With an articleReply filter, the newest of the replies it matches.
+  'my-reply': { lastMatchingArticleReplyCreatedAt: 'DESC' },
 }
 
 /** The part of `ListArticleFilter` one 篩選條件 sets. */
@@ -230,10 +236,12 @@ export const PERIOD_LABELS: Record<Period, MessageDescriptor> = {
   '30d': msg`In 1 Month`,
 }
 
-export const ARTICLE_SORT_LABELS: Record<ArticleSort, MessageDescriptor> = {
+export const SORT_LABELS: Record<ListSort, MessageDescriptor> = {
   'last-requested': msg`Most recently asked`,
   'most-requested': msg`Most asked`,
   'last-replied': msg`Most recently replied`,
+  // rumors-site's label for a user's own latest reply.
+  'my-reply': msg`Most recently replied`,
 }
 
 /**
