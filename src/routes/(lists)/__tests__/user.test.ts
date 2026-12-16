@@ -1,0 +1,333 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { isNotFound, isRedirect } from '@tanstack/react-router'
+
+import { userCommentsFilter, userRepliesVariables } from '../-lib'
+import { userPageDefaults, userPageSearchSchema } from '@/lib/search-params'
+
+vi.mock('@tanstack/react-start', () => import('@/test/createServerFnMock'))
+vi.mock('@/server/cofacts.server', () => ({ cofactsExec: vi.fn() }))
+
+const { cofactsExec } = await import('@/server/cofacts.server')
+const {
+  getUser,
+  listUserComments,
+  listUserReplies,
+  REPLIES_PAGE_SIZE,
+  COMMENTS_PAGE_SIZE,
+} = await import('../-user.functions')
+const { Route: BySlug } = await import('../user.$slug')
+const { Route: ById } = await import('../user.index')
+
+const exec = vi.mocked(cofactsExec)
+
+beforeEach(() => {
+  exec.mockReset()
+})
+
+describe('userRepliesVariables', () => {
+  it('lists the messages the user replied to, newest reply of theirs first', () => {
+    expect(userRepliesVariables(userPageDefaults, 'u1')).toEqual({
+      filter: { articleReply: { userId: 'u1' } },
+      orderBy: [{ lastMatchingArticleReplyCreatedAt: 'DESC' }],
+    })
+  })
+
+  it('puts 被認為 and 時間 on the user’s own reply, and the rest on the message', () => {
+    const search = userPageSearchSchema.parse({
+      replyType: 'rumor,not-article',
+      media: 'image',
+      topic: 't1',
+      from: '2026-12-01',
+      to: '2026-12-07',
+      sort: 'most-requested',
+    })
+    expect(userRepliesVariables(search, 'u1')).toEqual({
+      filter: {
+        articleReply: {
+          userId: 'u1',
+          replyTypes: ['RUMOR', 'NOT_ARTICLE'],
+          createdAt: {
+            GTE: '2026-12-01T00:00:00.000+08:00',
+            LTE: '2026-12-07T23:59:59.999+08:00',
+          },
+        },
+        articleTypes: ['IMAGE'],
+        categoryIds: ['t1'],
+      },
+      orderBy: [{ replyRequestCount: 'DESC' }],
+    })
+  })
+})
+
+describe('userCommentsFilter', () => {
+  it('takes only the user and 時間', () => {
+    expect(userCommentsFilter(userPageDefaults, 'u1')).toEqual({
+      userId: 'u1',
+    })
+    const search = userPageSearchSchema.parse({
+      tab: 'comments',
+      from: '2026-12-01',
+      replyType: 'rumor',
+    })
+    expect(userCommentsFilter(search, 'u1')).toEqual({
+      userId: 'u1',
+      createdAt: { GTE: '2026-12-01T00:00:00.000+08:00' },
+    })
+  })
+})
+
+describe('getUser', () => {
+  it('rejects a key that is not text', async () => {
+    await expect(getUser({ data: { id: 3 } as never })).rejects.toThrow()
+    await expect(getUser({ data: { slug: '' } })).rejects.toThrow()
+    await expect(getUser({ data: { slug: 'x'.repeat(300) } })).rejects.toThrow()
+    expect(exec).not.toHaveBeenCalled()
+  })
+
+  it('reads an empty slug as none', async () => {
+    exec.mockResolvedValue({
+      GetUser: {
+        id: 'u1',
+        slug: '',
+        name: 'Alice',
+        bio: null,
+        avatarUrl: null,
+        avatarType: null,
+        avatarData: null,
+        level: 3,
+      },
+    })
+    await expect(getUser({ data: { id: 'u1' } })).resolves.toMatchObject({
+      id: 'u1',
+      slug: null,
+    })
+    expect(exec).toHaveBeenCalledWith(expect.anything(), { id: 'u1' })
+  })
+})
+
+const reply = (id: string, userId: string) => ({
+  createdAt: '2026-12-02T00:00:00Z',
+  positiveFeedbackCount: 1,
+  negativeFeedbackCount: 0,
+  user: {
+    id: userId,
+    name: userId,
+    avatarUrl: null,
+    avatarType: null,
+    avatarData: null,
+    level: 1,
+  },
+  reply: {
+    id,
+    type: 'RUMOR',
+    text: `reply ${id}`,
+    articleReplies: [{ status: 'NORMAL' }],
+  },
+})
+
+describe('listUserReplies', () => {
+  it('shows only the user’s own replies under each message', async () => {
+    exec.mockResolvedValue({
+      ListArticles: {
+        totalCount: 1,
+        edges: [
+          {
+            cursor: 'c1',
+            node: {
+              id: 'a1',
+              text: 'text',
+              articleType: 'TEXT',
+              createdAt: '2026-12-01T00:00:00Z',
+              replyRequestCount: 2,
+              attachmentUrl: null,
+              articleReplies: [reply('r1', 'someone'), reply('r2', 'u1')],
+            },
+          },
+        ],
+      },
+    })
+    const page = await listUserReplies({
+      data: { userId: 'u1', search: { sort: 'bogus' } },
+    })
+    expect(exec).toHaveBeenCalledWith(expect.anything(), {
+      ...userRepliesVariables(userPageDefaults, 'u1'),
+      after: undefined,
+      first: REPLIES_PAGE_SIZE,
+    })
+    expect(page.items[0]?.replies.map((r) => r.id)).toEqual(['r2'])
+    // A short page is the last one.
+    expect(page.nextCursor).toBeUndefined()
+  })
+
+  it('needs a user id', async () => {
+    await expect(listUserReplies({ data: { search: {} } })).rejects.toThrow()
+  })
+})
+
+describe('listUserComments', () => {
+  it('trims the reason and dates the comment by its last edit', async () => {
+    exec.mockResolvedValue({
+      ListReplyRequests: {
+        totalCount: 1,
+        edges: [
+          {
+            cursor: 'c1',
+            node: {
+              id: 'rr1',
+              reason: '  why  ',
+              createdAt: '2026-12-01T00:00:00Z',
+              updatedAt: '2026-12-03T00:00:00Z',
+              positiveFeedbackCount: null,
+              negativeFeedbackCount: 2,
+              article: {
+                id: 'a1',
+                text: 'text',
+                articleType: 'IMAGE',
+                createdAt: '2026-11-30T00:00:00Z',
+                replyRequestCount: 4,
+                attachmentUrl: 'https://example.com/a1.jpg',
+              },
+            },
+          },
+        ],
+      },
+    })
+    const page = await listUserComments({
+      data: { userId: 'u1', search: { tab: 'comments' } },
+    })
+    expect(exec).toHaveBeenCalledWith(expect.anything(), {
+      filter: { userId: 'u1' },
+      after: undefined,
+      first: COMMENTS_PAGE_SIZE,
+    })
+    expect(page.items).toEqual([
+      {
+        id: 'rr1',
+        reason: 'why',
+        date: '2026-12-03T00:00:00Z',
+        positiveCount: 0,
+        negativeCount: 2,
+        article: {
+          id: 'a1',
+          text: 'text',
+          articleType: 'IMAGE',
+          createdAt: '2026-11-30T00:00:00Z',
+          replyRequestCount: 4,
+          thumbnailUrl: 'https://example.com/a1.jpg',
+        },
+      },
+    ])
+  })
+})
+
+// The loaders, with a query client that answers GetUserPage with `user` and lists nothing.
+type Loader = (ctx: object) => Promise<unknown>
+const context = (user: object | null) => ({
+  queryClient: {
+    ensureQueryData: vi.fn(() => Promise.resolve(user)),
+    ensureInfiniteQueryData: vi.fn(() => Promise.resolve()),
+    prefetchQuery: vi.fn(() => Promise.resolve()),
+  },
+})
+const userWith = (slug: string | null) => ({ id: 'u1', slug, name: 'Alice' })
+
+/** What the loader threw, for a test to look at. */
+async function thrown(promise: Promise<unknown>) {
+  try {
+    await promise
+  } catch (error) {
+    return error as { options: Record<string, unknown> }
+  }
+  throw new Error('the loader did not throw')
+}
+
+describe('/user/:slug loader', () => {
+  const load = BySlug.options.loader as unknown as Loader
+  const run = (user: object | null, slug: string, search = {}) =>
+    load({
+      context: context(user),
+      params: { slug },
+      deps: userPageSearchSchema.parse(search),
+      location: { search },
+    })
+
+  it('is not found when no user has the slug', async () => {
+    expect(isNotFound(await thrown(run(null, 'nobody')))).toBe(true)
+  })
+
+  it('sends a slug read as another to the user’s own with 303, keeping every param', async () => {
+    const error = await thrown(
+      run(userWith('Alice'), 'alice', { tab: 'comments', utm_source: 'x' }),
+    )
+    expect(isRedirect(error)).toBe(true)
+    expect(error.options).toMatchObject({
+      to: '/user/$slug',
+      params: { slug: 'Alice' },
+      search: { tab: 'comments', utm_source: 'x' },
+      statusCode: 303,
+    })
+  })
+
+  it('sends a user without a slug to /user?id= with 303', async () => {
+    const error = await thrown(run(userWith(null), 'old'))
+    expect(error.options).toMatchObject({
+      to: '/user',
+      search: { id: 'u1' },
+      statusCode: 303,
+    })
+  })
+
+  it('loads the tab of the URL and gives head() the name', async () => {
+    const ctx = context(userWith('alice'))
+    const search = userPageSearchSchema.parse({ tab: 'comments' })
+    await expect(
+      load({
+        context: ctx,
+        params: { slug: 'alice' },
+        deps: search,
+        location: {},
+      }),
+    ).resolves.toEqual({ name: 'Alice' })
+    expect(ctx.queryClient.ensureInfiniteQueryData).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queryKey: ['ListUserComments', 'u1', search],
+      }),
+    )
+    // 主題 is only on the replies tab.
+    expect(ctx.queryClient.prefetchQuery).not.toHaveBeenCalled()
+  })
+})
+
+describe('/user?id= loader', () => {
+  const load = ById.options.loader as unknown as Loader
+  const run = (user: object | null, search: Record<string, unknown>) =>
+    load({
+      context: context(user),
+      deps: { ...userPageSearchSchema.parse(search), id: search.id },
+      location: { search },
+    })
+
+  it('is not found without an id or without a user', async () => {
+    expect(isNotFound(await thrown(run(userWith(null), {})))).toBe(true)
+    expect(isNotFound(await thrown(run(null, { id: 'u9' })))).toBe(true)
+  })
+
+  it('sends a user with a slug to /user/:slug with 303, keeping the other params', async () => {
+    const error = await thrown(
+      run(userWith('alice'), { id: 'u1', tab: 'comments', utm_source: 'x' }),
+    )
+    expect(error.options).toMatchObject({
+      to: '/user/$slug',
+      params: { slug: 'alice' },
+      search: { tab: 'comments', utm_source: 'x' },
+      statusCode: 303,
+    })
+    expect(error.options.search).not.toHaveProperty('id')
+  })
+
+  it('shows the page of a user without a slug', async () => {
+    await expect(run(userWith(null), { id: 'u1' })).resolves.toEqual({
+      name: 'Alice',
+    })
+  })
+})

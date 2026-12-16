@@ -15,11 +15,14 @@ import type {
   Period,
   ReplyListSearch,
   ReplyType,
+  UserPageSearch,
+  UserReplySort,
 } from '@/lib/search-params'
 import type {
   ArticleTypeEnum,
   ListArticleFilter,
   ListArticleOrderBy,
+  ListReplyRequestFilter,
   ReplyTypeEnum,
 } from '@/server/gql/graphql'
 import {
@@ -44,10 +47,15 @@ const MEDIA_TYPE_ENUM: Record<MediaType, ArticleTypeEnum> = {
   audio: 'AUDIO',
 }
 
-const ARTICLE_ORDER: Record<ArticleSort, ListArticleOrderBy> = {
+/** 排序 on any list page. */
+export type ListSort = ArticleSort | UserReplySort
+
+const ARTICLE_ORDER: Record<ListSort, ListArticleOrderBy> = {
   'last-requested': { lastRequestedAt: 'DESC' },
   'most-requested': { replyRequestCount: 'DESC' },
   'last-replied': { lastRepliedAt: 'DESC' },
+  // With an articleReply filter, the newest of the replies it matches.
+  'my-reply': { lastMatchingArticleReplyCreatedAt: 'DESC' },
 }
 
 /** The part of `ListArticleFilter` one 篩選條件 sets. */
@@ -153,6 +161,41 @@ export function hoaxForYouVariables(
   return { filter, orderBy: [ARTICLE_ORDER['last-requested']] }
 }
 
+/**
+ * `ListArticles` variables for a user page's replies tab: the messages this user replied to, as
+ * on rumors-site. 被認為 and 時間 apply to this user's own reply: its type, and when it was added
+ * to the message.
+ */
+export function userRepliesVariables(
+  search: UserPageSearch,
+  userId: string,
+): ArticleListVariables {
+  const articleReply: NonNullable<ListArticleFilter['articleReply']> = {
+    userId,
+  }
+  if (search.replyType.length)
+    articleReply.replyTypes = search.replyType.map((t) => REPLY_TYPE_ENUM[t])
+  const createdAt = resolveTimeRange(search)
+  if (createdAt) articleReply.createdAt = createdAt
+  const filter: ListArticleFilter = { articleReply }
+  if (search.media.length)
+    filter.articleTypes = search.media.map((t) => MEDIA_TYPE_ENUM[t])
+  if (search.topic.length) filter.categoryIds = search.topic
+  return { filter, orderBy: [ARTICLE_ORDER[search.sort]] }
+}
+
+/**
+ * `ListReplyRequests` filter for a user page's comments tab: what this user wrote when reporting
+ * a message, and 時間 filters when they wrote it. Newest first, as on rumors-site.
+ */
+export function userCommentsFilter(
+  search: UserPageSearch,
+  userId: string,
+): ListReplyRequestFilter {
+  const createdAt = resolveTimeRange(search)
+  return createdAt ? { userId, createdAt } : { userId }
+}
+
 // Labels, in the order the filters show them; components translate them with `t`. The zh-TW
 // text is in src/locales. Penpot `Doubious Message-1440` gives 格式, 篩選條件 and 被認為; it
 // shows only the default of 時間 and 排序. 時間's other labels follow rumors-site's; 排序's
@@ -230,10 +273,20 @@ export const PERIOD_LABELS: Record<Period, MessageDescriptor> = {
   '30d': msg`In 1 Month`,
 }
 
-export const ARTICLE_SORT_LABELS: Record<ArticleSort, MessageDescriptor> = {
+export const SORT_LABELS: Record<ListSort, MessageDescriptor> = {
   'last-requested': msg`Most recently asked`,
   'most-requested': msg`Most asked`,
   'last-replied': msg`Most recently replied`,
+  // rumors-site's label for the user's own reply. On a user page, 'last-replied' takes the label
+  // below, so the two read apart.
+  'my-reply': msg`Most recently replied`,
+}
+
+/** 排序 labels a user page names differently: anyone's latest reply, not this user's. */
+export const USER_REPLY_SORT_LABELS: Partial<
+  Record<ListSort, MessageDescriptor>
+> = {
+  'last-replied': msg`Most recently replied by any user`,
 }
 
 /**

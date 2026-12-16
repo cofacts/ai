@@ -41,6 +41,10 @@ msgstr "{draftCount, plural, other {# 件の結果を表示}}"
 msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
 msgstr "{replyRequestCount, plural, other {# 回報告されました}}"
 
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "{totalCount, plural, one {# comment, {shown} shown} other {# comments, {shown} shown}}"
+msgstr "{totalCount, plural, other {全 # 件中 {shown} 件を表示}}"
+
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
@@ -61,6 +65,7 @@ msgid "All"
 msgstr "全て"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(lists)/user.$slug.tsx
 msgid "Anonymous user"
 msgstr "匿名ユーザー"
 
@@ -107,6 +112,14 @@ msgstr "閉じる"
 msgctxt "TrendPlot"
 msgid "Cofacts"
 msgstr "Cofacts"
+
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "Comment list"
+msgstr "報告の補足一覧"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Comments"
+msgstr "報告の補足"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Conditions"
@@ -296,6 +309,7 @@ msgid "Load More"
 msgstr "もっと見る"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/CommentList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgctxt "message list"
 msgid "Load More"
@@ -303,6 +317,7 @@ msgstr "もっと見る"
 
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/CommentList.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Loading…"
@@ -328,6 +343,14 @@ msgstr "最近報告された順"
 #: src/routes/(lists)/-lib.ts
 msgid "Most recently replied"
 msgstr "最近検証された順"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Most recently replied by any user"
+msgstr "全ユーザーの最新のリプライ"
+
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "No comments in this time range."
+msgstr "この期間の報告の補足はありません。"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
@@ -411,6 +434,10 @@ msgstr "リプライしました"
 #: src/routes/(lists)/-lib.ts
 msgid "Replied many times"
 msgstr "人気のリプライ"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Replied messages"
+msgstr "リプライした情報"
 
 #: src/components/ArticleStats.tsx
 msgid "replies"
@@ -534,6 +561,10 @@ msgstr "閲覧 {totalVisits} 回"
 msgctxt "TrendPlot"
 msgid "Unknown"
 msgstr "不明な情報源"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "User page sections"
+msgstr "ユーザーページのタブ"
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Via Feedrabbit"

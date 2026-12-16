@@ -41,6 +41,10 @@ msgstr "{draftCount, plural, other {顯示 # 則結果}}"
 msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
 msgstr "{replyRequestCount, plural, other {被回報 # 次}}"
 
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "{totalCount, plural, one {# comment, {shown} shown} other {# comments, {shown} shown}}"
+msgstr "{totalCount, plural, other {共 # 則補充，已顯示 {shown} 則}}"
+
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
@@ -61,6 +65,7 @@ msgid "All"
 msgstr "時間不限"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(lists)/user.$slug.tsx
 msgid "Anonymous user"
 msgstr "匿名使用者"
 
@@ -107,6 +112,14 @@ msgstr "關閉"
 msgctxt "TrendPlot"
 msgid "Cofacts"
 msgstr "真的假的"
+
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "Comment list"
+msgstr "回報補充列表"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Comments"
+msgstr "回報補充"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Conditions"
@@ -296,6 +309,7 @@ msgid "Load More"
 msgstr "載入更多"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/CommentList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgctxt "message list"
 msgid "Load More"
@@ -303,6 +317,7 @@ msgstr "查看更多"
 
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/CommentList.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Loading…"
@@ -328,6 +343,14 @@ msgstr "最近被回報"
 #: src/routes/(lists)/-lib.ts
 msgid "Most recently replied"
 msgstr "最近被查核"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Most recently replied by any user"
+msgstr "最近有人回應"
+
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "No comments in this time range."
+msgstr "這段時間沒有回報補充。"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
@@ -411,6 +434,10 @@ msgstr "我查核過的"
 #: src/routes/(lists)/-lib.ts
 msgid "Replied many times"
 msgstr "多份查核"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Replied messages"
+msgstr "查核回應"
 
 #: src/components/ArticleStats.tsx
 msgid "replies"
@@ -534,6 +561,10 @@ msgstr "{totalVisits} 次瀏覽"
 msgctxt "TrendPlot"
 msgid "Unknown"
 msgstr "未知來源"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "User page sections"
+msgstr "個人頁分頁"
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Via Feedrabbit"

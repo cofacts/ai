@@ -41,6 +41,10 @@ msgstr "{draftCount, plural, one {Show # result} other {Show # results}}"
 msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
 msgstr "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
 
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "{totalCount, plural, one {# comment, {shown} shown} other {# comments, {shown} shown}}"
+msgstr "{totalCount, plural, one {# comment, {shown} shown} other {# comments, {shown} shown}}"
+
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
@@ -61,6 +65,7 @@ msgid "All"
 msgstr "All"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(lists)/user.$slug.tsx
 msgid "Anonymous user"
 msgstr "Anonymous user"
 
@@ -107,6 +112,14 @@ msgstr "Close"
 msgctxt "TrendPlot"
 msgid "Cofacts"
 msgstr "Cofacts"
+
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "Comment list"
+msgstr "Comment list"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Comments"
+msgstr "Comments"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Conditions"
@@ -296,6 +309,7 @@ msgid "Load More"
 msgstr "Load More"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/CommentList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgctxt "message list"
 msgid "Load More"
@@ -303,6 +317,7 @@ msgstr "Load More"
 
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/CommentList.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Loading…"
@@ -328,6 +343,14 @@ msgstr "Most recently asked"
 #: src/routes/(lists)/-lib.ts
 msgid "Most recently replied"
 msgstr "Most recently replied"
+
+#: src/routes/(lists)/-lib.ts
+msgid "Most recently replied by any user"
+msgstr "Most recently replied by any user"
+
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "No comments in this time range."
+msgstr "No comments in this time range."
 
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
@@ -411,6 +434,10 @@ msgstr "Replied by me"
 #: src/routes/(lists)/-lib.ts
 msgid "Replied many times"
 msgstr "Replied many times"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Replied messages"
+msgstr "Replied messages"
 
 #: src/components/ArticleStats.tsx
 msgid "replies"
@@ -534,6 +561,10 @@ msgstr "Total views: {totalVisits}"
 msgctxt "TrendPlot"
 msgid "Unknown"
 msgstr "Unknown source"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "User page sections"
+msgstr "User page sections"
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Via Feedrabbit"
