@@ -244,6 +244,10 @@ msgstr "有効なリプライあり"
 msgid "Helpful"
 msgstr "役に立った"
 
+#: src/routes/(lists)/hoax-for-you.tsx
+msgid "Hoax for you"
+msgstr "リプライしてみましょう"
+
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "IFTTT (If this then that) links a trigger (this) to an action (that). You can set it up to send what is new in Cofacts' Dubious Messages, Latest replies or Hoax for you, filtered as you like, to LINE, Slack or Telegram."
 msgstr "IFTTT（If this then that）は、きっかけ（this）と動作（that）をつなぐサービスです。Cofacts の「怪しい情報」「最新のリプライ」「リプライしてみましょう」を好きな条件で絞り込み、新しい情報を LINE、Slack、Telegram に送れます。"
