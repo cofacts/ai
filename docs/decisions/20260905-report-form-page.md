@@ -173,8 +173,10 @@ URL rule: rumors-api accepts arbitrary text and extracts URLs itself, and any si
 call it directly with their own token, so a stricter check here would protect nothing. The inline message also points a pure
 LINE forward to the LINE bot. It appears when the reporter tries to submit — not on load, while
 typing or on blur, where it would move the submit button under a click or tap — and is updated
-or cleared while they edit. Pulling a link out of shared text is the Web Share Target's job
-([#139](https://github.com/cofacts/ai/pull/139)), not this field's.
+or cleared while they edit. Pulling a link out of shared text is the Web Share Target's job,
+not this field's: the manifest's `share_target` opens `/report` with the shared `url`, `text`
+and `title`, and the page puts the first http(s) link it finds there into the field
+(`routes/report/-share.ts`).
 
 ### Two thresholds, as in the LINE bot: list loosely, skip the list strictly
 

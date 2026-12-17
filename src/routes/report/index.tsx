@@ -12,19 +12,30 @@
 // uncontrolled; each keeps what has been typed as a draft in sessionStorage
 // (useSessionStorageDraft), which refills the form after a reload or on Back
 // from /report/check, until /report/check completes the report and clears it.
+//
+// The page is also the manifest's share_target: sharing a post to Cofacts.ai
+// from Android's share sheet (or an iOS Shortcut) opens /report with the
+// shared content in `url`, `text` and `title`. The link found there fills the
+// URL field and becomes its draft, the query string is dropped, and focus goes
+// to the reason, the one thing left for the reporter to write.
 
 import {
   createFileRoute,
   useBlocker,
   useNavigate,
 } from '@tanstack/react-router'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { ReportShell } from './-components/ReportShell'
 import { REASON_DRAFT, URL_DRAFT } from './-lib'
+import { findSharedUrl } from './-share'
+import type { ReportSearch } from './-share'
 import type { FormEvent } from 'react'
 import { NAV_LINKS } from '@/components/SiteNav'
-import { useSessionStorageDraft } from '@/hooks/useSessionStorageDraft'
+import {
+  saveSessionStorageDraft,
+  useSessionStorageDraft,
+} from '@/hooks/useSessionStorageDraft'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -33,6 +44,13 @@ import { Textarea } from '@/components/ui/textarea'
 
 export const Route = createFileRoute('/report/')({
   component: ReportFormPage,
+  // Lenient by design: share sheets, Shortcuts and campaign links all point
+  // here, and an unrecognised `?utm_source=` must not break the page.
+  validateSearch: (search: Record<string, unknown>): ReportSearch => ({
+    url: typeof search.url === 'string' ? search.url : undefined,
+    text: typeof search.text === 'string' ? search.text : undefined,
+    title: typeof search.title === 'string' ? search.title : undefined,
+  }),
   head: () => ({
     meta: [
       { title: '回報可疑訊息 — Cofacts.ai' },
@@ -77,6 +95,18 @@ function ReportForm() {
   const formRef = useRef<HTMLFormElement>(null)
   const urlDraft = useSessionStorageDraft(URL_DRAFT)
   const reasonDraft = useSessionStorageDraft(REASON_DRAFT)
+  const sharedUrl = findSharedUrl(Route.useSearch())
+
+  // A shared link fills the field on the server render (defaultValue below),
+  // so it is there before hydration. Once in the browser it becomes the draft
+  // and leaves the address bar, so a reload or Back from /report/check shows
+  // what the reporter has since typed rather than the original share.
+  useEffect(() => {
+    if (!sharedUrl) return
+    saveSessionStorageDraft(URL_DRAFT, sharedUrl)
+    document.getElementById('report-reason')?.focus()
+    void navigate({ to: '/report', search: {}, replace: true })
+  }, [sharedUrl, navigate])
 
   // In-app navigation is never blocked: submitting goes to /report/check, and
   // the draft covers leaving through the site nav.
@@ -143,6 +173,7 @@ function ReportForm() {
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="send"
+          defaultValue={sharedUrl ?? undefined}
           {...urlDraft}
           onChange={(e) => {
             // Only ever clears (or keeps accurate) a message already shown.
