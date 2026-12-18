@@ -31,6 +31,11 @@ export type ReplyListItem = Pick<
   'articleType' | 'text' | 'thumbnailUrl' | 'replyRequestCount' | 'createdAt'
 > & {
   id: string
+  /**
+   * Unique in the list; the message's `id` when left out. /search lists one reply each, and two
+   * of the replies found can answer the same message.
+   */
+  listKey?: string
   replies: ReadonlyArray<ReplyListReply>
 }
 
@@ -43,6 +48,7 @@ export type ReplyListItem = Pick<
  * wired to rumors-api.
  */
 export function ReplyList({
+  unit = 'message',
   items,
   totalCount,
   now,
@@ -51,8 +57,13 @@ export function ReplyList({
   onLoadMore,
   renderFeedback,
 }: {
+  /**
+   * What the list counts: messages (/replies), or replies, one per item (/search). Screen readers
+   * hear the count in it, and the empty list says it.
+   */
+  unit?: 'message' | 'reply'
   items: ReadonlyArray<ReplyListItem>
-  /** All the messages that match, not only the loaded ones. */
+  /** All the messages (or replies) that match, not only the loaded ones. */
   totalCount: number
   /** The time the first page was loaded (see ArticleCard `now`). */
   now: string
@@ -68,7 +79,7 @@ export function ReplyList({
 
   return (
     <section
-      aria-label={t`Message list`}
+      aria-label={unit === 'reply' ? t`Reply list` : t`Message list`}
       className={
         empty
           ? 'py-spacing-48'
@@ -86,7 +97,17 @@ export function ReplyList({
         }
       >
         {empty ? (
-          t`No messages match these filters.`
+          unit === 'reply' ? (
+            t`No replies match these filters.`
+          ) : (
+            t`No messages match these filters.`
+          )
+        ) : unit === 'reply' ? (
+          <Plural
+            value={totalCount}
+            one={`# reply, ${shown} shown`}
+            other={`# replies, ${shown} shown`}
+          />
         ) : (
           <Plural
             value={totalCount}
@@ -99,7 +120,10 @@ export function ReplyList({
         <>
           <ul className="flex flex-col">
             {items.map((item) => (
-              <li key={item.id} className="py-spacing-16 md:py-spacing-32">
+              <li
+                key={item.listKey ?? item.id}
+                className="py-spacing-16 md:py-spacing-32"
+              >
                 <ArticleCard {...item} now={now} href={`/article/${item.id}`} />
                 {item.replies.map((reply, i) => (
                   <FactCheckReply
