@@ -34,6 +34,7 @@ const replyEdge = (id: string, articleIds: Array<string>) => ({
     id,
     type: 'RUMOR',
     text: `reply ${id}`,
+    citations: articleIds.map(() => ({ status: 'NORMAL' })),
     articleReplies: articleIds.map((articleId) => ({
       createdAt: '2026-12-02T00:00:00Z',
       positiveFeedbackCount: 4,
@@ -116,6 +117,7 @@ describe('searchReplies', () => {
         id: 'r1',
         replyType: 'RUMOR',
         citationCount: 2,
+        citationCountCapped: false,
         positiveCount: 4,
         negativeCount: 1,
       }),
