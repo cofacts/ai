@@ -3,33 +3,38 @@ name: cofacts-frontend
 description: >
   Cofacts frontend work in this repo — any change to src/**/*.tsx, src/**/*.css, *.stories.tsx,
   design tokens (design/tokens.json, src/styles/), route data loading, or implementing a screen from
-  the Penpot file "Cofacts-2026". Use it whenever building or restyling UI, porting a rumors-site
-  page, adding a route or server function, or reviewing a UI PR, so the result matches Penpot, the
-  Cofacts accessibility guide, and the data-layer rules.
+  a design sketch (a Penpot board, a screenshot or another draft). Use it whenever building or
+  restyling UI, porting a rumors-site page, adding a route or server function, or reviewing a UI PR,
+  so the result matches Storybook, the Cofacts accessibility guide, and the data-layer rules.
 ---
 
 # Cofacts frontend
 
-The design system comes from the Penpot file **Cofacts-2026** (tokens, components, page boards)
-and the designer's **Cofacts 無障礙與前端實作指南** (accessibility guide). The full design
-rationale is in the kb doc
+The design system lives in code. `design/tokens.json` holds the tokens, Storybook is the
+reference for components, and the PR preview is the reference for pages. The designer settles a
+design there, on Storybook or the preview, together with the **Cofacts 無障礙與前端實作指南**
+(accessibility guide). New designs start as sketches in any tool (a Penpot board, a Claude design
+draft, an annotated screenshot) attached to the issue or PR. A sketch is for discussion; where it
+and Storybook or the preview disagree, Storybook or the preview wins. The Penpot file
+**Cofacts-2026** holds the original drafts and is no longer kept in step with the code. The full
+design rationale is in the kb doc
 [Phase 3 網站遷移與前端架構](https://github.com/cofacts/kb/blob/main/src/technical-design/cofacts.ai/Phase%203%20網站遷移與前端架構.md);
 this skill is the current, executable form of it.
 
 ## References (read the one you need)
 
-| File                                                       | Read it when                                                              |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [references/mapping-rules.md](references/mapping-rules.md) | Turning Penpot data (MCP) into Tailwind classes and component props.      |
-| [references/penpot-mcp.md](references/penpot-mcp.md)       | Using the Penpot MCP: auditing a board, exporting tokens, known pitfalls. |
-| [references/a11y.md](references/a11y.md)                   | Any UI work. Rules R1–R5, focus, interaction specs per component.         |
-| [references/structure.md](references/structure.md)         | Deciding where a file goes; component layers; styling rules.              |
-| [references/data-layer.md](references/data-layer.md)       | Loading or writing data: server functions, TanStack Query, loaders.       |
-| [references/i18n.md](references/i18n.md)                   | Writing any UI text: lingui macros, catalogs, dates by locale.            |
+| File                                                       | Read it when                                                             |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [references/mapping-rules.md](references/mapping-rules.md) | Turning a Penpot sketch (MCP) into Tailwind classes and component props. |
+| [references/penpot-mcp.md](references/penpot-mcp.md)       | Reading a Penpot sketch with the MCP: auditing a board, known pitfalls.  |
+| [references/a11y.md](references/a11y.md)                   | Any UI work. Rules R1–R5, focus, interaction specs per component.        |
+| [references/structure.md](references/structure.md)         | Deciding where a file goes; component layers; styling rules.             |
+| [references/data-layer.md](references/data-layer.md)       | Loading or writing data: server functions, TanStack Query, loaders.      |
+| [references/i18n.md](references/i18n.md)                   | Writing any UI text: lingui macros, catalogs, dates by locale.           |
 
 ## Hard rules
 
-- **Tokens only.** Color class = any Tailwind color utility + the Penpot token name, unchanged (`surface-raised` →
+- **Tokens only.** Color class = any Tailwind color utility + the token name in `design/tokens.json`, unchanged (`surface-raised` →
   `bg-surface-raised`, `text-primary` → `text-text-primary`); typography `type-body-m` → `text-type-body-m`; the full list with each class is in the generated
   `src/styles/tokens.css` (comments name the class), and Storybook's Foundations/Tokens shows them. No arbitrary colors (`[#…]`,
   `style={{ color }}`), no primitive colors (`neutral-900`), no `dark:` variants (tokens flip by
@@ -55,21 +60,25 @@ this skill is the current, executable form of it.
   in dev as an error.
 - **UI text goes through lingui.** Write the English msgid with `t` from `useLingui()` (`Trans`
   only when the message has markup inside, `Plural` for counts), and fill in its zh-TW and ja
-  translations; never hard-code Chinese in a component. Chinese copy in Penpot and in these
+  translations; never hard-code Chinese in a component. Chinese copy in sketches and in these
   references is the zh-TW translation. See `references/i18n.md`.
 
 ## Workflow
 
-1. **Intake.** Find the Penpot board (name or id). Audit it with the snippet in
-   `references/penpot-mcp.md`: component instances, token bindings, unbound values, R4 pairs,
-   the board's 開發 Note. Report the plan and any design questions before coding.
+1. **Intake.** Find the design: the stories of the components involved, and the sketch on the
+   issue or PR, if there is one. For a Penpot board, audit it with the snippet in
+   `references/penpot-mcp.md`: component instances, token bindings, R4 pairs, the board's 開發
+   Note. Report the plan and any design questions before coding.
 2. **Reuse.** Check `src/components/` and its stories first. Missing ui/shared components are
    built first, each with a story. A component used by one route goes in that route's
    `-components/`; move it to `src/components/` when a second place needs it.
-3. **Build.** Map Penpot to classes with `references/mapping-rules.md`. Data per
+3. **Build.** Map a Penpot sketch to classes with `references/mapping-rules.md`. Data per
    `references/data-layer.md`.
-4. **Stories.** Components only: one story per Penpot variant; callbacks use `fn()`. Pages get
-   no stories — every state board must still be implemented, and is reviewed on the PR preview.
+4. **Stories.** Components only: one story per variant; callbacks use `fn()`. Pages get no
+   stories: every state the page can be in must still be implemented, and is reviewed on the PR
+   preview. A new story gets no `parameters.penpot`. Older stories keep theirs as history until
+   the component changes away from its Penpot component; then remove its `parameters.penpot` and
+   the Penpot name in its comments in the same PR.
    Put a component's interaction and a11y checks (accessible names, what a click or key does) in
    the story's `play` function: `pnpm test` renders every story in Chromium and fails on a story
    that throws or a `play` whose `expect` fails.
@@ -77,14 +86,15 @@ this skill is the current, executable form of it.
    - `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm tokens:check`,
      `pnpm i18n:validate`, `pnpm build`
    - Components in Storybook, pages on the PR preview: 375 and 1440, in light **and** dark,
-     compared with Penpot `export_shape`
+     compared with the sketch when there is one (Penpot `export_shape` for a Penpot board)
    - keyboard walk-through; the checklist in `references/a11y.md`
-6. **PR.** Include the Penpot link, the preview link (plus the Storybook link when components
-   changed), deviations from Penpot, the list of unbound values for the designer, and the a11y
-   checklist.
+6. **PR.** Include the preview link (plus the Storybook link when components changed), the
+   sketch link if there is one, where the result differs from the sketch, so the designer can
+   confirm it on the preview, and the a11y checklist.
 
 ## Changing tokens
 
-Tokens are owned by the designer in Penpot. To update: export with the snippet in
-`references/penpot-mcp.md` into `design/tokens.json`, run `pnpm tokens`, commit all outputs.
-CI runs `pnpm tokens:check`.
+`design/tokens.json` is the only source of tokens. The designer decides token values. To
+update, edit `design/tokens.json` directly, run `pnpm tokens`, and commit all outputs. CI runs
+`pnpm tokens:check`. Never export tokens from Penpot: its tokens are no longer kept in step, and
+an export would undo the edits made since.

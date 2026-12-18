@@ -1,7 +1,8 @@
 # Penpot MCP recipes
 
-File: **Cofacts-2026** (the date in the file name changes with each delivery). Read the
-Penpot MCP `high_level_overview` once before using `execute_code`.
+File: **Cofacts-2026** (the date in the file name changes with each delivery). It holds the
+original drafts and sketches; it is no longer kept in step with the code. Read the Penpot MCP
+`high_level_overview` once before using `execute_code`.
 
 ## Pitfalls
 
@@ -18,27 +19,16 @@ Penpot MCP `high_level_overview` once before using `execute_code`.
    tab in front while working.
 6. `generateStyle` wraps text in a `font-size: 0` span. Don't copy it.
 
-## Export tokens → `design/tokens.json`
+## Tokens
 
-Run in `execute_code`, save the returned JSON (pretty-printed) as `design/tokens.json`, then
-`pnpm tokens`. Keep the top-level `$description` line.
-
-```js
-const out = {}
-for (const set of penpot.library.local.tokens.sets) {
-  out[set.name] = {}
-  for (const t of set.tokens) {
-    const v = t.value
-    if (t.type === 'shadow') v.forEach((s) => delete s.colorResult)
-    out[set.name][t.name] = { $type: t.type, $value: v }
-  }
-}
-return JSON.stringify(out)
-```
+Never export tokens from Penpot into `design/tokens.json`. That file is edited directly and is
+the only source; Penpot's tokens are no longer kept in step, so an export would undo the edits
+made since. A token value read from a board is only a hint of what the sketch meant.
 
 ## Audit a board
 
-Returns component instances, token bindings and unbound values for one board.
+Returns component instances, token bindings and unbound values for one board. Map unbound values
+to tokens with `mapping-rules.md`; never copy them as raw values.
 
 ```js
 const board = penpotUtils.findShape((s) => s.name === 'BOARD NAME')
