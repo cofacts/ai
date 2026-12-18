@@ -37,8 +37,8 @@ import {
   searchPageSearch,
   searchPageSearchSchema,
 } from '@/lib/search-params'
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
+import { Input } from '@/components/ui/input'
+import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { cn } from '@/lib/utils'
 
 /**
@@ -381,25 +381,28 @@ function SearchPage() {
 }
 
 /**
- * The keyword box. A GET form to this page, so it works before the page is interactive; once it
- * is, submitting navigates on the client and keeps the filters. Enter always searches, as on
- * rumors-site; a pasted message keeps its line breaks, which become spaces in the search anyway.
+ * The keyword box (Penpot Base/Input, the icon version): a search icon on the left and, once
+ * something is typed, a clear button on the right. It is a GET form to this page with a
+ * single-line search field, so Enter searches before the page is interactive too (and not
+ * while an input method is composing); once it is, submitting navigates on the client and keeps
+ * the filters. A pasted message's line breaks become spaces, as they do in the search anyway.
  */
 function SearchBox({ q, type }: { q: string; type: SearchType }) {
   const { t } = useLingui()
   const navigate = Route.useNavigate()
   const id = useId()
-  const ref = useRef<HTMLTextAreaElement>(null)
+  const ref = useRef<HTMLInputElement>(null)
+  const [hasValue, setHasValue] = useState(q !== '')
   // Back and links change `q` without remounting the page: show the keyword being searched.
   useEffect(() => {
     if (ref.current) ref.current.value = q
+    setHasValue(q !== '')
   }, [q])
 
   return (
     <form
       role="search"
       action="/search"
-      className="relative"
       onSubmit={(e) => {
         e.preventDefault()
         const value = ref.current?.value ?? ''
@@ -410,38 +413,39 @@ function SearchBox({ q, type }: { q: string; type: SearchType }) {
       <label htmlFor={id} className="sr-only">
         {t`Message or words to search for`}
       </label>
-      <Textarea
-        ref={ref}
-        id={id}
-        name="q"
-        defaultValue={q}
-        rows={1}
-        // One line until more is typed or pasted; the Textarea grows with its content.
-        className="min-h-[46px] bg-surface-base py-spacing-8 pr-[52px] text-type-body-m"
-        placeholder={t`Paste a message or type some words`}
-        onKeyDown={(e) => {
-          // Not while an input method is composing: Enter then picks the characters. Safari
-          // ends the composition before this Enter's keydown, so `isComposing` is false there;
-          // its keyCode is still 229, the code of a key the input method handled.
-          if (
-            e.key !== 'Enter' ||
-            e.nativeEvent.isComposing ||
-            e.nativeEvent.keyCode === 229
-          )
-            return
-          e.preventDefault()
-          e.currentTarget.form?.requestSubmit()
-        }}
-      />
+      <div className="relative">
+        <MaterialIcon
+          name="search"
+          className="pointer-events-none absolute top-1/2 left-spacing-12 -translate-y-1/2 text-icon-muted"
+        />
+        <Input
+          ref={ref}
+          id={id}
+          name="q"
+          type="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          defaultValue={q}
+          onChange={(e) => setHasValue(e.currentTarget.value !== '')}
+          placeholder={t`Paste a message or type some words`}
+          className="min-h-[46px] bg-surface-base py-spacing-8 pr-[44px] pl-[44px] text-type-body-m [&::-webkit-search-cancel-button]:hidden"
+        />
+        {hasValue && (
+          <button
+            type="button"
+            aria-label={t`Clear`}
+            className="absolute top-1/2 right-spacing-8 flex size-spacing-32 -translate-y-1/2 items-center justify-center rounded-radius-5 text-icon-muted hover:text-text-primary"
+            onClick={() => {
+              if (ref.current) ref.current.value = ''
+              setHasValue(false)
+              ref.current?.focus()
+            }}
+          >
+            <MaterialIcon name="close" />
+          </button>
+        )}
+      </div>
       {type !== 'messages' && <input type="hidden" name="type" value={type} />}
-      {/* Inside the box, at its right edge, as on rumors-site. */}
-      <Button
-        type="submit"
-        size="lg"
-        iconStart="search"
-        aria-label={t`Search`}
-        className="absolute top-[1px] right-[1px]"
-      />
     </form>
   )
 }
