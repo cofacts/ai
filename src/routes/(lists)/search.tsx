@@ -420,8 +420,15 @@ function SearchBox({ q, type }: { q: string; type: SearchType }) {
         className="min-h-[44px] flex-1 bg-surface-base py-spacing-12 text-type-body-m"
         placeholder={t`Paste a message or type some words`}
         onKeyDown={(e) => {
-          // Not while an input method is composing: Enter then picks the characters.
-          if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing)
+          // Not while an input method is composing: Enter then picks the characters. Safari
+          // ends the composition before this Enter's keydown, so `isComposing` is false there;
+          // its keyCode is still 229, the code of a key the input method handled.
+          if (
+            e.key !== 'Enter' ||
+            e.shiftKey ||
+            e.nativeEvent.isComposing ||
+            e.nativeEvent.keyCode === 229
+          )
             return
           e.preventDefault()
           e.currentTarget.form?.requestSubmit()
