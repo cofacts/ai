@@ -99,6 +99,7 @@ msgid "Choose topics"
 msgstr "選擇主題"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
+#: src/routes/(lists)/search.tsx
 msgid "Clear"
 msgstr "清除"
 
@@ -483,10 +484,6 @@ msgstr "重試"
 #: src/routes/(lists)/-components/CopyFeedDialog.tsx
 msgid "RSS feed link"
 msgstr "RSS Feed 連結"
-
-#: src/routes/(lists)/search.tsx
-msgid "Search"
-msgstr "搜尋"
 
 #: src/routes/(lists)/search.tsx
 msgid "Search in"
