@@ -133,7 +133,7 @@ export type ListReplyFilter = {
   appId?: string | null | undefined
   /** List only the replies that were created between the specific time range. */
   createdAt?: TimeRangeInput | null | undefined
-  /** Opt-in hybrid search with `moreLikeThis`; pass `{}` for the default threshold. The query text embedding is only created when logged in. Omit for BM25-only (default). */
+  /** Opt-in hybrid search with `moreLikeThis`; pass `{}` for the default threshold. The query text embedding is only created when logged in. A `moreLikeThis` text that is nothing but URLs gets no kNN, since its embedding only matches other links. Omit for BM25-only (default). */
   embedding?: ReplyEmbeddingFilter | null | undefined
   /** If given, only list out replies with specific IDs */
   ids?: Array<string | number> | null | undefined
@@ -417,6 +417,7 @@ export type SearchRepliesQuery = {
         id: string
         type: ReplyTypeEnum
         text: string | null
+        citations: Array<{ status: ArticleReplyStatusEnum }>
         articleReplies: Array<{
           createdAt: string | null
           positiveFeedbackCount: number
@@ -2047,6 +2048,34 @@ export const SearchRepliesDocument = {
                             {
                               kind: 'Field',
                               name: { kind: 'Name', value: 'text' },
+                            },
+                            {
+                              kind: 'Field',
+                              alias: { kind: 'Name', value: 'citations' },
+                              name: { kind: 'Name', value: 'articleReplies' },
+                              arguments: [
+                                {
+                                  kind: 'Argument',
+                                  name: { kind: 'Name', value: 'statuses' },
+                                  value: {
+                                    kind: 'ListValue',
+                                    values: [
+                                      { kind: 'EnumValue', value: 'NORMAL' },
+                                      { kind: 'EnumValue', value: 'DELETED' },
+                                      { kind: 'EnumValue', value: 'BLOCKED' },
+                                    ],
+                                  },
+                                },
+                              ],
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'status' },
+                                  },
+                                ],
+                              },
                             },
                             {
                               kind: 'Field',
