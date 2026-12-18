@@ -492,6 +492,10 @@ msgstr "搜尋"
 msgid "Search in"
 msgstr "搜尋範圍"
 
+#: src/routes/(lists)/search.tsx
+msgid "Searching"
+msgstr "正在搜尋"
+
 #: src/components/ReactionGroup.tsx
 msgid "See Reasons"
 msgstr "看理由"
