@@ -360,7 +360,7 @@ function SearchPage() {
     <main className="flex w-full flex-1 flex-col bg-surface-raised md:py-spacing-4">
       <div className="mx-auto flex w-full max-w-[1040px] flex-col px-spacing-20 md:gap-spacing-4 md:px-0">
         <h1 className="pt-spacing-24 pb-spacing-16 text-type-heading-m text-text-primary md:pt-spacing-48 md:pb-spacing-20">
-          {t`Search`}
+          {t`Searching`}
         </h1>
         <SearchBox q={search.q} type={search.type} />
         <TypeLinks type={search.type} />
@@ -382,8 +382,8 @@ function SearchPage() {
 
 /**
  * The keyword box. A GET form to this page, so it works before the page is interactive; once it
- * is, submitting navigates on the client and keeps the filters. Enter searches and Shift+Enter
- * adds a line, as on rumors-site; line breaks become spaces in the search anyway.
+ * is, submitting navigates on the client and keeps the filters. Enter always searches, as on
+ * rumors-site; a pasted message keeps its line breaks, which become spaces in the search anyway.
  */
 function SearchBox({ q, type }: { q: string; type: SearchType }) {
   const { t } = useLingui()
@@ -399,7 +399,7 @@ function SearchBox({ q, type }: { q: string; type: SearchType }) {
     <form
       role="search"
       action="/search"
-      className="flex flex-col gap-spacing-8 md:flex-row md:items-start"
+      className="relative"
       onSubmit={(e) => {
         e.preventDefault()
         const value = ref.current?.value ?? ''
@@ -417,7 +417,7 @@ function SearchBox({ q, type }: { q: string; type: SearchType }) {
         defaultValue={q}
         rows={1}
         // One line until more is typed or pasted; the Textarea grows with its content.
-        className="min-h-[44px] flex-1 bg-surface-base py-spacing-12 text-type-body-m"
+        className="min-h-[46px] bg-surface-base py-spacing-8 pr-[52px] text-type-body-m"
         placeholder={t`Paste a message or type some words`}
         onKeyDown={(e) => {
           // Not while an input method is composing: Enter then picks the characters. Safari
@@ -425,7 +425,6 @@ function SearchBox({ q, type }: { q: string; type: SearchType }) {
           // its keyCode is still 229, the code of a key the input method handled.
           if (
             e.key !== 'Enter' ||
-            e.shiftKey ||
             e.nativeEvent.isComposing ||
             e.nativeEvent.keyCode === 229
           )
@@ -435,9 +434,14 @@ function SearchBox({ q, type }: { q: string; type: SearchType }) {
         }}
       />
       {type !== 'messages' && <input type="hidden" name="type" value={type} />}
-      <Button type="submit" size="lg" iconStart="search">
-        {t`Search`}
-      </Button>
+      {/* Inside the box, at its right edge, as on rumors-site. */}
+      <Button
+        type="submit"
+        size="lg"
+        iconStart="search"
+        aria-label={t`Search`}
+        className="absolute top-[1px] right-[1px]"
+      />
     </form>
   )
 }
