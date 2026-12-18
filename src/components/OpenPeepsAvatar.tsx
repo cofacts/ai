@@ -119,8 +119,11 @@ export default function OpenPeepsAvatar({
     <div
       className={`rounded-full overflow-hidden flex items-center justify-center shrink-0 ${className ?? ''}`}
       style={{ width: size, height: size, backgroundColor: bg }}
-      aria-label={name}
-      title={name}
+      // A drawn picture: named like an <img alt>. A <div> may not carry a name without a role.
+      // Without a name it is decorative, as <img alt=""> is: an unnamed role="img" fails axe.
+      {...(name
+        ? { role: 'img', 'aria-label': name, title: name }
+        : { 'aria-hidden': true })}
     >
       <div
         style={{

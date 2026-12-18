@@ -3,12 +3,18 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { I18nProvider } from '@lingui/react'
 import { ArticleListFilters } from '../-components/ArticleListFilters'
+import { ARTICLE_LIST_STATUSES, REPLY_LIST_STATUSES } from '../-lib'
 import type { I18n } from '@lingui/core'
 import type { ReactNode } from 'react'
 
 import type { SearchUpdate } from '../-components/ArticleListFilters'
 import type { ArticleListSearch } from '@/lib/search-params'
-import { articleListSearchSchema } from '@/lib/search-params'
+import {
+  ARTICLE_SORTS,
+  REPLY_LIST_SORTS,
+  articleListSearchSchema,
+  replyListSearchSchema,
+} from '@/lib/search-params'
 import { getI18n } from '@/lib/i18n/i18n'
 
 afterEach(cleanup)
@@ -36,6 +42,8 @@ function setup(search: ArticleListSearch, loggedIn = false) {
     latest = { ...latest, ...update(latest) }
   })
   const props = {
+    statuses: ARTICLE_LIST_STATUSES,
+    sorts: ARTICLE_SORTS,
     topics: [],
     loggedIn,
     onChange,
@@ -128,5 +136,40 @@ describe('我查核過的, 我沒查過的 and 我送出的', () => {
     cleanup()
     setup(search, true)
     expect(screen.getByRole('button', { name: '篩選（2）' })).toBeTruthy()
+  })
+})
+
+describe('the badges and sorts a page offers', () => {
+  it('/replies shows neither 無人查核 nor 我送出的', () => {
+    render(
+      inZh(
+        <ArticleListFilters
+          search={replyListSearchSchema.parse({})}
+          statuses={REPLY_LIST_STATUSES}
+          sorts={REPLY_LIST_SORTS}
+          topics={[]}
+          loggedIn
+          onChange={() => {}}
+          onDraftChange={() => {}}
+          draftCount={undefined}
+        />,
+      ),
+    )
+    const group = screen.getAllByRole('group', { name: '篩選條件' })[0]!
+    const names = Array.from(group.querySelectorAll('button')).map(
+      (b) => b.textContent,
+    )
+    expect(names).toEqual([
+      '僅一人回報',
+      '熱門回報',
+      '多份查核',
+      '尚無有效查核',
+      '查核有效',
+      '我查核過的',
+      '我沒查過的',
+    ])
+    expect(
+      screen.getAllByRole('combobox', { name: '排序' })[0]!.textContent,
+    ).toBe('最近被查核')
   })
 })
