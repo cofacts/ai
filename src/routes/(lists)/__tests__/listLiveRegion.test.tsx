@@ -67,6 +67,7 @@ const lists = {
       items={items ? [{ ...message, replies: [] }] : []}
       totalCount={items}
       {...listProps}
+      renderFeedback={() => null}
     />
   ),
 }
