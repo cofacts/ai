@@ -46,6 +46,10 @@ msgstr "{replyRequestCount, plural, other {被回報 # 次}}"
 msgid "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
 msgstr "{totalCount, plural, other {共 # 則訊息，已顯示 {shown} 則}}"
 
+#: src/routes/(lists)/-components/ReplyList.tsx
+msgid "{totalCount, plural, one {# reply, {shown} shown} other {# replies, {shown} shown}}"
+msgstr "{totalCount, plural, other {共 # 則回應，已顯示 {shown} 則}}"
+
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgctxt "LineChart"
 msgid "{value, plural, one {# time} other {# times}}"
@@ -95,6 +99,7 @@ msgid "Choose topics"
 msgstr "選擇主題"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
+#: src/routes/(lists)/search.tsx
 msgid "Clear"
 msgstr "清除"
 
@@ -317,6 +322,15 @@ msgstr "被認為"
 msgid "Message list"
 msgstr "訊息列表"
 
+#: src/routes/(lists)/search.tsx
+msgid "Message or words to search for"
+msgstr "要搜尋的訊息或關鍵字"
+
+#: src/routes/(lists)/search.tsx
+msgctxt "search type"
+msgid "Messages"
+msgstr "訊息"
+
 #: src/routes/(lists)/-lib.ts
 msgid "Most asked"
 msgstr "最多人回報"
@@ -346,6 +360,10 @@ msgstr "還沒有人留下沒幫助的理由。"
 msgid "No preview"
 msgstr "無法預覽"
 
+#: src/routes/(lists)/-components/ReplyList.tsx
+msgid "No replies match these filters."
+msgstr "沒有符合條件的回應。"
+
 #: src/routes/(lists)/-lib.ts
 msgid "No useful reply yet"
 msgstr "尚無有效查核"
@@ -366,6 +384,14 @@ msgstr "不同意見出處"
 #: src/components/ArticleCard.tsx
 msgid "Original message"
 msgstr "訊息原文"
+
+#: src/routes/(lists)/search.tsx
+msgid "Paste a message or type some words"
+msgstr "貼上訊息或輸入關鍵字"
+
+#: src/routes/(lists)/search.tsx
+msgid "Paste a message you received, or type some words from it, to find it and its fact-checks."
+msgstr "貼上你收到的訊息，或輸入其中幾個字，找找這則訊息與它的查核回應。"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Quick setup"
@@ -416,6 +442,15 @@ msgstr "多份查核"
 msgid "replies"
 msgstr "回應"
 
+#: src/routes/(lists)/search.tsx
+msgctxt "search type"
+msgid "Replies"
+msgstr "回應"
+
+#: src/routes/(lists)/-components/ReplyList.tsx
+msgid "Reply list"
+msgstr "回應列表"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Report"
 msgstr "檢舉"
@@ -449,6 +484,14 @@ msgstr "重試"
 #: src/routes/(lists)/-components/CopyFeedDialog.tsx
 msgid "RSS feed link"
 msgstr "RSS Feed 連結"
+
+#: src/routes/(lists)/search.tsx
+msgid "Search in"
+msgstr "搜尋範圍"
+
+#: src/routes/(lists)/search.tsx
+msgid "Searching"
+msgstr "正在搜尋"
 
 #: src/components/ReactionGroup.tsx
 msgid "See Reasons"

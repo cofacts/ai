@@ -32,7 +32,7 @@ export const NAV_LINKS = {
   contact: { label: '聯絡我們', href: 'mailto:cofacts@googlegroups.com' },
   report: { label: '回報可疑訊息', href: '/report' },
   line: { label: '加LINE查謠言', href: 'https://line.me/R/ti/p/@cofacts' },
-  search: { href: 'https://cofacts.tw/search' },
+  search: { href: '/search' },
 } as const
 
 type NavKey = 'articles' | 'replies' | 'hoaxForYou' | 'ai' | 'tutorial'
