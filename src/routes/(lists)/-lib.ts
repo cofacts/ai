@@ -15,11 +15,14 @@ import type {
   Period,
   ReplyListSearch,
   ReplyType,
+  SearchPageSearch,
 } from '@/lib/search-params'
 import type {
   ArticleTypeEnum,
   ListArticleFilter,
   ListArticleOrderBy,
+  ListReplyFilter,
+  ListReplyOrderBy,
   ReplyTypeEnum,
 } from '@/server/gql/graphql'
 import {
@@ -82,9 +85,12 @@ export type ArticleListVariables = {
   orderBy: Array<ListArticleOrderBy>
 }
 
-/** The filters /articles and /replies share; each page adds its own time field. */
+/** The filters /articles, /replies and /search share; each page adds its own time field. */
 function sharedFilter(
-  search: ArticleListSearch | ReplyListSearch,
+  search: Pick<ArticleListSearch, 'replyType' | 'topic'> & {
+    status: ReadonlyArray<ArticleStatus>
+    media?: ArticleListSearch['media']
+  },
   userId: string | undefined,
 ): ListArticleFilter {
   const filter: ListArticleFilter = {}
@@ -97,7 +103,7 @@ function sharedFilter(
     filter.articleReply = {
       replyTypes: search.replyType.map((t) => REPLY_TYPE_ENUM[t]),
     }
-  if (search.media.length)
+  if (search.media?.length)
     filter.articleTypes = search.media.map((t) => MEDIA_TYPE_ENUM[t])
   if (search.topic.length) filter.categoryIds = search.topic
   return filter
@@ -153,6 +159,56 @@ export function hoaxForYouVariables(
   return { filter, orderBy: [ARTICLE_ORDER['last-requested']] }
 }
 
+/**
+ * The keyword as rumors-api `moreLikeThis` takes it: the whole text (the schema caps its length),
+ * of which one term must match, as on rumors-site. People paste a message they received, so this
+ * finds similar messages, not only the exact words.
+ */
+const moreLikeThis = (q: string) => ({ like: q, minimumShouldMatch: '1' })
+
+/**
+ * `ListArticles` variables for /search with `type=messages`, best match first. The text is also
+ * searched by meaning (`embedding`, with rumors-api's default thresholds); rumors-api does that
+ * only for a logged-in visitor and falls back to words otherwise. 時間 filters `createdAt`.
+ */
+export function searchArticleVariables(
+  search: SearchPageSearch,
+  { userId }: { userId: string | undefined },
+): ArticleListVariables {
+  const filter: ListArticleFilter = {
+    moreLikeThis: moreLikeThis(search.q),
+    embedding: {},
+    ...sharedFilter(search, userId),
+  }
+  const createdAt = resolveTimeRange(search)
+  if (createdAt) filter.createdAt = createdAt
+  return { filter, orderBy: [{ _score: 'DESC' }] }
+}
+
+export type ReplySearchVariables = {
+  filter: ListReplyFilter
+  orderBy: Array<ListReplyOrderBy>
+}
+
+/**
+ * `ListReplies` variables for /search with `type=replies`, best match first, by words only as on
+ * rumors-site. 被認為 is the type of the reply itself, 我查核過的 lists the visitor's own replies
+ * (skipped without a login), and 時間 filters when the reply was written.
+ */
+export function searchReplyVariables(
+  search: SearchPageSearch,
+  { loggedIn }: { loggedIn: boolean },
+): ReplySearchVariables {
+  const filter: ListReplyFilter = { moreLikeThis: moreLikeThis(search.q) }
+  if (search.replyType.length)
+    filter.types = search.replyType.map((t) => REPLY_TYPE_ENUM[t])
+  if (loggedIn && search.status.includes('replied-by-me'))
+    filter.selfOnly = true
+  const createdAt = resolveTimeRange(search)
+  if (createdAt) filter.createdAt = createdAt
+  return { filter, orderBy: [{ _score: 'DESC' }] }
+}
+
 // Labels, in the order the filters show them; components translate them with `t`. The zh-TW
 // text is in src/locales. Penpot `Doubious Message-1440` gives 格式, 篩選條件 and 被認為; it
 // shows only the default of 時間 and 排序. 時間's other labels follow rumors-site's; 排序's
@@ -184,6 +240,15 @@ export const REPLY_LIST_STATUSES: ReadonlyArray<ReplyListStatus> =
   ARTICLE_LIST_STATUSES.filter(
     (s): s is ReplyListStatus => s !== 'no-reply' && s !== 'reported-by-me',
   )
+
+/** 篩選條件 on /search: /articles' when searching messages, only 我查核過的 when searching replies. */
+export const SEARCH_STATUSES: Record<
+  SearchPageSearch['type'],
+  ReadonlyArray<ArticleStatus>
+> = {
+  messages: ARTICLE_LIST_STATUSES,
+  replies: ['replied-by-me'],
+}
 
 export const MEDIA_TYPE_LABELS: Record<MediaType, MessageDescriptor> = {
   text: msg`Text`,

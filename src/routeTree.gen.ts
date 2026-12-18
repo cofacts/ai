@@ -15,6 +15,7 @@ import { Route as guideTutorialRouteImport } from './routes/(guide)/tutorial'
 import { Route as listsArticlesRouteImport } from './routes/(lists)/articles'
 import { Route as listsHoaxForYouRouteImport } from './routes/(lists)/hoax-for-you'
 import { Route as listsRepliesRouteImport } from './routes/(lists)/replies'
+import { Route as listsSearchRouteImport } from './routes/(lists)/search'
 import { Route as AiIndexRouteImport } from './routes/_ai/index'
 import { Route as ReportIndexRouteImport } from './routes/report/index'
 import { Route as ReportArticleIdRouteImport } from './routes/report/$articleId'
@@ -55,6 +56,11 @@ const listsHoaxForYouRoute = listsHoaxForYouRouteImport.update({
 const listsRepliesRoute = listsRepliesRouteImport.update({
   id: '/(lists)/replies',
   path: '/replies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const listsSearchRoute = listsSearchRouteImport.update({
+  id: '/(lists)/search',
+  path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AiIndexRoute = AiIndexRouteImport.update({
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/articles': typeof listsArticlesRoute
   '/hoax-for-you': typeof listsHoaxForYouRoute
   '/replies': typeof listsRepliesRoute
+  '/search': typeof listsSearchRoute
   '/report/$articleId': typeof ReportArticleIdRoute
   '/report/check': typeof ReportCheckRoute
   '/report/': typeof ReportIndexRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/articles': typeof listsArticlesRoute
   '/hoax-for-you': typeof listsHoaxForYouRoute
   '/replies': typeof listsRepliesRoute
+  '/search': typeof listsSearchRoute
   '/report/$articleId': typeof ReportArticleIdRoute
   '/report/check': typeof ReportCheckRoute
   '/': typeof AiIndexRoute
@@ -165,6 +173,7 @@ export interface FileRoutesById {
   '/(lists)/articles': typeof listsArticlesRoute
   '/(lists)/hoax-for-you': typeof listsHoaxForYouRoute
   '/(lists)/replies': typeof listsRepliesRoute
+  '/(lists)/search': typeof listsSearchRoute
   '/report/$articleId': typeof ReportArticleIdRoute
   '/report/check': typeof ReportCheckRoute
   '/_ai/': typeof AiIndexRoute
@@ -187,6 +196,7 @@ export interface FileRouteTypes {
     | '/articles'
     | '/hoax-for-you'
     | '/replies'
+    | '/search'
     | '/report/$articleId'
     | '/report/check'
     | '/report/'
@@ -205,6 +215,7 @@ export interface FileRouteTypes {
     | '/articles'
     | '/hoax-for-you'
     | '/replies'
+    | '/search'
     | '/report/$articleId'
     | '/report/check'
     | '/'
@@ -225,6 +236,7 @@ export interface FileRouteTypes {
     | '/(lists)/articles'
     | '/(lists)/hoax-for-you'
     | '/(lists)/replies'
+    | '/(lists)/search'
     | '/report/$articleId'
     | '/report/check'
     | '/_ai/'
@@ -246,6 +258,7 @@ export interface RootRouteChildren {
   listsArticlesRoute: typeof listsArticlesRoute
   listsHoaxForYouRoute: typeof listsHoaxForYouRoute
   listsRepliesRoute: typeof listsRepliesRoute
+  listsSearchRoute: typeof listsSearchRoute
   ReportArticleIdRoute: typeof ReportArticleIdRoute
   ReportCheckRoute: typeof ReportCheckRoute
   ReportIndexRoute: typeof ReportIndexRoute
@@ -299,6 +312,13 @@ declare module '@tanstack/react-router' {
       path: '/replies'
       fullPath: '/replies'
       preLoaderRoute: typeof listsRepliesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(lists)/search': {
+      id: '/(lists)/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof listsSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_ai/': {
@@ -418,6 +438,7 @@ const rootRouteChildren: RootRouteChildren = {
   listsArticlesRoute: listsArticlesRoute,
   listsHoaxForYouRoute: listsHoaxForYouRoute,
   listsRepliesRoute: listsRepliesRoute,
+  listsSearchRoute: listsSearchRoute,
   ReportArticleIdRoute: ReportArticleIdRoute,
   ReportCheckRoute: ReportCheckRoute,
   ReportIndexRoute: ReportIndexRoute,

@@ -46,6 +46,10 @@ msgstr "{replyRequestCount, plural, one {Reported # time} other {Reported # time
 msgid "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
 msgstr "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
 
+#: src/routes/(lists)/-components/ReplyList.tsx
+msgid "{totalCount, plural, one {# reply, {shown} shown} other {# replies, {shown} shown}}"
+msgstr "{totalCount, plural, one {# reply, {shown} shown} other {# replies, {shown} shown}}"
+
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgctxt "LineChart"
 msgid "{value, plural, one {# time} other {# times}}"
@@ -317,6 +321,15 @@ msgstr "Marked as"
 msgid "Message list"
 msgstr "Message list"
 
+#: src/routes/(lists)/search.tsx
+msgid "Message or words to search for"
+msgstr "Message or words to search for"
+
+#: src/routes/(lists)/search.tsx
+msgctxt "search type"
+msgid "Messages"
+msgstr "Messages"
+
 #: src/routes/(lists)/-lib.ts
 msgid "Most asked"
 msgstr "Most asked"
@@ -346,6 +359,10 @@ msgstr "No one has said why it is not helpful yet."
 msgid "No preview"
 msgstr "No preview"
 
+#: src/routes/(lists)/-components/ReplyList.tsx
+msgid "No replies match these filters."
+msgstr "No replies match these filters."
+
 #: src/routes/(lists)/-lib.ts
 msgid "No useful reply yet"
 msgstr "No useful reply yet"
@@ -366,6 +383,14 @@ msgstr "Opinion Sources"
 #: src/components/ArticleCard.tsx
 msgid "Original message"
 msgstr "Original message"
+
+#: src/routes/(lists)/search.tsx
+msgid "Paste a message or type some words"
+msgstr "Paste a message or type some words"
+
+#: src/routes/(lists)/search.tsx
+msgid "Paste a message you received, or type some words from it, to find it and its fact-checks."
+msgstr "Paste a message you received, or type some words from it, to find it and its fact-checks."
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Quick setup"
@@ -416,6 +441,15 @@ msgstr "Replied many times"
 msgid "replies"
 msgstr "Replies"
 
+#: src/routes/(lists)/search.tsx
+msgctxt "search type"
+msgid "Replies"
+msgstr "Replies"
+
+#: src/routes/(lists)/-components/ReplyList.tsx
+msgid "Reply list"
+msgstr "Reply list"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Report"
 msgstr "Report"
@@ -449,6 +483,14 @@ msgstr "Retry"
 #: src/routes/(lists)/-components/CopyFeedDialog.tsx
 msgid "RSS feed link"
 msgstr "RSS feed link"
+
+#: src/routes/(lists)/search.tsx
+msgid "Search"
+msgstr "Search"
+
+#: src/routes/(lists)/search.tsx
+msgid "Search in"
+msgstr "Search in"
 
 #: src/components/ReactionGroup.tsx
 msgid "See Reasons"
