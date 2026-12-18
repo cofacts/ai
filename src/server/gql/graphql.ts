@@ -76,7 +76,7 @@ export type ListArticleFilter = {
   categoryIds?: Array<string | null | undefined> | null | undefined
   /** List only the articles that were created between the specific time range. */
   createdAt?: TimeRangeInput | null | undefined
-  /** Opt-in hybrid search with `moreLikeThis` or `mediaUrl`; pass `{}` for the default thresholds. With `mediaUrl`, the media itself is the kNN query (its embedding is only created when logged in; otherwise only the one made before is used). Without it, the `moreLikeThis` text is the query (created only when logged in, as well). Omit for BM25-only (default). */
+  /** Opt-in hybrid search with `moreLikeThis` or `mediaUrl`; pass `{}` for the default thresholds. With `mediaUrl`, the media itself is the kNN query (its embedding is only created when logged in; otherwise only the one made before is used). Without it, the `moreLikeThis` text is the query (created only when logged in, as well). A `moreLikeThis` text that is nothing but URLs gets no kNN, since its embedding only matches other links. Omit for BM25-only (default). */
   embedding?: ArticleEmbeddingFilter | null | undefined
   /** Specify an articleId here to show only articles from the sender of that specified article. */
   fromUserOfArticleId?: string | null | undefined
@@ -149,6 +149,12 @@ export type RangeInput = {
   GTE?: number | null | undefined
   LT?: number | null | undefined
   LTE?: number | null | undefined
+}
+
+export type RelatedArticleFilter = {
+  /** Opt-in hybrid search; pass `{}` for the default thresholds. This article's stored embeddings are the kNN query, and its article type is the query type. Articles that have no embeddings yet, and TEXT articles that are nothing but URLs, get the text and media similarity only. */
+  embedding?: ArticleEmbeddingFilter | null | undefined
+  replyCount?: RangeInput | null | undefined
 }
 
 export type ReplyRequestStatusEnum =
@@ -300,6 +306,50 @@ export type ListArticleCategoryDisagreementsQuery = {
       } | null> | null
     }>
   } | null
+}
+
+export type GetArticleRelatedQueryVariables = Exact<{
+  id: string
+  filter?: RelatedArticleFilter | null | undefined
+}>
+
+export type GetArticleRelatedQuery = {
+  GetArticle: {
+    id: string
+    aiReplies: Array<{ id: string; text: string | null }>
+    cooccurrences: Array<{
+      createdAt: string
+      articles: Array<{
+        id: string
+        text: string | null
+        articleType: ArticleTypeEnum
+        replyRequestCount: number | null
+        replyCount: number
+        thumbnailUrl: string | null
+      }>
+    }> | null
+    relatedArticles: {
+      edges: Array<{
+        node: {
+          id: string
+          text: string | null
+          articleType: ArticleTypeEnum
+          replyRequestCount: number | null
+          replyCount: number
+          thumbnailUrl: string | null
+        }
+      }>
+    }
+  } | null
+}
+
+export type RelatedArticleItemFragment = {
+  id: string
+  text: string | null
+  articleType: ArticleTypeEnum
+  replyRequestCount: number | null
+  replyCount: number
+  thumbnailUrl: string | null
 }
 
 export type VoteArticleReplyMutationVariables = Exact<{
@@ -555,6 +605,41 @@ export type GetCurrentUserQuery = {
   } | null
 }
 
+export const RelatedArticleItemFragmentDoc = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'RelatedArticleItem' },
+      typeCondition: {
+        kind: 'NamedType',
+        name: { kind: 'Name', value: 'Article' },
+      },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'text' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'articleType' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'replyRequestCount' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'replyCount' } },
+          {
+            kind: 'Field',
+            alias: { kind: 'Name', value: 'thumbnailUrl' },
+            name: { kind: 'Name', value: 'attachmentUrl' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'variant' },
+                value: { kind: 'EnumValue', value: 'THUMBNAIL' },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<RelatedArticleItemFragment, unknown>
 export const ListArticlesDocument = {
   kind: 'Document',
   definitions: [
@@ -1269,6 +1354,182 @@ export const ListArticleCategoryDisagreementsDocument = {
 } as unknown as DocumentNode<
   ListArticleCategoryDisagreementsQuery,
   ListArticleCategoryDisagreementsQueryVariables
+>
+export const GetArticleRelatedDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetArticleRelated' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'filter' },
+          },
+          type: {
+            kind: 'NamedType',
+            name: { kind: 'Name', value: 'RelatedArticleFilter' },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'GetArticle' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'aiReplies' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'text' } },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'cooccurrences' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'createdAt' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'articles' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'FragmentSpread',
+                              name: {
+                                kind: 'Name',
+                                value: 'RelatedArticleItem',
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'relatedArticles' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'filter' },
+                      value: {
+                        kind: 'Variable',
+                        name: { kind: 'Name', value: 'filter' },
+                      },
+                    },
+                  ],
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'edges' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'node' },
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [
+                                  {
+                                    kind: 'FragmentSpread',
+                                    name: {
+                                      kind: 'Name',
+                                      value: 'RelatedArticleItem',
+                                    },
+                                  },
+                                ],
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'RelatedArticleItem' },
+      typeCondition: {
+        kind: 'NamedType',
+        name: { kind: 'Name', value: 'Article' },
+      },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'text' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'articleType' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'replyRequestCount' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'replyCount' } },
+          {
+            kind: 'Field',
+            alias: { kind: 'Name', value: 'thumbnailUrl' },
+            name: { kind: 'Name', value: 'attachmentUrl' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'variant' },
+                value: { kind: 'EnumValue', value: 'THUMBNAIL' },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  GetArticleRelatedQuery,
+  GetArticleRelatedQueryVariables
 >
 export const VoteArticleReplyDocument = {
   kind: 'Document',
