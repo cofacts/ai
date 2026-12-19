@@ -49,7 +49,8 @@ function SubmitButtonLabel({
 /**
  * The bottom of the draft drawer, where a fact-check reply is submitted to Cofacts. The reply
  * goes out publicly under the user's own account and is NOT labelled as AI-generated (on
- * purpose: the person who sends it owns it). Instead of a confirmation dialog, the check sits
+ * purpose: the person who sends it owns it). [提案] The AI's part is named in the check itself
+ * (user research, 2026-12): checkers would sign a reply they reviewed, so the check says so. Instead of a confirmation dialog, the check sits
  * right above the button, which names the account and stays disabled until the box is checked.
  * It repeats the license notice from LoginModal.
  *
@@ -102,10 +103,10 @@ export function SubmitReplyFooter({
               onCheckedChange={onCheckedChange}
               disabled={pending}
             />
-            <span>我已經檢查過回應內文與出處</span>
+            <span>內容由 AI 協助產出，我已檢查過並以自己的名義送出</span>
           </label>
           <p className="text-type-caption text-text-secondary">
-            送出後會以你的名字公開在 Cofacts，不會標示為 AI 產生。
+            送出後會以你的名字公開在 Cofacts。
           </p>
         </>
       )}

@@ -77,15 +77,15 @@ export const Editable: Story = {
     const text = canvas.getByLabelText('回應內容')
     await userEvent.type(text, '（補充）')
     await expect(canvas.getByText('已修改')).toBeVisible()
-    await userEvent.click(canvas.getByRole('radio', { name: /含有不實訊息/ }))
-    await expect(
-      canvas.getByRole('radio', { name: /含有不實訊息/ }),
-    ).toHaveAttribute('aria-checked', 'true')
+    // [提案] Only the draft's classification is shown; it can't be changed here.
+    await expect(canvas.getByText('含有個人意見')).toBeVisible()
     const submit = canvas.getByRole('button', {
       name: /用.Jack5566.的身份送出查核回應/,
     })
     await expect(submit).toBeDisabled()
-    await userEvent.click(canvas.getByText('我已經檢查過回應內文與出處'))
+    await userEvent.click(
+      canvas.getByText('內容由 AI 協助產出，我已檢查過並以自己的名義送出'),
+    )
     await expect(submit).toBeEnabled()
     // Editing after checking keeps the check.
     await userEvent.type(text, '！')
@@ -135,9 +135,7 @@ export const EditedAndSent: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByLabelText('回應內容')).toHaveValue(sentEdit.text)
     await expect(canvas.getByText('已修改')).toBeVisible()
-    await expect(
-      canvas.getByRole('radio', { name: /含有不實訊息/ }),
-    ).toHaveAttribute('aria-checked', 'true')
+    await expect(canvas.getByText('含有不實訊息')).toBeVisible()
   },
 }
 
