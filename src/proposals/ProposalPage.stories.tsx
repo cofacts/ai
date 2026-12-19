@@ -3,59 +3,41 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fn } from 'storybook/test'
 import { viewportOptions } from '../../.storybook/viewports'
 import { ProposalDraftPanel } from './ProposalDraftPanel'
-import { draft } from './fixtures'
+import { ProposalProcess } from './ProposalProcess'
+import { ProposalArticleContext, ProposalWelcome } from './ProposalEntry'
+import { ProposalSessionList } from './ProposalSessionList'
+import {
+  ProposalVisibility,
+  ProposalVisibilityNote,
+} from './ProposalVisibility'
+import { article, draft, sessions, stagesDone } from './fixtures'
+import type { Visibility } from './ProposalVisibility'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
-import type { ChatMessage, ToolInvocation } from '@/lib/adk'
+import type { ChatMessage } from '@/lib/adk'
 import { SiteNav } from '@/components/SiteNav'
-import { ChatArea } from '@/components/ChatArea'
+import { UserMessage } from '@/components/UserMessage'
+import { AgentMessage } from '@/components/AgentMessage'
+import { ChatInput } from '@/components/ChatInput'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 
-/** 假對話：貼上訊息網址 → AI 查核 → 產出草稿。 */
+/** 假對話：貼上訊息網址 → AI 查核（過程收合）→ 產出草稿。 */
 const DRAFT_ID = 'proposal-draft-3'
-const messages = [
-  {
-    id: 'u1',
-    author: 'user',
-    role: 'user',
-    parts: [{ text: 'https://cofacts.tw/article/nhi-example' }],
-  },
-  {
-    id: 'a1',
-    author: 'writer',
-    role: 'model',
-    parts: [
-      {
-        text: '這則訊息說「健保明年起停辦」。我查了衛福部、健保署的公開資料，也比對了訊息附的截圖來源，整理成下面這份查核草稿。',
-      },
-      {
-        functionCall: {
-          id: DRAFT_ID,
-          name: 'draft_factcheck_response',
-          args: {},
-        },
-      },
-    ],
-  },
-  {
-    id: 'a2',
-    author: 'writer',
-    role: 'model',
-    parts: [
-      {
-        text: '草稿完成了。請點「查核回應草稿」，核對每一則佐證後預覽並送出。',
-      },
-    ],
-  },
-] as unknown as Array<ChatMessage>
-
-const toolInvocations = {
-  [DRAFT_ID]: {
-    id: DRAFT_ID,
-    name: 'draft_factcheck_response',
-    args: {},
-    resp: { success: true },
-  },
-} as unknown as Record<string, ToolInvocation>
+const userMessage = {
+  id: 'u1',
+  author: 'user',
+  role: 'user',
+  parts: [{ text: 'https://cofacts.tw/article/nhi-example' }],
+} as unknown as ChatMessage
+const closingMessage = {
+  id: 'a2',
+  author: 'writer',
+  role: 'model',
+  parts: [
+    {
+      text: '查核完成。這則訊息含有不實訊息：健保沒有要停辦。請點「查核回應草稿」，核對每一則佐證後預覽並送出。',
+    },
+  ],
+} as unknown as ChatMessage
 
 const user = {
   name: 'Jack5566',
@@ -66,26 +48,81 @@ const user = {
 
 /**
  * [提案] The chat page with the draft drawer open, to see the proposal in context. Fake data
- * only; the session sidebar is left out (it loads data). The drawer copies RightDrawer's frame:
+ * only; the session sidebar is the proposal's list (item 7). The drawer copies RightDrawer's frame:
  * desktop beside the chat, phone as a full-screen sheet.
  */
-function ProposalPage({ drawerOpen = true }: { drawerOpen?: boolean }) {
+function ProposalPage({
+  drawerOpen = true,
+  startEmpty = false,
+}: {
+  drawerOpen?: boolean
+  /** Start on the welcome screen; sending anything shows the checked chat. */
+  startEmpty?: boolean
+}) {
   const [open, setOpen] = useState(drawerOpen)
+  const [empty, setEmpty] = useState(startEmpty)
+  const [visibility, setVisibility] = useState<Visibility>('anonymous')
+  const [visibilityOpen, setVisibilityOpen] = useState(false)
+  const visibilitySetting = (
+    <ProposalVisibility
+      value={visibility}
+      onChange={setVisibility}
+      open={visibilityOpen}
+      onOpenChange={setVisibilityOpen}
+    />
+  )
   return (
     <QueryClientProvider client={new QueryClient()}>
       <div className="flex h-screen flex-col bg-surface-base">
         <SiteNav user={user} current="ai" onLogin={fn()} onLogout={fn()} />
         <main className="flex min-h-0 flex-1 overflow-hidden">
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <ChatArea
-              messages={messages}
-              isStreaming={false}
-              onSendMessage={() => {}}
-              sessionId="proposal-session"
-              toolInvocations={toolInvocations}
-              latestDraftId={DRAFT_ID}
-              onOpenDraft={() => setOpen(true)}
+          {/* Item 7: the check list, desktop only as in the app (phones open it from a button). */}
+          <div className="hidden md:flex">
+            <ProposalSessionList
+              sessions={sessions}
+              activeId="s1"
+              footer={visibilitySetting}
             />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+            {empty ? (
+              <ProposalWelcome
+                article={article}
+                onSend={() => setEmpty(false)}
+                note={
+                  <ProposalVisibilityNote
+                    value={visibility}
+                    onOpen={() => setVisibilityOpen(true)}
+                  />
+                }
+              />
+            ) : (
+              <>
+                {/* The chat, built from proposal pieces: the process block (item 4) replaces the
+                agent's running text and English tool badges. */}
+                <div className="flex-1 space-y-spacing-16 overflow-y-auto p-spacing-16 md:p-spacing-24">
+                  <UserMessage message={userMessage} />
+                  {/* Item 5: the message being checked comes first. */}
+                  <ProposalArticleContext message={article} />
+                  <ProposalProcess
+                    stages={stagesDone}
+                    onOpenTool={(id) => id === DRAFT_ID && setOpen(true)}
+                  />
+                  <AgentMessage
+                    message={closingMessage}
+                    showAvatar={false}
+                    draftId={DRAFT_ID}
+                    isLatestDraft
+                    onOpenDraft={() => setOpen(true)}
+                  />
+                </div>
+                <ChatInput
+                  onSend={() => {}}
+                  sessionId="proposal-session"
+                  hideDisclaimer
+                />
+              </>
+            )}
           </div>
           {open && (
             <aside className="fixed inset-0 z-20 flex min-w-0 flex-col overflow-hidden border-l border-border-subtle bg-surface-base shadow-btn-shadow md:static md:z-10 md:flex-1">
@@ -112,7 +149,7 @@ function ProposalPage({ drawerOpen = true }: { drawerOpen?: boolean }) {
 }
 
 const meta = {
-  title: '提案/頁面預覽：草稿與送出',
+  title: '提案/頁面預覽',
   component: ProposalPage,
   tags: ['not-in-penpot'],
   parameters: {
@@ -121,7 +158,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '**提案，全部是假資料。** 把「1–3 草稿與送出」放回對話頁裡看：左邊是對話，右邊是草稿抽屜。左側對話列表需要讀資料，這裡先省略。',
+          '**提案，全部是假資料。** 把提案放回對話頁裡看：左邊是對話（第 5 項原始訊息卡、第 4 項 AI 過程），右邊是草稿抽屜（第 1–3 項）。FromEntry 從入口開始（第 5 項）。左側是查核紀錄（第 7 項），底部是公開範圍設定（第 8 項）。',
       },
     },
   },
@@ -129,6 +166,12 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
+
+/** 從入口開始：貼上 Cofacts 訊息網址（例如 https://cofacts.tw/article/2zn1u8mdq7dp6）會立刻出現訊息卡，送出後看到查核後的對話。 */
+export const FromEntry: Story = {
+  args: { drawerOpen: false, startEmpty: true },
+  globals: { viewport: { value: 'penpotDesktop', isRotated: false } },
+}
 
 /** 桌機（1440）：對話與草稿抽屜並排。 */
 export const Desktop: Story = {
