@@ -4,6 +4,8 @@ msgstr ""
 "Language: ja\n"
 
 #: src/components/HyperlinkPreview.tsx
+#: src/routes/(lists)/-components/IftttDialog.tsx
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid " (opens in a new tab)"
 msgstr "（新しいタブで開きます）"
 
@@ -24,6 +26,10 @@ msgid "{author} thinks it is outside the scope of fact-checking"
 msgstr "{author} さんは検証の範囲外と考えています"
 
 #: src/components/FactCheckReply.tsx
+msgid "{citationCount, plural, one {Used # time or more} other {Used # times or more}}"
+msgstr "{citationCount, plural, other {# 回以上引用されました}}"
+
+#: src/components/FactCheckReply.tsx
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, other {# 回引用されました}}"
 
@@ -36,6 +42,7 @@ msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times
 msgstr "{replyRequestCount, plural, other {# 回報告されました}}"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/ReplyList.tsx
 msgid "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
 msgstr "{totalCount, plural, other {全 # 件中 {shown} 件を表示}}"
 
@@ -43,6 +50,10 @@ msgstr "{totalCount, plural, other {全 # 件中 {shown} 件を表示}}"
 msgctxt "LineChart"
 msgid "{value, plural, one {# time} other {# times}}"
 msgstr "{value, plural, other {# 回}}"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Advanced"
+msgstr "詳細設定"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
@@ -116,6 +127,35 @@ msgstr "個人の意見が含まれています"
 msgid "contains true information"
 msgstr "正しい情報が含まれています"
 
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Copied"
+msgstr "コピーしました"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Copied to clipboard!"
+msgstr "クリップボードにコピーされました！"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Copy"
+msgstr "コピー"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Copy this list's RSS URL"
+msgstr "このリストの RSS URL をコピー"
+
+#: src/routes/(lists)/-components/CopyFeedDialog.tsx
+msgid "Couldn't copy it. Select the link below and copy it yourself."
+msgstr "コピーできませんでした。下のリンクを選択して手動でコピーしてください。"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Couldn't copy. Copy the link yourself."
+msgstr "コピーできませんでした。手動でコピーしてください。"
+
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Couldn't load the subscription link."
+msgstr "購読リンクを読み込めませんでした。"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
 msgid "Custom"
@@ -130,6 +170,10 @@ msgstr "Dr.Message"
 msgid "Dubious Messages"
 msgstr "怪しい情報"
 
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Email"
+msgstr "eマガを申し込む"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to load."
 msgstr "読み込めませんでした。"
@@ -137,6 +181,10 @@ msgstr "読み込めませんでした。"
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to send. Please try again later."
 msgstr "送信できませんでした。しばらくしてからもう一度お試しください。"
+
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Feedly"
+msgstr "Feedly を申し込む"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Filter"
@@ -162,6 +210,14 @@ msgctxt "disputed message"
 msgid "First reported <0>{0}</0>"
 msgstr "<0>{0}</0>に最初の報告"
 
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "For \"If this\", choose RSS Feed, and paste the Feed URL you copied when it asks for one."
+msgstr "「If this」で RSS Feed を選び、Feed URL を求められたらコピーした URL を貼り付けます。"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "For \"Then that\", choose where the news should go. IFTTT will walk you through signing in and setting it up."
+msgstr "「Then that」で送り先を選びます。ログインと設定は IFTTT が案内します。"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Format"
 msgstr "形式"
@@ -171,6 +227,14 @@ msgctxt "date range"
 msgid "From"
 msgstr "開始"
 
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Get RSS Feed Link"
+msgstr "RSS Feed のリンクを取得する"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Go to <0>https://ifttt.com/create/<1> (opens in a new tab)</1></0>"
+msgstr "<0>https://ifttt.com/create/<1>（新しいタブで開く）</1></0> を開きます"
+
 #: src/routes/(lists)/-lib.ts
 msgid "Has useful replies"
 msgstr "有効なリプライあり"
@@ -179,6 +243,10 @@ msgstr "有効なリプライあり"
 #: src/components/ReplyFeedback.tsx
 msgid "Helpful"
 msgstr "役に立った"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "IFTTT (If this then that) links a trigger (this) to an action (that). You can set it up to send what is new in Cofacts' Dubious Messages, Latest replies or Hoax for you, filtered as you like, to LINE, Slack or Telegram."
+msgstr "IFTTT（If this then that）は、きっかけ（this）と動作（that）をつなぐサービスです。Cofacts の「怪しい情報」「最新のリプライ」「リプライしてみましょう」を好きな条件で絞り込み、新しい情報を LINE、Slack、Telegram に送れます。"
 
 #: src/components/ArticleMedia.tsx
 #: src/routes/(lists)/-lib.ts
@@ -206,6 +274,11 @@ msgstr "1週間以内"
 msgid "invalid request"
 msgstr "検証の範囲外"
 
+#: src/routes/(lists)/replies.tsx
+msgctxt "page heading"
+msgid "Latest replies"
+msgstr "最新のリプライ"
+
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Line Inquery: {totalLineVisits}"
 msgstr "LINE での質問 {totalLineVisits} 回"
@@ -219,12 +292,15 @@ msgid "Load More"
 msgstr "もっと見る"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/ReplyList.tsx
 msgctxt "message list"
 msgid "Load More"
 msgstr "もっと見る"
 
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/IftttDialog.tsx
+#: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Loading…"
 msgstr "読み込み中…"
 
@@ -233,6 +309,7 @@ msgid "Marked as"
 msgstr "このように認定されます"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Message list"
 msgstr "情報一覧"
 
@@ -249,6 +326,7 @@ msgid "Most recently replied"
 msgstr "最近検証された順"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/ReplyList.tsx
 msgid "No messages match these filters."
 msgstr "条件に合う情報はありません。"
 
@@ -284,6 +362,10 @@ msgstr "異なる意見の情報源"
 #: src/components/ArticleCard.tsx
 msgid "Original message"
 msgstr "元の情報"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Quick setup"
+msgstr "かんたん設定"
 
 #: src/components/ReactionGroup.tsx
 msgid "Rate this comment"
@@ -356,8 +438,13 @@ msgid "reports"
 msgstr "報告"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"
 msgstr "再試行"
+
+#: src/routes/(lists)/-components/CopyFeedDialog.tsx
+msgid "RSS feed link"
+msgstr "RSS フィードのリンク"
 
 #: src/components/ReactionGroup.tsx
 msgid "See Reasons"
@@ -387,6 +474,22 @@ msgstr "並び替え"
 msgid "Submit"
 msgstr "送信"
 
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Subscribe"
+msgstr "このページを無料購読申し込みする"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Subscribe to {name} through IFTTT"
+msgstr "IFTTT で {name} に購読"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Subscribe to Hoax for you"
+msgstr "「リプライしてみましょう」を購読"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Subscribe to Hoax for you on {name}"
+msgstr "「リプライしてみましょう」を {name} で購読"
+
 #: src/routes/(lists)/-lib.ts
 msgid "Text"
 msgstr "テキスト"
@@ -402,6 +505,10 @@ msgstr "現在、画像を表示できません。"
 #: src/components/ArticleMedia.tsx
 msgid "This is a video message. Open it to see the original video."
 msgstr "動画です。開いて元の動画をご覧ください。"
+
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Through IFTTT to"
+msgstr "IFTTT で購読"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Time"
@@ -424,6 +531,10 @@ msgctxt "TrendPlot"
 msgid "Unknown"
 msgstr "不明な情報源"
 
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Via Feedrabbit"
+msgstr "Feedrabbit 経由"
+
 #: src/components/ArticleMedia.tsx
 #: src/routes/(lists)/-lib.ts
 msgid "Video"
@@ -432,6 +543,10 @@ msgstr "動画"
 #: src/components/ArticleMedia.tsx
 msgid "Video message"
 msgstr "動画"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Video: subscribe to {name} through IFTTT"
+msgstr "動画：IFTTT で {name} に購読する方法"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Views in the past 30 days"

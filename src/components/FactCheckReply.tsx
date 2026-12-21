@@ -53,6 +53,11 @@ export type FactCheckReplyProps = {
   now: string | Date
   /** How many messages use this reply. 「被引用 N 次」. */
   citationCount: number
+  /**
+   * The count may be short: rumors-api returned its maximum of links (see `countCitations`).
+   * Shows 「被引用 N 次以上」.
+   */
+  citationCountCapped?: boolean
   /** with-link: the reference text. URLs in it become links. */
   reference?: string | null
   /** with-link: previews of the links in `reference`. */
@@ -104,6 +109,7 @@ export function FactCheckReply({
   createdAt,
   now,
   citationCount,
+  citationCountCapped = false,
   reference,
   hyperlinks,
   feedback,
@@ -205,11 +211,19 @@ export function FactCheckReply({
                 ｜
               </>
             )}
-            <Plural
-              value={citationCount}
-              one="Used # time"
-              other="Used # times"
-            />
+            {citationCountCapped ? (
+              <Plural
+                value={citationCount}
+                one="Used # time or more"
+                other="Used # times or more"
+              />
+            ) : (
+              <Plural
+                value={citationCount}
+                one="Used # time"
+                other="Used # times"
+              />
+            )}
           </p>
           <div className="flex w-full md:w-auto md:gap-spacing-20">
             {onSubmitVote ? (
