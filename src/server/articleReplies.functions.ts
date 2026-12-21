@@ -1,8 +1,8 @@
-// Server functions for the 查核回應 of /article/:id (rumors-site's
+// Server functions for one reply on a message, used by /article/:id and /reply/:id (rumors-site's
 // ArticleReplyFeedbackControl and ReplyActions): voting on a reply with a reason,
 // the reasons others gave, and deleting or restoring one's own reply. The writes
 // need a logged-in user; rumors-api rejects them otherwise. The replies themselves
-// come with GetArticle (index.tsx).
+// come with GetArticle (/article/:id) and GetReply (/reply/:id).
 
 import { createServerFn } from '@tanstack/react-start'
 import { queryOptions } from '@tanstack/react-query'
