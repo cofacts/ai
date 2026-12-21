@@ -40,16 +40,22 @@ msgid "{author} thinks it is outside the scope of fact-checking"
 msgstr "{author} さんは検証の範囲外と考えています"
 
 #: src/components/FactCheckReply.tsx
+#: src/routes/reply.$id/-components/SimilarReplies.tsx
 msgid "{citationCount, plural, one {Used # time or more} other {Used # times or more}}"
 msgstr "{citationCount, plural, other {# 回以上引用されました}}"
 
 #: src/components/FactCheckReply.tsx
+#: src/routes/reply.$id/-components/SimilarReplies.tsx
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, other {# 回引用されました}}"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "{draftCount, plural, one {Show # result} other {Show # results}}"
 msgstr "{draftCount, plural, other {# 件の結果を表示}}"
+
+#: src/routes/reply.$id/index.tsx
+msgid "{otherReplyCount, plural, one {# other reply} other {# other replies}}"
+msgstr "{otherReplyCount, plural, other {ほかに # 件のリプライ}}"
 
 #: src/components/ArticleCard.tsx
 msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
@@ -93,6 +99,10 @@ msgstr "每週 {userForwardingCount} 人による新規投稿がデータベー�
 #: src/components/SiteFooter.tsx
 msgid "About Cofacts"
 msgstr "Cofacts について"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Added by {editor}"
+msgstr "{editor} さんによる編集"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Advanced"
@@ -255,6 +265,10 @@ msgstr "Cofactsは、オープンソースとクラウドコラボレーショ�
 msgid "Cofacts leads in media literacy education and fact-checking skills training. We encourage every individual to do research on information and face misinformation with an active attitude."
 msgstr "メディアリテラシー教育と事実検証のスキル向上を推進し、誰もが自ら調べて多様な意見を議論し、間違いの情報に前向きに向き合えるようにします。"
 
+#: src/components/LicenseNotice.tsx
+msgid "Cofacts message reporting chatbot and crowd-sourced fact-checking community"
+msgstr "「Cofacts デマ探偵隊」情報に対してリプライするロボットと協働検証をするコミュニティです"
+
 #: src/routes/(home)/-components/SectionContribute.tsx
 msgid "Cofacts needs all of you to help our current program to be more efficient and complete. This collaborate program cannot be completed by a small community, we need everyone to contribute, write codes, bust hoaxes and research. Self-motivated researching and responding is the way to transcend this program into something great."
 msgstr "Cofacts はプログラムをより良いものにするためにみんなの力が要ります。\n"
@@ -299,6 +313,7 @@ msgstr "コピーしました"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
+#: src/routes/reply.$id/index.tsx
 msgid "Copied to clipboard!"
 msgstr "クリップボードにコピーされました！"
 
@@ -331,6 +346,10 @@ msgctxt "landing page"
 msgid "Count me in!"
 msgstr "私も乗る！"
 
+#: src/components/LicenseNotice.tsx
+msgid "Creative Commons Attribution-ShareAlike 4.0"
+msgstr "クリエイティブ・コモンズ 表示-継承 4.0"
+
 #: src/routes/(home)/-components/SectionHow.tsx
 msgctxt "landing page"
 msgid "Crowdsourced and Diverse"
@@ -344,6 +363,14 @@ msgstr "クラウドソーシング"
 msgctxt "Time range dropdown"
 msgid "Custom"
 msgstr "期間を指定"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Delete this reply"
+msgstr "このリプライを削除する"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Deleted by its author"
+msgstr "このリプライは投稿者によって削除されました"
 
 #: src/routes/(guide)/-components/QACard.tsx
 msgid "Details"
@@ -758,6 +785,14 @@ msgstr "Cofactsのウェブサイトにログインして、事実検証コミ�
 msgid "Log in to the website or browse and check on LINE"
 msgstr "ウェブサイトにログイン、またはLINEで検証を閲覧"
 
+#: src/routes/reply.$id/index.tsx
+msgid "Log in to view content"
+msgstr "ログインすると内容が表示されます"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Login"
+msgstr "ログイン"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Look for suspicious articles that may require further fact-checking"
 msgstr "検証が必要な疑わしい情報を探す"
@@ -797,6 +832,10 @@ msgstr "怪しい情報"
 msgctxt "search type"
 msgid "Messages"
 msgstr "情報"
+
+#: src/routes/reply.$id/index.tsx
+msgid "More messages may use this reply: only some of them are listed."
+msgstr "このリプライはほかの情報にも使われている可能性があります。ここにはその一部だけを表示しています。"
 
 #: src/routes/(lists)/-lib.ts
 msgid "Most asked"
@@ -838,6 +877,10 @@ msgstr "プレビューできません"
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "No replies match these filters."
 msgstr "条件に合うリプライはありません。"
+
+#: src/routes/reply.$id/-components/SimilarReplies.tsx
+msgid "No similar replies found"
+msgstr "関連するリプライはありません"
 
 #: src/routes/(lists)/-lib.ts
 msgid "No useful reply yet"
@@ -988,6 +1031,7 @@ msgstr "トピック「{title}」を外す"
 
 #. placeholder {0}: formatDate(created, new Date(now), locale)
 #: src/components/FactCheckReply.tsx
+#: src/routes/reply.$id/index.tsx
 msgid "Replied <0>{0}</0>"
 msgstr "<0>{0}</0>にリプライ"
 
@@ -1013,9 +1057,17 @@ msgctxt "search type"
 msgid "Replies"
 msgstr "リプライ"
 
+#: src/routes/reply.$id/index.tsx
+msgid "Reply deleted."
+msgstr "リプライを削除しました。"
+
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Reply list"
 msgstr "リプライ一覧"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Reply restored."
+msgstr "リプライを復元しました。"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Report"
@@ -1045,6 +1097,10 @@ msgstr "自分が報告した"
 #: src/components/ArticleStats.tsx
 msgid "reports"
 msgstr "報告"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Restore this reply"
+msgstr "このリプライを復元する"
 
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
@@ -1128,6 +1184,10 @@ msgstr "見つけた情報を共有しよう！"
 msgid "Share this message to Cofacts"
 msgstr "疑わしい情報をCofactsに共有する"
 
+#: src/routes/reply.$id/index.tsx
+msgid "Shared!"
+msgstr "シェアできました！"
+
 #: src/components/ExpandableText.tsx
 msgid "Show Less"
 msgstr "一部のみ開く"
@@ -1140,9 +1200,17 @@ msgstr "全文を読む"
 msgid "Show results"
 msgstr "結果を表示"
 
+#: src/routes/reply.$id/-components/SimilarReplies.tsx
+msgid "Similar replies"
+msgstr "類似するリプライ"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Some messages are very short and clueless yet reported by many users, indicating that the contents may not be spams out of several single users."
 msgstr "とても短くて文脈がわかりにくいのに、多くの人から報告されている情報があります。これは単なるいたずらや誤入力ではない可能性が高いことを意味します。"
+
+#: src/routes/reply.$id/index.tsx
+msgid "someone"
+msgstr "誰か"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Sort by"
@@ -1208,6 +1276,14 @@ msgstr "テキスト"
 msgid "Thanks for your feedback"
 msgstr "フィードバックありがとうございます"
 
+#: src/routes/reply.$id/index.tsx
+msgid "That didn't work. Please try again later."
+msgstr "うまくいきませんでした。しばらくしてからもう一度お試しください。"
+
+#: src/components/LicenseNotice.tsx
+msgid "The content above by <0>{author}</0> is licensed under <1>{license} ({TERMS_SHORT_LICENSE})</1>, the community name and the provenance link for each item shall be fully cited for further reproduction or redistribution."
+msgstr "以上の内容は <0>{author}</0> より提供され、<1>{license} ({TERMS_SHORT_LICENSE})</1> で公開されています。複製・再配布の際は、コミュニティ名と各検証の出典リンクをすべて明記してください。"
+
 #: src/routes/(guide)/about.tsx
 msgid "The core idea of this project is to make diverse voices easier to be listened to. We believe that fact-checking contents corresponding to rumors on the Internet, personal opinions and following reply articles are all \"diverse voices\". A person may believe online rumors because they have not been exposed to diverse voices, or are unwilling to reach to different voices. However, even if a person is willing to reach diverse voices, the threshold for actions remains very high."
 msgstr "このプロジェクトの核となる考え方は、「多様な声」をもっと届きやすくすることです。ネット上の噂に対する検証記事や、個人の意見に対するリプライはすべて「多様な声」だと考えています。人が噂を信じてしまうのは、多様な声に触れる機会がない、あるいは触れたくないからかもしれません。しかし、たとえ知りたいと思っていても、そのためのハードルはまだ高いのが現状です。"
@@ -1224,6 +1300,10 @@ msgstr "まずは「間違いの情報が含まれています」を選ぶとこ
 #: src/components/ArticleMedia.tsx
 msgid "The image can't be shown right now."
 msgstr "現在、画像を表示できません。"
+
+#: src/routes/reply.$id/index.tsx
+msgid "The reply is used in the following messages"
+msgstr "このリプライは以下の情報検証にも使われています"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "The step is to compile and present the materials and findings that you have been put efforts in.\n"
@@ -1254,6 +1334,10 @@ msgstr "動画です。開いて元の動画をご覧ください。"
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "This is the world's first chatbot capable of fact-checking and supports open source code. Send it any questionable messages you found. Add the bot as your friend and receive its welcoming messages. Cofacts wants to be your good friend!"
 msgstr "これは世界初の、噂を検証できるオープンソースのチャットボットです。疑わしい情報を見つけたら何でも送ってみてください。友だち追加するとウェルカムメッセージが届きます。Cofactsはあなたの良き相談相手になりたいと思っています！"
+
+#: src/routes/reply.$id/index.tsx
+msgid "This reply"
+msgstr "このリプライ"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "This type of information is probably shared with videos or images in communication apps but only the text was reported. You can copy and paste the text part to the Facebook or other search tools to see if any users had publicly shared relevant graphics and texts, trying to get close to the context of the reported materials."

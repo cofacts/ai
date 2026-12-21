@@ -40,16 +40,22 @@ msgid "{author} thinks it is outside the scope of fact-checking"
 msgstr "{author} thinks it is outside the scope of fact-checking"
 
 #: src/components/FactCheckReply.tsx
+#: src/routes/reply.$id/-components/SimilarReplies.tsx
 msgid "{citationCount, plural, one {Used # time or more} other {Used # times or more}}"
 msgstr "{citationCount, plural, one {Used # time or more} other {Used # times or more}}"
 
 #: src/components/FactCheckReply.tsx
+#: src/routes/reply.$id/-components/SimilarReplies.tsx
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, one {Used # time} other {Used # times}}"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "{draftCount, plural, one {Show # result} other {Show # results}}"
 msgstr "{draftCount, plural, one {Show # result} other {Show # results}}"
+
+#: src/routes/reply.$id/index.tsx
+msgid "{otherReplyCount, plural, one {# other reply} other {# other replies}}"
+msgstr "{otherReplyCount, plural, one {# other reply} other {# other replies}}"
 
 #: src/components/ArticleCard.tsx
 msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
@@ -93,6 +99,10 @@ msgstr "About {userForwardingCount} people forwarding new messages to our databa
 #: src/components/SiteFooter.tsx
 msgid "About Cofacts"
 msgstr "About Cofacts"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Added by {editor}"
+msgstr "Added by {editor}"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Advanced"
@@ -255,6 +265,10 @@ msgstr "Cofacts is one of the projects initiated in g0v, a Taiwanese civic techn
 msgid "Cofacts leads in media literacy education and fact-checking skills training. We encourage every individual to do research on information and face misinformation with an active attitude."
 msgstr "Cofacts leads in media literacy education and fact-checking skills training. We encourage every individual to do research on information and face misinformation with an active attitude."
 
+#: src/components/LicenseNotice.tsx
+msgid "Cofacts message reporting chatbot and crowd-sourced fact-checking community"
+msgstr "Cofacts message reporting chatbot and crowd-sourced fact-checking community"
+
 #: src/routes/(home)/-components/SectionContribute.tsx
 msgid "Cofacts needs all of you to help our current program to be more efficient and complete. This collaborate program cannot be completed by a small community, we need everyone to contribute, write codes, bust hoaxes and research. Self-motivated researching and responding is the way to transcend this program into something great."
 msgstr "Cofacts needs all of you to help our current program to be more efficient and complete. This collaborate program cannot be completed by a small community, we need everyone to contribute, write codes, bust hoaxes and research. Self-motivated researching and responding is the way to transcend this program into something great."
@@ -296,6 +310,7 @@ msgstr "Copied"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
+#: src/routes/reply.$id/index.tsx
 msgid "Copied to clipboard!"
 msgstr "Copied to clipboard!"
 
@@ -328,6 +343,10 @@ msgctxt "landing page"
 msgid "Count me in!"
 msgstr "Count me in!"
 
+#: src/components/LicenseNotice.tsx
+msgid "Creative Commons Attribution-ShareAlike 4.0"
+msgstr "Creative Commons Attribution-ShareAlike 4.0"
+
 #: src/routes/(home)/-components/SectionHow.tsx
 msgctxt "landing page"
 msgid "Crowdsourced and Diverse"
@@ -341,6 +360,14 @@ msgstr "Crowdsourcing"
 msgctxt "Time range dropdown"
 msgid "Custom"
 msgstr "Custom"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Delete this reply"
+msgstr "Delete this reply"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Deleted by its author"
+msgstr "Deleted by its author"
 
 #: src/routes/(guide)/-components/QACard.tsx
 msgid "Details"
@@ -756,6 +783,14 @@ msgstr "Log in to the Cofacts website. Welcome to join the largest fact-checking
 msgid "Log in to the website or browse and check on LINE"
 msgstr "Log in to the website or browse and check on LINE"
 
+#: src/routes/reply.$id/index.tsx
+msgid "Log in to view content"
+msgstr "Log in to view content"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Login"
+msgstr "Login"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Look for suspicious articles that may require further fact-checking"
 msgstr "Look for suspicious articles that may require further fact-checking"
@@ -795,6 +830,10 @@ msgstr "Messages"
 msgctxt "search type"
 msgid "Messages"
 msgstr "Messages"
+
+#: src/routes/reply.$id/index.tsx
+msgid "More messages may use this reply: only some of them are listed."
+msgstr "More messages may use this reply: only some of them are listed."
 
 #: src/routes/(lists)/-lib.ts
 msgid "Most asked"
@@ -836,6 +875,10 @@ msgstr "No preview"
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "No replies match these filters."
 msgstr "No replies match these filters."
+
+#: src/routes/reply.$id/-components/SimilarReplies.tsx
+msgid "No similar replies found"
+msgstr "No similar replies found"
 
 #: src/routes/(lists)/-lib.ts
 msgid "No useful reply yet"
@@ -986,6 +1029,7 @@ msgstr "Remove the topic {title}"
 
 #. placeholder {0}: formatDate(created, new Date(now), locale)
 #: src/components/FactCheckReply.tsx
+#: src/routes/reply.$id/index.tsx
 msgid "Replied <0>{0}</0>"
 msgstr "Replied <0>{0}</0>"
 
@@ -1011,9 +1055,17 @@ msgctxt "search type"
 msgid "Replies"
 msgstr "Replies"
 
+#: src/routes/reply.$id/index.tsx
+msgid "Reply deleted."
+msgstr "Reply deleted."
+
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Reply list"
 msgstr "Reply list"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Reply restored."
+msgstr "Reply restored."
 
 #: src/components/ReplyFeedback.tsx
 msgid "Report"
@@ -1043,6 +1095,10 @@ msgstr "Reported by me"
 #: src/components/ArticleStats.tsx
 msgid "reports"
 msgstr "Reports"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Restore this reply"
+msgstr "Restore this reply"
 
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
@@ -1124,6 +1180,10 @@ msgstr "Share the information you find!"
 msgid "Share this message to Cofacts"
 msgstr "Share this message to Cofacts"
 
+#: src/routes/reply.$id/index.tsx
+msgid "Shared!"
+msgstr "Shared!"
+
 #: src/components/ExpandableText.tsx
 msgid "Show Less"
 msgstr "Show Less"
@@ -1136,9 +1196,17 @@ msgstr "Show More"
 msgid "Show results"
 msgstr "Show results"
 
+#: src/routes/reply.$id/-components/SimilarReplies.tsx
+msgid "Similar replies"
+msgstr "Similar replies"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Some messages are very short and clueless yet reported by many users, indicating that the contents may not be spams out of several single users."
 msgstr "Some messages are very short and clueless yet reported by many users, indicating that the contents may not be spams out of several single users."
+
+#: src/routes/reply.$id/index.tsx
+msgid "someone"
+msgstr "someone"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Sort by"
@@ -1204,6 +1272,14 @@ msgstr "Text"
 msgid "Thanks for your feedback"
 msgstr "Thanks for your feedback"
 
+#: src/routes/reply.$id/index.tsx
+msgid "That didn't work. Please try again later."
+msgstr "That didn't work. Please try again later."
+
+#: src/components/LicenseNotice.tsx
+msgid "The content above by <0>{author}</0> is licensed under <1>{license} ({TERMS_SHORT_LICENSE})</1>, the community name and the provenance link for each item shall be fully cited for further reproduction or redistribution."
+msgstr "The content above by <0>{author}</0> is licensed under <1>{license} ({TERMS_SHORT_LICENSE})</1>, the community name and the provenance link for each item shall be fully cited for further reproduction or redistribution."
+
 #: src/routes/(guide)/about.tsx
 msgid "The core idea of this project is to make diverse voices easier to be listened to. We believe that fact-checking contents corresponding to rumors on the Internet, personal opinions and following reply articles are all \"diverse voices\". A person may believe online rumors because they have not been exposed to diverse voices, or are unwilling to reach to different voices. However, even if a person is willing to reach diverse voices, the threshold for actions remains very high."
 msgstr "The core idea of this project is to make diverse voices easier to be listened to. We believe that fact-checking contents corresponding to rumors on the Internet, personal opinions and following reply articles are all \"diverse voices\". A person may believe online rumors because they have not been exposed to diverse voices, or are unwilling to reach to different voices. However, even if a person is willing to reach diverse voices, the threshold for actions remains very high."
@@ -1220,6 +1296,10 @@ msgstr "The first step is to select \"Contains misinformation\""
 #: src/components/ArticleMedia.tsx
 msgid "The image can't be shown right now."
 msgstr "The image can't be shown right now."
+
+#: src/routes/reply.$id/index.tsx
+msgid "The reply is used in the following messages"
+msgstr "The reply is used in the following messages"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "The step is to compile and present the materials and findings that you have been put efforts in.\n"
@@ -1250,6 +1330,10 @@ msgstr "This is a video message. Open it to see the original video."
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "This is the world's first chatbot capable of fact-checking and supports open source code. Send it any questionable messages you found. Add the bot as your friend and receive its welcoming messages. Cofacts wants to be your good friend!"
 msgstr "This is the world's first chatbot capable of fact-checking and supports open source code. Send it any questionable messages you found. Add the bot as your friend and receive its welcoming messages. Cofacts wants to be your good friend!"
+
+#: src/routes/reply.$id/index.tsx
+msgid "This reply"
+msgstr "This reply"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "This type of information is probably shared with videos or images in communication apps but only the text was reported. You can copy and paste the text part to the Facebook or other search tools to see if any users had publicly shared relevant graphics and texts, trying to get close to the context of the reported materials."

@@ -40,16 +40,22 @@ msgid "{author} thinks it is outside the scope of fact-checking"
 msgstr "{author} 認為不在查證範圍"
 
 #: src/components/FactCheckReply.tsx
+#: src/routes/reply.$id/-components/SimilarReplies.tsx
 msgid "{citationCount, plural, one {Used # time or more} other {Used # times or more}}"
 msgstr "{citationCount, plural, other {被引用 # 次以上}}"
 
 #: src/components/FactCheckReply.tsx
+#: src/routes/reply.$id/-components/SimilarReplies.tsx
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, other {被引用 # 次}}"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "{draftCount, plural, one {Show # result} other {Show # results}}"
 msgstr "{draftCount, plural, other {顯示 # 則結果}}"
+
+#: src/routes/reply.$id/index.tsx
+msgid "{otherReplyCount, plural, one {# other reply} other {# other replies}}"
+msgstr "{otherReplyCount, plural, other {另有 # 則回應}}"
 
 #: src/components/ArticleCard.tsx
 msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
@@ -93,6 +99,10 @@ msgstr "每週有 {userForwardingCount} 人發新訊息至資料庫"
 #: src/components/SiteFooter.tsx
 msgid "About Cofacts"
 msgstr "關於真的假的"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Added by {editor}"
+msgstr "{editor} 加的"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Advanced"
@@ -255,6 +265,10 @@ msgstr "Cofacts 是台灣公民科技社群 g0v 的其中一個專案，鼓勵�
 msgid "Cofacts leads in media literacy education and fact-checking skills training. We encourage every individual to do research on information and face misinformation with an active attitude."
 msgstr "帶動媒體識讀教育與事實查核的能力，鼓勵人人做研究，一同討論各方意見，正面面對不實訊息。"
 
+#: src/components/LicenseNotice.tsx
+msgid "Cofacts message reporting chatbot and crowd-sourced fact-checking community"
+msgstr "「Cofacts 真的假的」訊息回報機器人與查證協作社群"
+
 #: src/routes/(home)/-components/SectionContribute.tsx
 msgid "Cofacts needs all of you to help our current program to be more efficient and complete. This collaborate program cannot be completed by a small community, we need everyone to contribute, write codes, bust hoaxes and research. Self-motivated researching and responding is the way to transcend this program into something great."
 msgstr "Cofacts 需要大家一起來幫忙讓目前的專案做得更好更完整。\n"
@@ -299,6 +313,7 @@ msgstr "已複製"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
+#: src/routes/reply.$id/index.tsx
 msgid "Copied to clipboard!"
 msgstr "已複製到剪貼簿！"
 
@@ -331,6 +346,10 @@ msgctxt "landing page"
 msgid "Count me in!"
 msgstr "算我一個！"
 
+#: src/components/LicenseNotice.tsx
+msgid "Creative Commons Attribution-ShareAlike 4.0"
+msgstr "CC授權 姓名標示-相同方式分享 4.0"
+
 #: src/routes/(home)/-components/SectionHow.tsx
 msgctxt "landing page"
 msgid "Crowdsourced and Diverse"
@@ -344,6 +363,14 @@ msgstr "群眾協作"
 msgctxt "Time range dropdown"
 msgid "Custom"
 msgstr "自訂範圍"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Delete this reply"
+msgstr "刪除這則回應"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Deleted by its author"
+msgstr "此回應已被原作者刪除"
 
 #: src/routes/(guide)/-components/QACard.tsx
 msgid "Details"
@@ -758,6 +785,14 @@ msgstr "登入真的假的網站，歡迎加入最大的事實查核社群！一
 msgid "Log in to the website or browse and check on LINE"
 msgstr "登入網站 或在LINE 上瀏覽查核"
 
+#: src/routes/reply.$id/index.tsx
+msgid "Log in to view content"
+msgstr "登入後查看內容"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Login"
+msgstr "登入"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Look for suspicious articles that may require further fact-checking"
 msgstr "尋找需要協助闢謠的可疑文章"
@@ -797,6 +832,10 @@ msgstr "可疑訊息"
 msgctxt "search type"
 msgid "Messages"
 msgstr "訊息"
+
+#: src/routes/reply.$id/index.tsx
+msgid "More messages may use this reply: only some of them are listed."
+msgstr "可能還有其他訊息使用這則回應，這裡只列出其中一部分。"
 
 #: src/routes/(lists)/-lib.ts
 msgid "Most asked"
@@ -838,6 +877,10 @@ msgstr "無法預覽"
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "No replies match these filters."
 msgstr "沒有符合條件的回應。"
+
+#: src/routes/reply.$id/-components/SimilarReplies.tsx
+msgid "No similar replies found"
+msgstr "沒有相似的回應"
 
 #: src/routes/(lists)/-lib.ts
 msgid "No useful reply yet"
@@ -988,6 +1031,7 @@ msgstr "取消主題「{title}」"
 
 #. placeholder {0}: formatDate(created, new Date(now), locale)
 #: src/components/FactCheckReply.tsx
+#: src/routes/reply.$id/index.tsx
 msgid "Replied <0>{0}</0>"
 msgstr "回應於 <0>{0}</0>"
 
@@ -1013,9 +1057,17 @@ msgctxt "search type"
 msgid "Replies"
 msgstr "回應"
 
+#: src/routes/reply.$id/index.tsx
+msgid "Reply deleted."
+msgstr "已刪除這則回應。"
+
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Reply list"
 msgstr "回應列表"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Reply restored."
+msgstr "已恢復這則回應。"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Report"
@@ -1045,6 +1097,10 @@ msgstr "我送出的"
 #: src/components/ArticleStats.tsx
 msgid "reports"
 msgstr "回報"
+
+#: src/routes/reply.$id/index.tsx
+msgid "Restore this reply"
+msgstr "恢復這則回應"
 
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
@@ -1128,6 +1184,10 @@ msgstr "分享你查到的資訊吧！"
 msgid "Share this message to Cofacts"
 msgstr "分享轉傳訊息到「真的假的」機器人"
 
+#: src/routes/reply.$id/index.tsx
+msgid "Shared!"
+msgstr "分享成功！"
+
 #: src/components/ExpandableText.tsx
 msgid "Show Less"
 msgstr "收合全文"
@@ -1140,9 +1200,17 @@ msgstr "閱讀全文"
 msgid "Show results"
 msgstr "顯示結果"
 
+#: src/routes/reply.$id/-components/SimilarReplies.tsx
+msgid "Similar replies"
+msgstr "相似回應"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Some messages are very short and clueless yet reported by many users, indicating that the contents may not be spams out of several single users."
 msgstr "有些訊息特別短、沒頭沒尾的，卻有很多人回報，代表這不是單一使用者亂輸入的。"
+
+#: src/routes/reply.$id/index.tsx
+msgid "someone"
+msgstr "有人"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Sort by"
@@ -1208,6 +1276,14 @@ msgstr "文字"
 msgid "Thanks for your feedback"
 msgstr "感謝你的回饋"
 
+#: src/routes/reply.$id/index.tsx
+msgid "That didn't work. Please try again later."
+msgstr "沒有成功，請稍後再試。"
+
+#: src/components/LicenseNotice.tsx
+msgid "The content above by <0>{author}</0> is licensed under <1>{license} ({TERMS_SHORT_LICENSE})</1>, the community name and the provenance link for each item shall be fully cited for further reproduction or redistribution."
+msgstr "以上內容由<0>{author}</0>提供，以 <1>{license} ({TERMS_SHORT_LICENSE})</1> 釋出，於後續重製或散布時，原社群顯名及每一則查證的出處連結皆必須被完整引用。"
+
 #: src/routes/(guide)/about.tsx
 msgid "The core idea of this project is to make diverse voices easier to be listened to. We believe that fact-checking contents corresponding to rumors on the Internet, personal opinions and following reply articles are all \"diverse voices\". A person may believe online rumors because they have not been exposed to diverse voices, or are unwilling to reach to different voices. However, even if a person is willing to reach diverse voices, the threshold for actions remains very high."
 msgstr "這個專案最核心的想法，就是希望讓「不同的聲音」更容易被看見。網路謠言相對應的闢謠文章、以及個人意見與相對應得「回覆」文，都是一種「不同的聲音」。一個人會去相信網路謠言，或許是因為他沒有接觸過不同的聲音，或不願意去接觸不同的聲音。只是，即使一個人樂意接觸不同的聲音，其實門檻還是很高的。"
@@ -1224,6 +1300,10 @@ msgstr "第一步就從選擇「含有不實訊息」開始"
 #: src/components/ArticleMedia.tsx
 msgid "The image can't be shown right now."
 msgstr "圖片暫時無法顯示"
+
+#: src/routes/reply.$id/index.tsx
+msgid "The reply is used in the following messages"
+msgstr "此查核回應尚被用於以下的可疑訊息"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "The step is to compile and present the materials and findings that you have been put efforts in.\n"
@@ -1254,6 +1334,10 @@ msgstr "這則是影片訊息，點開查看原始影片"
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "This is the world's first chatbot capable of fact-checking and supports open source code. Send it any questionable messages you found. Add the bot as your friend and receive its welcoming messages. Cofacts wants to be your good friend!"
 msgstr "這是世界上第一個具備查證謠言能力又支持開放原始碼的聊天機器人，遇到任何可疑的訊息都可以直接發給他。把它當成你最好的朋友加入好友後會有歡迎通知，機器人想要跟你當超級好朋友！"
+
+#: src/routes/reply.$id/index.tsx
+msgid "This reply"
+msgstr "本篇回應"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "This type of information is probably shared with videos or images in communication apps but only the text was reported. You can copy and paste the text part to the Facebook or other search tools to see if any users had publicly shared relevant graphics and texts, trying to get close to the context of the reported materials."
