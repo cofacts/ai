@@ -27,6 +27,7 @@ import { Route as AiSessionSessionIdRouteImport } from './routes/ai/session.$ses
 import { Route as ApiAuthCallbackRouteImport } from './routes/api/auth/callback'
 import { Route as ArticleIdIndexRouteImport } from './routes/article.$id/index'
 import { Route as ArticleIdOgDotpngRouteImport } from './routes/article.$id/og[.]png'
+import { Route as ReplyIdIndexRouteImport } from './routes/reply.$id/index'
 import { Route as ApiRunsSessionIdCancelRouteImport } from './routes/api/runs.$sessionId.cancel'
 import { Route as ApiRunsSessionIdEventsRouteImport } from './routes/api/runs.$sessionId.events'
 import { Route as ApiRunsSessionIdStartRouteImport } from './routes/api/runs.$sessionId.start'
@@ -122,6 +123,11 @@ const ArticleIdOgDotpngRoute = ArticleIdOgDotpngRouteImport.update({
   path: '/article/$id/og.png',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReplyIdIndexRoute = ReplyIdIndexRouteImport.update({
+  id: '/reply/$id/',
+  path: '/reply/$id/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiRunsSessionIdCancelRoute = ApiRunsSessionIdCancelRouteImport.update({
   id: '/api/runs/$sessionId/cancel',
   path: '/api/runs/$sessionId/cancel',
@@ -163,6 +169,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/article/$id/og.png': typeof ArticleIdOgDotpngRoute
   '/article/$id/': typeof ArticleIdIndexRoute
+  '/reply/$id/': typeof ReplyIdIndexRoute
   '/api/runs/$sessionId/cancel': typeof ApiRunsSessionIdCancelRoute
   '/api/runs/$sessionId/events': typeof ApiRunsSessionIdEventsRoute
   '/api/runs/$sessionId/start': typeof ApiRunsSessionIdStartRoute
@@ -186,6 +193,7 @@ export interface FileRoutesByTo {
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/article/$id/og.png': typeof ArticleIdOgDotpngRoute
   '/article/$id': typeof ArticleIdIndexRoute
+  '/reply/$id': typeof ReplyIdIndexRoute
   '/api/runs/$sessionId/cancel': typeof ApiRunsSessionIdCancelRoute
   '/api/runs/$sessionId/events': typeof ApiRunsSessionIdEventsRoute
   '/api/runs/$sessionId/start': typeof ApiRunsSessionIdStartRoute
@@ -211,6 +219,7 @@ export interface FileRoutesById {
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/article/$id/og.png': typeof ArticleIdOgDotpngRoute
   '/article/$id/': typeof ArticleIdIndexRoute
+  '/reply/$id/': typeof ReplyIdIndexRoute
   '/api/runs/$sessionId/cancel': typeof ApiRunsSessionIdCancelRoute
   '/api/runs/$sessionId/events': typeof ApiRunsSessionIdEventsRoute
   '/api/runs/$sessionId/start': typeof ApiRunsSessionIdStartRoute
@@ -237,6 +246,7 @@ export interface FileRouteTypes {
     | '/api/auth/callback'
     | '/article/$id/og.png'
     | '/article/$id/'
+    | '/reply/$id/'
     | '/api/runs/$sessionId/cancel'
     | '/api/runs/$sessionId/events'
     | '/api/runs/$sessionId/start'
@@ -260,6 +270,7 @@ export interface FileRouteTypes {
     | '/api/auth/callback'
     | '/article/$id/og.png'
     | '/article/$id'
+    | '/reply/$id'
     | '/api/runs/$sessionId/cancel'
     | '/api/runs/$sessionId/events'
     | '/api/runs/$sessionId/start'
@@ -284,6 +295,7 @@ export interface FileRouteTypes {
     | '/api/auth/callback'
     | '/article/$id/og.png'
     | '/article/$id/'
+    | '/reply/$id/'
     | '/api/runs/$sessionId/cancel'
     | '/api/runs/$sessionId/events'
     | '/api/runs/$sessionId/start'
@@ -307,6 +319,7 @@ export interface RootRouteChildren {
   ApiAuthCallbackRoute: typeof ApiAuthCallbackRoute
   ArticleIdOgDotpngRoute: typeof ArticleIdOgDotpngRoute
   ArticleIdIndexRoute: typeof ArticleIdIndexRoute
+  ReplyIdIndexRoute: typeof ReplyIdIndexRoute
   ApiRunsSessionIdCancelRoute: typeof ApiRunsSessionIdCancelRoute
   ApiRunsSessionIdEventsRoute: typeof ApiRunsSessionIdEventsRoute
   ApiRunsSessionIdStartRoute: typeof ApiRunsSessionIdStartRoute
@@ -440,6 +453,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArticleIdOgDotpngRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reply/$id/': {
+      id: '/reply/$id/'
+      path: '/reply/$id'
+      fullPath: '/reply/$id/'
+      preLoaderRoute: typeof ReplyIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/runs/$sessionId/cancel': {
       id: '/api/runs/$sessionId/cancel'
       path: '/api/runs/$sessionId/cancel'
@@ -511,6 +531,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthCallbackRoute: ApiAuthCallbackRoute,
   ArticleIdOgDotpngRoute: ArticleIdOgDotpngRoute,
   ArticleIdIndexRoute: ArticleIdIndexRoute,
+  ReplyIdIndexRoute: ReplyIdIndexRoute,
   ApiRunsSessionIdCancelRoute: ApiRunsSessionIdCancelRoute,
   ApiRunsSessionIdEventsRoute: ApiRunsSessionIdEventsRoute,
   ApiRunsSessionIdStartRoute: ApiRunsSessionIdStartRoute,
