@@ -37,11 +37,6 @@ import {
   articleRelatedQuery,
   voteAiReply,
 } from './-related.functions'
-import {
-  articleReplyFeedbacksQuery,
-  updateArticleReplyStatus,
-  voteArticleReply,
-} from './-replies.functions'
 import { saveReplyRequest, voteReplyRequest } from './-replyRequests.functions'
 import {
   ARTICLE_SECTION_IDS,
@@ -53,7 +48,6 @@ import {
   ogImageVersion,
   ogReplyTypeCounts,
   replyAnchorId,
-  replyShareText,
   splitArticleReplies,
   summarizeText,
   visibleReplyRequests,
@@ -70,23 +64,23 @@ import type {
   GetArticleQuery,
   RelatedArticleItemFragment,
 } from '@/server/gql/graphql'
+import {
+  articleReplyFeedbacksQuery,
+  updateArticleReplyStatus,
+  voteArticleReply,
+} from '@/server/articleReplies.functions'
 
 import { FactCheckReply } from '@/components/FactCheckReply'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { DialogCloseButton } from '@/components/DialogCloseButton'
+import { LicenseNotice } from '@/components/LicenseNotice'
 import { useAuth } from '@/lib/auth'
 import { countCitations } from '@/lib/citations'
 import { getPageOrigin } from '@/lib/pageOrigin'
+import { replyShareText, shareOrCopy } from '@/lib/replyShare'
 import { canReportAbuse, getSpamReportUrl } from '@/lib/spamReport'
 import { cn } from '@/lib/utils'
-import {
-  TERMS_AUTHOR,
-  TERMS_AUTHOR_URL,
-  TERMS_LICENSE,
-  TERMS_LICENSE_URL,
-  TERMS_SHORT_LICENSE,
-} from '@/lib/terms'
 import { formatDate, formatDateTime } from '@/lib/timeAgo'
 import { cofactsExec } from '@/server/cofacts.server'
 import { graphql } from '@/server/gql'
@@ -842,19 +836,7 @@ function ArticleRepliesPanel({
         {statusMessage}
       </p>
 
-      {replies.length > 0 && (
-        <p className="text-type-caption text-text-secondary md:text-type-body-s">
-          以上內容由
-          <a href={TERMS_AUTHOR_URL} className="underline">
-            {TERMS_AUTHOR}
-          </a>
-          提供，以{' '}
-          <a href={TERMS_LICENSE_URL} className="underline">
-            {TERMS_LICENSE} ({TERMS_SHORT_LICENSE})
-          </a>{' '}
-          釋出，於後續重製或散布時，原社群顯名及每一則查證的出處連結皆必須被完整引用。
-        </p>
-      )}
+      {replies.length > 0 && <LicenseNotice />}
 
       <Dialog open={deletedOpen} onOpenChange={setDeletedOpen}>
         <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-spacing-16 overflow-hidden md:max-w-[720px]">
@@ -955,6 +937,8 @@ function ArticleReplyItem({
       text={reply?.text ?? ''}
       createdAt={articleReply.createdAt ?? ''}
       now={now}
+      // 「回應於 …」 opens the reply's own page, as on rumors-site.
+      replyHref={`/reply/${encodeURIComponent(replyId)}`}
       {...countCitations(reply?.articleReplies ?? [])}
       reference={reply?.reference}
       // The schema lets both a hyperlink and its url be null; a card needs a url.
@@ -1001,20 +985,10 @@ function ArticleReplyItem({
                 articleUrl: articleUrl(),
               })
               try {
-                if (typeof navigator.share === 'function') {
-                  await navigator.share({ text })
-                  onStatusMessage('分享成功！')
-                } else {
-                  await navigator.clipboard.writeText(text)
-                  onStatusMessage('已複製到剪貼簿！')
-                }
-              } catch (error) {
-                // Closing the share sheet is not a failure.
-                if (
-                  error instanceof DOMException &&
-                  error.name === 'AbortError'
-                )
-                  return
+                const result = await shareOrCopy(text)
+                if (result === 'shared') onStatusMessage('分享成功！')
+                if (result === 'copied') onStatusMessage('已複製到剪貼簿！')
+              } catch {
                 onStatusMessage('沒有成功，請稍後再試。')
               }
             }
