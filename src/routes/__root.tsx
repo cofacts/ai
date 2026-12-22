@@ -176,14 +176,13 @@ function RootNav() {
  * /articles/:id still mark their section as current.
  */
 function currentNavKey(pathname: string): SiteNavProps['current'] {
-  // Cofacts AI still lives at / and /session/* until Track 5 moves it to /ai.
-  if (pathname === '/' || pathname.startsWith('/session/')) return 'ai'
+  // The AI landing is at /ai; its sessions still live at /session/* for now.
+  if (pathname === '/ai' || pathname.startsWith('/session/')) return 'ai'
   return (Object.keys(NAV_LINKS) as Array<keyof typeof NAV_LINKS>).find(
     (key) => {
       const { href } = NAV_LINKS[key]
       return (
         href.startsWith('/') &&
-        href !== '/' &&
         (pathname === href || pathname.startsWith(`${href}/`))
       )
     },

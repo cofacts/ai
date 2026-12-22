@@ -17,7 +17,7 @@ import { Route as listsArticlesRouteImport } from './routes/(lists)/articles'
 import { Route as listsHoaxForYouRouteImport } from './routes/(lists)/hoax-for-you'
 import { Route as listsRepliesRouteImport } from './routes/(lists)/replies'
 import { Route as listsSearchRouteImport } from './routes/(lists)/search'
-import { Route as AiIndexRouteImport } from './routes/_ai/index'
+import { Route as AiAiRouteImport } from './routes/_ai/ai'
 import { Route as ReportIndexRouteImport } from './routes/report/index'
 import { Route as ReportArticleIdRouteImport } from './routes/report/$articleId'
 import { Route as ReportCheckRouteImport } from './routes/report/check'
@@ -69,9 +69,9 @@ const listsSearchRoute = listsSearchRouteImport.update({
   path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AiIndexRoute = AiIndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AiAiRoute = AiAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
   getParentRoute: () => AiRoute,
 } as any)
 const ReportIndexRoute = ReportIndexRouteImport.update({
@@ -132,7 +132,7 @@ const AiSessionSessionIdToolToolCallIdRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AiIndexRoute
+  '/': typeof AiRouteWithChildren
   '/terms': typeof TermsRoute
   '/about': typeof guideAboutRoute
   '/tutorial': typeof guideTutorialRoute
@@ -140,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/hoax-for-you': typeof listsHoaxForYouRoute
   '/replies': typeof listsRepliesRoute
   '/search': typeof listsSearchRoute
+  '/ai': typeof AiAiRoute
   '/report/$articleId': typeof ReportArticleIdRoute
   '/report/check': typeof ReportCheckRoute
   '/report/': typeof ReportIndexRoute
@@ -153,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof AiRouteWithChildren
   '/terms': typeof TermsRoute
   '/about': typeof guideAboutRoute
   '/tutorial': typeof guideTutorialRoute
@@ -160,9 +162,9 @@ export interface FileRoutesByTo {
   '/hoax-for-you': typeof listsHoaxForYouRoute
   '/replies': typeof listsRepliesRoute
   '/search': typeof listsSearchRoute
+  '/ai': typeof AiAiRoute
   '/report/$articleId': typeof ReportArticleIdRoute
   '/report/check': typeof ReportCheckRoute
-  '/': typeof AiIndexRoute
   '/report': typeof ReportIndexRoute
   '/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
@@ -183,9 +185,9 @@ export interface FileRoutesById {
   '/(lists)/hoax-for-you': typeof listsHoaxForYouRoute
   '/(lists)/replies': typeof listsRepliesRoute
   '/(lists)/search': typeof listsSearchRoute
+  '/_ai/ai': typeof AiAiRoute
   '/report/$articleId': typeof ReportArticleIdRoute
   '/report/check': typeof ReportCheckRoute
-  '/_ai/': typeof AiIndexRoute
   '/report/': typeof ReportIndexRoute
   '/_ai/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
@@ -207,6 +209,7 @@ export interface FileRouteTypes {
     | '/hoax-for-you'
     | '/replies'
     | '/search'
+    | '/ai'
     | '/report/$articleId'
     | '/report/check'
     | '/report/'
@@ -220,6 +223,7 @@ export interface FileRouteTypes {
     | '/session/$sessionId/tool/$toolCallId'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
     | '/terms'
     | '/about'
     | '/tutorial'
@@ -227,9 +231,9 @@ export interface FileRouteTypes {
     | '/hoax-for-you'
     | '/replies'
     | '/search'
+    | '/ai'
     | '/report/$articleId'
     | '/report/check'
-    | '/'
     | '/report'
     | '/session/$sessionId'
     | '/api/auth/callback'
@@ -249,9 +253,9 @@ export interface FileRouteTypes {
     | '/(lists)/hoax-for-you'
     | '/(lists)/replies'
     | '/(lists)/search'
+    | '/_ai/ai'
     | '/report/$articleId'
     | '/report/check'
-    | '/_ai/'
     | '/report/'
     | '/_ai/session/$sessionId'
     | '/api/auth/callback'
@@ -341,11 +345,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof listsSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_ai/': {
-      id: '/_ai/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof AiIndexRouteImport
+    '/_ai/ai': {
+      id: '/_ai/ai'
+      path: '/ai'
+      fullPath: '/ai'
+      preLoaderRoute: typeof AiAiRouteImport
       parentRoute: typeof AiRoute
     }
     '/report/': {
@@ -440,12 +444,12 @@ const AiSessionSessionIdRouteWithChildren =
   AiSessionSessionIdRoute._addFileChildren(AiSessionSessionIdRouteChildren)
 
 interface AiRouteChildren {
-  AiIndexRoute: typeof AiIndexRoute
+  AiAiRoute: typeof AiAiRoute
   AiSessionSessionIdRoute: typeof AiSessionSessionIdRouteWithChildren
 }
 
 const AiRouteChildren: AiRouteChildren = {
-  AiIndexRoute: AiIndexRoute,
+  AiAiRoute: AiAiRoute,
   AiSessionSessionIdRoute: AiSessionSessionIdRouteWithChildren,
 }
 

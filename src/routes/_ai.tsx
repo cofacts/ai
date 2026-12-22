@@ -8,7 +8,7 @@ import { useAuth } from '@/lib/auth'
 /**
  * The Cofacts AI area: login gate, session sidebar, and the chat that scrolls inside its panels.
  *
- * Temporary location. `_ai` is a pathless layout, so the AI pages still live at `/` and
+ * Temporary location. `_ai` is a pathless layout, so the AI pages live at `/ai` (moved off `/` for the home page) and
  * `/session/*` as on the old cofacts.ai. Track 5 moves this folder to `routes/ai/` (URLs become
  * `/ai/*`, kb Phase 3 §2.2 / §3.4); the old `/session/*` URLs then redirect there (Track 6).
  */
