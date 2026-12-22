@@ -131,3 +131,7 @@ See Decision Outcome.
   [#226](https://github.com/cofacts/ai/pull/226).
 - Revisit if sub-agents keep misjudging dates because the writer does not pass the date on, or if
   something other than the chat UI becomes a main client of the writer.
+- 2026-12-23: the proofreaders did keep misjudging dates
+  ([#255](https://github.com/cofacts/ai/issues/255)), so they now get today's date in Taiwan from a
+  before-model callback (`append_today` in `adk/cofacts_ai/agent.py`). Each proofreader call is a
+  new one-message session on Gemini, so this changes no cached turn.

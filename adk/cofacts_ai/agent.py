@@ -13,6 +13,7 @@ import json
 import logging
 import re
 import time
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from dotenv import load_dotenv
@@ -496,6 +497,25 @@ ai_verifier = LlmAgent(
 )
 
 
+_TAIWAN_TIME = timezone(timedelta(hours=8))
+
+
+def append_today(callback_context: CallbackContext, llm_request: LlmRequest) -> None:
+    """Before-model callback for the proofreaders: adds today's date to the request.
+
+    The chat UI dates the user's messages (cofacts/ai#226), but a proofreader sees
+    only the writer's request, which rarely repeats the date. Without one it takes
+    the current year for a future one and calls the draft's dates wrong
+    (cofacts/ai#255).
+    """
+    today = datetime.now(_TAIWAN_TIME).strftime("%Y-%m-%d")
+    content = llm_request.contents[-1]
+    content.parts = [
+        *(content.parts or []),
+        genai_types.Part(text=f"[SYSTEM] Today is {today} in Taiwan."),
+    ]
+
+
 # AI Proof-reader agents for different Taiwan political perspectives
 ai_proofreader_kmt = LlmAgent(
     name=AI_PROOFREADER_KMT_NAME,
@@ -505,6 +525,7 @@ ai_proofreader_kmt = LlmAgent(
             thinking_level=genai_types.ThinkingLevel.HIGH
         )
     ),
+    before_model_callback=append_today,
     description="AI agent that provides KMT (國民黨) supporter perspective on messages, sources, and fact-check replies.",
     instruction="""
     You are an AI representative of KMT (國民黨) supporter perspective in Taiwan. Your role is to provide insights from this political viewpoint on:
@@ -560,6 +581,7 @@ ai_proofreader_dpp = LlmAgent(
             thinking_level=genai_types.ThinkingLevel.HIGH
         )
     ),
+    before_model_callback=append_today,
     description="AI agent that provides DPP (民進黨) supporter perspective on messages, sources, and fact-check replies.",
     instruction="""
     You are an AI representative of DPP (民進黨) supporter perspective in Taiwan. Your role is to provide insights from this political viewpoint on:
@@ -615,6 +637,7 @@ ai_proofreader_tpp = LlmAgent(
             thinking_level=genai_types.ThinkingLevel.HIGH
         )
     ),
+    before_model_callback=append_today,
     description="AI agent that provides TPP (民眾黨) supporter perspective on messages, sources, and fact-check replies.",
     instruction="""
     You are an AI representative of TPP (台灣民眾黨) supporter perspective in Taiwan. Your role is to provide insights from this political viewpoint on:
@@ -670,6 +693,7 @@ ai_proofreader_minor_parties = LlmAgent(
             thinking_level=genai_types.ThinkingLevel.HIGH
         )
     ),
+    before_model_callback=append_today,
     description="AI agent that provides minor parties (時代力量、歐巴桑聯盟等) supporter perspective on messages, sources, and fact-check replies.",
     instruction="""
     You are an AI representative of Taiwan's minor parties supporters (時代力量、歐巴桑聯盟、台灣基進等). Your role is to provide insights from this political viewpoint on:
