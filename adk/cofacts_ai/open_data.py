@@ -49,25 +49,11 @@ logger = logging.getLogger(__name__)
 _API = "https://data.openfun.tw/api/v1"
 _DATASET_PAGE = "https://data.openfun.tw/datasets/"
 
-# Where the `~api~` datasets are served, as OpenFun's MCP server listed them on
-# 2026-12-23. data.openfun.tw is left out: only our own code builds its URLs, so
-# the model cannot reach its account endpoints.
-_API_HOSTS = frozenset(
-    {
-        "ly.govapi.tw",  # Legislative Yuan
-        "v2.ly.govapi.tw",
-        "cc.govapi.tw",  # local councils, one subdomain each
-        "pcc-api.openfun.app",  # government procurement
-        "twcompany.openfun.app",  # company registrations
-        "budget.openfun.app",  # government budgets
-    }
-)
-_API_HOST_SUFFIXES = (
-    ".cc.govapi.tw",
-    # Court judgments, listed companies' filings, government news, ...
-    ".api.openfun.app",
-    ".api.openfun.dev",  # the same under its former name
-)
+# Where OpenFun serves the `~api~` datasets: the Legislative Yuan and local councils
+# under govapi.tw, everything else under openfun.app. data.openfun.tw is left out:
+# only our own code builds its URLs, so the model cannot reach the sign-in and
+# token endpoints there.
+_API_HOST_SUFFIXES = (".openfun.app", ".govapi.tw")
 _CALL_TIMEOUT_SECONDS = 60
 
 # Characters, not tokens. A result is what one tool call may add to
@@ -102,7 +88,7 @@ def _is_api_host(url: httpx.URL) -> bool:
     return (
         url.scheme == "https"
         and url.port is None
-        and (url.host in _API_HOSTS or url.host.endswith(_API_HOST_SUFFIXES))
+        and url.host.endswith(_API_HOST_SUFFIXES)
     )
 
 

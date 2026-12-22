@@ -108,12 +108,11 @@ state. The verifier's instruction forbids describing media that was not actually
 `ai_open_data` (`adk/cofacts_ai/open_data.py`) queries OpenFun's REST API. OpenFun ignores a
 condition it doesn't know and answers with the whole table, so the tools check conditions
 against the dataset's schema and turn such answers into errors. The model picks the address of
-some calls, so the token only goes to a fixed list of OpenFun hosts (`_API_HOSTS`); a dataset
-on a new host needs a line there. The agent's `sources` and `query_records` (each query with
-the data it returned) are built by code from the tool results. `query_records` never reaches
-the writer's model: when the writer cites an `open_data` result to the verifier,
-`writer_citations.py` appends the records, so the verifier checks the claims against the data
-itself.
+some calls, so those calls, which carry the token, are limited to OpenFun's API domains
+(`_API_HOST_SUFFIXES`). The agent's `sources` and `query_records` (each query with the data it
+returned) are built by code from the tool results. `query_records` never reaches the writer's
+model: when the writer cites an `open_data` result to the verifier, `writer_citations.py`
+appends the records, so the verifier checks the claims against the data itself.
 
 Each `AgentTool` call is a **fresh, stateless, single-message session** — a sub-agent sees only
 that call's `request` string. So every tool result is stamped with a footnote id (`cite_as`, e.g.
