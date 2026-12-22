@@ -912,6 +912,10 @@ msgctxt "Tutorial"
 msgid "I'd Review"
 msgstr "噂を確認したい"
 
+#: src/routes/ai/index.tsx
+msgid "If it is not on Cofacts yet, report it first."
+msgstr "まだ Cofacts にない情報は、先に報告してください。"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "If you can't find contents you are interested in responding, try the topic filter! Click the topic filter, and the contents tagged by the topic keywords will be listed.\n"
 "Some tags have little relevance to professional realms, such as petition, crowd support, BOLO (be on the lookout), donation, commercial advertising, message scam, etc. There are tags related to public affairs, such as preferential measures, new regulations, publicity of policies, gender issues, China's influence, policy of agriculture, forestry, fishery and animal husbandry. In addition, there are topics like transnational interaction, COVID-19 pandemic and so forth that are waiting for professionals in specific areas to review."
@@ -1325,6 +1329,10 @@ msgstr "動画の場面一覧、全12コマ"
 msgid "Past editor's meetups"
 msgstr "これまでの編集者ミートアップ"
 
+#: src/routes/ai/index.tsx
+msgid "Paste a Cofacts message link, such as https://cofacts.tw/article/…"
+msgstr "Cofacts の情報のリンクを貼り付けてください（例：https://cofacts.tw/article/…）"
+
 #: src/routes/(lists)/search.tsx
 msgid "Paste a message or type some words"
 msgstr "情報を貼り付けるか、キーワードを入力"
@@ -1341,6 +1349,10 @@ msgstr "受け取った情報を貼り付けるか、その一部を入力する
 msgctxt "landing page"
 msgid "Paste a suspicious text message below"
 msgstr "以下に怪しい情報を貼り付けよう"
+
+#: src/components/WelcomeHero.tsx
+msgid "Paste the Cofacts link of a suspicious message, and the AI helps you fact-check it and write a reply."
+msgstr "疑わしい情報の Cofacts リンクを貼り付けると、AI が検証とリプライの作成をお手伝いします。"
 
 #: src/routes/report/-lib.ts
 msgid "Paste the link to a message going around to see whether someone has reported it and whether it has a fact-check reply, or ask everyone to look into it."
@@ -1389,6 +1401,10 @@ msgstr "「コメントする」を開き、これまでに見つけた資料を
 #: src/routes/article.$id/reply.new.tsx
 msgid "Please login first."
 msgstr "ログインをお願いします。"
+
+#: src/routes/ai/index.tsx
+msgid "Please paste the message's Cofacts link"
+msgstr "この情報の Cofacts リンクを貼り付けてください"
 
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Please provide reply text."
@@ -1540,6 +1556,7 @@ msgstr "リプライの種類"
 msgid "Report"
 msgstr "通報"
 
+#: src/routes/ai/index.tsx
 #: src/routes/report/-lib.ts
 msgid "Report a suspicious message"
 msgstr "怪しい情報を報告"
@@ -2109,6 +2126,10 @@ msgstr "ウェブ閲覧 {totalWebVisits} 回"
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
 msgstr "過去 30 日間のウェブ閲覧は {totalWebVisits} 回、LINE での質問は {totalLineVisits} 回"
+
+#: src/components/WelcomeHero.tsx
+msgid "Welcome to Cofacts.ai"
+msgstr "Cofacts.ai へようこそ"
 
 #: src/routes/(guide)/about.tsx
 msgid "What is Cofacts"

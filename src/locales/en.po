@@ -908,6 +908,10 @@ msgctxt "Tutorial"
 msgid "I'd Review"
 msgstr "I'd Review"
 
+#: src/routes/ai/index.tsx
+msgid "If it is not on Cofacts yet, report it first."
+msgstr "If it is not on Cofacts yet, report it first."
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "If you can't find contents you are interested in responding, try the topic filter! Click the topic filter, and the contents tagged by the topic keywords will be listed.\n"
 "Some tags have little relevance to professional realms, such as petition, crowd support, BOLO (be on the lookout), donation, commercial advertising, message scam, etc. There are tags related to public affairs, such as preferential measures, new regulations, publicity of policies, gender issues, China's influence, policy of agriculture, forestry, fishery and animal husbandry. In addition, there are topics like transnational interaction, COVID-19 pandemic and so forth that are waiting for professionals in specific areas to review."
@@ -1322,6 +1326,10 @@ msgstr "Overview of the video in 12 frames"
 msgid "Past editor's meetups"
 msgstr "Past editor's meetups"
 
+#: src/routes/ai/index.tsx
+msgid "Paste a Cofacts message link, such as https://cofacts.tw/article/…"
+msgstr "Paste a Cofacts message link, such as https://cofacts.tw/article/…"
+
 #: src/routes/(lists)/search.tsx
 msgid "Paste a message or type some words"
 msgstr "Paste a message or type some words"
@@ -1338,6 +1346,10 @@ msgstr "Paste a message you received, or type some words from it, to find it and
 msgctxt "landing page"
 msgid "Paste a suspicious text message below"
 msgstr "Paste a suspicious text message below"
+
+#: src/components/WelcomeHero.tsx
+msgid "Paste the Cofacts link of a suspicious message, and the AI helps you fact-check it and write a reply."
+msgstr "Paste the Cofacts link of a suspicious message, and the AI helps you fact-check it and write a reply."
 
 #: src/routes/report/-lib.ts
 msgid "Paste the link to a message going around to see whether someone has reported it and whether it has a fact-check reply, or ask everyone to look into it."
@@ -1386,6 +1398,10 @@ msgstr "Please click \"Comment\", put the information and materials you have fou
 #: src/routes/article.$id/reply.new.tsx
 msgid "Please login first."
 msgstr "Please login first."
+
+#: src/routes/ai/index.tsx
+msgid "Please paste the message's Cofacts link"
+msgstr "Please paste the message's Cofacts link"
 
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Please provide reply text."
@@ -1537,6 +1553,7 @@ msgstr "Reply type"
 msgid "Report"
 msgstr "Report"
 
+#: src/routes/ai/index.tsx
 #: src/routes/report/-lib.ts
 msgid "Report a suspicious message"
 msgstr "Report a suspicious message"
@@ -2103,6 +2120,10 @@ msgstr "Web visits: {totalWebVisits}"
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
 msgstr "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
+
+#: src/components/WelcomeHero.tsx
+msgid "Welcome to Cofacts.ai"
+msgstr "Welcome to Cofacts.ai"
 
 #: src/routes/(guide)/about.tsx
 msgid "What is Cofacts"

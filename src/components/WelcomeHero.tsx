@@ -1,8 +1,11 @@
+import { useLingui } from '@lingui/react/macro'
+
 interface WelcomeHeroProps {
   children?: React.ReactNode
 }
 
 export function WelcomeHero({ children }: WelcomeHeroProps) {
+  const { t } = useLingui()
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-spacing-24">
       <div className="max-w-2xl w-full text-center space-y-spacing-24">
@@ -10,10 +13,10 @@ export function WelcomeHero({ children }: WelcomeHeroProps) {
           C
         </div>
         <h1 className="text-type-heading-m font-bold text-text-primary">
-          歡迎使用 Cofacts.ai
+          {t`Welcome to Cofacts.ai`}
         </h1>
         <p className="text-text-secondary">
-          貼上可疑訊息或 Cofacts 文章連結，AI 協助您進行查核、撰寫回應。
+          {t`Paste the Cofacts link of a suspicious message, and the AI helps you fact-check it and write a reply.`}
         </p>
       </div>
 

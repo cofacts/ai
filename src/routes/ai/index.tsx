@@ -1,10 +1,14 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useLingui } from '@lingui/react/macro'
 import { sendChatMessage } from '@/lib/chatCache'
 import { createSession } from '@/lib/chatSessions.functions'
 import { ChatInput } from '@/components/ChatInput'
 import { WelcomeHero } from '@/components/WelcomeHero'
+import { toast } from '@/components/ui/toast'
 import { isAuthExpiredError } from '@/lib/authExpired'
+
+const COFACTS_ARTICLE_URL = /\bcofacts\.(tw|ai)\/article\/[\w-]/i
 
 export const Route = createFileRoute('/ai/')({
   component: LandingPage,
@@ -13,6 +17,7 @@ export const Route = createFileRoute('/ai/')({
 function LandingPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { t } = useLingui()
 
   const sendMutation = useMutation({
     mutationFn: async ({
@@ -48,9 +53,24 @@ function LandingPage() {
   return (
     <WelcomeHero>
       <ChatInput
-        onSend={(text, files) => sendMutation.mutate({ text, files })}
+        onSend={(text, files) => {
+          // The AI starts from a message on Cofacts, so the first message needs its link.
+          if (!COFACTS_ARTICLE_URL.test(text)) {
+            toast.add({
+              type: 'warning',
+              title: t`Please paste the message's Cofacts link`,
+              description: t`If it is not on Cofacts yet, report it first.`,
+              actionProps: {
+                children: t`Report a suspicious message`,
+                onClick: () => void navigate({ to: '/report' }),
+              },
+            })
+            return Promise.resolve(false) // ChatInput puts the message back.
+          }
+          sendMutation.mutate({ text, files })
+        }}
         disabled={sendMutation.isPending}
-        placeholder="貼上想查核的訊息，或輸入 Cofacts 文章連結 (https://cofacts.tw/article/...)..."
+        placeholder={t`Paste a Cofacts message link, such as https://cofacts.tw/article/…`}
       />
       {inlineError && (
         <div className="mt-spacing-8 text-type-body-s text-status-incorrect text-center">
