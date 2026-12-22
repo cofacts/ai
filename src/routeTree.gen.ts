@@ -13,6 +13,7 @@ import { Route as AiRouteImport } from './routes/_ai'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as guideAboutRouteImport } from './routes/(guide)/about'
 import { Route as guideTutorialRouteImport } from './routes/(guide)/tutorial'
+import { Route as homeIndexRouteImport } from './routes/(home)/index'
 import { Route as listsArticlesRouteImport } from './routes/(lists)/articles'
 import { Route as listsHoaxForYouRouteImport } from './routes/(lists)/hoax-for-you'
 import { Route as listsRepliesRouteImport } from './routes/(lists)/replies'
@@ -47,6 +48,11 @@ const guideAboutRoute = guideAboutRouteImport.update({
 const guideTutorialRoute = guideTutorialRouteImport.update({
   id: '/(guide)/tutorial',
   path: '/tutorial',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const homeIndexRoute = homeIndexRouteImport.update({
+  id: '/(home)/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const listsArticlesRoute = listsArticlesRouteImport.update({
@@ -132,7 +138,7 @@ const AiSessionSessionIdToolToolCallIdRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AiRouteWithChildren
+  '/': typeof homeIndexRoute
   '/terms': typeof TermsRoute
   '/about': typeof guideAboutRoute
   '/tutorial': typeof guideTutorialRoute
@@ -154,7 +160,7 @@ export interface FileRoutesByFullPath {
   '/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof AiRouteWithChildren
+  '/': typeof homeIndexRoute
   '/terms': typeof TermsRoute
   '/about': typeof guideAboutRoute
   '/tutorial': typeof guideTutorialRoute
@@ -188,6 +194,7 @@ export interface FileRoutesById {
   '/_ai/ai': typeof AiAiRoute
   '/report/$articleId': typeof ReportArticleIdRoute
   '/report/check': typeof ReportCheckRoute
+  '/(home)/': typeof homeIndexRoute
   '/report/': typeof ReportIndexRoute
   '/_ai/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
@@ -256,6 +263,7 @@ export interface FileRouteTypes {
     | '/_ai/ai'
     | '/report/$articleId'
     | '/report/check'
+    | '/(home)/'
     | '/report/'
     | '/_ai/session/$sessionId'
     | '/api/auth/callback'
@@ -278,6 +286,7 @@ export interface RootRouteChildren {
   listsSearchRoute: typeof listsSearchRoute
   ReportArticleIdRoute: typeof ReportArticleIdRoute
   ReportCheckRoute: typeof ReportCheckRoute
+  homeIndexRoute: typeof homeIndexRoute
   ReportIndexRoute: typeof ReportIndexRoute
   ApiAuthCallbackRoute: typeof ApiAuthCallbackRoute
   ArticleIdOgDotpngRoute: typeof ArticleIdOgDotpngRoute
@@ -315,6 +324,13 @@ declare module '@tanstack/react-router' {
       path: '/tutorial'
       fullPath: '/tutorial'
       preLoaderRoute: typeof guideTutorialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(home)/': {
+      id: '/(home)/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof homeIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(lists)/articles': {
@@ -466,6 +482,7 @@ const rootRouteChildren: RootRouteChildren = {
   listsSearchRoute: listsSearchRoute,
   ReportArticleIdRoute: ReportArticleIdRoute,
   ReportCheckRoute: ReportCheckRoute,
+  homeIndexRoute: homeIndexRoute,
   ReportIndexRoute: ReportIndexRoute,
   ApiAuthCallbackRoute: ApiAuthCallbackRoute,
   ArticleIdOgDotpngRoute: ArticleIdOgDotpngRoute,
