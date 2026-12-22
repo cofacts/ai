@@ -509,6 +509,10 @@ msgstr "搜尋範圍"
 msgid "Search results"
 msgstr "搜尋結果"
 
+#: src/routes/terms.tsx
+msgid "See <0>GitHub</0> for other revisions of the user agreement."
+msgstr "使用者條款的其他版本請見 <0>GitHub</0>。"
+
 #: src/components/ReactionGroup.tsx
 msgid "See Reasons"
 msgstr "看理由"
@@ -577,6 +581,10 @@ msgstr "感謝你的回饋"
 msgid "The image can't be shown right now."
 msgstr "圖片暫時無法顯示"
 
+#: src/routes/terms.tsx
+msgid "The user agreement of the Cofacts website, covering copyright, disputes over content, and privacy and personal data."
+msgstr "Cofacts 真的假的網站的使用者條款，包含著作權、資料爭議申訴、隱私及個人資料等規範。"
+
 #: src/components/ArticleMedia.tsx
 msgid "This is a video message. Open it to see the original video."
 msgstr "這則是影片訊息，點開查看原始影片"
@@ -605,6 +613,10 @@ msgstr "{totalVisits} 次瀏覽"
 msgctxt "TrendPlot"
 msgid "Unknown"
 msgstr "未知來源"
+
+#: src/routes/terms.tsx
+msgid "User Agreement"
+msgstr "使用者條款"
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Via Feedrabbit"

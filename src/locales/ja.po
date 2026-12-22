@@ -509,6 +509,10 @@ msgstr "検索対象"
 msgid "Search results"
 msgstr "検索結果"
 
+#: src/routes/terms.tsx
+msgid "See <0>GitHub</0> for other revisions of the user agreement."
+msgstr "ユーザー規約の過去の版は <0>GitHub</0> で確認できます。"
+
 #: src/components/ReactionGroup.tsx
 msgid "See Reasons"
 msgstr "理由を見る"
@@ -577,6 +581,10 @@ msgstr "フィードバックありがとうございます"
 msgid "The image can't be shown right now."
 msgstr "現在、画像を表示できません。"
 
+#: src/routes/terms.tsx
+msgid "The user agreement of the Cofacts website, covering copyright, disputes over content, and privacy and personal data."
+msgstr "Cofacts のウェブサイトのユーザー規約です。著作権、内容に関する異議申し立て、プライバシーと個人情報について定めています。"
+
 #: src/components/ArticleMedia.tsx
 msgid "This is a video message. Open it to see the original video."
 msgstr "動画です。開いて元の動画をご覧ください。"
@@ -605,6 +613,10 @@ msgstr "閲覧 {totalVisits} 回"
 msgctxt "TrendPlot"
 msgid "Unknown"
 msgstr "不明な情報源"
+
+#: src/routes/terms.tsx
+msgid "User Agreement"
+msgstr "ユーザー規約"
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Via Feedrabbit"

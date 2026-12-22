@@ -509,6 +509,10 @@ msgstr "Search in"
 msgid "Search results"
 msgstr "Search results"
 
+#: src/routes/terms.tsx
+msgid "See <0>GitHub</0> for other revisions of the user agreement."
+msgstr "See <0>GitHub</0> for other revisions of the user agreement."
+
 #: src/components/ReactionGroup.tsx
 msgid "See Reasons"
 msgstr "See Reasons"
@@ -577,6 +581,10 @@ msgstr "Thanks for your feedback"
 msgid "The image can't be shown right now."
 msgstr "The image can't be shown right now."
 
+#: src/routes/terms.tsx
+msgid "The user agreement of the Cofacts website, covering copyright, disputes over content, and privacy and personal data."
+msgstr "The user agreement of the Cofacts website, covering copyright, disputes over content, and privacy and personal data."
+
 #: src/components/ArticleMedia.tsx
 msgid "This is a video message. Open it to see the original video."
 msgstr "This is a video message. Open it to see the original video."
@@ -605,6 +613,10 @@ msgstr "Total views: {totalVisits}"
 msgctxt "TrendPlot"
 msgid "Unknown"
 msgstr "Unknown source"
+
+#: src/routes/terms.tsx
+msgid "User Agreement"
+msgstr "User Agreement"
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Via Feedrabbit"
