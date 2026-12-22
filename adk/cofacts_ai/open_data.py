@@ -3,12 +3,12 @@
 
 OpenFun puts a few thousand Taiwanese public datasets -- company registrations,
 election results, Legislative Yuan records, government procurement, court
-judgments, laws, official statistics -- behind one MCP server. ai_open_data
-queries it so that its bulky answers (a dataset's guide alone can be 25K
-characters) stay out of the writer's context.
+judgments, laws, official statistics -- behind one REST API, plus a handful of
+APIs on hosts of their own. ai_open_data queries them so that their bulky answers
+(a dataset's guide alone can be 25K characters) stay out of the writer's context.
 
-The tools here are ours rather than the server's own, exposed through ADK's
-``McpToolset``, for three reasons:
+OpenFun also has an MCP server with much the same tools. We do not use it,
+because its answers would need the same handling:
 
 - **A query that is wrong must fail.** OpenFun ignores conditions it does not
   understand and answers with the whole table, mostly without a warning: an
@@ -20,10 +20,10 @@ The tools here are ours rather than the server's own, exposed through ADK's
 - **What was queried must reach the verifier and the reader without the model
   retyping it.** ``build_open_data_response`` assembles ``sources`` and
   ``query_records`` from the tool results in the session.
-- **A connection must belong to one call.** ``AgentTool`` closes the wrapped
-  agent's toolsets when a call ends, and the agent is one module-level object,
-  so with a toolset one chat's finished call would close the MCP session another
-  chat is still using.
+
+The model chooses the address ``call_dataset_api`` calls, and what it reads
+includes messages anyone can submit. The token therefore only goes to OpenFun's
+own API hosts; see ``_is_api_host``.
 
 ``OPENFUN_TOKEN`` turns the agent on; see ``open_data_enabled``.
 """
@@ -38,18 +38,36 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 from urllib.parse import quote, unquote
 
+import httpx
 from google.adk.agents.callback_context import CallbackContext
 from google.adk.models.llm_response import LlmResponse
 from google.adk.tools.base_tool import BaseTool
 from google.genai import types as genai_types
-from mcp import Client
-from mcp.client.oauth import BearerAuth
-from mcp.types import TextContent
 
 logger = logging.getLogger(__name__)
 
-OPENFUN_MCP_URL = "https://data.openfun.tw/mcp"
+_API = "https://data.openfun.tw/api/v1"
 _DATASET_PAGE = "https://data.openfun.tw/datasets/"
+
+# Where the `~api~` datasets are served, as OpenFun's MCP server listed them on
+# 2026-12-23. data.openfun.tw is left out: only our own code builds its URLs, so
+# the model cannot reach its account endpoints.
+_API_HOSTS = frozenset(
+    {
+        "ly.govapi.tw",  # Legislative Yuan
+        "v2.ly.govapi.tw",
+        "cc.govapi.tw",  # local councils, one subdomain each
+        "pcc-api.openfun.app",  # government procurement
+        "twcompany.openfun.app",  # company registrations
+        "budget.openfun.app",  # government budgets
+    }
+)
+_API_HOST_SUFFIXES = (
+    ".cc.govapi.tw",
+    # Court judgments, listed companies' filings, government news, ...
+    ".api.openfun.app",
+    ".api.openfun.dev",  # the same under its former name
+)
 _CALL_TIMEOUT_SECONDS = 60
 
 # Characters, not tokens. A result is what one tool call may add to
@@ -80,31 +98,52 @@ class OpenDataError(Exception):
 # ── Transport ────────────────────────────────────────────────────────────────
 
 
-async def _call_openfun(tool_name: str, arguments: dict[str, Any]) -> str:
-    """One call to OpenFun's MCP server, on a connection of its own."""
+def _is_api_host(url: httpx.URL) -> bool:
+    return (
+        url.scheme == "https"
+        and url.port is None
+        and (url.host in _API_HOSTS or url.host.endswith(_API_HOST_SUFFIXES))
+    )
+
+
+async def _fetch(url: str | httpx.URL, json_body: Any = None) -> str:
+    """GETs, or POSTs `json_body`, with our token: `url` must be OpenFun's."""
     token = os.environ.get("OPENFUN_TOKEN", "").strip()
     try:
-        async with Client(
-            OPENFUN_MCP_URL,
-            auth=BearerAuth(token),
-            read_timeout_seconds=_CALL_TIMEOUT_SECONDS,
-            validate_tool_results=False,
+        # Redirects are not followed, so the host we checked is the one we call.
+        async with httpx.AsyncClient(
+            timeout=_CALL_TIMEOUT_SECONDS, follow_redirects=False
         ) as client:
-            result = await client.call_tool(tool_name, arguments)
-    except Exception as e:
-        # The transport raises ExceptionGroups whose text says little; the
-        # details go to the log, not to the model.
-        logger.exception("OpenFun %s failed", tool_name)
+            response = await client.request(
+                "GET" if json_body is None else "POST",
+                url,
+                json=json_body,
+                headers={"Authorization": f"Bearer {token}"},
+            )
+    except httpx.HTTPError as e:
+        logger.exception("OpenFun request failed: %s", url)
         raise OpenDataError(
             f"Could not reach OpenFun ({type(e).__name__}). This says nothing "
             "about the data. Retry once, then report that the lookup failed."
         ) from e
-    text = "\n".join(
-        block.text for block in result.content if isinstance(block, TextContent)
-    )
-    if result.is_error:
-        raise OpenDataError(f"OpenFun rejected the call: {text[:1000]}")
-    return text
+    if not response.is_success:
+        raise OpenDataError(
+            f"OpenFun answered HTTP {response.status_code}: {response.text[:500]}"
+        )
+    return response.text
+
+
+def _dataset_url(slug: str, endpoint: str, conditions: list[tuple[str, str, str]]):
+    """`conditions` in OpenFun's syntax: `a=1`, `b>=2`, `c>3`, percent-encoded."""
+    pairs = []
+    for key, operator, value in conditions:
+        if operator.endswith("="):
+            name = quote(key + operator[:-1], safe="")
+            pairs.append(f"{name}={quote(value, safe='')}")
+        else:
+            pairs.append(quote(key + operator + value, safe=""))
+    path = f"{_API}/datasets/{quote(slug, safe='~')}/{endpoint}"
+    return f"{path}?{'&'.join(pairs)}"
 
 
 def _parse_json(text: str) -> Any:
@@ -162,7 +201,7 @@ async def _get_schema(slug: str) -> dict[str, dict]:
     if cached and time.monotonic() - cached[0] < _SCHEMA_TTL_SECONDS:
         return cached[1]
     answer = _parse_json(
-        await _call_openfun("openfun_query", {"slug": slug, "params": {"per_page": 1}})
+        await _fetch(_dataset_url(slug, "records", [("per_page", "=", "1")]))
     )
     fields = _flatten_schema(answer.get("schema") or [])
     if not fields:
@@ -349,7 +388,7 @@ async def search_datasets(keyword: str) -> dict[str, Any]:
         a record with that name). Dataset slugs come only from here or from a guide.
     """
     answer = _parse_json(
-        await _call_openfun("openfun_search", {"q": keyword, "per_dataset": 3})
+        await _fetch(f"{_API}/search?q={quote(keyword, safe='')}&per_dataset=3")
     )
     return {
         "datasets": [
@@ -392,8 +431,10 @@ async def read_dataset_guide(slug: str, doc: str = "") -> dict[str, Any]:
     Returns:
         `guide`, the text.
     """
-    arguments = {"slug": slug, **({"doc": doc} if doc else {})}
-    text = await _call_openfun("openfun_skill", arguments)
+    name = quote(doc or "skill.md", safe="")
+    text = await _fetch(f"{_DATASET_PAGE}{quote(slug, safe='~')}/{name}")
+    if text.lstrip()[:9].lower() in ("<!doctype", "<html>"):
+        raise OpenDataError(f"`{slug}` has no guide `{doc or 'skill.md'}`.")
     if len(text) > _MAX_GUIDE_CHARS:
         text = f"{text[:_MAX_GUIDE_CHARS]}\n[cut, {len(text)} characters in full]"
     return {"guide": text}
@@ -419,13 +460,10 @@ async def query_records(slug: str, params: str) -> dict[str, Any]:
     fields = await _get_schema(slug)
     conditions = [c for c in conditions if c[0] != "schema"]
     _check_conditions(slug, conditions, fields)
-    arguments: dict[str, Any] = {"per_page": "10"}
-    for key, operator, value in conditions:
-        arguments[key if operator == "=" else f"{key}{operator}"] = value
+    if not any(key == "per_page" for key, _, _ in conditions):
+        conditions.append(("per_page", "=", "10"))
     answer = _parse_json(
-        await _call_openfun(
-            "openfun_query", {"slug": slug, "params": {**arguments, "schema": 0}}
-        )
+        await _fetch(_dataset_url(slug, "records", [*conditions, ("schema", "=", "0")]))
     )
     warnings = answer.get("warnings") or []
     # The check above should leave none of these; a new kind of condition may.
@@ -465,7 +503,7 @@ async def aggregate_records(
     Args:
         slug: The dataset's slug.
         group_by: The field to group by.
-        params: Exact conditions, `field=value` joined with `&`. No ranges, no `q`.
+        params: Conditions as in query_records, but no `q`, `q[field]` or `sort`.
         value_field: A number field to sum and average per group.
 
     Returns:
@@ -474,10 +512,10 @@ async def aggregate_records(
     """
     conditions = _parse_conditions(params)
     fields = await _get_schema(slug)
-    for key, operator, _ in conditions:
-        if operator != "=" or key in _RECORDS_OPTIONS or key.startswith("q["):
+    for key, _, _ in conditions:
+        if key in _RECORDS_OPTIONS or key.startswith("q["):
             raise OpenDataError(
-                f"An aggregation takes only `field=value` conditions, not `{key}`; "
+                f"An aggregation takes only conditions on a field, not `{key}`; "
                 "OpenFun would have ignored it and counted the whole table."
             )
     _check_conditions(slug, conditions, fields)
@@ -486,12 +524,21 @@ async def aggregate_records(
             raise OpenDataError(
                 f"`{slug}` has no field `{name}`. Its fields: {_describe_fields(fields)}"
             )
-    arguments: dict[str, Any] = {"slug": slug, "group_by": group_by}
-    if conditions:
-        arguments["params"] = {key: value for key, _, value in conditions}
+    grouping = [("group_by", "=", group_by)]
     if value_field:
-        arguments["field"] = value_field
-    answer = _parse_json(await _call_openfun("openfun_agg", arguments))
+        grouping.append(("field", "=", value_field))
+    answer = _parse_json(await _fetch(_dataset_url(slug, "agg", grouping + conditions)))
+    if conditions:
+        # An aggregation never says that it ignored a condition; a lookup with
+        # the same conditions shows it.
+        one = [*conditions, ("per_page", "=", "1"), ("schema", "=", "0")]
+        records = _parse_json(await _fetch(_dataset_url(slug, "records", one)))
+        if records.get("total") != answer.get("total_records"):
+            raise OpenDataError(
+                f"The aggregation counted {answer.get('total_records')} records, but "
+                f"{records.get('total')} match the conditions, so it ignored some. "
+                "Use query_records instead."
+            )
     query = f"{slug} grouped by {group_by}"
     if value_field:
         query += f", {value_field}"
@@ -505,14 +552,14 @@ _LY_OPTIONS = frozenset(
 )
 
 
-def _check_applied(path: str, answer: Any) -> list[str]:
+def _check_applied(url: str, answer: Any) -> list[str]:
     """For answers that echo the conditions they applied (the Legislative Yuan
     API), rejects one that dropped any. Returns notes."""
     if not isinstance(answer, dict) or "supported_filter_fields" not in answer:
         return []
     applied = {*(answer.get("filter") or {}), *(answer.get("range") or {})}
     notes = []
-    for pair in filter(None, unquote(path).partition("?")[2].split("&")):
+    for pair in filter(None, unquote(url).partition("?")[2].split("&")):
         # Ranges are written `順序:141,213`, exact conditions `屆=11`.
         key, equals, value = pair.partition("=")
         if not equals:
@@ -530,20 +577,16 @@ def _check_applied(path: str, answer: Any) -> list[str]:
     return notes
 
 
-# First line of openfun_api_call's answer: `HTTP 200（GET https://...）`.
-_HTTP_STATUS_RE = re.compile(r"HTTP (\d{3})[^\n]*\n+(.*)", re.DOTALL)
-
-
 @_as_tool
-async def call_dataset_api(slug: str, path: str, json_body: str = "") -> dict[str, Any]:
+async def call_dataset_api(slug: str, url: str, json_body: str = "") -> dict[str, Any]:
     """Call an endpoint of a dataset whose slug has `~api~`, e.g. the Legislative
     Yuan, government procurement or court judgments.
 
     Args:
         slug: The dataset's slug.
-        path: Path and query string as the guide writes them, not URL-encoded
-            except for a space, `%20`:
-            `/bills?法律編號=05150&limit=5&output_fields=議案編號&output_fields=議案名稱`.
+        url: The endpoint's full address, its base URL and path as the guide
+            writes them, not URL-encoded except for a space, `%20`:
+            `https://ly.govapi.tw/v2/bills?法律編號=05150&limit=5&output_fields=議案編號&output_fields=議案名稱`.
             Put Chinese search terms in double quotes, `q="難民法"`, and ask only
             for the fields you need.
         json_body: For endpoints that take a POST, the body as JSON text.
@@ -551,23 +594,24 @@ async def call_dataset_api(slug: str, path: str, json_body: str = "") -> dict[st
     Returns:
         `data`, the endpoint's answer.
     """
-    arguments: dict[str, Any] = {"slug": slug, "path": path}
-    if json_body:
-        arguments |= {"method": "POST", "body": _parse_json(json_body)}
-    text = await _call_openfun("openfun_api_call", arguments)
-    match = _HTTP_STATUS_RE.fullmatch(text)
-    if not match:
-        raise OpenDataError(f"Unexpected answer: {text[:300]}")
-    status, body = match.groups()
-    if not status.startswith("2"):
-        raise OpenDataError(f"The API answered HTTP {status}: {body[:500]}")
+    try:
+        address = httpx.URL(url)
+    except httpx.InvalidURL as e:
+        raise OpenDataError(f"Not a valid address: {e}") from None
+    if not _is_api_host(address):
+        raise OpenDataError(
+            f"`{url}` is not on one of OpenFun's API hosts, so it was not called. "
+            "Take the base URL from the dataset's guide. A dataset served by "
+            "another site cannot be queried here."
+        )
+    body = await _fetch(address, _parse_json(json_body) if json_body else None)
     answer = _parse_json(body)
     if isinstance(answer, dict) and answer.get("error"):
         raise OpenDataError(f"The API answered with an error: {body[:500]}")
-    notes = _check_applied(path, answer)
+    notes = _check_applied(url, answer)
     if isinstance(answer, dict):
         answer.pop("supported_filter_fields", None)
-    query = f"{slug} {path}" + (f" {json_body}" if json_body else "")
+    query = url + (f" {json_body}" if json_body else "")
     return _data_result(slug, query, answer, notes)
 
 
