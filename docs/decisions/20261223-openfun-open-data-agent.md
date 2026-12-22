@@ -31,8 +31,8 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
 - [Twenty unrelated sources — `be93d992`](https://langfuse.cofacts.tw/project/cmm0emerr0001qi07eugd0760/sessions/be93d992-1031-41c2-ad28-7e92353dc2f7) —
   the tool description told the model to quote search terms, and the procurement API matches
   every tender when a company name is quoted. The answer was right but its sources were other
-  companies' tenders. Led to refusing quoted terms there, and to listing only the pages the
-  report links.
+  companies' tenders. Led to refusing quoted terms there, and to listing only the record pages
+  that the report links.
 - [Retries on an ignored range — `585ec6f7`](https://langfuse.cofacts.tw/project/cmm0emerr0001qi07eugd0760/sessions/585ec6f7-773f-4c9c-a7c1-73d98ac09d7e) —
   OpenFun's aggregation ignores a condition such as 資本額 ≥ 1 億. The check after the call caught
   it, but the model kept retrying. Led to refusing ranges before the call.
@@ -78,8 +78,8 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
 ## Decision Outcome
 
 Chosen: `ai_open_data`, a separate agent on Claude Haiku 5.5 with five REST tools (search, read a
-guide, query, aggregate, call a dataset's own API) that check each query before they trust the
-answer. [`../index.md`](../index.md) describes how it works now.
+guide, query, aggregate, call a dataset's own API) that check what they can of a query before they
+trust the answer. [`../index.md`](../index.md) describes how it works now.
 
 - **Separate agent.** `google_search` cannot share an agent with function tools, the
   investigator's callback expects grounding metadata, and OpenFun's answers would crowd out its
@@ -115,7 +115,7 @@ The same six questions, one run each. Both models got every one right.
 model alone.
 
 Six questions do not show which model is more accurate. They show that Haiku is good enough, and
-cheaper: its `open_data` calls cost 13–22% of Gemini's in the two like-for-like rows. The agent
+cheaper: its `open_data` calls cost 13% and 22% of Gemini's, before rounding, in the two like-for-like rows. The agent
 needs neither Google Search nor media, which keep the investigator and the verifier on Gemini. A request
 over 100K input tokens costs five times as much per token on Haiku, which is still no more per
 input token than Gemini 3 Flash.
@@ -136,9 +136,12 @@ input token than Gemini 3 Flash.
 ### Consequences
 
 - Good, because claims about public records can be checked against the record itself.
-- Good, because a query that OpenFun would answer wrongly fails visibly, and the model can fix it.
+- Good, because a query that OpenFun would answer wrongly mostly fails visibly, and the model can
+  fix it.
 - Good, because the investigator and its prompt are unchanged.
 - Bad, because the checks encode how OpenFun behaves today. If it changes, they need to follow.
+- Bad, because datasets with an API of their own, other than the Legislative Yuan's, do not say
+  which conditions they applied, so a wrong one there can still go unnoticed.
 - Bad, because many sources can only link to the dataset's page, not to the exact record.
 - Bad, because cross-checking a record against other sources can still take minutes.
 - Bad, because `OPENFUN_TOKEN` is set in two places: a GitHub secret for Cloud Run, and the

@@ -707,14 +707,18 @@ def build_open_data_response(
     A report without a single successful query says so, because the model may
     then be speaking from its training data.
     """
-    if not llm_response.content or not llm_response.content.parts:
+    if llm_response.error_code:
         return None
-    parts = llm_response.content.parts
+    parts = (llm_response.content.parts if llm_response.content else None) or []
     if any(part.function_call for part in parts):
         return None
     content = "".join(part.text or "" for part in parts if not part.thought)
+    # The Claude adapter reports neither of these as an error.
+    problem = ""
     if not content.strip():
-        return None
+        problem = "[SYSTEM] The report is empty. That does not mean no record exists."
+    elif llm_response.finish_reason == genai_types.FinishReason.MAX_TOKENS:
+        problem = "[SYSTEM] The report was cut off, so its end is missing."
 
     results = [
         answer.response
@@ -761,6 +765,8 @@ def build_open_data_response(
             "[SYSTEM] No query returned data, so nothing below comes from OpenFun. "
             f"Do not use it as evidence.\n\n{content}"
         )
+    if problem:
+        content = f"{problem}\n\n{content}"
     response = {
         "content": content,
         "sources": list(sources.values()),
