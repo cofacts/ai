@@ -1,15 +1,9 @@
-"""A tool call cut off by max_tokens must not kill the writer's turn.
-
-Claude streams a tool call's arguments as JSON and, on ``max_tokens``, stops
-after the last argument it finished. ADK then fails to parse them. The stream
-below reproduces that, with the shape Claude actually sent (probed against the
-API with a small ``max_tokens``: the arguments end right after a closing quote).
-"""
+"""A streamed tool call cut off by max_tokens is retried, not fatal."""
 
 import asyncio
 import json
 from types import SimpleNamespace
-from typing import Any, Optional, cast
+from typing import Any
 
 import pytest
 from anthropic import types as anthropic_types
@@ -18,11 +12,7 @@ from google.adk.models.llm_request import LlmRequest
 from google.genai import types as genai_types
 from pydantic import TypeAdapter
 
-from cofacts_ai.truncated_tool_call import (
-    TRUNCATED_ARGS_KEY,
-    ClaudeKeepTruncatedCall,
-    reject_truncated_tool_call,
-)
+from cofacts_ai.claude_retry import ClaudeRetryBadToolJson
 
 
 def stream_events(partial_json: list[str], stop_reason: str) -> list[Any]:
@@ -72,12 +62,17 @@ def stream_events(partial_json: list[str], stop_reason: str) -> list[Any]:
     ]
 
 
-def responses(llm_cls: type[Claude], events: list[Any]):
-    async def stream():
-        for event in events:
-            yield event
+def run(llm_cls: type[Claude], attempts: list[list[Any]]):
+    """Runs one request; each API call gets the next stream in `attempts`."""
+    calls = iter(attempts)
 
     async def create(**_):
+        events = next(calls)
+
+        async def stream():
+            for event in events:
+                yield event
+
         return stream()
 
     async def collect():
@@ -95,52 +90,28 @@ def responses(llm_cls: type[Claude], events: list[Any]):
     return asyncio.run(collect())
 
 
-# Ends right after the closing quote of `references`, as in production.
-TRUNCATED = ['{"text": "草稿。", ', '"references": "https://a.example 說明議。"']
-COMPLETE = [*TRUNCATED, ', "claim_sources": [], "classification": "RUMOR"}']
+# Ends right after the closing quote of `references`, as Claude's stream does.
+TRUNCATED = stream_events(
+    ['{"text": "草稿。", ', '"references": "https://a.example 說明議。"'], "max_tokens"
+)
+COMPLETE_ARGS = {"text": "草稿。", "references": "u 說明。", "classification": "RUMOR"}
+COMPLETE = stream_events([json.dumps(COMPLETE_ARGS, ensure_ascii=False)], "tool_use")
 
 
 def test_adk_alone_raises_on_cut_off_arguments():
-    """Pins the production failure; if ADK ever handles it, this test says so."""
+    """Pins the production failure; if ADK ever handles it, this says so."""
     with pytest.raises(ValueError, match=r"Invalid JSON: Expecting ',' delimiter"):
-        responses(Claude, stream_events(TRUNCATED, "max_tokens"))
+        run(Claude, [TRUNCATED])
 
 
-def test_cut_off_call_is_replayed_as_a_marked_call():
-    final = responses(ClaudeKeepTruncatedCall, stream_events(TRUNCATED, "max_tokens"))[
-        -1
-    ]
+def test_cut_off_call_is_retried():
+    final = run(ClaudeRetryBadToolJson, [TRUNCATED, COMPLETE])[-1]
     assert final.partial is False
-    assert final.finish_reason == genai_types.FinishReason.MAX_TOKENS
     assert final.content is not None and final.content.parts is not None
-    [part] = final.content.parts
-    assert part.function_call is not None
-    assert part.function_call.id == "toolu_1"
-    assert part.function_call.name == "draft_factcheck_response"
-    assert part.function_call.args == {TRUNCATED_ARGS_KEY: True}
+    call = final.content.parts[0].function_call
+    assert call is not None and call.args == COMPLETE_ARGS
 
 
-def test_complete_call_is_untouched():
-    final = responses(ClaudeKeepTruncatedCall, stream_events(COMPLETE, "tool_use"))[-1]
-    assert final.content is not None and final.content.parts is not None
-    [part] = final.content.parts
-    assert part.function_call is not None
-    assert part.function_call.args == json.loads("".join(COMPLETE))
-
-
-def callback(args: dict, name: str = "draft_factcheck_response") -> Optional[dict]:
-    tool = cast(Any, SimpleNamespace(name=name))
-    return reject_truncated_tool_call(tool, args, None)
-
-
-def test_marked_call_is_answered_without_running_the_tool():
-    result = callback({TRUNCATED_ARGS_KEY: True})
-    assert result is not None
-    assert result["error"] == "OutputTruncated"
-    assert "draft_factcheck_response" in result["message"]
-    assert "Nothing was submitted" in result["message"]
-
-
-def test_ordinary_calls_pass_through():
-    assert callback({"text": "x", "references": "y"}) is None
-    assert callback({}) is None
+def test_second_failure_is_raised():
+    with pytest.raises(ValueError, match="Invalid JSON"):
+        run(ClaudeRetryBadToolJson, [TRUNCATED, TRUNCATED])

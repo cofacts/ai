@@ -42,6 +42,7 @@ from .agent_names import (
     AI_VERIFIER_NAME,
     AI_WRITER_NAME,
 )
+from .claude_retry import ClaudeRetryBadToolJson
 from .archived_pages import stage_archived_links, unpack_archived_links
 from .media_filedata import inject_cofacts_media_filedata
 from .resolved_pages import (
@@ -49,7 +50,6 @@ from .resolved_pages import (
     inject_resolved_url_content,
 )
 from .session_title import generate_session_title
-from .truncated_tool_call import ClaudeKeepTruncatedCall, reject_truncated_tool_call
 from .tools import (
     draft_factcheck_response,
     get_single_cofacts_article,
@@ -856,10 +856,11 @@ ai_writer = LlmAgent(
     # delegates looking at media to the verifier. Thinking counts toward
     # max_tokens, and ADK's default 8192 is close to the ~7.2K that a draft call
     # with heavy thinking reached on the preview; a cut-off draft call loses the
-    # whole draft. Long drafts still reach ~15K here, so ClaudeKeepTruncatedCall
-    # turns a cut-off call into a retry instead of a crashed turn. Stay at or below 21,333: above it the Anthropic SDK refuses
-    # non-streaming requests, which breaks /run.
-    model=ClaudeKeepTruncatedCall(model="claude-haiku-5-5", max_tokens=16000),
+    # whole draft. Long drafts still reach ~15K here, so ClaudeRetryBadToolJson
+    # retries a call that was cut off instead of crashing the turn. Stay at or
+    # below 21,333: above it the Anthropic SDK refuses non-streaming requests,
+    # which breaks /run.
+    model=ClaudeRetryBadToolJson(model="claude-haiku-5-5", max_tokens=16000),
     description="AI agent that orchestrates fact-checking process and composes final fact-check replies for Cofacts.",
     generate_content_config=AnthropicGenerateContentConfig(
         # -1 = adaptive thinking with summarized thoughts (Claude's default is
@@ -868,16 +869,11 @@ ai_writer = LlmAgent(
         effort="high",
     ),
     before_model_callback=prepare_writer_request,
-    # reject_truncated_tool_call first: a call cut off by max_tokens carries no
-    # real arguments. resolve_citations next: it may cancel the call, and it must not scan the
+    # resolve_citations first: it may cancel the call, and it must not scan the
     # archived page text stage_archived_links appends for `[^id]` markers.
     # stage_archived_links strips the blocks resolve_citations hoists, so it
     # sees only what the writer wrote.
-    before_tool_callback=[
-        reject_truncated_tool_call,
-        resolve_citations,
-        stage_archived_links,
-    ],
+    before_tool_callback=[resolve_citations, stage_archived_links],
     after_tool_callback=after_tool,
     on_tool_error_callback=handle_writer_tool_error,
     after_agent_callback=[update_last_event_time, generate_session_title],
