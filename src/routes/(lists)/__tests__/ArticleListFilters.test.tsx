@@ -172,4 +172,27 @@ describe('the badges and sorts a page offers', () => {
       screen.getAllByRole('combobox', { name: '排序' })[0]!.textContent,
     ).toBe('最近被查核')
   })
+
+  it('a page with a fixed order and only 主題 shows 時間 and 主題 and nothing else', () => {
+    render(
+      inZh(
+        <ArticleListFilters
+          search={parse({})}
+          statuses={[]}
+          sorts={[]}
+          groups={['topic']}
+          topics={[{ id: 't1', title: '健康' }]}
+          loggedIn={false}
+          onChange={() => {}}
+          onDraftChange={() => {}}
+          draftCount={undefined}
+        />,
+      ),
+    )
+    expect(screen.getAllByRole('combobox', { name: '時間' })).toHaveLength(2)
+    expect(screen.queryAllByRole('combobox', { name: '排序' })).toHaveLength(0)
+    for (const name of ['格式', '篩選條件', '被認為'])
+      expect(screen.queryAllByRole('group', { name })).toHaveLength(0)
+    expect(screen.getByRole('button', { name: '主題' })).toBeTruthy()
+  })
 })
