@@ -10,10 +10,11 @@ writer's model gets back.
 The writer's request cites the Cofacts message, which is hoisted to the top of
 the request, and names a YouTube video, which becomes a FileData part.
 
-The investigator's model answers with Google Search grounding. Google gives each
-source as a redirect link, so `sources` must list the page it leads to. Google
-also returns search-suggestion HTML, which must be saved as an artifact of the
-writer's session for the frontend and must not reach the writer's model.
+The investigator's model answers with Google Search grounding, in the shape a
+real answer had. Google gives each source as a redirect link, so `sources` must
+list the page it leads to. Google also returns search-suggestion HTML, which
+must be saved as an artifact of the writer's session for the frontend and must
+not reach the writer's model.
 
 Answers that are not a usable report (blocked, blank, ungrounded) are covered in
 `test_append_grounding_sources.py`.
@@ -36,6 +37,46 @@ YOUTUBE_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 REDIRECT_URL = "https://vertexaisearch.cloud.google.com/grounding-api-redirect/abc"
 PAGE_URL = "https://news.example.com/vaccines"
 WIDGET_HTML = "<div>vaccine microchip</div>"
+REPORT = "The CDC says there is no chip."
+# The fields Gemini 4 Hydrogen filled in on the preview (2026-12-23, #259), with
+# values cut down: one text part and no thought part, a bare domain as the title,
+# and the queries it ran. ADK turns it into the LlmResponse the callbacks see.
+ANSWER = genai_types.GenerateContentResponse(
+    model_version="gemini-4-hydrogen",
+    candidates=[
+        genai_types.Candidate(
+            content=genai_types.ModelContent(parts=[genai_types.Part(text=REPORT)]),
+            finish_reason=genai_types.FinishReason.STOP,
+            grounding_metadata=genai_types.GroundingMetadata(
+                grounding_chunks=[
+                    genai_types.GroundingChunk(
+                        web=genai_types.GroundingChunkWeb(
+                            uri=REDIRECT_URL, title="example.com", domain="example.com"
+                        )
+                    )
+                ],
+                grounding_supports=[
+                    genai_types.GroundingSupport(
+                        grounding_chunk_indices=[0],
+                        segment=genai_types.Segment(
+                            start_index=0, end_index=len(REPORT), text=REPORT
+                        ),
+                    )
+                ],
+                search_entry_point=genai_types.SearchEntryPoint(
+                    rendered_content=WIDGET_HTML
+                ),
+                web_search_queries=["vaccine microchip"],
+            ),
+        )
+    ],
+    usage_metadata=genai_types.GenerateContentResponseUsageMetadata(
+        prompt_token_count=800,
+        candidates_token_count=1600,
+        thoughts_token_count=1000,
+        total_token_count=3400,
+    ),
+)
 
 
 async def test_one_investigator_call():
@@ -48,25 +89,7 @@ async def test_one_investigator_call():
         name=ai_investigator.name,
         model=ScriptedLlm(
             model="fake",
-            script=[
-                LlmResponse(
-                    content=genai_types.ModelContent(
-                        parts=[genai_types.Part(text="The CDC says there is no chip.")]
-                    ),
-                    grounding_metadata=genai_types.GroundingMetadata(
-                        grounding_chunks=[
-                            genai_types.GroundingChunk(
-                                web=genai_types.GroundingChunkWeb(
-                                    uri=REDIRECT_URL, title="example.com"
-                                )
-                            )
-                        ],
-                        search_entry_point=genai_types.SearchEntryPoint(
-                            rendered_content=WIDGET_HTML
-                        ),
-                    ),
-                )
-            ],
+            script=[LlmResponse.create(ANSWER)],
         ),
         # Under test: the investigator's production callbacks.
         before_model_callback=ai_investigator.before_model_callback,
@@ -182,7 +205,7 @@ async def test_one_investigator_call():
                 function_response=genai_types.FunctionResponse(
                     name=investigator.name,
                     response={
-                        "content": "The CDC says there is no chip.",
+                        "content": REPORT,
                         "sources": [{"title": "example.com", "url": PAGE_URL}],
                         "cite_as": "[^investigator-search01]",
                         "cite_hint": "To let a sub-agent read this result in "

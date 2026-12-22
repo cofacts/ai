@@ -76,9 +76,10 @@ async def update_last_event_time(callback_context: CallbackContext) -> None:
     callback_context.state[SESSION_LAST_EVENT_TIME_KEY] = time.time()
 
 
-# Repeating a blocked request gets it blocked again, and the one we have seen
-# (cofacts/ai#257) asked for the pages' original sentences. So the retry drops
-# the quotes, which are the verifier's job anyway, and is limited to one.
+# Repeating a blocked request gets it blocked again. The one we have seen
+# (cofacts/ai#257) asked for the pages' original sentences, and got through once
+# reworded without them. Quotes are the verifier's job anyway. One retry only, so
+# that a request that stays blocked does not loop.
 _RECITATION_RETRY_TEXT = (
     f"[SYSTEM] {AI_INVESTIGATOR_NAME} returned no findings: its whole answer was "
     "blocked by a copyright filter (RECITATION). Sending the same request again "

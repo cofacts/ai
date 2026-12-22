@@ -40,6 +40,7 @@ def make_response(
     text: str | None,
     finish_reason: genai_types.FinishReason = genai_types.FinishReason.STOP,
     grounding_metadata: genai_types.GroundingMetadata | None = None,
+    citation_metadata: genai_types.CitationMetadata | None = None,
 ) -> LlmResponse:
     """The answer as ADK hands it to the callback; no `text` means no parts."""
     parts = None if text is None else [genai_types.Part(text=text)]
@@ -50,6 +51,7 @@ def make_response(
                     content=genai_types.Content(role="model", parts=parts),
                     finish_reason=finish_reason,
                     grounding_metadata=grounding_metadata,
+                    citation_metadata=citation_metadata,
                 )
             ]
         )
@@ -64,10 +66,22 @@ def text_of(response: LlmResponse | None) -> str | None:
 class TestAppendGroundingSources:
     async def test_fully_blocked_answer_asks_for_a_reworded_request(self):
         """The shape Gemini 4 Hydrogen returned for the request in
-        cofacts/ai#257: a content object with no parts, and no grounding."""
-        result = await append_grounding_sources(
-            CONTEXT, make_response(None, genai_types.FinishReason.RECITATION)
+        cofacts/ai#257: no text and no grounding, but the pages it was too close
+        to in `citation_metadata`. Those are not sources for the writer."""
+        response = make_response(
+            None,
+            genai_types.FinishReason.RECITATION,
+            citation_metadata=genai_types.CitationMetadata(
+                citations=[
+                    genai_types.Citation(
+                        start_index=1308,
+                        end_index=1610,
+                        uri="https://news.example.com/a",
+                    )
+                ]
+            ),
         )
+        result = await append_grounding_sources(CONTEXT, response)
         assert text_of(result) == _RECITATION_RETRY_TEXT
 
     async def test_answer_blocked_midway_is_not_passed_on_as_a_report(self):
