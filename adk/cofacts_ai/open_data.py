@@ -118,6 +118,14 @@ async def _fetch(url: str | httpx.URL, json_body: Any = None) -> str:
     return response.text
 
 
+def _segment(name: str) -> str:
+    """`name`, which the model wrote, as one segment of a data.openfun.tw path.
+    Rejects `..`, which would lead out of `/datasets/`."""
+    if not re.match(r"\w", name):
+        raise OpenDataError(f"`{name}` is not the name of a dataset or a guide.")
+    return quote(name, safe="~")
+
+
 def _dataset_url(slug: str, endpoint: str, conditions: list[tuple[str, str, str]]):
     """`conditions` in OpenFun's syntax: `a=1`, `b>=2`, `c>3`, percent-encoded."""
     pairs = []
@@ -127,7 +135,7 @@ def _dataset_url(slug: str, endpoint: str, conditions: list[tuple[str, str, str]
             pairs.append(f"{name}={quote(value, safe='')}")
         else:
             pairs.append(quote(key + operator + value, safe=""))
-    path = f"{_API}/datasets/{quote(slug, safe='~')}/{endpoint}"
+    path = f"{_API}/datasets/{_segment(slug)}/{endpoint}"
     return f"{path}?{'&'.join(pairs)}"
 
 
@@ -139,6 +147,15 @@ def _parse_json(text: str) -> Any:
             "The answer is not JSON, so the call failed even if it looks like it "
             f"succeeded. It starts with: {text[:300]}"
         ) from None
+
+
+def _parse_answer(text: str, key: str) -> dict[str, Any]:
+    """An answer of data.openfun.tw, which must have `key`: without it, an error
+    sent with HTTP 200 would read as "no records"."""
+    answer = _parse_json(text)
+    if not isinstance(answer, dict) or answer.get(key) is None:
+        raise OpenDataError(f"OpenFun's answer has no `{key}`: {text[:300]}")
+    return answer
 
 
 # ── Conditions ───────────────────────────────────────────────────────────────
@@ -166,7 +183,10 @@ def _parse_conditions(params: str) -> list[tuple[str, str, str]]:
             continue
         match = _CONDITION_RE.fullmatch(unquote(pair))
         if not match:
-            raise OpenDataError(f"Cannot read the condition `{pair}`; write key=value.")
+            raise OpenDataError(
+                f"Cannot read the condition `{pair}`; write key=value, and `%26` for "
+                "a `&` inside a value."
+            )
         key, operator, value = match.groups()
         conditions.append((key.strip(), operator, value.strip()))
     return conditions
@@ -185,10 +205,10 @@ async def _get_schema(slug: str) -> dict[str, dict]:
     cached = _schema_cache.get(slug)
     if cached and time.monotonic() - cached[0] < _SCHEMA_TTL_SECONDS:
         return cached[1]
-    answer = _parse_json(
-        await _fetch(_dataset_url(slug, "records", [("per_page", "=", "1")]))
+    answer = _parse_answer(
+        await _fetch(_dataset_url(slug, "records", [("per_page", "=", "1")])), "schema"
     )
-    fields = _flatten_schema(answer.get("schema") or [])
+    fields = _flatten_schema(answer["schema"])
     if not fields:
         raise OpenDataError(f"OpenFun returned no schema for `{slug}`.")
     _schema_cache[slug] = (time.monotonic(), fields)
@@ -245,24 +265,21 @@ def _shorten_strings(data: Any, limit: int) -> Any:
     return data
 
 
-def _longest_list(data: Any) -> Optional[list]:
-    """The longest list of objects within two levels: the rows of an answer,
-    whatever the API calls them (`records`, `bills`, `hits.hits`)."""
-    candidates = []
-    if isinstance(data, dict):
-        for value in data.values():
-            candidates.extend(value.values() if isinstance(value, dict) else [value])
-    rows = [
-        c for c in candidates if isinstance(c, list) and c and isinstance(c[0], dict)
-    ]
-    return max(rows, key=len, default=None)
+def _row_lists(data: Any, depth: int = 3) -> list[list]:
+    """The lists of objects in an answer, whatever the API calls them (`records`,
+    `hits.hits`, `aggregations.x.buckets`). Lists inside a row are not looked at."""
+    if isinstance(data, list):
+        return [data] if data and isinstance(data[0], dict) else []
+    if not isinstance(data, dict) or not depth:
+        return []
+    return [rows for value in data.values() for rows in _row_lists(value, depth - 1)]
 
 
 def _fit(data: Any, limit: int = _MAX_RESULT_CHARS) -> tuple[Any, list[str]]:
     """`data` cut to `limit` characters by dropping whole rows, then long texts,
     with notes that say so. Edits `data`'s rows in place."""
     notes = []
-    rows = _longest_list(data)
+    rows = max(_row_lists(data), key=lambda rows: len(_dump(rows)), default=None)
     if rows and len(_dump(data)) > limit:
         returned = len(rows)
         while len(rows) > 1 and len(_dump(data)) > limit:
@@ -285,13 +302,13 @@ def _fit(data: Any, limit: int = _MAX_RESULT_CHARS) -> tuple[Any, list[str]]:
 
 # Fields whose value is the record's page on the official site.
 _PAGE_FIELDS = ("url", "source_url", "LawURL")
-_JUDGMENT_SLUG = "tw.openfun~api~elastic-jud-data"
+_JUDGMENT_HOST = "elastic-jud-data.api.openfun.app"
 _PROCUREMENT_HOST = "pcc-api.openfun.app"
 
 
-def _official_pages(slug: str, data: Any) -> list[dict[str, str]]:
-    """Pages a reader can open for the rows of an answer."""
-    rows = [row for row in _longest_list(data) or [] if isinstance(row, dict)]
+def _official_pages(data: Any, host: str) -> list[dict[str, str]]:
+    """Pages a reader can open for the rows of an answer from `host`."""
+    rows = [row for rows in _row_lists(data) for row in rows if isinstance(row, dict)]
     if isinstance(data, dict) and isinstance(data.get("data"), dict):
         # An endpoint for one record: `{"error": false, "data": {...}}`.
         rows = [data["data"]]
@@ -308,7 +325,7 @@ def _official_pages(slug: str, data: Any) -> list[dict[str, str]]:
         brief = row.get("brief")
         if not title and isinstance(brief, dict):
             title = brief.get("title")
-        if slug == _JUDGMENT_SLUG and row.get("_id"):
+        if host == _JUDGMENT_HOST and row.get("_id"):
             # The address format this dataset's guide documents.
             url = (
                 "https://judgment.judicial.gov.tw/FJUD/data.aspx?ty=JD&id="
@@ -330,7 +347,7 @@ def _official_pages(slug: str, data: Any) -> list[dict[str, str]]:
 
 
 def _data_result(
-    slug: str, query: str, data: Any, notes: Optional[list[str]] = None
+    slug: str, query: str, data: Any, notes: Optional[list[str]] = None, host: str = ""
 ) -> dict[str, Any]:
     data, cut_notes = _fit(data)
     return {
@@ -338,8 +355,8 @@ def _data_result(
         "notes": (notes or []) + cut_notes,
         "data": data,
         "sources": [
-            *_official_pages(slug, data),
-            {"title": f"歐噴資料庫 {slug}", "url": f"{_DATASET_PAGE}{slug}"},
+            *_official_pages(data, host),
+            {"title": f"歐噴資料庫 {slug}", "url": f"{_DATASET_PAGE}{_segment(slug)}"},
         ],
     }
 
@@ -373,8 +390,9 @@ async def search_datasets(keyword: str) -> dict[str, Any]:
         `datasets` (slug, title, description) and `entities` (which dataset holds
         a record with that name). Dataset slugs come only from here or from a guide.
     """
-    answer = _parse_json(
-        await _fetch(f"{_API}/search?q={quote(keyword, safe='')}&per_dataset=3")
+    answer = _parse_answer(
+        await _fetch(f"{_API}/search?q={quote(keyword, safe='')}&per_dataset=3"),
+        "datasets",
     )
     return {
         "datasets": [
@@ -417,9 +435,10 @@ async def read_dataset_guide(slug: str, doc: str = "") -> dict[str, Any]:
     Returns:
         `guide`, the text.
     """
-    name = quote(doc or "skill.md", safe="")
-    text = await _fetch(f"{_DATASET_PAGE}{quote(slug, safe='~')}/{name}")
-    if text.lstrip()[:9].lower() in ("<!doctype", "<html>"):
+    text = await _fetch(
+        f"{_DATASET_PAGE}{_segment(slug)}/{_segment(doc or 'skill.md')}"
+    )
+    if text.lstrip().lower().startswith(("<!doctype", "<html")):
         raise OpenDataError(f"`{slug}` has no guide `{doc or 'skill.md'}`.")
     if len(text) > _MAX_GUIDE_CHARS:
         text = f"{text[:_MAX_GUIDE_CHARS]}\n[cut, {len(text)} characters in full]"
@@ -436,7 +455,8 @@ async def query_records(slug: str, params: str) -> dict[str, Any]:
             URL-encoded: `統一編號=22099131`, `q[姓名]=王育敏&選舉層級=L0`,
             `資本額>=1000000&sort=資本額>&per_page=5`. `field=` needs the exact
             value; text fields take only `q[field]=`. Also `page`, `per_page`
-            (default 10) and `cols=field1,field2` to return fewer fields.
+            (default 10) and `cols=field1,field2` to return fewer fields. Write a
+            `&` inside a value as `%26`.
 
     Returns:
         `data.total` is the number of matching records, `data.records` this page of
@@ -448,8 +468,11 @@ async def query_records(slug: str, params: str) -> dict[str, Any]:
     _check_conditions(slug, conditions, fields)
     if not any(key == "per_page" for key, _, _ in conditions):
         conditions.append(("per_page", "=", "10"))
-    answer = _parse_json(
-        await _fetch(_dataset_url(slug, "records", [*conditions, ("schema", "=", "0")]))
+    answer = _parse_answer(
+        await _fetch(
+            _dataset_url(slug, "records", [*conditions, ("schema", "=", "0")])
+        ),
+        "total",
     )
     warnings = answer.get("warnings") or []
     # The check above should leave none of these; a new kind of condition may.
@@ -515,16 +538,20 @@ async def aggregate_records(
     grouping = [("group_by", "=", group_by)]
     if value_field:
         grouping.append(("field", "=", value_field))
-    answer = _parse_json(await _fetch(_dataset_url(slug, "agg", grouping + conditions)))
+    answer = _parse_answer(
+        await _fetch(_dataset_url(slug, "agg", grouping + conditions)), "total_records"
+    )
     if conditions:
         # An aggregation never says that it ignored a condition; a lookup with
         # the same conditions shows it.
         one = [*conditions, ("per_page", "=", "1"), ("schema", "=", "0")]
-        records = _parse_json(await _fetch(_dataset_url(slug, "records", one)))
-        if records.get("total") != answer.get("total_records"):
+        records = _parse_answer(
+            await _fetch(_dataset_url(slug, "records", one)), "total"
+        )
+        if records["total"] != answer["total_records"]:
             raise OpenDataError(
-                f"The aggregation counted {answer.get('total_records')} records, but "
-                f"{records.get('total')} match the conditions, so it ignored some. "
+                f"The aggregation counted {answer['total_records']} records, but "
+                f"{records['total']} match the conditions, so it ignored some. "
                 "Use query_records instead."
             )
     query = f"{slug} grouped by {group_by}"
@@ -547,7 +574,7 @@ def _check_applied(url: str, answer: Any) -> list[str]:
         return []
     applied = {*(answer.get("filter") or {}), *(answer.get("range") or {})}
     notes = []
-    for pair in filter(None, unquote(url).partition("?")[2].split("&")):
+    for pair in map(unquote, filter(None, url.partition("?")[2].split("&"))):
         # Ranges are written `順序:141,213`, exact conditions `屆=11`.
         key, equals, value = pair.partition("=")
         if not equals:
@@ -595,7 +622,11 @@ async def call_dataset_api(slug: str, url: str, json_body: str = "") -> dict[str
     if address.host == _PROCUREMENT_HOST and '"' in unquote(url):
         # It quotes terms itself. Quoted twice, a company name matches every tender.
         raise OpenDataError("Write the search term without double quotes.")
-    body = await _fetch(address, _parse_json(json_body) if json_body else None)
+    try:
+        post = json.loads(json_body) if json_body else None
+    except json.JSONDecodeError as e:
+        raise OpenDataError(f"Not called: `json_body` is not JSON: {e}") from None
+    body = await _fetch(address, post)
     answer = _parse_json(body)
     if isinstance(answer, dict) and answer.get("error"):
         raise OpenDataError(f"The API answered with an error: {body[:500]}")
@@ -603,7 +634,7 @@ async def call_dataset_api(slug: str, url: str, json_body: str = "") -> dict[str
     if isinstance(answer, dict):
         answer.pop("supported_filter_fields", None)
     query = url + (f" {json_body}" if json_body else "")
-    return _data_result(slug, query, answer, notes)
+    return _data_result(slug, query, answer, notes, address.host)
 
 
 OPEN_DATA_TOOLS = [
@@ -621,15 +652,32 @@ _DATA_TOOL_NAMES = frozenset(
 
 # ── Agent callbacks ──────────────────────────────────────────────────────────
 
-_URL_RE = re.compile(
-    r"https?://[^\s<>()\[\]\"'`，。、；）」]*[^\s<>()\[\]\"'`，。、；）」.,;:]"
-)
+_REMOVED = "(link removed)"
+_URL_RE = r"(?i:https?://|\bwww\.)[!#-&*-;=?-Z_a-z~]*[#-&+/-9=@-Z_a-z~-]"
+# What may not follow a URL, or it is the start of a longer one.
+_URL_END = r"(?![A-Za-z0-9/&=%#_~+-]|[.?:;,][A-Za-z0-9])"
+
+
+def _keep_returned_links(text: str, returned: set[str]) -> tuple[str, set[str]]:
+    """`text` without the links that no tool returned, and those it does have."""
+    longest_first = sorted(returned, key=len, reverse=True)
+    known = f"(?:{'|'.join(map(re.escape, longest_first)) or '(?!)'}){_URL_END}"
+    linked = set()
+
+    def keep(match: re.Match) -> str:
+        if match["known"]:
+            linked.add(match["known"])
+        return match["known"] or _REMOVED
+
+    text = re.sub(rf"\[([^\[\]]*)\]\((?!<?{known})[^)]*\)", rf"\1 {_REMOVED}", text)
+    return re.sub(rf"(?P<known>{known})|{_URL_RE}", keep, text), linked
 
 
 def limit_tool_calls(
     tool: BaseTool, args: dict, tool_context: CallbackContext
 ) -> Optional[dict]:
-    """before_tool_callback for ai_open_data: ends a search that goes nowhere."""
+    """before_tool_callback for ai_open_data: after `_MAX_TOOL_CALLS` answers, tells
+    a search that goes nowhere to stop. It does not force the model to."""
     answered = sum(
         len(event.get_function_responses()) for event in tool_context.session.events
     )
@@ -653,7 +701,8 @@ def build_open_data_response(
 
     An answer may list many records of which the report uses a few, so the report
     links the pages it relies on and the others are left out of `sources`. A link
-    that no tool returned is removed from the report.
+    that no tool returned is removed from the report, and so is a record header,
+    which only the records below it may have.
 
     A report without a single successful query says so, because the model may
     then be speaking from its training data.
@@ -676,16 +725,14 @@ def build_open_data_response(
         and "error" not in answer.response
     ]
     returned = {source["url"] for result in results for source in result["sources"]}
-    linked = returned.intersection(_URL_RE.findall(content))
-    content = _URL_RE.sub(
-        lambda match: match[0] if match[0] in linked else "(link removed)", content
-    )
+    content, linked = _keep_returned_links(content, returned)
+    content = re.sub(r"\[\s*OPEN DATA RECORD", "[", content, flags=re.IGNORECASE)
 
     sources: dict[str, dict[str, str]] = {}
     records = []
     room = _MAX_RECORDS_CHARS
     now = datetime.now(_TAIPEI).strftime("%Y-%m-%d")
-    for result in results:
+    for number, result in enumerate(results, 1):
         used = [
             source
             for source in result["sources"]
@@ -694,18 +741,20 @@ def build_open_data_response(
         for source in used:
             sources.setdefault(source["url"], source)
         lines = [
-            f"[OPEN DATA RECORD {len(records) + 1}]",
-            f"QUERY: {result['query']}",
+            f"[OPEN DATA RECORD {number}]",
+            # On one line, so that a condition cannot add a DATA line.
+            f"QUERY: {' '.join(result['query'].split())}",
             f"RETRIEVED: {now}",
             "SOURCES: " + " ".join(source["url"] for source in used),
-            *(f"NOTE: {note}" for note in result["notes"]),
+            *(f"NOTE: {' '.join(note.split())}" for note in result["notes"]),
             f"DATA: {_dump(result['data'])}",
         ]
-        record = "\n".join(lines)
-        if len(record) > room:
-            record = "\n".join(lines[:-1] + ["DATA: left out, too long in total"])
-        room -= len(record)
-        records.append(record)
+        records.append(lines)
+    # The last queries are usually the narrowest, so they get the room first.
+    for lines in reversed(records):
+        if sum(map(len, lines)) > room:
+            lines[-1] = "DATA: left out, too long in total"
+        room -= sum(map(len, lines))
 
     if not records:
         content = (
@@ -715,7 +764,7 @@ def build_open_data_response(
     response = {
         "content": content,
         "sources": list(sources.values()),
-        "query_records": "\n\n".join(records),
+        "query_records": "\n\n".join("\n".join(lines) for lines in records),
     }
     llm_response.content = genai_types.Content(
         role="model",
