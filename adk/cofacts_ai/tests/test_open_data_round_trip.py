@@ -45,8 +45,8 @@ def says(*parts: genai_types.Part | str) -> genai_types.Content:
     )
 
 
-async def openfun(tool_name: str, arguments: dict) -> str:
-    if arguments["params"] == {"per_page": 1}:
+async def openfun(url: str, json_body: object = None) -> str:
+    if url.endswith("/records?per_page=1"):
         return json.dumps({"schema": [{"name": "統一編號", "type": "keyword"}]})
     return json.dumps({"total": 1, "records": [{"資本額": 10000000}]})
 
@@ -57,7 +57,7 @@ async def run(writer: LlmAgent) -> None:
         app_name=runner.app_name, user_id="u"
     )
     with (
-        patch.object(open_data, "_call_openfun", openfun),
+        patch.object(open_data, "_fetch", openfun),
         patch.object(open_data, "_schema_cache", {}),
     ):
         async for _ in runner.run_async(

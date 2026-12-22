@@ -1,18 +1,16 @@
-"""ai_open_data's tools: a query OpenFun would answer wrongly must fail, and what
-comes back must fit and carry pages a reader can open.
+"""ai_open_data's tools: a query OpenFun would answer wrongly must fail, the token
+must stay with OpenFun, and what comes back must fit and carry pages a reader can
+open.
 
-The answers here are OpenFun's own, recorded on 2026-12-23 and shortened. The
-last test runs the real MCP client against a local server.
+The answers here are OpenFun's own, recorded on 2026-12-23 and shortened.
 """
 
-import asyncio
+import functools
 import json
-import socket
-import threading
+from urllib.parse import unquote
 
+import httpx
 import pytest
-import uvicorn
-from mcp.server.mcpserver import MCPServer
 
 from cofacts_ai import open_data
 
@@ -54,36 +52,41 @@ SCHEMAS = {
 
 @pytest.fixture
 def openfun(monkeypatch):
-    """Stands in for OpenFun's MCP server. Returns the calls it got, schema
-    lookups aside; set `.answer` to what it says."""
+    """Stands in for OpenFun's servers. Returns the requests it got, schema lookups
+    aside; set `.answers` to the bodies it sends, the last one again and again."""
 
     class Fake:
-        answer: object = None
+        answers: list = []
+        status = 200
 
         def __init__(self):
-            self.calls = []
+            self.requests: list[httpx.Request] = []
 
-        async def __call__(self, tool_name, arguments):
-            if arguments.get("params") == {"per_page": 1}:
-                return json.dumps({"schema": SCHEMAS[arguments["slug"]]})
-            self.calls.append((tool_name, arguments))
-            answer = self.answer
-            return answer if isinstance(answer, str) else json.dumps(answer)
+        @property
+        def urls(self):
+            return [unquote(str(request.url)) for request in self.requests]
+
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            if request.url.query == b"per_page=1":
+                slug = request.url.path.split("/")[-2]
+                return httpx.Response(200, json={"schema": SCHEMAS[slug]})
+            self.requests.append(request)
+            answer = self.answers[min(len(self.requests), len(self.answers)) - 1]
+            if isinstance(answer, str):
+                return httpx.Response(self.status, text=answer)
+            return httpx.Response(self.status, json=answer)
 
     fake = Fake()
-    monkeypatch.setattr(open_data, "_call_openfun", fake)
+    client = functools.partial(httpx.AsyncClient, transport=httpx.MockTransport(fake))
+    monkeypatch.setattr(httpx, "AsyncClient", client)
     monkeypatch.setattr(open_data, "_schema_cache", {})
+    monkeypatch.setenv("OPENFUN_TOKEN", "ofk_test")
     return fake
-
-
-def api_answer(body: object) -> str:
-    text = body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)
-    return f"HTTP 200（GET https://api.example/x）\n\n{text}"
 
 
 class TestQueryRecords:
     async def test_sends_every_kind_of_condition(self, openfun):
-        openfun.answer = {"total": 1, "records": [COMPANY]}
+        openfun.answers = [{"total": 1, "records": [COMPANY]}]
 
         result = await open_data.query_records(
             COMPANIES,
@@ -91,23 +94,12 @@ class TestQueryRecords:
             "&營業地址.geo.level=exact&sort=資本額>&per_page=2",
         )
 
-        assert openfun.calls == [
-            (
-                "openfun_query",
-                {
-                    "slug": COMPANIES,
-                    "params": {
-                        "營業地址.縣市": "65000",
-                        "q[營業人名稱]": "宏發",
-                        "資本額>=": "100",
-                        "營業地址.geo.level": "exact",
-                        "sort": "資本額>",
-                        "per_page": "2",
-                        "schema": 0,
-                    },
-                },
-            )
+        assert openfun.urls == [
+            f"https://data.openfun.tw/api/v1/datasets/{COMPANIES}/records"
+            "?營業地址.縣市=65000&q[營業人名稱]=宏發&資本額>=100"
+            "&營業地址.geo.level=exact&sort=資本額>&per_page=2&schema=0"
         ]
+        assert openfun.requests[0].headers["Authorization"] == "Bearer ofk_test"
         assert result["data"] == {"total": 1, "records": [COMPANY]}
         assert result["sources"] == [
             {
@@ -134,27 +126,33 @@ class TestQueryRecords:
         result = await open_data.query_records(COMPANIES, params)
 
         assert hint in result["error"]
-        assert openfun.calls == []
+        assert openfun.requests == []
 
     async def test_ignored_condition_reported_by_openfun_is_an_error(self, openfun):
-        openfun.answer = {
-            "total": 1732208,
-            "records": [COMPANY],
-            "warnings": ["未知查詢參數：x（已忽略，請確認欄位名稱）"],
-        }
+        openfun.answers = [
+            {
+                "total": 1732208,
+                "records": [COMPANY],
+                "warnings": ["未知查詢參數：x（已忽略，請確認欄位名稱）"],
+            }
+        ]
         result = await open_data.query_records(COMPANIES, "統一編號=90124122")
         assert "ignored a condition" in result["error"]
 
     async def test_explains_coded_field_names(self, openfun):
-        openfun.answer = {"total": 1, "records": [{"ID": "65000-102Y1S", "FLD02": 23}]}
+        openfun.answers = [
+            {"total": 1, "records": [{"ID": "65000-102Y1S", "FLD02": 23}]}
+        ]
         result = await open_data.query_records("housing", "")
         assert result["data"]["fields"] == {"FLD02": "住宅平均屋齡，單位：年"}
 
     async def test_long_answer_loses_whole_rows_and_says_so(self, openfun):
-        openfun.answer = {
-            "total": 500,
-            "records": [{"統一編號": str(i), "x": "字" * 1000} for i in range(100)],
-        }
+        openfun.answers = [
+            {
+                "total": 500,
+                "records": [{"統一編號": str(i), "x": "字" * 1000} for i in range(100)],
+            }
+        ]
         result = await open_data.query_records(COMPANIES, "per_page=100")
 
         rows = result["data"]["records"]
@@ -165,37 +163,39 @@ class TestQueryRecords:
 
 
 class TestAggregateRecords:
-    async def test_sends_exact_conditions(self, openfun):
-        openfun.answer = {"total_records": 258111, "groups": []}
-        await open_data.aggregate_records(
-            COMPANIES, "營業地址.縣市", "統一編號=1", "資本額"
+    async def test_sends_conditions(self, openfun):
+        openfun.answers = [{"total_records": 7, "groups": []}, {"total": 7}]
+        result = await open_data.aggregate_records(
+            COMPANIES, "營業地址.縣市", "統一編號=1&資本額>5", "資本額"
         )
-        assert openfun.calls == [
-            (
-                "openfun_agg",
-                {
-                    "slug": COMPANIES,
-                    "group_by": "營業地址.縣市",
-                    "field": "資本額",
-                    "params": {"統一編號": "1"},
-                },
-            )
+        dataset = f"https://data.openfun.tw/api/v1/datasets/{COMPANIES}"
+        assert openfun.urls == [
+            f"{dataset}/agg?group_by=營業地址.縣市&field=資本額&統一編號=1&資本額>5",
+            f"{dataset}/records?統一編號=1&資本額>5&per_page=1&schema=0",
         ]
+        assert result["data"]["total_records"] == 7
 
-    # openfun_agg counts the whole table for all of these, without a warning.
+    async def test_condition_the_aggregation_ignored_is_an_error(self, openfun):
+        openfun.answers = [{"total_records": 1732208, "groups": []}, {"total": 7}]
+        result = await open_data.aggregate_records(
+            COMPANIES, "營業地址.縣市", "資本額>=100"
+        )
+        assert "it ignored some" in result["error"]
+
+    # Counted over the whole table for all of these, without a warning.
     @pytest.mark.parametrize(
-        "params", ["不存在=x", "營業人名稱=宏發", "資本額>=100", "q=宏發"]
+        "params", ["不存在=x", "營業人名稱=宏發", "q=宏發", "q[營業人名稱]=宏發"]
     )
     async def test_condition_openfun_would_ignore_is_not_sent(self, openfun, params):
         result = await open_data.aggregate_records(COMPANIES, "營業地址.縣市", params)
         assert "error" in result
-        assert openfun.calls == []
+        assert openfun.requests == []
 
 
 class TestCallDatasetApi:
     async def test_bills_link_to_their_official_pages(self, openfun):
         url = "https://ppg.ly.gov.tw/ppg/bills/1110519070200600/details"
-        openfun.answer = api_answer(
+        openfun.answers = [
             {
                 "total": 19,
                 "filter": {"法律編號": ["05150"]},
@@ -203,9 +203,10 @@ class TestCallDatasetApi:
                 "bills": [{"議案名稱": "「難民法草案」，請審議案。", "url": url}],
                 "supported_filter_fields": ["屆", "法律編號"],
             }
-        )
+        ]
         result = await open_data.call_dataset_api(
-            LEGISLATION, "/bills?法律編號=05150&limit=1&output_fields=議案名稱"
+            LEGISLATION,
+            "https://ly.govapi.tw/v2/bills?法律編號=05150&limit=1&output_fields=議案名稱",
         )
         assert result["data"]["total"] == 19
         assert result["notes"] == []
@@ -215,21 +216,21 @@ class TestCallDatasetApi:
         }
 
     async def test_ignored_condition_is_an_error(self, openfun):
-        openfun.answer = api_answer(
+        openfun.answers = [
             {
                 "total": 150370,
                 "filter": {},
                 "bills": [{"議案編號": "203110259260000"}],
                 "supported_filter_fields": ["屆", "法律編號"],
             }
-        )
+        ]
         result = await open_data.call_dataset_api(
-            LEGISLATION, "/bills?法律名稱=難民法&limit=1"
+            LEGISLATION, "https://ly.govapi.tw/v2/bills?法律名稱=難民法&limit=1"
         )
         assert "ignored the condition `法律名稱`" in result["error"]
 
     async def test_range_and_options_are_not_mistaken_for_ignored(self, openfun):
-        openfun.answer = api_answer(
+        openfun.answers = [
             {
                 "total": 484,
                 "filter": {"屆": ["11"]},
@@ -237,115 +238,137 @@ class TestCallDatasetApi:
                 "speeches": [],
                 "supported_filter_fields": ["屆", "日期"],
             }
-        )
+        ]
         result = await open_data.call_dataset_api(
             LEGISLATION,
-            '/speeches?q="災害防救"&屆=11&包含AI=1&日期:2026-11-01,2026-11-30&limit=1',
+            'https://ly.govapi.tw/v2/speeches?q="災害防救"&屆=11&包含AI=1&日期:2026-11-01,2026-11-30&limit=1',
         )
         assert result["data"]["total"] == 484
         assert result["notes"] == []
 
     async def test_unquoted_search_is_flagged(self, openfun):
-        openfun.answer = api_answer(
-            {"total": 9755, "bills": [], "supported_filter_fields": []}
+        openfun.answers = [{"total": 9755, "bills": [], "supported_filter_fields": []}]
+        result = await open_data.call_dataset_api(
+            LEGISLATION, "https://ly.govapi.tw/v2/bills?q=難民"
         )
-        result = await open_data.call_dataset_api(LEGISLATION, "/bills?q=難民")
         assert "matched single characters" in result["notes"][0]
 
     async def test_error_page_with_status_200_is_an_error(self, openfun):
-        openfun.answer = api_answer("<!DOCTYPE html>\n<html>404 Method not found")
-        result = await open_data.call_dataset_api(PROCUREMENT, "/api/nosuchendpoint")
+        openfun.answers = ["<!DOCTYPE html>\n<html>404 Method not found"]
+        result = await open_data.call_dataset_api(
+            PROCUREMENT, "https://pcc-api.openfun.app/api/nosuchendpoint"
+        )
         assert "not JSON" in result["error"]
 
     async def test_error_body_with_status_200_is_an_error(self, openfun):
-        openfun.answer = api_answer({"error": True, "message": "找不到資料"})
-        result = await open_data.call_dataset_api(LEGISLATION, "/bill/000")
+        openfun.answers = [{"error": True, "message": "找不到資料"}]
+        result = await open_data.call_dataset_api(
+            LEGISLATION, "https://ly.govapi.tw/v2/bill/000"
+        )
         assert "找不到資料" in result["error"]
 
     async def test_judgment_links_to_the_judicial_yuan(self, openfun):
-        openfun.answer = api_answer(
+        openfun.answers = [
             {
                 "hits": {
                     "total": {"value": 2687},
                     "hits": [{"_id": "TPDM,105,簡,1581,20160629,1", "_source": {}}],
                 }
             }
-        )
+        ]
         result = await open_data.call_dataset_api(
-            JUDGMENTS, "/jud-data_decisions/_search", '{"size": 1}'
+            JUDGMENTS,
+            "https://elastic-jud-data.api.openfun.app/jud-data_decisions/_search",
+            '{"size": 1}',
         )
-        assert openfun.calls[0][1]["method"] == "POST"
-        assert openfun.calls[0][1]["body"] == {"size": 1}
+        assert openfun.requests[0].method == "POST"
+        assert json.loads(openfun.requests[0].content) == {"size": 1}
         assert result["sources"][0]["url"] == (
             "https://judgment.judicial.gov.tw/FJUD/data.aspx?ty=JD&id="
             "TPDM%2C105%2C%E7%B0%A1%2C1581%2C20160629%2C1"
         )
 
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "https://evil.example/verify",
+            "https://ly.govapi.tw.evil.example/v2/bills",
+            "https://evilcc.govapi.tw/api",
+            "https://ly.govapi.tw@evil.example/v2/bills",
+            "http://ly.govapi.tw/v2/bills",
+            "https://ly.govapi.tw:8443/v2/bills",
+            "http://169.254.169.254/computeMetadata/v1/",
+            "http://localhost:8000/",
+            # Ours to call, but not the model's: it also has account endpoints.
+            "https://data.openfun.tw/api/v1/auth/device",
+            "/bills",
+        ],
+    )
+    async def test_token_goes_nowhere_else(self, openfun, url):
+        result = await open_data.call_dataset_api(LEGISLATION, url)
+        assert "error" in result
+        assert openfun.requests == []
+
+    @pytest.mark.parametrize(
+        "url", ["https://all.cc.govapi.tw/api/x", "https://cc.govapi.tw/api/x"]
+    )
+    async def test_council_hosts_are_openfun_s(self, openfun, url):
+        openfun.answers = [{"total": 0}]
+        result = await open_data.call_dataset_api("tw.openfun~api~tw.ccapi", url)
+        assert "error" not in result
+
+    async def test_redirect_is_not_followed(self, openfun):
+        openfun.status = 302
+        openfun.answers = [""]
+        result = await open_data.call_dataset_api(
+            LEGISLATION, "https://ly.govapi.tw/v2/bills"
+        )
+        assert "HTTP 302" in result["error"]
+        assert len(openfun.requests) == 1
+
+
+class TestReadDatasetGuide:
+    async def test_reads_the_guide_or_a_part_of_it(self, openfun):
+        openfun.answers = ["# 指引"]
+        assert await open_data.read_dataset_guide(COMPANIES) == {"guide": "# 指引"}
+        await open_data.read_dataset_guide(COMPANIES, "../../api/v1/x")
+        assert [request.url.raw_path for request in openfun.requests] == [
+            f"/datasets/{COMPANIES}/skill.md".encode(),
+            f"/datasets/{COMPANIES}/..%2F..%2Fapi%2Fv1%2Fx".encode(),
+        ]
+
+    async def test_web_page_is_not_a_guide(self, openfun):
+        openfun.answers = ["<!DOCTYPE html><title>Making sure you are not a bot"]
+        result = await open_data.read_dataset_guide(COMPANIES)
+        assert "no guide" in result["error"]
+
 
 async def test_search_leaves_out_datasets_openfun_cannot_query(openfun):
-    openfun.answer = {
-        "datasets": {
-            "results": [
-                {"slug": "a", "title": "A", "description": "x" * 300, "mcp": "direct"},
-                {"slug": "b", "title": "B", "mcp": "agent"},
-            ]
-        },
-        "entities": {"groups": []},
-    }
+    openfun.answers = [
+        {
+            "datasets": {
+                "results": [
+                    {
+                        "slug": "a",
+                        "title": "A",
+                        "description": "x" * 300,
+                        "mcp": "direct",
+                    },
+                    {"slug": "b", "title": "B", "mcp": "agent"},
+                ]
+            },
+            "entities": {"groups": []},
+        }
+    ]
     result = await open_data.search_datasets("判決書")
     assert result["datasets"] == [{"slug": "a", "title": "A", "description": "x" * 200}]
 
 
-@pytest.fixture
-def mcp_server(monkeypatch):
-    """A local MCP server speaking Streamable HTTP. Yields the Authorization
-    headers it got."""
-    server = MCPServer("openfun")
-
-    @server.tool()
-    async def openfun_search(q: str, per_dataset: int) -> str:
-        await asyncio.sleep(0.2 if q == "slow" else 0)
-        if q == "bad":
-            raise ValueError("Dataset not found")
-        return json.dumps({"datasets": {"results": [{"slug": q}]}})
-
-    app = server.streamable_http_app()
-    headers = []
-
-    async def recording_app(scope, receive, send):
-        if scope["type"] == "http":
-            headers.append(dict(scope["headers"]).get(b"authorization"))
-        await app(scope, receive, send)
-
-    sock = socket.create_server(("127.0.0.1", 0))
-    runner = uvicorn.Server(uvicorn.Config(recording_app, log_level="error"))
-    thread = threading.Thread(target=runner.run, kwargs={"sockets": [sock]})
-    thread.start()
-    port = sock.getsockname()[1]
-    monkeypatch.setattr(open_data, "OPENFUN_MCP_URL", f"http://127.0.0.1:{port}/mcp")
-    monkeypatch.setenv("OPENFUN_TOKEN", "ofk_test")
-    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
-    yield headers
-    runner.should_exit = True
-    thread.join()
-    sock.close()
-
-
-async def test_calls_over_http(mcp_server):
-    # Two chats looking something up at once: the fast one finishing must not
-    # end the slow one's connection.
-    slow, fast, bad = await asyncio.gather(
-        *(open_data.search_datasets(q) for q in ("slow", "fast", "bad"))
-    )
-    assert slow["datasets"][0]["slug"] == "slow"
-    assert fast["datasets"][0]["slug"] == "fast"
-    assert "rejected the call" in bad["error"]
-    assert set(mcp_server) == {b"Bearer ofk_test"}
-
-
 async def test_unreachable_server_is_an_error(monkeypatch):
-    monkeypatch.setenv("OPENFUN_TOKEN", "ofk_test")
-    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
-    monkeypatch.setattr(open_data, "OPENFUN_MCP_URL", "http://127.0.0.1:9/mcp")
+    def refuse(request):
+        raise httpx.ConnectError("refused")
+
+    client = functools.partial(httpx.AsyncClient, transport=httpx.MockTransport(refuse))
+    monkeypatch.setattr(httpx, "AsyncClient", client)
     result = await open_data.search_datasets("x")
     assert "Could not reach OpenFun" in result["error"]
