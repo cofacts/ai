@@ -360,7 +360,7 @@ function SearchPage() {
     <main className="flex w-full flex-1 flex-col bg-surface-raised md:py-spacing-4">
       <div className="mx-auto flex w-full max-w-[1040px] flex-col px-spacing-20 md:gap-spacing-4 md:px-0">
         <h1 className="pt-spacing-24 pb-spacing-16 text-type-heading-m text-text-primary md:pt-spacing-48 md:pb-spacing-20">
-          {t`Searching`}
+          {t`Search results`}
         </h1>
         <SearchBox q={search.q} type={search.type} />
         <TypeLinks type={search.type} />
@@ -473,6 +473,9 @@ function TypeLinks({ type }: { type: SearchType }) {
             <Link
               to="/search"
               search={(prev) => ({ ...prev, type: value })}
+              // Match search exactly: type=messages is stripped as default, so its search
+              // is a subset of type=replies and would also get aria-current="page".
+              activeOptions={{ exact: true }}
               aria-current={type === value ? 'page' : undefined}
               className={cn(
                 '-mb-px flex min-h-[44px] items-center justify-center border-b-2 border-transparent px-spacing-24 text-type-ui-m whitespace-nowrap text-text-secondary',

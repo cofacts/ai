@@ -490,8 +490,8 @@ msgid "Search in"
 msgstr "Search in"
 
 #: src/routes/(lists)/search.tsx
-msgid "Searching"
-msgstr "Searching"
+msgid "Search results"
+msgstr "Search results"
 
 #: src/components/ReactionGroup.tsx
 msgid "See Reasons"
