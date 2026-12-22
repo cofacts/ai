@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { useLingui } from '@lingui/react/macro'
 
 import type { TutorialArticle } from '../-content/types'
 import { Flag } from '@/components/Flag'
@@ -21,6 +22,7 @@ export function QACard({
   article: TutorialArticle
   className?: string
 }) {
+  const { t } = useLingui()
   const [open, setOpen] = useState(false)
   const answerId = useId()
   const steps = article.subContent ?? []
@@ -33,15 +35,15 @@ export function QACard({
         </Flag>
         <div className="flex flex-col gap-spacing-8">
           <h2 className="text-type-heading-m text-text-primary">
-            {article.title}
+            {t(article.title)}
           </h2>
           <p className="text-type-body-m text-text-tertiary">
-            {article.subTitle}
+            {t(article.subTitle)}
           </p>
         </div>
         {article.content && (
           <p className="text-type-body-m whitespace-pre-line text-text-primary">
-            {article.content}
+            {t(article.content)}
           </p>
         )}
         {steps.length > 0 && (
@@ -52,7 +54,7 @@ export function QACard({
             onClick={() => setOpen((o) => !o)}
             className="-mx-spacing-16 -mb-spacing-32 flex items-center justify-center gap-spacing-20 border-t border-border-subtle py-spacing-8 text-type-ui-m text-text-tertiary md:-mx-spacing-32"
           >
-            {open ? '關閉' : '詳細說明'}
+            {open ? t`Close` : t`Details`}
             <MaterialIcon
               name="keyboard_arrow_down"
               className={cn(
@@ -78,42 +80,47 @@ export function QACard({
               className="ml-spacing-32 h-spacing-16 border-l border-border-subtle md:h-[48px]"
             />
             <ol className="flex flex-col gap-spacing-24 rounded-radius-10 bg-surface-base p-spacing-16 md:p-spacing-32">
-              {steps.map((step, i) => (
-                <li key={i} className="flex flex-col gap-spacing-12">
-                  <h3 className="flex flex-wrap gap-spacing-12 text-type-heading-xs">
-                    <span className="text-status-opinion">第 {i + 1} 步</span>
-                    <span className="text-text-primary">{step.title}</span>
-                  </h3>
-                  {step.content?.map((item, j) =>
-                    item.type === 'image' ? (
-                      <img
-                        key={j}
-                        src={item.data}
-                        alt=""
-                        loading="lazy"
-                        className="mx-auto max-w-full"
-                      />
-                    ) : item.type === 'link' ? (
-                      <a
-                        key={j}
-                        href={item.data}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-type-body-m [overflow-wrap:anywhere] text-text-link underline"
-                      >
-                        {item.data}
-                      </a>
-                    ) : (
-                      <p
-                        key={j}
-                        className="text-type-body-m whitespace-pre-line text-text-tertiary"
-                      >
-                        {item.data}
-                      </p>
-                    ),
-                  )}
-                </li>
-              ))}
+              {steps.map((step, i) => {
+                const stepNo = i + 1
+                return (
+                  <li key={i} className="flex flex-col gap-spacing-12">
+                    <h3 className="flex flex-wrap gap-spacing-12 text-type-heading-xs">
+                      <span className="text-status-opinion">
+                        {t`Step ${stepNo}`}
+                      </span>
+                      <span className="text-text-primary">{t(step.title)}</span>
+                    </h3>
+                    {step.content?.map((item, j) =>
+                      item.type === 'image' ? (
+                        <img
+                          key={j}
+                          src={item.data}
+                          alt=""
+                          loading="lazy"
+                          className="mx-auto max-w-full"
+                        />
+                      ) : item.type === 'link' ? (
+                        <a
+                          key={j}
+                          href={item.data}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-type-body-m [overflow-wrap:anywhere] text-text-link underline"
+                        >
+                          {item.data}
+                        </a>
+                      ) : (
+                        <p
+                          key={j}
+                          className="text-type-body-m whitespace-pre-line text-text-tertiary"
+                        >
+                          {t(item.data)}
+                        </p>
+                      ),
+                    )}
+                  </li>
+                )
+              })}
             </ol>
           </div>
         </div>
