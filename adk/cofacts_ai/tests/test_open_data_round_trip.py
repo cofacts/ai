@@ -16,7 +16,9 @@ import sys
 from textwrap import dedent
 from unittest.mock import patch
 
+import pytest
 from google.adk.agents import LlmAgent
+from google.adk.models.llm_response import LlmResponse
 from google.adk.runners import InMemoryRunner
 from google.adk.tools.agent_tool import AgentTool
 from google.genai import types as genai_types
@@ -70,7 +72,9 @@ async def run(writer: LlmAgent, answer: str = COMPANY) -> None:
             pass
 
 
-def scripted(agent: LlmAgent, *script: genai_types.Content, **kwargs) -> LlmAgent:
+def scripted(
+    agent: LlmAgent, *script: genai_types.Content | LlmResponse, **kwargs
+) -> LlmAgent:
     """`agent` with its production callbacks and a scripted model."""
     return LlmAgent(
         name=agent.name,
@@ -255,6 +259,32 @@ async def test_report_without_a_successful_query_is_not_evidence():
     result = json.loads(part.function_response.response["content"])
     assert result["content"].startswith("[SYSTEM] No query returned data")
     assert result["sources"] == []
+
+
+@pytest.mark.parametrize(
+    "report, warning",
+    [
+        (says(REPORT), "[SYSTEM] The report was cut off"),
+        (None, "[SYSTEM] The report is empty"),
+    ],
+)
+async def test_an_unfinished_report_says_so(report, warning):
+    lookup = scripted(
+        ai_open_data,
+        LlmResponse(content=report, finish_reason=genai_types.FinishReason.MAX_TOKENS),
+        tools=ai_open_data.tools,
+    )
+    writer = scripted(
+        ai_writer,
+        says(call("adk-lookup01", "open_data", request="統編 90124122")),
+        says("ok"),
+        tools=[AgentTool(lookup)],
+    )
+    await run(writer)
+
+    [part] = seen(writer)[1].contents[-1].parts
+    result = json.loads(part.function_response.response["content"])
+    assert result["content"].startswith(warning)
 
 
 async def test_a_search_that_goes_nowhere_ends():
