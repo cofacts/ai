@@ -11,7 +11,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '**Not in Penpot.** 回應此訊息, 分享 and 檢舉 for the message, under 原始訊息 on /article/:id, ported from rumors-site so the new site loses nothing. To discuss with the designer: where they go, or whether to drop them.',
+          '**Not in Penpot.** 回應此訊息, 分享 and 檢舉 for the message, under the 補充 and right above the replies on /article/:id, ported from rumors-site so the new site loses nothing. To discuss with the designer: where they go, or whether to drop them.',
       },
     },
   },

@@ -366,13 +366,15 @@ function ArticlePage() {
               <ArticleViewTrend articleId={id} />
             </Suspense>
           </CatchBoundary>
-          <ArticleActionsPanel
-            articleId={article.id}
-            authorId={article.user?.id}
-          />
           <ReplyRequestsPanel
             articleId={article.id}
             replyRequests={article.replyRequests}
+          />
+          {/* Under the 補充, right above the replies, where a new reply shows up
+              (rumors-site's 我要查核闢謠 sits there too). */}
+          <ArticleActionsPanel
+            articleId={article.id}
+            authorId={article.user?.id}
           />
         </ArticleSection>
 
@@ -1028,7 +1030,7 @@ function openSpamReport(item: Parameters<typeof getSpamReportUrl>[0]) {
   window.open(getSpamReportUrl(item), '_blank', 'noopener,noreferrer')
 }
 
-/** 分享 and 檢舉 for the message (rumors-site; not in Penpot). */
+/** 回應此訊息, 分享 and 檢舉 for the message (rumors-site; not in Penpot). */
 function ArticleActionsPanel({
   articleId,
   authorId,
