@@ -139,6 +139,7 @@ def test_marked_call_is_answered_without_running_the_tool():
     assert result["error"] == "OutputTruncated"
     assert "draft_factcheck_response" in result["message"]
     assert "Nothing was submitted" in result["message"]
+    assert "ONLY thing" in result["message"]
 
 
 def test_ordinary_calls_pass_through():

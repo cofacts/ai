@@ -106,10 +106,10 @@ def reject_truncated_tool_call(
         "error": "OutputTruncated",
         "message": (
             f"[SYSTEM] Your call to '{tool.name}' was cut off because the reply "
-            "reached the output limit. Thinking, your notes and the tool "
-            "arguments share one budget. Nothing was submitted or saved. Call "
-            f"'{tool.name}' again, alone, with a shorter payload: think less, "
-            "shorten `text`, and keep `references` and `claim_sources` to "
-            "what the text actually relies on."
+            "reached the output limit; thinking, notes and tool arguments share "
+            "one budget. Nothing was submitted or saved. Call "
+            f"'{tool.name}' again as the ONLY thing in your next reply: no notes "
+            "before it, minimal thinking, and the same content, with `text`, "
+            "`references` and `claim_sources` kept to what the text relies on."
         ),
     }
