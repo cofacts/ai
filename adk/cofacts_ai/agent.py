@@ -444,8 +444,8 @@ _VERIFIER_OPEN_DATA_INSTRUCTION = (
     system ran on a public database, with the data exactly as it came back. Judge claims about that
     data from these records, not from the report above them, which a model wrote. A record supports a
     claim only if its DATA contains the value and its QUERY's conditions match what the claim is
-    about. Name the record and one of its SOURCES as the source, and quote the value from DATA. Do
-    NOT call url_context for its SOURCES: those sites turn automated readers away.
+    about. Name the record and one of its SOURCES as the source, and quote the value from DATA. The
+    record is enough on its own; a SOURCES page you cannot read does not count against it.
 """
     if open_data_enabled()
     else ""
@@ -461,10 +461,10 @@ _WRITER_OPEN_DATA_INSTRUCTION = (
          It returns `{{"content": "...", "sources": [...]}}` like `{AI_INVESTIGATOR_NAME}`. "No
          record found" is not proof that something does not exist.
        - **To verify a `{AI_OPEN_DATA_NAME}` finding**, cite its result in `{AI_VERIFIER_NAME}`'s
-         request with the claims to check, and do NOT list its `sources` under `URLs:`. Those sites
-         turn automated readers away; the citation carries the raw query records, which
-         `{AI_VERIFIER_NAME}` checks instead. A claim it marks ✓ from a record may be used with the
-         matching URL from `sources`, preferring an official page over data.openfun.tw.
+         request with the claims to check: the citation carries the raw query records. Under `URLs:`
+         you may add official pages from its `sources`, but not data.openfun.tw, which shows no
+         records. A claim it marks ✓ from a record may be used with the matching URL from
+         `sources`, preferring an official page over data.openfun.tw.
 """
     if open_data_enabled()
     else ""
