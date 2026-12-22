@@ -295,7 +295,8 @@ class TestCallDatasetApi:
         [
             "https://evil.example/verify",
             "https://ly.govapi.tw.evil.example/v2/bills",
-            "https://evilcc.govapi.tw/api",
+            "https://evilgovapi.tw/api",
+            "https://elastic-jud-data.api.openfun.dev/_count",
             "https://ly.govapi.tw@evil.example/v2/bills",
             "http://ly.govapi.tw/v2/bills",
             "https://ly.govapi.tw:8443/v2/bills",
@@ -312,9 +313,9 @@ class TestCallDatasetApi:
         assert openfun.requests == []
 
     @pytest.mark.parametrize(
-        "url", ["https://all.cc.govapi.tw/api/x", "https://cc.govapi.tw/api/x"]
+        "url", ["https://all.cc.govapi.tw/api/x", "https://budget.openfun.app/api/x"]
     )
-    async def test_council_hosts_are_openfun_s(self, openfun, url):
+    async def test_openfun_api_hosts_are_allowed(self, openfun, url):
         openfun.answers = [{"total": 0}]
         result = await open_data.call_dataset_api("tw.openfun~api~tw.ccapi", url)
         assert "error" not in result
