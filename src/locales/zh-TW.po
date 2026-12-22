@@ -55,6 +55,14 @@ msgctxt "LineChart"
 msgid "{value, plural, one {# time} other {# times}}"
 msgstr "{value, plural, other {# 次}}"
 
+#: src/components/SiteFooter.tsx
+msgid "About"
+msgstr "關於"
+
+#: src/components/SiteFooter.tsx
+msgid "About Cofacts"
+msgstr "關於真的假的"
+
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Advanced"
 msgstr "進階設定"
@@ -113,9 +121,21 @@ msgctxt "TrendPlot"
 msgid "Cofacts"
 msgstr "真的假的"
 
+#: src/components/SiteFooter.tsx
+msgid "Cofacts is a collaborative system connecting instant messages and fact-check reports or different opinions together. It's a grass-root effort fighting mis/disinformation in Taiwan."
+msgstr "一起來幫網路上的可疑訊息寫查核回應、共同教導聊天機器人回話，將多元的闢謠資訊傳遞給在 LINE 上收到謠言的人。"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Conditions"
 msgstr "篩選條件"
+
+#: src/components/SiteFooter.tsx
+msgid "Contact"
+msgstr "聯繫"
+
+#: src/components/SiteFooter.tsx
+msgid "Contact Us"
+msgstr "聯絡我們"
 
 #: src/components/FactCheckReplyTitle.tsx
 #: src/routes/(lists)/-lib.ts
@@ -166,6 +186,10 @@ msgctxt "Time range dropdown"
 msgid "Custom"
 msgstr "自訂範圍"
 
+#: src/components/SiteFooter.tsx
+msgid "Donate to Cofacts"
+msgstr "捐款給 Cofacts"
+
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgctxt "TrendPlot"
 msgid "Dr.Message"
@@ -178,6 +202,14 @@ msgstr "可疑訊息"
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Email"
 msgstr "電子郵件訂閱"
+
+#: src/components/SiteFooter.tsx
+msgid "Facebook forum"
+msgstr "Facebook 社團"
+
+#: src/components/SiteFooter.tsx
+msgid "Fact Check"
+msgstr "闢謠"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to load."
@@ -223,6 +255,11 @@ msgstr "「If this」選擇 RSS Feed，在要填入 Feed URL 的時候貼上剛�
 msgid "For \"Then that\", choose where the news should go. IFTTT will walk you through signing in and setting it up."
 msgstr "「Then that」選擇您要傳送新資訊的平台。IFTTT 會指導您進行必要的登入與設定。"
 
+#: src/components/SiteFooter.tsx
+msgctxt "App layout"
+msgid "For You"
+msgstr "等你來答"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Format"
 msgstr "格式"
@@ -266,6 +303,10 @@ msgstr "圖片"
 msgid "Image message"
 msgstr "圖片訊息"
 
+#: src/components/SiteFooter.tsx
+msgid "Impact Report"
+msgstr "影響力報告"
+
 #: src/routes/(lists)/-lib.ts
 msgid "In 1 Day"
 msgstr "一天內"
@@ -278,10 +319,18 @@ msgstr "一個月內"
 msgid "In 1 Week"
 msgstr "一週內"
 
+#: src/components/SiteFooter.tsx
+msgid "Introduction"
+msgstr "專案介紹"
+
 #: src/components/FactCheckReplyTitle.tsx
 #: src/routes/(lists)/-lib.ts
 msgid "invalid request"
 msgstr "不在查證範圍"
+
+#: src/components/SiteFooter.tsx
+msgid "Language"
+msgstr "語言"
 
 #: src/routes/(lists)/replies.tsx
 msgctxt "page heading"
@@ -325,6 +374,11 @@ msgstr "訊息列表"
 #: src/routes/(lists)/search.tsx
 msgid "Message or words to search for"
 msgstr "要搜尋的訊息或關鍵字"
+
+#: src/components/SiteFooter.tsx
+msgctxt "App layout"
+msgid "Messages"
+msgstr "可疑訊息"
 
 #: src/routes/(lists)/search.tsx
 msgctxt "search type"
@@ -450,6 +504,11 @@ msgstr "多份查核"
 msgid "replies"
 msgstr "回應"
 
+#: src/components/SiteFooter.tsx
+msgctxt "App layout"
+msgid "Replies"
+msgstr "最新查核"
+
 #: src/routes/(lists)/search.tsx
 msgctxt "search type"
 msgid "Replies"
@@ -537,6 +596,10 @@ msgstr "顯示結果"
 msgid "Sort by"
 msgstr "排序"
 
+#: src/components/SiteFooter.tsx
+msgid "Source Code"
+msgstr "原始碼"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Submit"
 msgstr "送出"
@@ -609,11 +672,17 @@ msgstr "主題"
 msgid "Total Visit: {totalVisits}"
 msgstr "{totalVisits} 次瀏覽"
 
+#: src/components/SiteFooter.tsx
+msgctxt "App layout"
+msgid "Tutorial"
+msgstr "使用教學"
+
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgctxt "TrendPlot"
 msgid "Unknown"
 msgstr "未知來源"
 
+#: src/components/SiteFooter.tsx
 #: src/routes/terms.tsx
 msgid "User Agreement"
 msgstr "使用者條款"

@@ -55,6 +55,14 @@ msgctxt "LineChart"
 msgid "{value, plural, one {# time} other {# times}}"
 msgstr "{value, plural, one {# time} other {# times}}"
 
+#: src/components/SiteFooter.tsx
+msgid "About"
+msgstr "About"
+
+#: src/components/SiteFooter.tsx
+msgid "About Cofacts"
+msgstr "About Cofacts"
+
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Advanced"
 msgstr "Advanced"
@@ -113,9 +121,21 @@ msgctxt "TrendPlot"
 msgid "Cofacts"
 msgstr "Cofacts"
 
+#: src/components/SiteFooter.tsx
+msgid "Cofacts is a collaborative system connecting instant messages and fact-check reports or different opinions together. It's a grass-root effort fighting mis/disinformation in Taiwan."
+msgstr "Cofacts is a collaborative system connecting instant messages and fact-check reports or different opinions together. It's a grass-root effort fighting mis/disinformation in Taiwan."
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Conditions"
 msgstr "Conditions"
+
+#: src/components/SiteFooter.tsx
+msgid "Contact"
+msgstr "Contact"
+
+#: src/components/SiteFooter.tsx
+msgid "Contact Us"
+msgstr "Contact Us"
 
 #: src/components/FactCheckReplyTitle.tsx
 #: src/routes/(lists)/-lib.ts
@@ -166,6 +186,10 @@ msgctxt "Time range dropdown"
 msgid "Custom"
 msgstr "Custom"
 
+#: src/components/SiteFooter.tsx
+msgid "Donate to Cofacts"
+msgstr "Donate to Cofacts"
+
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgctxt "TrendPlot"
 msgid "Dr.Message"
@@ -178,6 +202,14 @@ msgstr "Dubious Messages"
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Email"
 msgstr "Email"
+
+#: src/components/SiteFooter.tsx
+msgid "Facebook forum"
+msgstr "Facebook forum"
+
+#: src/components/SiteFooter.tsx
+msgid "Fact Check"
+msgstr "Fact Check"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to load."
@@ -223,6 +255,11 @@ msgstr "For \"If this\", choose RSS Feed, and paste the Feed URL you copied when
 msgid "For \"Then that\", choose where the news should go. IFTTT will walk you through signing in and setting it up."
 msgstr "For \"Then that\", choose where the news should go. IFTTT will walk you through signing in and setting it up."
 
+#: src/components/SiteFooter.tsx
+msgctxt "App layout"
+msgid "For You"
+msgstr "For You"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Format"
 msgstr "Format"
@@ -266,6 +303,10 @@ msgstr "Image"
 msgid "Image message"
 msgstr "Image message"
 
+#: src/components/SiteFooter.tsx
+msgid "Impact Report"
+msgstr "Impact Report"
+
 #: src/routes/(lists)/-lib.ts
 msgid "In 1 Day"
 msgstr "In 1 Day"
@@ -278,10 +319,18 @@ msgstr "In 1 Month"
 msgid "In 1 Week"
 msgstr "In 1 Week"
 
+#: src/components/SiteFooter.tsx
+msgid "Introduction"
+msgstr "Introduction"
+
 #: src/components/FactCheckReplyTitle.tsx
 #: src/routes/(lists)/-lib.ts
 msgid "invalid request"
 msgstr "Outside the scope of fact-checking"
+
+#: src/components/SiteFooter.tsx
+msgid "Language"
+msgstr "Language"
 
 #: src/routes/(lists)/replies.tsx
 msgctxt "page heading"
@@ -325,6 +374,11 @@ msgstr "Message list"
 #: src/routes/(lists)/search.tsx
 msgid "Message or words to search for"
 msgstr "Message or words to search for"
+
+#: src/components/SiteFooter.tsx
+msgctxt "App layout"
+msgid "Messages"
+msgstr "Messages"
 
 #: src/routes/(lists)/search.tsx
 msgctxt "search type"
@@ -450,6 +504,11 @@ msgstr "Replied many times"
 msgid "replies"
 msgstr "Replies"
 
+#: src/components/SiteFooter.tsx
+msgctxt "App layout"
+msgid "Replies"
+msgstr "Replies"
+
 #: src/routes/(lists)/search.tsx
 msgctxt "search type"
 msgid "Replies"
@@ -537,6 +596,10 @@ msgstr "Show results"
 msgid "Sort by"
 msgstr "Sort by"
 
+#: src/components/SiteFooter.tsx
+msgid "Source Code"
+msgstr "Source Code"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Submit"
 msgstr "Submit"
@@ -609,11 +672,17 @@ msgstr "Topic"
 msgid "Total Visit: {totalVisits}"
 msgstr "Total views: {totalVisits}"
 
+#: src/components/SiteFooter.tsx
+msgctxt "App layout"
+msgid "Tutorial"
+msgstr "Tutorial"
+
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgctxt "TrendPlot"
 msgid "Unknown"
 msgstr "Unknown source"
 
+#: src/components/SiteFooter.tsx
 #: src/routes/terms.tsx
 msgid "User Agreement"
 msgstr "User Agreement"

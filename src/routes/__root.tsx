@@ -14,6 +14,7 @@ import appCss from '../styles/global.css?url'
 import type { QueryClient } from '@tanstack/react-query'
 import type { SiteNavProps } from '@/components/SiteNav'
 import { NAV_LINKS, SiteNav } from '@/components/SiteNav'
+import { SiteFooter } from '@/components/SiteFooter'
 import { AuthProvider, useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import { getCurrentUserServerFn } from '@/server/me.functions'
@@ -128,9 +129,10 @@ declare module '@tanstack/react-router' {
  * A route opts out with staticData; a flag set on a parent route also covers its children.
  */
 function RootComponent() {
-  const { hideGlobalNav, fillViewport } = useMatches({
+  const { hideGlobalNav, hideGlobalFooter, fillViewport } = useMatches({
     select: (matches) => ({
       hideGlobalNav: matches.some((m) => m.staticData.hideGlobalNav),
+      hideGlobalFooter: matches.some((m) => m.staticData.hideGlobalFooter),
       fillViewport: matches.some((m) => m.staticData.fillViewport),
     }),
     structuralSharing: true,
@@ -138,8 +140,6 @@ function RootComponent() {
   // Pages normally scroll the document: back/forward scroll restoration, #anchors, printing and
   // the collapsing mobile URL bar all depend on it. fillViewport screens are exactly the viewport
   // height instead; min-h-0 on their content lets the inner panels shrink and scroll.
-  // The footer (Penpot Layout/Footer) is not built yet; when it is, select hideGlobalFooter
-  // here and render it after <Outlet /> unless that flag is set.
   return (
     <div className={cn('flex flex-col', fillViewport ? 'h-dvh' : 'min-h-dvh')}>
       {!hideGlobalNav && (
@@ -148,6 +148,7 @@ function RootComponent() {
         </div>
       )}
       <Outlet />
+      {!hideGlobalFooter && <SiteFooter />}
     </div>
   )
 }

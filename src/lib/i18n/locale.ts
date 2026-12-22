@@ -24,3 +24,22 @@ export function localeFromHost(host: string): Locale {
   const language = HOST_LABEL.exec(label)?.[1]
   return language && isLocale(language) ? language : DEFAULT_LOCALE
 }
+
+/** The hosts served in every language, with the `dev` label of staging and the site's domain. */
+const SITE_HOST =
+  /^(?:(?:(dev)(?:-(?:en|ja))?|en|ja)\.)?(cofacts\.(?:ai|tw)|localhost(?::\d+)?)$/
+
+/**
+ * The same page in another language: the path, query and hash stay, the host changes. A host with
+ * no language versions, such as a PR preview, goes to cofacts.tw.
+ */
+export function localizedUrl(href: string, locale: Locale): string {
+  const url = new URL(href)
+  const site = SITE_HOST.exec(url.host.toLowerCase())
+  const label = [site?.[1], locale === DEFAULT_LOCALE ? undefined : locale]
+    .filter(Boolean)
+    .join('-')
+  const host = `${label && `${label}.`}${site?.[2] ?? 'cofacts.tw'}`
+  const protocol = site ? url.protocol : 'https:'
+  return `${protocol}//${host}${url.pathname}${url.search}${url.hash}`
+}
