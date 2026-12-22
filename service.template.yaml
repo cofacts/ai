@@ -96,6 +96,9 @@ spec:
           value: "${GCS_ARTIFACT_BUCKET}"
         - name: COFACTS_API_URL
           value: "${COFACTS_API_URL}"
+        # Turns on the open_data agent; empty leaves it out.
+        - name: OPENFUN_TOKEN
+          value: "${OPENFUN_TOKEN}"
         # url-resolver runs as a sidecar in this same instance (see below), so
         # the verifier's page pre-fetch talks to it over localhost instead of
         # the docker-compose service name the client defaults to.

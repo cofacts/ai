@@ -55,6 +55,10 @@ msgstr "{value, plural, other {# 回}}"
 msgid "Advanced"
 msgstr "詳細設定"
 
+#: src/components/RightDrawer.tsx
+msgid "AI public data researcher"
+msgstr "AI 公共データ調査員"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
 msgid "All"
@@ -160,6 +164,11 @@ msgstr "購読リンクを読み込めませんでした。"
 msgctxt "Time range dropdown"
 msgid "Custom"
 msgstr "期間を指定"
+
+#. placeholder {0}: report.sources.length
+#: src/components/RightDrawer.tsx
+msgid "Data sources ({0})"
+msgstr "データの出典（{0}）"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgctxt "TrendPlot"
@@ -308,6 +317,14 @@ msgstr "もっと見る"
 msgid "Loading…"
 msgstr "読み込み中…"
 
+#: src/components/RightDrawer.tsx
+msgid "Looking up public data…"
+msgstr "公共データを検索しています…"
+
+#: src/components/RightDrawer.tsx
+msgid "Lookup result"
+msgstr "調査結果"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Marked as"
 msgstr "このように認定されます"
@@ -366,6 +383,10 @@ msgstr "異なる意見の情報源"
 #: src/components/ArticleCard.tsx
 msgid "Original message"
 msgstr "元の情報"
+
+#: src/components/RightDrawer.tsx
+msgid "Queries and raw data"
+msgstr "検索条件と元データ"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Quick setup"
@@ -567,6 +588,10 @@ msgstr "ウェブ閲覧 {totalWebVisits} 回"
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
 msgstr "過去 30 日間のウェブ閲覧は {totalWebVisits} 回、LINE での質問は {totalLineVisits} 回"
+
+#: src/components/RightDrawer.tsx
+msgid "What to look up"
+msgstr "調べる内容"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Why do you think it is not useful?"

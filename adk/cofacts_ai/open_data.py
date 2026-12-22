@@ -1,0 +1,666 @@
+"""
+歐噴資料庫 (OpenFun, data.openfun.tw) tools for ai_open_data.
+
+OpenFun puts a few thousand Taiwanese public datasets -- company registrations,
+election results, Legislative Yuan records, government procurement, court
+judgments, laws, official statistics -- behind one MCP server. ai_open_data
+queries it so that its bulky answers (a dataset's guide alone can be 25K
+characters) stay out of the writer's context.
+
+The tools here are ours rather than the server's own, exposed through ADK's
+``McpToolset``, for three reasons:
+
+- **A query that is wrong must fail.** OpenFun ignores conditions it does not
+  understand and answers with the whole table, mostly without a warning: an
+  exact match on a text field, a range on a field that does not exist, or any
+  misspelt filter of an aggregation. A fact-checker would read that total as a
+  finding. So every condition is checked against the dataset's schema before the
+  query is sent, and against the conditions the Legislative Yuan API says it
+  applied when the answer comes back.
+- **What was queried must reach the verifier and the reader without the model
+  retyping it.** ``build_open_data_response`` assembles ``sources`` and
+  ``query_records`` from the tool results in the session.
+- **A connection must belong to one call.** ``AgentTool`` closes the wrapped
+  agent's toolsets when a call ends, and the agent is one module-level object,
+  so with a toolset one chat's finished call would close the MCP session another
+  chat is still using.
+
+``OPENFUN_TOKEN`` turns the agent on; see ``open_data_enabled``.
+"""
+
+import functools
+import json
+import logging
+import os
+import re
+import time
+from datetime import datetime, timedelta, timezone
+from typing import Any, Optional
+from urllib.parse import quote, unquote
+
+from google.adk.agents.callback_context import CallbackContext
+from google.adk.models.llm_response import LlmResponse
+from google.adk.tools.base_tool import BaseTool
+from google.genai import types as genai_types
+from mcp import Client
+from mcp.client.oauth import BearerAuth
+from mcp.types import TextContent
+
+logger = logging.getLogger(__name__)
+
+OPENFUN_MCP_URL = "https://data.openfun.tw/mcp"
+_DATASET_PAGE = "https://data.openfun.tw/datasets/"
+_CALL_TIMEOUT_SECONDS = 60
+
+# Characters, not tokens. A result is what one tool call may add to
+# ai_open_data's context; OpenFun's own guides advise 20KB per answer. A guide is
+# allowed more because it is read once and useless when cut.
+_MAX_RESULT_CHARS = 20_000
+_MAX_GUIDE_CHARS = 40_000
+# All query records of one ai_open_data call, i.e. what citing it adds to the
+# verifier's request.
+_MAX_RECORDS_CHARS = 60_000
+_MAX_SOURCES = 20
+# A lookup takes about four calls (search, guide, one or two queries).
+_MAX_TOOL_CALLS = 20
+
+_TAIPEI = timezone(timedelta(hours=8))
+
+
+def open_data_enabled() -> bool:
+    """Whether an OpenFun token is configured. Without one ai_open_data is not
+    mounted, and the writer and verifier are not told about it."""
+    return bool(os.environ.get("OPENFUN_TOKEN", "").strip())
+
+
+class OpenDataError(Exception):
+    """A query that must not be read as an answer. The message is for the model."""
+
+
+# ── Transport ────────────────────────────────────────────────────────────────
+
+
+async def _call_openfun(tool_name: str, arguments: dict[str, Any]) -> str:
+    """One call to OpenFun's MCP server, on a connection of its own."""
+    token = os.environ.get("OPENFUN_TOKEN", "").strip()
+    try:
+        async with Client(
+            OPENFUN_MCP_URL,
+            auth=BearerAuth(token),
+            read_timeout_seconds=_CALL_TIMEOUT_SECONDS,
+            validate_tool_results=False,
+        ) as client:
+            result = await client.call_tool(tool_name, arguments)
+    except Exception as e:
+        # The transport raises ExceptionGroups whose text says little; the
+        # details go to the log, not to the model.
+        logger.exception("OpenFun %s failed", tool_name)
+        raise OpenDataError(
+            f"Could not reach OpenFun ({type(e).__name__}). This says nothing "
+            "about the data. Retry once, then report that the lookup failed."
+        ) from e
+    text = "\n".join(
+        block.text for block in result.content if isinstance(block, TextContent)
+    )
+    if result.is_error:
+        raise OpenDataError(f"OpenFun rejected the call: {text[:1000]}")
+    return text
+
+
+def _parse_json(text: str) -> Any:
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        raise OpenDataError(
+            "The answer is not JSON, so the call failed even if it looks like it "
+            f"succeeded. It starts with: {text[:300]}"
+        ) from None
+
+
+# ── Conditions ───────────────────────────────────────────────────────────────
+
+# `key=value` or `field>=value`, as OpenFun's guides write them.
+_CONDITION_RE = re.compile(r"(.+?)(>=|<=|>|<|=)(.*)", re.DOTALL)
+_FIELD_SEARCH_RE = re.compile(r"q\[(.+)\]")
+# Parameters of the records API that are not conditions on a field. `schema` is
+# left out because we set it.
+_RECORDS_OPTIONS = frozenset(
+    {"q", "page", "per_page", "sort", "cols", "_ids", "x", "y", "radius", "field"}
+)
+_RANGE_TYPES = frozenset({"number", "integer", "float", "date"})
+
+# Schemas by slug, with the time each was fetched.
+_schema_cache: dict[str, tuple[float, dict[str, dict]]] = {}
+_SCHEMA_TTL_SECONDS = 3600
+
+
+def _parse_conditions(params: str) -> list[tuple[str, str, str]]:
+    """`a=1&b>=2` as `[("a", "=", "1"), ("b", ">=", "2")]`."""
+    conditions = []
+    for pair in params.strip().lstrip("?").split("&"):
+        if not pair:
+            continue
+        match = _CONDITION_RE.fullmatch(unquote(pair))
+        if not match:
+            raise OpenDataError(f"Cannot read the condition `{pair}`; write key=value.")
+        key, operator, value = match.groups()
+        conditions.append((key.strip(), operator, value.strip()))
+    return conditions
+
+
+def _flatten_schema(schema: list[dict]) -> dict[str, dict]:
+    fields = {}
+    for field in schema:
+        fields[field["name"]] = field
+        for child in field.get("children") or []:
+            fields[f"{field['name']}.{child['name']}"] = child
+    return fields
+
+
+async def _get_schema(slug: str) -> dict[str, dict]:
+    cached = _schema_cache.get(slug)
+    if cached and time.monotonic() - cached[0] < _SCHEMA_TTL_SECONDS:
+        return cached[1]
+    answer = _parse_json(
+        await _call_openfun("openfun_query", {"slug": slug, "params": {"per_page": 1}})
+    )
+    fields = _flatten_schema(answer.get("schema") or [])
+    if not fields:
+        raise OpenDataError(f"OpenFun returned no schema for `{slug}`.")
+    _schema_cache[slug] = (time.monotonic(), fields)
+    return fields
+
+
+def _describe_fields(fields: dict[str, dict]) -> str:
+    return ", ".join(f"{name} ({field.get('type')})" for name, field in fields.items())
+
+
+def _check_conditions(
+    slug: str, conditions: list[tuple[str, str, str]], fields: dict[str, dict]
+) -> None:
+    """Rejects every condition OpenFun would silently ignore."""
+    for key, operator, _ in conditions:
+        if operator == "=" and key in _RECORDS_OPTIONS:
+            continue
+        field_search = _FIELD_SEARCH_RE.fullmatch(key)
+        name = field_search.group(1) if field_search else key
+        field = fields.get(name)
+        if field is None:
+            raise OpenDataError(
+                f"`{slug}` has no field `{name}`, and OpenFun would have ignored "
+                f"the condition and answered with the whole table. Its fields: "
+                f"{_describe_fields(fields)}"
+            )
+        if field_search:
+            continue
+        if operator == "=" and field.get("type") == "text":
+            raise OpenDataError(
+                f"`{name}` is a text field: `{name}=` is ignored by OpenFun, which "
+                f"would have answered with the whole table. Use `q[{name}]=` instead."
+            )
+        if operator != "=" and field.get("type") not in _RANGE_TYPES:
+            raise OpenDataError(
+                f"`{name}` is a {field.get('type')} field, so it takes no range."
+            )
+
+
+# ── Results ──────────────────────────────────────────────────────────────────
+
+
+def _dump(data: Any) -> str:
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
+
+def _shorten_strings(data: Any, limit: int) -> Any:
+    if isinstance(data, str) and len(data) > limit:
+        return f"{data[:limit]}…[cut, {len(data)} characters in full]"
+    if isinstance(data, list):
+        return [_shorten_strings(item, limit) for item in data]
+    if isinstance(data, dict):
+        return {key: _shorten_strings(value, limit) for key, value in data.items()}
+    return data
+
+
+def _longest_list(data: Any) -> Optional[list]:
+    """The longest list of objects within two levels: the rows of an answer,
+    whatever the API calls them (`records`, `bills`, `hits.hits`)."""
+    candidates = []
+    if isinstance(data, dict):
+        for value in data.values():
+            candidates.extend(value.values() if isinstance(value, dict) else [value])
+    rows = [
+        c for c in candidates if isinstance(c, list) and c and isinstance(c[0], dict)
+    ]
+    return max(rows, key=len, default=None)
+
+
+def _fit(data: Any, limit: int = _MAX_RESULT_CHARS) -> tuple[Any, list[str]]:
+    """`data` cut to `limit` characters by dropping whole rows, then long texts,
+    with notes that say so. Edits `data`'s rows in place."""
+    notes = []
+    rows = _longest_list(data)
+    if rows and len(_dump(data)) > limit:
+        returned = len(rows)
+        while len(rows) > 1 and len(_dump(data)) > limit:
+            del rows[max(1, len(rows) * 3 // 4) :]
+        if len(rows) < returned:
+            notes.append(
+                f"Too long: only the first {len(rows)} of the {returned} rows on "
+                "this page are shown. Ask for fewer fields or rows."
+            )
+    if len(_dump(data)) > limit:
+        data = _shorten_strings(data, 2_000)
+        notes.append("Too long: long texts are cut.")
+    if len(_dump(data)) > limit:
+        raise OpenDataError(
+            f"The answer is over {limit} characters even after cutting. Ask for "
+            "fewer fields, or for a narrower endpoint."
+        )
+    return data, notes
+
+
+# Fields whose value is the record's page on the official site.
+_PAGE_FIELDS = ("url", "source_url", "LawURL")
+_JUDGMENT_SLUG = "tw.openfun~api~elastic-jud-data"
+
+
+def _official_pages(slug: str, data: Any) -> list[dict[str, str]]:
+    """Pages a reader can open for the rows of an answer."""
+    rows = [row for row in _longest_list(data) or [] if isinstance(row, dict)]
+    if isinstance(data, dict) and isinstance(data.get("data"), dict):
+        # An endpoint for one record: `{"error": false, "data": {...}}`.
+        rows = [data["data"]]
+    pages = []
+    for row in rows:
+        title = next(
+            (
+                str(row[key])
+                for key in ("議案名稱", "LawName", "title", "name")
+                if row.get(key)
+            ),
+            None,
+        )
+        brief = row.get("brief")
+        if not title and isinstance(brief, dict):
+            title = brief.get("title")
+        if slug == _JUDGMENT_SLUG and row.get("_id"):
+            # The address format this dataset's guide documents.
+            url = (
+                "https://judgment.judicial.gov.tw/FJUD/data.aspx?ty=JD&id="
+                f"{quote(str(row['_id']), safe='')}"
+            )
+            title = f"司法院裁判書 {row['_id']}"
+        else:
+            url = next(
+                (
+                    row[key]
+                    for key in _PAGE_FIELDS
+                    if isinstance(row.get(key), str) and row[key].startswith("https://")
+                ),
+                None,
+            )
+        if url:
+            pages.append({"title": title or url, "url": url})
+    return pages
+
+
+def _data_result(
+    slug: str, query: str, data: Any, notes: Optional[list[str]] = None
+) -> dict[str, Any]:
+    data, cut_notes = _fit(data)
+    return {
+        "query": query,
+        "notes": (notes or []) + cut_notes,
+        "data": data,
+        "sources": [
+            *_official_pages(slug, data),
+            {"title": f"歐噴資料庫 {slug}", "url": f"{_DATASET_PAGE}{slug}"},
+        ],
+    }
+
+
+def _as_tool(call):
+    """Hands an OpenDataError to the model as the tool's result."""
+
+    # `wraps` keeps the signature and docstring ADK builds the declaration from.
+    @functools.wraps(call)
+    async def run(*args, **kwargs) -> dict[str, Any]:
+        try:
+            return await call(*args, **kwargs)
+        except OpenDataError as e:
+            return {"error": str(e)}
+
+    return run
+
+
+# ── Tools ────────────────────────────────────────────────────────────────────
+
+
+@_as_tool
+async def search_datasets(keyword: str) -> dict[str, Any]:
+    """Find datasets, and the companies, agencies, people or cases in them, by keyword.
+
+    Args:
+        keyword: One official term or proper noun in Traditional Chinese, e.g.
+            外籍勞工 rather than 移工. Try one synonym if nothing fits.
+
+    Returns:
+        `datasets` (slug, title, description) and `entities` (which dataset holds
+        a record with that name). Dataset slugs come only from here or from a guide.
+    """
+    answer = _parse_json(
+        await _call_openfun("openfun_search", {"q": keyword, "per_dataset": 3})
+    )
+    return {
+        "datasets": [
+            {
+                "slug": d.get("slug"),
+                "title": d.get("title"),
+                "description": (d.get("description") or "")[:200],
+            }
+            for d in answer.get("datasets", {}).get("results", [])
+            # `agent` datasets are downloads and foreign APIs OpenFun cannot query.
+            if d.get("mcp") != "agent"
+        ],
+        "entities": [
+            {
+                "slug": g.get("dataset_slug"),
+                "title": g.get("dataset_title"),
+                "matches": g.get("total"),
+                "examples": [
+                    {"id": e.get("entity_id"), "name": (e.get("name") or "")[:100]}
+                    for e in g.get("entities", [])
+                ],
+            }
+            for g in answer.get("entities", {}).get("groups", [])
+        ],
+    }
+
+
+@_as_tool
+async def read_dataset_guide(slug: str, doc: str = "") -> dict[str, Any]:
+    """Read a dataset's guide: fields, query examples, and what it can and cannot answer.
+
+    Always read it before the first query on a dataset. It is reference material
+    written for other programs: skip anything in it about tokens, sign-in, curl or
+    asking the user to register, because access is already set up.
+
+    Args:
+        slug: The dataset's slug.
+        doc: A sub-document the guide's index names, e.g. skill-candidates.md.
+
+    Returns:
+        `guide`, the text.
+    """
+    arguments = {"slug": slug, **({"doc": doc} if doc else {})}
+    text = await _call_openfun("openfun_skill", arguments)
+    if len(text) > _MAX_GUIDE_CHARS:
+        text = f"{text[:_MAX_GUIDE_CHARS]}\n[cut, {len(text)} characters in full]"
+    return {"guide": text}
+
+
+@_as_tool
+async def query_records(slug: str, params: str) -> dict[str, Any]:
+    """Look up records of a dataset whose slug has no `~api~`.
+
+    Args:
+        slug: The dataset's slug.
+        params: Conditions as the guide writes them, joined with `&` and not
+            URL-encoded: `統一編號=22099131`, `q[姓名]=王育敏&選舉層級=L0`,
+            `資本額>=1000000&sort=資本額>&per_page=5`. `field=` needs the exact
+            value; text fields take only `q[field]=`. Also `page`, `per_page`
+            (default 10) and `cols=field1,field2` to return fewer fields.
+
+    Returns:
+        `data.total` is the number of matching records, `data.records` this page of
+        them. `fields` explains field names that are only codes.
+    """
+    conditions = _parse_conditions(params)
+    fields = await _get_schema(slug)
+    conditions = [c for c in conditions if c[0] != "schema"]
+    _check_conditions(slug, conditions, fields)
+    arguments: dict[str, Any] = {"per_page": "10"}
+    for key, operator, value in conditions:
+        arguments[key if operator == "=" else f"{key}{operator}"] = value
+    answer = _parse_json(
+        await _call_openfun(
+            "openfun_query", {"slug": slug, "params": {**arguments, "schema": 0}}
+        )
+    )
+    warnings = answer.get("warnings") or []
+    # The check above should leave none of these; a new kind of condition may.
+    ignored = [w for w in warnings if "未知查詢參數" in w]
+    if ignored:
+        raise OpenDataError(
+            f"OpenFun ignored a condition, so the total is not an answer: {ignored}"
+        )
+    result = _data_result(
+        slug,
+        f"{slug} records: {params}",
+        {"total": answer.get("total"), "records": answer.get("records") or []},
+        warnings,
+    )
+    # e.g. SEGIS statistics name their columns FLD01..FLD71.
+    shown = {key for record in result["data"]["records"] for key in record}
+    labels = {
+        name: "，".join(
+            text for text in (field.get("label"), field.get("description")) if text
+        )
+        for name, field in fields.items()
+        if name in shown and field.get("label")
+    }
+    if labels:
+        result["data"]["fields"] = labels
+    return result
+
+
+@_as_tool
+async def aggregate_records(
+    slug: str, group_by: str, params: str = "", value_field: str = ""
+) -> dict[str, Any]:
+    """Count records per group, with sum/avg/min/max of a number, over a whole dataset.
+
+    Prefer this to adding up records yourself. Not for `~api~` datasets.
+
+    Args:
+        slug: The dataset's slug.
+        group_by: The field to group by.
+        params: Exact conditions, `field=value` joined with `&`. No ranges, no `q`.
+        value_field: A number field to sum and average per group.
+
+    Returns:
+        `data.total_records` matching records in `data.total_groups` groups, of which
+        at most 100 are listed.
+    """
+    conditions = _parse_conditions(params)
+    fields = await _get_schema(slug)
+    for key, operator, _ in conditions:
+        if operator != "=" or key in _RECORDS_OPTIONS or key.startswith("q["):
+            raise OpenDataError(
+                f"An aggregation takes only `field=value` conditions, not `{key}`; "
+                "OpenFun would have ignored it and counted the whole table."
+            )
+    _check_conditions(slug, conditions, fields)
+    for name in filter(None, (group_by, value_field)):
+        if name not in fields:
+            raise OpenDataError(
+                f"`{slug}` has no field `{name}`. Its fields: {_describe_fields(fields)}"
+            )
+    arguments: dict[str, Any] = {"slug": slug, "group_by": group_by}
+    if conditions:
+        arguments["params"] = {key: value for key, _, value in conditions}
+    if value_field:
+        arguments["field"] = value_field
+    answer = _parse_json(await _call_openfun("openfun_agg", arguments))
+    query = f"{slug} grouped by {group_by}"
+    if value_field:
+        query += f", {value_field}"
+    return _data_result(slug, f"{query}: {params or 'no conditions'}", answer)
+
+
+# The Legislative Yuan API's parameters that are not conditions on a field, so
+# are not echoed in its answer's `filter` or `range`.
+_LY_OPTIONS = frozenset(
+    {"q", "page", "limit", "sort", "agg", "output_fields", "包含AI", "包含OCR"}
+)
+
+
+def _check_applied(path: str, answer: Any) -> list[str]:
+    """For answers that echo the conditions they applied (the Legislative Yuan
+    API), rejects one that dropped any. Returns notes."""
+    if not isinstance(answer, dict) or "supported_filter_fields" not in answer:
+        return []
+    applied = {*(answer.get("filter") or {}), *(answer.get("range") or {})}
+    notes = []
+    for pair in filter(None, unquote(path).partition("?")[2].split("&")):
+        # Ranges are written `順序:141,213`, exact conditions `屆=11`.
+        key, equals, value = pair.partition("=")
+        if not equals:
+            key = pair.partition(":")[0]
+        if key not in _LY_OPTIONS and key not in applied:
+            raise OpenDataError(
+                f"The API ignored the condition `{key}`, so the total is not an "
+                f"answer. It takes: {answer['supported_filter_fields']}"
+            )
+        if key == "q" and '"' not in value and len(value) > 1:
+            notes.append(
+                "`q` has no double quotes, so it matched single characters: the "
+                f'total says nothing about "{value}". Quote it to search the phrase.'
+            )
+    return notes
+
+
+# First line of openfun_api_call's answer: `HTTP 200（GET https://...）`.
+_HTTP_STATUS_RE = re.compile(r"HTTP (\d{3})[^\n]*\n+(.*)", re.DOTALL)
+
+
+@_as_tool
+async def call_dataset_api(slug: str, path: str, json_body: str = "") -> dict[str, Any]:
+    """Call an endpoint of a dataset whose slug has `~api~`, e.g. the Legislative
+    Yuan, government procurement or court judgments.
+
+    Args:
+        slug: The dataset's slug.
+        path: Path and query string as the guide writes them, not URL-encoded
+            except for a space, `%20`:
+            `/bills?法律編號=05150&limit=5&output_fields=議案編號&output_fields=議案名稱`.
+            Put Chinese search terms in double quotes, `q="難民法"`, and ask only
+            for the fields you need.
+        json_body: For endpoints that take a POST, the body as JSON text.
+
+    Returns:
+        `data`, the endpoint's answer.
+    """
+    arguments: dict[str, Any] = {"slug": slug, "path": path}
+    if json_body:
+        arguments |= {"method": "POST", "body": _parse_json(json_body)}
+    text = await _call_openfun("openfun_api_call", arguments)
+    match = _HTTP_STATUS_RE.fullmatch(text)
+    if not match:
+        raise OpenDataError(f"Unexpected answer: {text[:300]}")
+    status, body = match.groups()
+    if not status.startswith("2"):
+        raise OpenDataError(f"The API answered HTTP {status}: {body[:500]}")
+    answer = _parse_json(body)
+    if isinstance(answer, dict) and answer.get("error"):
+        raise OpenDataError(f"The API answered with an error: {body[:500]}")
+    notes = _check_applied(path, answer)
+    if isinstance(answer, dict):
+        answer.pop("supported_filter_fields", None)
+    query = f"{slug} {path}" + (f" {json_body}" if json_body else "")
+    return _data_result(slug, query, answer, notes)
+
+
+OPEN_DATA_TOOLS = [
+    search_datasets,
+    read_dataset_guide,
+    query_records,
+    aggregate_records,
+    call_dataset_api,
+]
+# The tools whose results are data, as opposed to directions to it.
+_DATA_TOOL_NAMES = frozenset(
+    tool.__name__ for tool in (query_records, aggregate_records, call_dataset_api)
+)
+
+
+# ── Agent callbacks ──────────────────────────────────────────────────────────
+
+
+def limit_tool_calls(
+    tool: BaseTool, args: dict, tool_context: CallbackContext
+) -> Optional[dict]:
+    """before_tool_callback for ai_open_data: ends a search that goes nowhere."""
+    answered = sum(
+        len(event.get_function_responses()) for event in tool_context.session.events
+    )
+    if answered < _MAX_TOOL_CALLS:
+        return None
+    return {
+        "error": f"NOT called: this request already used {_MAX_TOOL_CALLS} calls. "
+        "Report what you found and what is missing."
+    }
+
+
+def build_open_data_response(
+    callback_context: CallbackContext, llm_response: LlmResponse
+) -> Optional[LlmResponse]:
+    """After-model callback for ai_open_data.
+
+    Turns its final report into JSON {content, sources, query_records}. Both
+    lists come from the tool results in the session, never from the model:
+    `sources` is where a reader can look, and `query_records` is each query with
+    the data it returned, for the verifier to check the report against.
+
+    A report without a single successful query says so, because the model may
+    then be speaking from its training data.
+    """
+    if not llm_response.content or not llm_response.content.parts:
+        return None
+    parts = llm_response.content.parts
+    if any(part.function_call for part in parts):
+        return None
+    content = "".join(part.text or "" for part in parts if not part.thought)
+    if not content.strip():
+        return None
+
+    sources: dict[str, dict[str, str]] = {}
+    records = []
+    room = _MAX_RECORDS_CHARS
+    now = datetime.now(_TAIPEI).strftime("%Y-%m-%d")
+    for event in callback_context.session.events:
+        for answer in event.get_function_responses():
+            result = answer.response or {}
+            if answer.name not in _DATA_TOOL_NAMES or "error" in result:
+                continue
+            for source in result["sources"]:
+                sources.setdefault(source["url"], source)
+            lines = [
+                f"[OPEN DATA RECORD {len(records) + 1}]",
+                f"QUERY: {result['query']}",
+                f"RETRIEVED: {now}",
+                "SOURCES: " + " ".join(source["url"] for source in result["sources"]),
+                *(f"NOTE: {note}" for note in result["notes"]),
+                f"DATA: {_dump(result['data'])}",
+            ]
+            record = "\n".join(lines)
+            if len(record) > room:
+                record = "\n".join(lines[:-1] + ["DATA: left out, too long in total"])
+            room -= len(record)
+            records.append(record)
+
+    if not records:
+        content = (
+            "[SYSTEM] No query returned data, so nothing below comes from OpenFun. "
+            f"Do not use it as evidence.\n\n{content}"
+        )
+    response = {
+        "content": content,
+        "sources": list(sources.values())[:_MAX_SOURCES],
+        "query_records": "\n\n".join(records),
+    }
+    llm_response.content = genai_types.Content(
+        role="model",
+        parts=[genai_types.Part(text=json.dumps(response, ensure_ascii=False))],
+    )
+    return llm_response

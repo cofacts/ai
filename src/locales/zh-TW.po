@@ -55,6 +55,10 @@ msgstr "{value, plural, other {# 次}}"
 msgid "Advanced"
 msgstr "進階設定"
 
+#: src/components/RightDrawer.tsx
+msgid "AI public data researcher"
+msgstr "AI 公共資料查詢員"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
 msgid "All"
@@ -160,6 +164,11 @@ msgstr "訂閱連結載入失敗。"
 msgctxt "Time range dropdown"
 msgid "Custom"
 msgstr "自訂範圍"
+
+#. placeholder {0}: report.sources.length
+#: src/components/RightDrawer.tsx
+msgid "Data sources ({0})"
+msgstr "資料出處（{0}）"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgctxt "TrendPlot"
@@ -308,6 +317,14 @@ msgstr "查看更多"
 msgid "Loading…"
 msgstr "載入中…"
 
+#: src/components/RightDrawer.tsx
+msgid "Looking up public data…"
+msgstr "正在查詢公共資料…"
+
+#: src/components/RightDrawer.tsx
+msgid "Lookup result"
+msgstr "查詢結果"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Marked as"
 msgstr "被認為"
@@ -366,6 +383,10 @@ msgstr "不同意見出處"
 #: src/components/ArticleCard.tsx
 msgid "Original message"
 msgstr "訊息原文"
+
+#: src/components/RightDrawer.tsx
+msgid "Queries and raw data"
+msgstr "查詢條件與原始資料"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Quick setup"
@@ -567,6 +588,10 @@ msgstr "網頁瀏覽 {totalWebVisits} 次"
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
 msgstr "近 30 日網頁瀏覽 {totalWebVisits} 次、LINE 詢問 {totalLineVisits} 次"
+
+#: src/components/RightDrawer.tsx
+msgid "What to look up"
+msgstr "查詢內容"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Why do you think it is not useful?"

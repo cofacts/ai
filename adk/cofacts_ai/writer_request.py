@@ -47,6 +47,8 @@ from google.adk.agents.context_cache_config import ContextCacheConfig
 from google.adk.models.llm_request import LlmRequest
 from google.genai import types as genai_types
 
+from .writer_citations import QUERY_RECORDS_FIELD
+
 
 def _media_placeholder(part: genai_types.Part) -> Optional[genai_types.Part]:
     """Returns a text stand-in for a media part, or None if it is not media."""
@@ -73,10 +75,14 @@ def _media_placeholder(part: genai_types.Part) -> Optional[genai_types.Part]:
 
 
 def _serialized_function_response(part: genai_types.Part) -> genai_types.Part:
-    """Returns the function response part with its dict serialized whole."""
+    """Returns the function response part with its dict serialized whole, except
+    `open_data`'s query records, which only the verifier reads."""
     fr = part.function_response
     assert fr is not None
-    content = json.dumps(fr.response or {}, ensure_ascii=False, default=str)
+    response = {
+        k: v for k, v in (fr.response or {}).items() if k != QUERY_RECORDS_FIELD
+    }
+    content = json.dumps(response, ensure_ascii=False, default=str)
     return part.model_copy(
         update={
             "function_response": fr.model_copy(

@@ -55,6 +55,10 @@ msgstr "{value, plural, one {# time} other {# times}}"
 msgid "Advanced"
 msgstr "Advanced"
 
+#: src/components/RightDrawer.tsx
+msgid "AI public data researcher"
+msgstr "AI public data researcher"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
 msgid "All"
@@ -160,6 +164,11 @@ msgstr "Couldn't load the subscription link."
 msgctxt "Time range dropdown"
 msgid "Custom"
 msgstr "Custom"
+
+#. placeholder {0}: report.sources.length
+#: src/components/RightDrawer.tsx
+msgid "Data sources ({0})"
+msgstr "Data sources ({0})"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgctxt "TrendPlot"
@@ -308,6 +317,14 @@ msgstr "Load More"
 msgid "Loading…"
 msgstr "Loading…"
 
+#: src/components/RightDrawer.tsx
+msgid "Looking up public data…"
+msgstr "Looking up public data…"
+
+#: src/components/RightDrawer.tsx
+msgid "Lookup result"
+msgstr "Lookup result"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Marked as"
 msgstr "Marked as"
@@ -366,6 +383,10 @@ msgstr "Opinion Sources"
 #: src/components/ArticleCard.tsx
 msgid "Original message"
 msgstr "Original message"
+
+#: src/components/RightDrawer.tsx
+msgid "Queries and raw data"
+msgstr "Queries and raw data"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Quick setup"
@@ -567,6 +588,10 @@ msgstr "Web visits: {totalWebVisits}"
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
 msgstr "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
+
+#: src/components/RightDrawer.tsx
+msgid "What to look up"
+msgstr "What to look up"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Why do you think it is not useful?"
