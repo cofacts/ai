@@ -168,25 +168,26 @@ class TestAggregateRecords:
     async def test_sends_conditions(self, openfun):
         openfun.answers = [{"total_records": 7, "groups": []}, {"total": 7}]
         result = await open_data.aggregate_records(
-            COMPANIES, "營業地址.縣市", "統一編號=1&資本額>5", "資本額"
+            COMPANIES, "營業地址.縣市", "統一編號=1", "資本額"
         )
         dataset = f"https://data.openfun.tw/api/v1/datasets/{COMPANIES}"
         assert openfun.urls == [
-            f"{dataset}/agg?group_by=營業地址.縣市&field=資本額&統一編號=1&資本額>5",
-            f"{dataset}/records?統一編號=1&資本額>5&per_page=1&schema=0",
+            f"{dataset}/agg?group_by=營業地址.縣市&field=資本額&統一編號=1",
+            f"{dataset}/records?統一編號=1&per_page=1&schema=0",
         ]
         assert result["data"]["total_records"] == 7
 
     async def test_condition_the_aggregation_ignored_is_an_error(self, openfun):
         openfun.answers = [{"total_records": 1732208, "groups": []}, {"total": 7}]
         result = await open_data.aggregate_records(
-            COMPANIES, "營業地址.縣市", "資本額>=100"
+            COMPANIES, "營業地址.縣市", "統一編號=1"
         )
         assert "it ignored some" in result["error"]
 
     # Counted over the whole table for all of these, without a warning.
     @pytest.mark.parametrize(
-        "params", ["不存在=x", "營業人名稱=宏發", "q=宏發", "q[營業人名稱]=宏發"]
+        "params",
+        ["不存在=x", "營業人名稱=宏發", "q=宏發", "q[營業人名稱]=宏發", "資本額>=100"],
     )
     async def test_condition_openfun_would_ignore_is_not_sent(self, openfun, params):
         result = await open_data.aggregate_records(COMPANIES, "營業地址.縣市", params)
@@ -254,6 +255,15 @@ class TestCallDatasetApi:
             LEGISLATION, "https://ly.govapi.tw/v2/bills?q=難民"
         )
         assert "matched single characters" in result["notes"][0]
+
+    async def test_quoted_company_name_is_not_sent(self, openfun):
+        """Procurement would have answered with 10,000 tenders of anyone."""
+        result = await open_data.call_dataset_api(
+            PROCUREMENT,
+            'https://pcc-api.openfun.app/api/searchbycompanyname?query="台灣民主實驗室"',
+        )
+        assert "without double quotes" in result["error"]
+        assert openfun.requests == []
 
     async def test_error_page_with_status_200_is_an_error(self, openfun):
         openfun.answers = ["<!DOCTYPE html>\n<html>404 Method not found"]
