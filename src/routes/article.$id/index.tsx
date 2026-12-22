@@ -25,7 +25,10 @@ import { ReplyRequestForm } from './-components/ReplyRequestForm'
 import { ReplyRequests } from './-components/ReplyRequests'
 import { ViewChart, ViewChartPlaceholder } from './-components/ViewChart'
 import { RelatedArticles } from './-components/RelatedArticles'
-import { ReplySubmittedNotice } from './-components/ReplySubmittedNotice'
+import {
+  ReplySubmittedNotice,
+  useReplySubmittedNotice,
+} from './-components/ReplySubmittedNotice'
 import {
   addArticleCategory,
   categoriesQuery,
@@ -318,6 +321,7 @@ function ArticlePage() {
   })
   const { user, login } = useAuth()
   const location = useLocation()
+  const replySubmitted = useReplySubmittedNotice(article.id)
 
   return (
     // Penpot MessagePage-1440: 快速索引 on the left, the message in the middle and
@@ -373,7 +377,7 @@ function ArticlePage() {
         </ArticleSection>
 
         {/* Above the banner, not under it: the replies hang from the banner with no gap. */}
-        {location.state.replySubmitted && <ReplySubmittedNotice />}
+        {replySubmitted && <ReplySubmittedNotice />}
 
         <ArticleSection
           id={ARTICLE_SECTION_IDS.replies}

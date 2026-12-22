@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from '@tanstack/react-router'
 import { useLingui } from '@lingui/react/macro'
 
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
@@ -22,4 +23,33 @@ export function ReplySubmittedNotice() {
       {t`Your reply has been submitted.`}
     </p>
   )
+}
+
+/**
+ * Whether to show ReplySubmittedNotice on /article/:id. The editor sets
+ * `replySubmitted` in the history entry it sends the user back to; it is taken
+ * out of the entry right away, keeping the URL and its hash, so a reload or a
+ * return with Back doesn't announce the reply again. The notice stays for this
+ * visit of the message, and not on another message opened from this page.
+ */
+export function useReplySubmittedNotice(articleId: string): boolean {
+  const submitted = useLocation({
+    select: (location) => !!location.state.replySubmitted,
+  })
+  const navigate = useNavigate()
+  const [shownFor, setShownFor] = useState<string | null>(null)
+  useEffect(() => {
+    if (!submitted) return
+    setShownFor(articleId)
+    void navigate({
+      to: '.',
+      search: true,
+      hash: true,
+      state: (prev) => ({ ...prev, replySubmitted: undefined }),
+      replace: true,
+      resetScroll: false,
+      hashScrollIntoView: false,
+    })
+  }, [submitted, articleId, navigate])
+  return submitted || shownFor === articleId
 }
