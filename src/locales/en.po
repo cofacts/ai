@@ -145,6 +145,10 @@ msgstr "After the checking process, please write down the result, presenting rea
 msgid "AI automatic categorisation"
 msgstr "AI automatic categorisation"
 
+#: src/components/RightDrawer.tsx
+msgid "AI public data researcher"
+msgstr "AI public data researcher"
+
 #: src/routes/impact/-content.ts
 msgid "AI tagging"
 msgstr "AI tagging"
@@ -537,6 +541,11 @@ msgstr "Custom"
 #: src/routes/impact/-content.ts
 msgid "Data"
 msgstr "Data"
+
+#. placeholder {0}: report.sources.length
+#: src/components/RightDrawer.tsx
+msgid "Data sources ({0})"
+msgstr "Data sources ({0})"
 
 #: src/routes/impact/-components/SectionSponsor.tsx
 msgid "Dcard"
@@ -1084,6 +1093,14 @@ msgctxt "landing page"
 msgid "Look mom, it's me!"
 msgstr "Look mom, it's me!"
 
+#: src/components/RightDrawer.tsx
+msgid "Looking up public data…"
+msgstr "Looking up public data…"
+
+#: src/components/RightDrawer.tsx
+msgid "Lookup result"
+msgstr "Lookup result"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Marked as"
 msgstr "Marked as"
@@ -1398,6 +1415,10 @@ msgstr "Provides open data for investigative journalists and scholars to conduct
 #: src/routes/impact/-content.ts
 msgid "Provides teaching resources of development, focuses on open source sharing, assists in the development of chatbots, interacts with international communities and helps with technical support."
 msgstr "Provides teaching resources of development, focuses on open source sharing, assists in the development of chatbots, interacts with international communities and helps with technical support."
+
+#: src/components/RightDrawer.tsx
+msgid "Queries and raw data"
+msgstr "Queries and raw data"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Quick setup"
@@ -2084,6 +2105,10 @@ msgstr "What is Cofacts core value?"
 msgctxt "Tutorial"
 msgid "What is Cofacts?"
 msgstr "What is Cofacts?"
+
+#: src/components/RightDrawer.tsx
+msgid "What to look up"
+msgstr "What to look up"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "When receiving a suspicious message on your PC, search on the Cofacts website."

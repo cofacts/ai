@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useLingui } from '@lingui/react/macro'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { SearchSuggestions } from './SearchSuggestions'
@@ -72,6 +73,7 @@ function DrawerHeader({
   invocation: ToolInvocation | null
   onClose: () => void
 }) {
+  const { t } = useLingui()
   const cofactsArticleId =
     invocation?.name === 'get_single_cofacts_article'
       ? (invocation.args.article_id ?? invocation.resp?.article_id)
@@ -80,7 +82,9 @@ function DrawerHeader({
   return (
     <div className="flex items-center gap-spacing-8 px-spacing-16 py-spacing-12 border-b border-border-subtle bg-surface-base shrink-0">
       <h2 className="text-type-body-s font-bold text-text-primary truncate flex-1 min-w-0">
-        {toolTitle(invocation)}
+        {invocation?.name === 'open_data'
+          ? t`AI public data researcher`
+          : toolTitle(invocation)}
       </h2>
       <div className="flex items-center gap-spacing-4 shrink-0">
         {cofactsArticleId && (
@@ -119,6 +123,10 @@ function DrawerContent({ invocation }: { invocation: ToolInvocation | null }) {
           response={invocation.resp}
           toolCallId={invocation.id}
         />
+      )
+    case 'open_data':
+      return (
+        <OpenDataContent args={invocation.args} response={invocation.resp} />
       )
     case 'verifier':
       return (
@@ -282,6 +290,72 @@ function InvestigatorContent({
       {!content && !response && (
         <p className="text-type-body-s text-text-tertiary text-center pt-spacing-32">
           等待調查結果…
+        </p>
+      )}
+    </div>
+  )
+}
+
+// ── Open data ────────────────────────────────────────────────────
+
+/** What the open_data agent found in 歐噴資料庫. Exported for its story. */
+export function OpenDataContent({
+  args,
+  response,
+}: {
+  args: AllTools['open_data']['args']
+  response: AllTools['open_data']['resp'] | null
+}) {
+  const { t } = useLingui()
+  const report = response && 'content' in response ? response : null
+  const content =
+    report?.content ?? (response && 'result' in response ? response.result : '')
+
+  return (
+    <div className="flex-1 overflow-y-auto p-spacing-16 space-y-spacing-20">
+      {args.request && (
+        <section>
+          <SectionLabel>{t`What to look up`}</SectionLabel>
+          <MarkdownSection content={args.request} />
+        </section>
+      )}
+
+      {response && 'error' in response && (
+        <ToolErrorSection message={response.message} />
+      )}
+
+      {content && (
+        <section>
+          <SectionLabel>{t`Lookup result`}</SectionLabel>
+          <MarkdownSection content={content} />
+        </section>
+      )}
+
+      {!!report?.sources.length && (
+        <section>
+          <SectionLabel>{t`Data sources (${report.sources.length})`}</SectionLabel>
+          <div className="space-y-spacing-8">
+            {report.sources.map((source, i) => (
+              <SourceCard key={source.url} source={source} index={i} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {report?.query_records && (
+        <details>
+          <summary className="cursor-pointer text-type-body-s text-text-secondary">
+            {t`Queries and raw data`}
+          </summary>
+          <pre className="mt-spacing-8 text-type-caption bg-surface-raised rounded-radius-5 p-spacing-12 whitespace-pre-wrap break-all border border-border-subtle">
+            {report.query_records}
+          </pre>
+        </details>
+      )}
+
+      {!response && (
+        <p className="text-type-body-s text-text-tertiary text-center pt-spacing-32">
+          {t`Looking up public data…`}
         </p>
       )}
     </div>

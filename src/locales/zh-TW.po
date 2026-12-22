@@ -146,6 +146,10 @@ msgstr "查核完畢後，請依照建議格式寫下方便閱讀的查核結果
 msgid "AI automatic categorisation"
 msgstr "AI 自動分類標記"
 
+#: src/components/RightDrawer.tsx
+msgid "AI public data researcher"
+msgstr "AI 公共資料查詢員"
+
 #: src/routes/impact/-content.ts
 msgid "AI tagging"
 msgstr "AI 標記"
@@ -542,6 +546,11 @@ msgstr "自訂範圍"
 #: src/routes/impact/-content.ts
 msgid "Data"
 msgstr "數據資料"
+
+#. placeholder {0}: report.sources.length
+#: src/components/RightDrawer.tsx
+msgid "Data sources ({0})"
+msgstr "資料出處（{0}）"
 
 #: src/routes/impact/-components/SectionSponsor.tsx
 msgid "Dcard"
@@ -1089,6 +1098,14 @@ msgctxt "landing page"
 msgid "Look mom, it's me!"
 msgstr "媽！我在這裡！"
 
+#: src/components/RightDrawer.tsx
+msgid "Looking up public data…"
+msgstr "正在查詢公共資料…"
+
+#: src/components/RightDrawer.tsx
+msgid "Lookup result"
+msgstr "查詢結果"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Marked as"
 msgstr "被認為"
@@ -1403,6 +1420,10 @@ msgstr "開放資料提供調查記者與專業學者進行研究分析，數據
 #: src/routes/impact/-content.ts
 msgid "Provides teaching resources of development, focuses on open source sharing, assists in the development of chatbots, interacts with international communities and helps with technical support."
 msgstr "提供開發教學資源，開源分享，協助開發機器人，國際交流與技術協助。"
+
+#: src/components/RightDrawer.tsx
+msgid "Queries and raw data"
+msgstr "查詢條件與原始資料"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Quick setup"
@@ -2092,6 +2113,10 @@ msgstr "Cofacts 的核心價值是?"
 msgctxt "Tutorial"
 msgid "What is Cofacts?"
 msgstr "是什麼"
+
+#: src/components/RightDrawer.tsx
+msgid "What to look up"
+msgstr "查詢內容"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "When receiving a suspicious message on your PC, search on the Cofacts website."
