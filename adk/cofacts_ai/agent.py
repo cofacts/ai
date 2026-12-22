@@ -857,8 +857,9 @@ ai_writer = LlmAgent(
     # max_tokens, and ADK's default 8192 is close to the ~7.2K that a draft call
     # with heavy thinking reached on the preview; a cut-off draft call loses the
     # whole draft. Long drafts still reach ~15K here, so ClaudeKeepTruncatedCall
-    # turns a cut-off call into a retry instead of a crashed turn. Stay at or below 21,333: above it the Anthropic SDK refuses
-    # non-streaming requests, which breaks /run.
+    # turns a cut-off call into a retry instead of a crashed turn. Stay at or
+    # below 21,333: above it the Anthropic SDK refuses non-streaming requests,
+    # which breaks /run.
     model=ClaudeKeepTruncatedCall(model="claude-haiku-5-5", max_tokens=16000),
     description="AI agent that orchestrates fact-checking process and composes final fact-check replies for Cofacts.",
     generate_content_config=AnthropicGenerateContentConfig(
@@ -869,8 +870,9 @@ ai_writer = LlmAgent(
     ),
     before_model_callback=prepare_writer_request,
     # reject_truncated_tool_call first: a call cut off by max_tokens carries no
-    # real arguments. resolve_citations next: it may cancel the call, and it must not scan the
-    # archived page text stage_archived_links appends for `[^id]` markers.
+    # real arguments. resolve_citations next: it may cancel the call, and it
+    # must not scan the archived page text stage_archived_links appends for
+    # `[^id]` markers.
     # stage_archived_links strips the blocks resolve_citations hoists, so it
     # sees only what the writer wrote.
     before_tool_callback=[

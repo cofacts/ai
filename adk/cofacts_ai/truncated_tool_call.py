@@ -40,13 +40,51 @@ logger = logging.getLogger(__name__)
 TRUNCATED_ARGS_KEY = "__truncated_tool_call__"
 
 
+def _marked(call: genai_types.FunctionCall) -> genai_types.FunctionCall:
+    return genai_types.FunctionCall(
+        id=call.id, name=call.name, args={TRUNCATED_ARGS_KEY: True}
+    )
+
+
 class ClaudeKeepTruncatedCall(Claude):
     """``Claude`` that replays a tool call cut off by ``max_tokens``.
 
-    Only the streaming path is wrapped, since that is where the arguments are
-    parsed from a partial stream; ADK's non-streaming path takes the arguments
-    from the SDK's already-parsed message.
+    Streaming: the arguments are parsed from the whole stream at the end, so a
+    cut-off call fails there and is replaced below. Non-streaming (``/run``):
+    ADK hands over whatever ``input`` the API returned, which is a valid but
+    incomplete dict, so the call is marked whenever ``stop_reason`` is
+    ``max_tokens`` and the last part is a call.
+
+    Only the last tool call of a message is replayed: only the last block can be
+    cut off, and a complete call before it is dropped with it. The writer does
+    not issue parallel calls with ``draft_factcheck_response``, so it simply
+    makes the earlier ones again.
     """
+
+    async def generate_content_async(
+        self, llm_request: Any, stream: bool = False
+    ) -> AsyncGenerator[LlmResponse, None]:
+        async for response in super().generate_content_async(
+            llm_request, stream=stream
+        ):
+            parts = response.content.parts if response.content else None
+            if (
+                not stream
+                and response.finish_reason == genai_types.FinishReason.MAX_TOKENS
+                and parts
+                and parts[-1].function_call
+            ):
+                call = parts[-1].function_call
+                logger.warning("Tool call %s was cut off by max_tokens", call.name)
+                response = response.model_copy(
+                    update={
+                        "content": genai_types.Content(
+                            role="model",
+                            parts=[genai_types.Part(function_call=_marked(call))],
+                        )
+                    }
+                )
+            yield response
 
     async def _generate_content_streaming(
         self, *args: Any, **kwargs: Any
@@ -75,16 +113,10 @@ class ClaudeKeepTruncatedCall(Claude):
             yield LlmResponse(
                 content=genai_types.Content(
                     role="model",
-                    parts=[
-                        genai_types.Part(
-                            function_call=genai_types.FunctionCall(
-                                id=last_call.id,
-                                name=last_call.name,
-                                args={TRUNCATED_ARGS_KEY: True},
-                            )
-                        )
-                    ],
+                    parts=[genai_types.Part(function_call=_marked(last_call))],
                 ),
+                # The exception carries no stop_reason; running out of output is
+                # the observed cause (see the PR description), so report that.
                 finish_reason=genai_types.FinishReason.MAX_TOKENS,
                 model_version=self.model,
                 partial=False,
@@ -105,11 +137,12 @@ def reject_truncated_tool_call(
     return {
         "error": "OutputTruncated",
         "message": (
-            f"[SYSTEM] Your call to '{tool.name}' was cut off because the reply "
-            "reached the output limit; thinking, notes and tool arguments share "
-            "one budget. Nothing was submitted or saved. Call "
-            f"'{tool.name}' again as the ONLY thing in your next reply: no notes "
-            "before it, minimal thinking, and the same content, with `text`, "
-            "`references` and `claim_sources` kept to what the text relies on."
+            f"[SYSTEM] Your call to '{tool.name}' arrived incomplete, most likely "
+            "because the reply reached the output limit; thinking, notes and tool "
+            "arguments share one budget. Nothing was submitted or saved. Call "
+            f"'{tool.name}' again as the ONLY tool call in your next reply: at "
+            "most one short sentence before it, minimal thinking, and the same "
+            "content, with `text`, `references` and `claim_sources` kept to what "
+            "the text relies on."
         ),
     }

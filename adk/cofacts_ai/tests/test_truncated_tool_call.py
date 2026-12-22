@@ -139,9 +139,53 @@ def test_marked_call_is_answered_without_running_the_tool():
     assert result["error"] == "OutputTruncated"
     assert "draft_factcheck_response" in result["message"]
     assert "Nothing was submitted" in result["message"]
-    assert "ONLY thing" in result["message"]
+    assert "ONLY tool call" in result["message"]
 
 
 def test_ordinary_calls_pass_through():
     assert callback({"text": "x", "references": "y"}) is None
     assert callback({}) is None
+
+
+def test_non_streaming_cut_off_call_is_marked():
+    """/run is non-streaming: the API returns a valid but incomplete `input`."""
+    message = anthropic_types.Message.model_validate(
+        {
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5",
+            "content": [
+                {
+                    "type": "tool_use",
+                    "id": "toolu_1",
+                    "name": "draft_factcheck_response",
+                    "input": {"text": "草稿。"},
+                }
+            ],
+            "stop_reason": "max_tokens",
+            "stop_sequence": None,
+            "usage": {"input_tokens": 10, "output_tokens": 16000},
+        }
+    )
+
+    async def create(**_):
+        return message
+
+    async def collect():
+        llm = ClaudeKeepTruncatedCall(model="claude-haiku-5-5")
+        llm.__dict__["_anthropic_client"] = SimpleNamespace(
+            messages=SimpleNamespace(create=create)
+        )
+        request = LlmRequest(
+            contents=[
+                genai_types.Content(role="user", parts=[genai_types.Part(text="hi")])
+            ]
+        )
+        return [r async for r in llm.generate_content_async(request, stream=False)]
+
+    [final] = asyncio.run(collect())
+    assert final.content is not None and final.content.parts is not None
+    [part] = final.content.parts
+    assert part.function_call is not None
+    assert part.function_call.args == {TRUNCATED_ARGS_KEY: True}
