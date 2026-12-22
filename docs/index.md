@@ -78,15 +78,15 @@ invokes sub-agents wrapped as ADK `AgentTool`s (the writer cannot call built-in 
 | `ai_writer`                                  | Orchestrator. Triages, extracts claims, coordinates research + verification, drafts the reply. Runs on **Claude Haiku**; text-only.                                      |
 | `ai_investigator`                            | **Discovers** candidate sources via `google_search`.                                                                                                                     |
 | `ai_verifier`                                | **Confirms** which source backs which claim, from page text pre-fetched via `url-resolver` plus `url_context`; the only agent that perceives **images / video / audio**. |
-| `ai_open_data`                               | Looks up records in Taiwan's public databases through 歐噴資料庫 (OpenFun). Only mounted when `OPENFUN_TOKEN` is set.                                                    |
+| `ai_open_data`                               | Looks up records in Taiwan's public databases through 歐噴資料庫 (OpenFun). Runs on **Claude Haiku**. Only mounted when `OPENFUN_TOKEN` is set.                          |
 | `ai_proofreader_{kmt,dpp,tpp,minor_parties}` | Role-play Taiwan political perspectives to test the reply's neutrality.                                                                                                  |
 
 The `ai_` prefix is only the Python variable name in `adk/cofacts_ai/agent.py`; the ADK runtime
 names — the `name=` strings, mirrored in `src/lib/adk.ts` — drop it: `writer`, `investigator`,
 `open_data`, `verifier`, `proofreader_*`.
 
-The writer runs on Claude Haiku (`claude-haiku-5-5`) through ADK's `Claude` adapter on Vertex
-AI; every other agent runs on Gemini. Agents exchange data through callbacks in
+The writer and `ai_open_data` run on Claude Haiku (`claude-haiku-5-5`) through ADK's `Claude`
+adapter on Vertex AI; every other agent runs on Gemini. Agents exchange data through callbacks in
 `adk/cofacts_ai/agent.py` (a structured `{content, sources}` JSON contract), and media is
 injected as Gemini `FileData` into the verifier by before-model callbacks in
 `adk/cofacts_ai/media_filedata.py` and `agent.py`. The same callback chain pre-fetches web pages
@@ -129,6 +129,7 @@ callback.
 [media injection via callbacks](decisions/20260531-callback-media-injection.md),
 [multimodal perception on Vertex AI](decisions/20260606-multimodal-perception-vertex-ai.md),
 [writer on Claude Haiku](decisions/20261021-writer-on-claude-haiku.md),
+[open data agent](decisions/20261223-openfun-open-data-agent.md),
 [auth token via ContextVar](decisions/20260603-auth-token-contextvar.md).
 
 ## Frontend design system
