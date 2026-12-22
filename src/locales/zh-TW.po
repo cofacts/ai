@@ -69,9 +69,26 @@ msgctxt "LineChart"
 msgid "{value, plural, one {# time} other {# times}}"
 msgstr "{value, plural, other {# 次}}"
 
+#: src/routes/(home)/-components/SectionHow.tsx
+msgctxt "landing page"
+msgid "A Community of Mutual Support"
+msgstr "你幫我，我幫你"
+
+#: src/routes/(home)/-components/Stats.tsx
+msgid "a gathering of editors."
+msgstr "編輯小聚"
+
 #: src/components/SiteFooter.tsx
 msgid "About"
 msgstr "關於"
+
+#: src/routes/(home)/-components/Stats.tsx
+msgid "About {newMessageCount} new messages entering our database each week."
+msgstr "每週有 {newMessageCount} 則新訊息進入資料庫"
+
+#: src/routes/(home)/-components/Stats.tsx
+msgid "About {userForwardingCount} people forwarding new messages to our database each week."
+msgstr "每週有 {userForwardingCount} 人發新訊息至資料庫"
 
 #: src/components/SiteFooter.tsx
 msgid "About Cofacts"
@@ -114,6 +131,10 @@ msgstr "分析轉傳進來的訊息"
 msgid "Anonymous user"
 msgstr "匿名使用者"
 
+#: src/routes/(home)/-components/SectionFeature.tsx
+msgid "Anyone can verify and respond to other's requests on possible hoax and upload it into our database. We encourage citizens to join our program, even invite your mom and dad to join."
+msgstr "任何人都可以查證且回應別人的謠言或訊息，並寫在資料庫裡。我們鼓勵公眾參與，最好把你爸爸媽媽都一起找來闢謠。"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Anything else you'd like to add?"
 msgstr "還有什麼想補充的嗎？"
@@ -144,9 +165,18 @@ msgstr "美玉姨"
 msgid "Bust Hoaxes"
 msgstr "查核闢謠"
 
+#: src/routes/(home)/-components/Stats.tsx
+msgid "But less than {editorCount} active editors can help us respond each week."
+msgstr "每週僅 {editorCount} 名編輯上線闢謠"
+
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Cast your up votes whenever you pass by. Keep up on voting up!"
 msgstr "隨手按讚做功德，上面讚讚、下面讚讚"
+
+#: src/routes/(home)/-components/Stats.tsx
+msgctxt "landing page"
+msgid "Check out what we've been able to accomplish together."
+msgstr "謠言與回應的追逐戰"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Choose \"(Hoax) for you\". It is more blessed to give than to receive, and fact-checking is like standing on the shoulders of giants to look at the world. With your help, false information will be defeated one after another!"
@@ -166,6 +196,15 @@ msgstr "清除"
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Close"
 msgstr "關閉"
+
+#: src/routes/(home)/-components/SectionFeature.tsx
+msgid "Codes of different patches, meeting records and database statistics are all opened to public. We encourage more open source data; work and share with others in a transparent environment, create different possibilities."
+msgstr "過往的程式碼、會議紀錄、數據資料都完全公開，鼓勵更多的開放資料，透明化地與每個人分享合作，創造不同的可能性。"
+
+#: src/routes/(home)/index.tsx
+msgctxt "home page title"
+msgid "Cofacts"
+msgstr "Cofacts 真的假的"
 
 #: src/routes/(guide)/-components/IntroHero.tsx
 msgctxt "site title"
@@ -190,12 +229,18 @@ msgid "Cofacts is a citizen-initiated platform that is not affiliated to any pol
 msgstr "Cofacts是一個公民發起的平台，不隸屬於任何政黨或是政治人物，成果開放由所有人一起共享，讓所有人一起努力，貢獻各自的技能，讓機器人可以為您查證不實訊息的方法。"
 
 #: src/components/SiteFooter.tsx
+#: src/routes/(home)/index.tsx
 msgid "Cofacts is a collaborative system connecting instant messages and fact-check reports or different opinions together. It's a grass-root effort fighting mis/disinformation in Taiwan."
 msgstr "一起來幫網路上的可疑訊息寫查核回應、共同教導聊天機器人回話，將多元的闢謠資訊傳遞給在 LINE 上收到謠言的人。"
 
 #: src/routes/(guide)/about.tsx
 msgid "Cofacts is an information checking platform operated through crowd collaboration and chatbot to have discrete messages of unknown credibility carefully reviewed and discussed through the joint efforts of the public. Cofacts can respond to users' questions and requests 24/7 via chatbot. Our website displays all the information collected, and each selfless volunteer contributor can check out on their own results."
 msgstr "Cofacts 真的假的是一個透過群眾協作以及聊天機器人來做事實查核的可疑訊息查證平台，讓每一個不確定真假的訊息，都能透過群眾的共同努力，被好好檢視跟查核討論。Cofacts 真的假的 透過聊天機器人能 24小時，不間斷地回應使用者疑惑的可疑訊息；另一方面，我們的網站平台呈現所有被收錄的訊息，每一位無私貢獻的志工都能查核表達自己查到的資料。"
+
+#: src/routes/(home)/-components/SectionHow.tsx
+msgctxt "landing page"
+msgid "Cofacts is building a community where everyone plays a part in fact-checking."
+msgstr "Cofacts 真的假的社群致力於鼓勵所有人都一起成為別人的聊天機器人。"
 
 #: src/routes/(guide)/about.tsx
 msgid "Cofacts is committed to providing a simple solution to help frontline who suffering from misinformation, and news media workers, media literacy educators and journalists focus on their profession."
@@ -208,6 +253,13 @@ msgstr "Cofacts 是台灣公民科技社群 g0v 的其中一個專案，鼓勵�
 #: src/routes/(guide)/about.tsx
 msgid "Cofacts leads in media literacy education and fact-checking skills training. We encourage every individual to do research on information and face misinformation with an active attitude."
 msgstr "帶動媒體識讀教育與事實查核的能力，鼓勵人人做研究，一同討論各方意見，正面面對不實訊息。"
+
+#: src/routes/(home)/-components/SectionContribute.tsx
+msgid "Cofacts needs all of you to help our current program to be more efficient and complete. This collaborate program cannot be completed by a small community, we need everyone to contribute, write codes, bust hoaxes and research. Self-motivated researching and responding is the way to transcend this program into something great."
+msgstr "Cofacts 需要大家一起來幫忙讓目前的專案做得更好更完整。\n"
+"協作專案無法由少數人來完成，\n"
+"我們需要每一個人都一起付出、寫程式、闢謠、仔細研究查資料，\n"
+"自發性的查證與寫回應才能成就背後龐大的資料庫。"
 
 #: src/routes/(guide)/about.tsx
 msgid "Cofacts originated as an open-source project in 2016. In 2023, the core members of Cofacts established an NGO named Cofacts Association in Taiwan to sustain the Cofacts community."
@@ -257,6 +309,10 @@ msgstr "複製"
 msgid "Copy this list's RSS URL"
 msgstr "複製這個列表的 RSS URL"
 
+#: src/routes/(home)/-components/SectionArticles.tsx
+msgid "Could not load the messages."
+msgstr "無法載入訊息。"
+
 #: src/routes/(lists)/-components/CopyFeedDialog.tsx
 msgid "Couldn't copy it. Select the link below and copy it yourself."
 msgstr "無法自動複製，請選取下面的連結手動複製。"
@@ -269,6 +325,20 @@ msgstr "無法複製，請手動複製。"
 msgid "Couldn't load the subscription link."
 msgstr "訂閱連結載入失敗。"
 
+#: src/routes/(home)/-components/SectionJoin.tsx
+msgctxt "landing page"
+msgid "Count me in!"
+msgstr "算我一個！"
+
+#: src/routes/(home)/-components/SectionHow.tsx
+msgctxt "landing page"
+msgid "Crowdsourced and Diverse"
+msgstr "共同協作，呈現多元觀點"
+
+#: src/routes/(home)/-components/SectionFeature.tsx
+msgid "Crowdsourcing"
+msgstr "群眾協作"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
 msgid "Custom"
@@ -278,9 +348,18 @@ msgstr "自訂範圍"
 msgid "Details"
 msgstr "詳細說明"
 
+#: src/routes/(home)/-components/SectionFeature.tsx
+msgid "Different Views"
+msgstr "意見交鋒"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Do you feel fact-checking is too difficult? You can start by reviewing the responses of others."
 msgstr "覺得查核太難了嗎？從覆核別人的查核回應開始吧！"
+
+#: src/routes/(home)/-components/SectionJoin.tsx
+msgctxt "landing page"
+msgid "Do you want to join us in fighting disinformation?"
+msgstr "想成為闢謠戰士嗎？"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Don't worry. Leave your progress in \"Comment\" and let the community continue your work."
@@ -315,13 +394,27 @@ msgstr "可疑訊息直接找，加上篩選更精確"
 msgid "Evaluating the responses"
 msgstr "評價別人的查核回應"
 
+#: src/routes/(home)/-components/Stats.tsx
+msgid "Every {meetupFrequency} months we hold {gathering}"
+msgstr "每 {meetupFrequency} 個月舉辦{gathering}"
+
 #: src/routes/(guide)/-components/LineTutorial.tsx
 msgid "Every volunteer could log in to the Cofacts platform, and submit their fact-checking reports. Volunteers are asked to provide reference and explanation for the fact-checking."
 msgstr "每一個網友志工都可以登入平台，提供自己查核的結果，查核過程中必須附上相關出處，佐證自己的查核結果。"
 
+#: src/routes/(home)/-components/SectionHow.tsx
+msgctxt "landing page"
+msgid "Everybody can fact-check the fact checkers"
+msgstr "人人都是判斷者"
+
 #: src/routes/(guide)/-components/LineTutorial.tsx
 msgid "Everyone could review the suspicious messages on Cofacts platform, and discuss the fact-checking process and detail."
 msgstr "被收錄到平台後，所有人都可以到 cofacts 網站上檢視可疑訊息，並參與討論查核訊息"
+
+#: src/routes/(home)/-components/SectionArticles.tsx
+msgctxt "landing page"
+msgid "Everyone wants to know..."
+msgstr "大家都想知道⋯⋯"
 
 #: src/components/SiteFooter.tsx
 msgid "Facebook forum"
@@ -330,6 +423,11 @@ msgstr "Facebook 社團"
 #: src/components/SiteFooter.tsx
 msgid "Fact Check"
 msgstr "闢謠"
+
+#: src/routes/(home)/-components/Stats.tsx
+msgctxt "landing page"
+msgid "Fact Checker Daily Statistics"
+msgstr "闢謠戰士的日常"
 
 #: src/routes/(guide)/-components/LineTutorial.tsx
 msgid "Fact checkers would comment fact-checking detail on the platform."
@@ -427,6 +525,11 @@ msgstr "準備好來自己查核訊息囉"
 msgid "Get RSS Feed Link"
 msgstr "取得 RSS Feed 連結"
 
+#: src/routes/(home)/-components/SectionCanDo.tsx
+msgctxt "landing page"
+msgid "Give it a try:"
+msgstr "你可以這麼做："
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Go to \"(Hoax) for you\" to find information to be checked."
 msgstr "到「等你來答」尋找待查的訊息"
@@ -468,6 +571,11 @@ msgstr "等你來答"
 msgid "How Cofacts was born"
 msgstr "Cofacts 怎麼誕生的？"
 
+#: src/routes/(home)/-components/SectionHow.tsx
+msgctxt "landing page"
+msgid "How do we determine truth?"
+msgstr "要怎麼判斷真假？"
+
 #: src/routes/(guide)/about.tsx
 msgid "How does misinformation be fact-checked?"
 msgstr "可疑訊息怎麼被查核的？"
@@ -481,9 +589,21 @@ msgctxt "Tutorial"
 msgid "How to use it?"
 msgstr "怎麼用"
 
+#: src/routes/(home)/-components/SectionContribute.tsx
+msgid "I can help bust hoaxes"
+msgstr "我可以闢謠"
+
+#: src/routes/(home)/-components/SectionContribute.tsx
+msgid "I can help with coding"
+msgstr "我會寫 Code"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "I really can't find any sources! What should I do?"
 msgstr "我真的查不到啦～怎麼辦？"
+
+#: src/routes/(home)/-components/SectionContribute.tsx
+msgid "I want to learn how to use Cofacts"
+msgstr "我想先學怎麼用"
 
 #: src/routes/(guide)/tutorial.tsx
 msgctxt "Tutorial"
@@ -567,6 +687,20 @@ msgstr "不在查證範圍"
 msgid "Is it a valid request?"
 msgstr "這在查證範圍嗎？"
 
+#: src/routes/(home)/-components/SectionJoin.tsx
+msgctxt "landing page"
+msgid "It doesn't matter whether you've been unhappy with how previous fact checks were written, found a hoax that hasn't been busted, or are just full of a sense of justice and a desire for truth, YOU could be the next misinformation-busting warrior!"
+msgstr "無論你覺得別人的回應回得不夠好、想知道的事情還沒有人查證過，或是純粹充滿正義感與好奇心，都非常有潛力成為一名傑出的闢謠戰士喔！"
+
+#: src/routes/(home)/-components/SectionJoin.tsx
+msgctxt "landing page"
+msgid "Join us today. The world needs YOUR help!"
+msgstr "現在就加入闢謠者聯盟，真真假假的世界需要你來拯救！"
+
+#: src/routes/(home)/-components/SectionFeature.tsx
+msgid "Knowing what's fact and what's an opinion. Seeing different sides of the story makes you realize your own blindspot, allowing everyone to respect each other's perspectives."
+msgstr "了解事實與評論的差異，同時看見不同立場的意見，覺察自己的盲點，互相尊重。你聽你的鳥鳴，但也可以湊過去看她的日出。"
+
 #: src/components/SiteFooter.tsx
 msgid "Language"
 msgstr "語言"
@@ -588,6 +722,10 @@ msgstr "LINE 詢問 {totalLineVisits} 次"
 msgid "Line Inquiry"
 msgstr "LINE 詢問"
 
+#: src/routes/(home)/-components/SectionCanDo.tsx
+msgid "LINE QR code of Cofacts"
+msgstr "Cofacts 的 LINE QR Code"
+
 #: src/routes/(guide)/-components/LineTutorial.tsx
 msgid "LINE screen for {stepTitle}"
 msgstr "{stepTitle}的 LINE 畫面"
@@ -596,6 +734,7 @@ msgstr "{stepTitle}的 LINE 畫面"
 msgid "Load More"
 msgstr "載入更多"
 
+#: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgctxt "message list"
@@ -603,6 +742,7 @@ msgid "Load More"
 msgstr "查看更多"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
@@ -621,6 +761,11 @@ msgstr "登入網站 或在LINE 上瀏覽查核"
 msgid "Look for suspicious articles that may require further fact-checking"
 msgstr "尋找需要協助闢謠的可疑文章"
 
+#: src/routes/(home)/-components/SectionNews.tsx
+msgctxt "landing page"
+msgid "Look mom, it's me!"
+msgstr "媽！我在這裡！"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Marked as"
 msgstr "被認為"
@@ -637,6 +782,10 @@ msgstr "訊息列表"
 #: src/routes/(lists)/search.tsx
 msgid "Message or words to search for"
 msgstr "要搜尋的訊息或關鍵字"
+
+#: src/routes/(home)/index.tsx
+msgid "Message reporting chatbot and crowd-sourced fact-checking community"
+msgstr "訊息回報機器人與查證協作社群"
 
 #: src/components/SiteFooter.tsx
 msgctxt "App layout"
@@ -706,9 +855,22 @@ msgstr "現在開始闢謠，網站內的訊息都在等你！"
 msgid "On the other hand, for people who are used to fact-checking online news, checking all of suspicious LINE messages they receive is very time-consuming. Collaborative fact-checking database is like a jointly edited note. You can leave a response to whatever you fact-check and review in the note, so that when others receive the same message and want to check it, they do not have to start from scratch. Therefore, for people who are accustomed to and willing to do fact-checking and embrace diverse voices, a collaborative rumor-defying database can help them avoid repeated, consuming process."
 msgstr "對於已經習慣於查證網路消息的人們而言。若在收到每一種轉傳來的 LINE 訊息之後，都要自己花時間一筆一筆查證，會非常地花時間。協作型闢謠資料庫就像是個共筆，大家查到什麼就寫成回應放進去，之後收到同一訊息的人如果也想要查證，就不用從零開始。因此，對於已經習慣也願意查證、擁抱「不同的聲音」的人，協作型闢謠資料庫能幫這些人少走很多冤枉路。"
 
+#: src/routes/(home)/-components/SectionFeature.tsx
+msgid "Once someone respond to your pending request, the chatbot will answer you through LINE. It's fast and immediate, you don't even have to wait. Better yet, you don't even need to say ‘thank you'. Ask the bot to verify for you, no need to feel uncomfortable asking it for favors."
+msgstr "只要資料庫裡有回應，機器人就透過程式找答案給你，即時方便不用等。連問候答謝都省了，聊天機器人讓你查謠言都不用不好意思。"
+
+#: src/routes/(home)/-components/SectionFeature.tsx
+msgid "Open Source Authorization"
+msgstr "開源授權"
+
 #: src/components/FactCheckReplyTitle.tsx
 msgid "Opinion Sources"
 msgstr "不同意見出處"
+
+#: src/routes/(home)/-components/SectionCanDo.tsx
+msgctxt "landing page"
+msgid "or"
+msgstr "或"
 
 #: src/components/ArticleCard.tsx
 msgid "Original message"
@@ -725,6 +887,11 @@ msgstr "Cofacts 真的假的：貼上收到的訊息，搜尋網友回報過的�
 #: src/routes/(lists)/search.tsx
 msgid "Paste a message you received, or type some words from it, to find it and its fact-checks."
 msgstr "貼上你收到的訊息，或輸入其中幾個字，找找這則訊息與它的查核回應。"
+
+#: src/routes/(home)/-components/SectionCanDo.tsx
+msgctxt "landing page"
+msgid "Paste a suspicious text message below"
+msgstr "在下方貼上可疑的文字內容"
 
 #: src/routes/report/-lib.ts
 msgid "Paste the link to a message going around to see whether someone has reported it and whether it has a fact-check reply, or ask everyone to look into it."
@@ -781,6 +948,10 @@ msgstr "評價這則補充"
 #: src/components/ReactionGroup.tsx
 msgid "Rate this reply"
 msgstr "評價這則回應"
+
+#: src/routes/(home)/-components/SectionFeature.tsx
+msgid "Real-Time Response"
+msgstr "即時回應"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Reasons it is helpful"
@@ -891,6 +1062,15 @@ msgstr "掃描QR Code、加入好友@cofacts"
 msgid "Search"
 msgstr "搜尋"
 
+#: src/routes/(home)/-components/SectionCanDo.tsx
+msgctxt "landing page"
+msgid "Search"
+msgstr "快速查詢"
+
+#: src/routes/(home)/-components/SectionCanDo.tsx
+msgid "Search by ID “@cofacts” or scan the QR Code above to follow Cofacts LINE account. Forward suspicious text to it, the chatbot will help you check the credibility of the text!"
+msgstr "ID 搜尋 @cofacts 或是掃描 QR Code 成為真的假的 Cofacts 的 LINE 好友後，轉傳可疑的謠言訊息給他，就可以讓機器人幫你查謠言囉！"
+
 #: src/routes/(lists)/search.tsx
 msgid "Search in"
 msgstr "搜尋範圍"
@@ -922,6 +1102,13 @@ msgstr "選擇回應分類"
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Select topics of interest"
 msgstr "篩選有興趣的主題"
+
+#: src/routes/(home)/-components/SectionCanDo.tsx
+msgctxt "landing page"
+msgid "Send hoax message to Cofacts via the LINE app"
+msgstr "開 LINE \n"
+" 加好友 \n"
+" 謠言隨手查！"
 
 #: src/components/FactCheckReply.tsx
 msgid "Share"
@@ -1019,6 +1206,11 @@ msgstr "感謝你的回饋"
 msgid "The core idea of this project is to make diverse voices easier to be listened to. We believe that fact-checking contents corresponding to rumors on the Internet, personal opinions and following reply articles are all \"diverse voices\". A person may believe online rumors because they have not been exposed to diverse voices, or are unwilling to reach to different voices. However, even if a person is willing to reach diverse voices, the threshold for actions remains very high."
 msgstr "這個專案最核心的想法，就是希望讓「不同的聲音」更容易被看見。網路謠言相對應的闢謠文章、以及個人意見與相對應得「回覆」文，都是一種「不同的聲音」。一個人會去相信網路謠言，或許是因為他沒有接觸過不同的聲音，或不願意去接觸不同的聲音。只是，即使一個人樂意接觸不同的聲音，其實門檻還是很高的。"
 
+#: src/routes/(home)/-components/SectionHow.tsx
+msgctxt "landing page"
+msgid "The fact checking replies are written from other contributors, Cofacts helps you see the diversity of the fact checking process."
+msgstr "你所看到的回應，是由其他同樣是使用者的人所寫出來的。Cofacts 竭盡所能地為你蒐集、呈現最多元的觀點，幫助你在真假當中做出最適當的判斷！"
+
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "The first step is to select \"Contains false information\""
 msgstr "第一步就從選擇「含有不實訊息」開始"
@@ -1089,6 +1281,10 @@ msgstr "{totalVisits} 次瀏覽"
 msgid "Try to raise a few points in the content that may arouse your emotions if you were to receive the message."
 msgstr "框出煽情的爭議點"
 
+#: src/routes/(home)/-components/SectionCanDo.tsx
+msgid "Tutorial"
+msgstr "使用教學"
+
 #: src/components/SiteFooter.tsx
 msgctxt "App layout"
 msgid "Tutorial"
@@ -1146,6 +1342,11 @@ msgstr "按讚，提供補充理由，我也好奇想知道"
 msgid "Wanna help elders or friends who can’t fact-check information? Let the chatbot check them for you!"
 msgstr "想幫助不會查證訊息的長輩或朋友？"
 
+#: src/routes/(home)/-components/SectionHow.tsx
+msgctxt "landing page"
+msgid "We believe there is no omniscient judge. We feel that only through individuals working together can we determine truth. You can review the others' viewpoints and share your perspective on the Cofacts platform."
+msgstr "我們相信，世界上沒有全知全能的判斷者，只有互相貢獻的公民協作，才能更接近真相。在 Cofacts 平台上，你可以看見其他人的觀點，除了透過平台資訊幫助自己作出獨立判斷外，更能在 Cofacts 平台與其他人分享你的想法。"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "We have a collaborative note \"Editor's Fantastic Journey\" that records the cases shared by editors in the past. You can refer to how these editors analyzed and wrote responses when faced with varied types of information and contents."
 msgstr "《編輯的奇幻旅程》紀錄了過去編輯們分享的案例，大家可以參考看看這些編輯過去面對各種不同訊息時，是怎麼進行分析與撰寫回應的唷！"
@@ -1153,6 +1354,12 @@ msgstr "《編輯的奇幻旅程》紀錄了過去編輯們分享的案例，大
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "We need your help on the way developing our artificial intelligence. Click \"Add Category\" to have messages going through the first-round of classification processing. Also, you can take a look at the contents to see if you can check on the pieces of information."
 msgstr "人工智慧的路上需要您的幫忙，按下「分類建議」，讓這則訊息可以立刻經過第一輪處理。並且看看謠言內文，這個資訊你是不可以幫忙查呢？"
+
+#: src/routes/(home)/-components/SectionContribute.tsx
+msgctxt "landing page"
+msgid "We need your help! Join us today!"
+msgstr "看見了嗎？\n"
+"闢謠者聯盟正在對你招手"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Web Visit"
@@ -1206,6 +1413,11 @@ msgstr "此時你可以把可疑訊息分享給我們的「真的假的」聊天
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "You can help others troubled by fake news by supplementing checking materials, voting good to evaluate responses and showing your support for efforts in tackling misinformation."
 msgstr "有其他為謠言困擾的人留下謠言破解的提示，按讚補充你就能幫助人。"
+
+#: src/routes/(home)/-components/SectionHow.tsx
+msgctxt "landing page"
+msgid "You can make a difference in others' lives through your contributions to the fact-checking repository."
+msgstr "只要主動查證謠言訊息，把你查到的回應加入資料庫，就能幫助更多人。"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "You can paste it in the search box and always get relevant materials."
