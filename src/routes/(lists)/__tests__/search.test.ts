@@ -37,6 +37,8 @@ const replyEdge = (id: string, articleIds: Array<string>) => ({
     citations: articleIds.map(() => ({ status: 'NORMAL' })),
     articleReplies: articleIds.map((articleId) => ({
       createdAt: '2026-12-02T00:00:00Z',
+      userId: 'author-1',
+      ownVote: 'UPVOTE',
       positiveFeedbackCount: 4,
       negativeFeedbackCount: 1,
       user: {
@@ -120,6 +122,8 @@ describe('searchReplies', () => {
         citationCountCapped: false,
         positiveCount: 4,
         negativeCount: 1,
+        authorId: 'author-1',
+        ownVote: 'UPVOTE',
       }),
     ])
     expect(result.nextCursor).toBeUndefined()

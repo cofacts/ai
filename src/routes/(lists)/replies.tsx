@@ -391,7 +391,7 @@ export function withReportLinks(
  * when 看理由 opens. Nobody logged in: a vote opens the login, which comes back to this page.
  * You can't vote on a reply you added yourself, as on rumors-site.
  */
-function ReplyVotes({
+export function ReplyVotes({
   articleId,
   reply,
 }: {

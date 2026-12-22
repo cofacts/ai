@@ -420,6 +420,8 @@ export type SearchRepliesQuery = {
         citations: Array<{ status: ArticleReplyStatusEnum }>
         articleReplies: Array<{
           createdAt: string | null
+          userId: string
+          ownVote: FeedbackVote | null
           positiveFeedbackCount: number
           negativeFeedbackCount: number
           user: {
@@ -2098,6 +2100,14 @@ export const SearchRepliesDocument = {
                                   {
                                     kind: 'Field',
                                     name: { kind: 'Name', value: 'createdAt' },
+                                  },
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'userId' },
+                                  },
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'ownVote' },
                                   },
                                   {
                                     kind: 'Field',

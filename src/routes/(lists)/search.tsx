@@ -14,6 +14,7 @@ import {
 import { ArticleList } from './-components/ArticleList'
 import { ArticleListFilters } from './-components/ArticleListFilters'
 import { ReplyList } from './-components/ReplyList'
+import { ReplyVotes } from './replies'
 import {
   SEARCH_STATUSES,
   needsVisitor,
@@ -173,6 +174,8 @@ export const searchReplies = createServerFn({ method: 'GET' })
                 }
                 articleReplies(statuses: [NORMAL]) {
                   createdAt
+                  userId
+                  ownVote
                   positiveFeedbackCount
                   negativeFeedbackCount
                   user {
@@ -230,6 +233,11 @@ export const searchReplies = createServerFn({ method: 'GET' })
                 ...countCitations(reply.citations),
                 positiveCount: first.positiveFeedbackCount,
                 negativeCount: first.negativeFeedbackCount,
+                ownVote:
+                  first.ownVote === 'UPVOTE' || first.ownVote === 'DOWNVOTE'
+                    ? first.ownVote
+                    : null,
+                authorId: first.userId,
                 author: {
                   name: first.user?.name ?? null,
                   avatarUrl: first.user?.avatarUrl ?? null,
@@ -570,6 +578,9 @@ function ReplyResults({ search }: { search: SearchPageSearch }) {
         hasMore={hasNextPage}
         loadingMore={isFetchingNextPage}
         onLoadMore={() => void fetchNextPage()}
+        renderFeedback={(articleId, reply) => (
+          <ReplyVotes articleId={articleId} reply={reply} />
+        )}
       />
     </>
   )
