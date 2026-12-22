@@ -53,6 +53,7 @@ const ARTICLE_ORDER: Record<ArticleSort, ListArticleOrderBy> = {
 function statusFilter(
   status: ArticleStatus,
   userId: string,
+  forFeed: boolean,
 ): ListArticleFilter {
   switch (status) {
     case 'asked-once':
@@ -72,7 +73,10 @@ function statusFilter(
     case 'not-replied-by-me':
       return { articleRepliesFrom: { userId, exists: false } }
     case 'reported-by-me':
-      return { selfOnly: true }
+      // `selfOnly` reads the session of whoever runs the query, and a feed is fetched by RSS
+      // readers that are not logged in, so a feed names the author. rumors-api's `userId` is a
+      // users-index id, and a user belongs to one app, so `appId` would filter out nothing more.
+      return forFeed ? { userId } : { selfOnly: true }
   }
 }
 
@@ -85,12 +89,13 @@ export type ArticleListVariables = {
 function sharedFilter(
   search: ArticleListSearch | ReplyListSearch,
   userId: string | undefined,
+  forFeed: boolean,
 ): ListArticleFilter {
   const filter: ListArticleFilter = {}
 
   for (const status of search.status) {
     if (!userId && LOGIN_ONLY_STATUSES.includes(status)) continue
-    Object.assign(filter, statusFilter(status, userId ?? ''))
+    Object.assign(filter, statusFilter(status, userId ?? '', forFeed))
   }
   if (search.replyType.length)
     filter.articleReply = {
@@ -108,9 +113,12 @@ function sharedFilter(
  */
 export function articleListVariables(
   search: ArticleListSearch,
-  { userId }: { userId: string | undefined },
+  {
+    userId,
+    forFeed = false,
+  }: { userId: string | undefined; forFeed?: boolean },
 ): ArticleListVariables {
-  const filter = sharedFilter(search, userId)
+  const filter = sharedFilter(search, userId, forFeed)
   const createdAt = resolveTimeRange(search)
   if (createdAt) filter.createdAt = createdAt
   return { filter, orderBy: [ARTICLE_ORDER[search.sort]] }
@@ -123,11 +131,14 @@ export function articleListVariables(
  */
 export function replyListVariables(
   search: ReplyListSearch,
-  { userId }: { userId: string | undefined },
+  {
+    userId,
+    forFeed = false,
+  }: { userId: string | undefined; forFeed?: boolean },
 ): ArticleListVariables {
   const filter: ListArticleFilter = {
     replyCount: { GTE: 1 },
-    ...sharedFilter(search, userId),
+    ...sharedFilter(search, userId, forFeed),
   }
   const repliedAt = resolveTimeRange(search)
   if (repliedAt) filter.repliedAt = repliedAt

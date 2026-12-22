@@ -57,6 +57,16 @@ describe('articleListVariables', () => {
     ).toEqual({ articleRepliesFrom: { userId: 'u1', exists: false } })
   })
 
+  it('names the author and the app instead of selfOnly in a feed', () => {
+    const search = parse({ status: 'reported-by-me' })
+    expect(
+      articleListVariables(search, { userId: 'u1', forFeed: true }).filter,
+    ).toEqual({ userId: 'u1' })
+    expect(
+      articleListVariables(search, { userId: undefined, forFeed: true }).filter,
+    ).toEqual({})
+  })
+
   it('maps 被認為, 格式 and 主題 to the API values', () => {
     const { filter } = articleListVariables(
       parse({

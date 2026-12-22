@@ -132,7 +132,7 @@ export const articlesFeedUrl = createServerFn({ method: 'GET' })
   .validator(readSearch)
   .handler(async ({ data: { search } }) => {
     const userId = needsVisitor(search) ? await getVisitorId() : undefined
-    return getFeedUrl(articleListVariables(search, { userId }))
+    return getFeedUrl(articleListVariables(search, { userId, forFeed: true }))
   })
 
 // queryKey = [GraphQL operation name, variables]; key and queryFn live together.
