@@ -367,6 +367,18 @@ msgstr "不同意見出處"
 msgid "Original message"
 msgstr "訊息原文"
 
+#: src/routes/_ai/index.tsx
+msgid "Paste a Cofacts message link, such as https://cofacts.tw/article/…"
+msgstr "貼上 Cofacts 的訊息網址，例如 https://cofacts.tw/article/…"
+
+#: src/components/WelcomeHero.tsx
+msgid "Paste the Cofacts link of a suspicious message, and the AI helps you fact-check it and write a reply."
+msgstr "貼上可疑訊息的 Cofacts 網址，AI 協助您進行查核、撰寫回應。"
+
+#: src/routes/_ai/index.tsx
+msgid "Please include the message's Cofacts link (https://cofacts.tw/article/…). If you don't have one, <0>report the message</0> first, and we will check whether it is already on Cofacts. If you got it on LINE and it has no link, report it to the <1>Cofacts LINE bot</1> instead."
+msgstr "請附上這則訊息的 Cofacts 網址（https://cofacts.tw/article/…）。還沒有的話，請先<0>回報可疑訊息</0>，我們會先檢查 Cofacts 上有沒有這一則。如果是在 LINE 上收到、沒有網址可以附，請改用 <1>Cofacts LINE 機器人</1>回報。"
+
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Quick setup"
 msgstr "快速訂閱"
@@ -567,6 +579,10 @@ msgstr "網頁瀏覽 {totalWebVisits} 次"
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
 msgstr "近 30 日網頁瀏覽 {totalWebVisits} 次、LINE 詢問 {totalLineVisits} 次"
+
+#: src/components/WelcomeHero.tsx
+msgid "Welcome to Cofacts.ai"
+msgstr "歡迎使用 Cofacts.ai"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Why do you think it is not useful?"
