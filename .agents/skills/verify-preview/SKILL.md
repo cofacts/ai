@@ -13,8 +13,9 @@ CI runs the agents with scripted models and renders components, not pages, so a 
 been tried. Any developer can log in to a preview; not everyone can log in to Langfuse. Skip a step
 you lack access for, say so on the PR, and go on.
 
-1. **Wait for the preview of the latest commit.** The state must be `success`; no id means the
-   deploy has not started.
+1. **Wait for the preview of the latest commit.** The state must be `success`. With no id, look at
+   the commit's Deploy run: wait if it is queued, rerun it if a newer deploy cancelled it, read its
+   log if it failed.
 
    ```bash
    SHA=$(gh api repos/cofacts/ai/pulls/<N> --jq .head.sha)
@@ -29,6 +30,7 @@ you lack access for, say so on the PR, and go on.
 3. **Try what the PR changes**, and one nearby case it should leave alone.
    - Pages: what to look at is in the `cofacts-frontend` skill, under Verify.
    - Agents: ask real questions in the chat, and rename each conversation to `PR<N>-1`, `PR<N>-2`…
+     Clicking a tool call in the chat shows what a sub-agent was asked and what it reported.
      Previews share their conversations with dev.cofacts.ai.
    - Stop before anything is sent to Cofacts (a reply, a vote, a report). If sending is what the
      PR changes, ask the developer first.
@@ -39,11 +41,11 @@ you lack access for, say so on the PR, and go on.
    still post the link, for those who have it. Whether the cost itself is right is the
    `langfuse-usage-check` skill's job.
 
-5. **Post one comment on the PR**: the commit, each case with its result and trace link,
-   screenshots, and what you did not test. This repo is public, so keep the conversation list and
-   account details out of the pictures. GitHub's API takes no images: attach them in the PR's
-   comment box in a logged-in browser, copy the URLs it inserts, clear the box, and post the text
-   with `gh`. If you can't, give the developer the files.
+5. **Post one comment on the PR**: the commit, each case with its result, trace link and
+   what the trace showed (time, cost, errors), screenshots, and what you did not test. This repo is
+   public, so keep the conversation list and account details out of the pictures. GitHub's API takes
+   no images: attach them in the PR's comment box in a logged-in browser, copy the URLs it inserts,
+   clear the box, and post the text with `gh`. If you can't, give the developer the files.
 
 6. **Fix what you found**, then rerun the affected cases and update that comment.
 
