@@ -1,11 +1,13 @@
 import { Link } from '@tanstack/react-router'
+import { msg } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 
 import { Logo } from '@/components/Logo'
 import { cn } from '@/lib/utils'
 
 const PAGES = [
-  { to: '/about', label: '是什麼' },
-  { to: '/tutorial', label: '怎麼用' },
+  { to: '/about', label: msg({ context: 'Tutorial', message: 'What is Cofacts?' }) },
+  { to: '/tutorial', label: msg({ context: 'Tutorial', message: 'How to use it?' }) },
 ] as const
 
 /**
@@ -20,6 +22,8 @@ export function IntroHero({
   current: (typeof PAGES)[number]['to']
   children?: React.ReactNode
 }) {
+  const { t } = useLingui()
+
   return (
     <div
       data-surface="dark"
@@ -27,9 +31,9 @@ export function IntroHero({
     >
       <h1>
         <Logo variant="wordmark" onDark className="h-[28px] md:h-[36px]" />
-        <span className="sr-only">Cofacts 真的假的</span>
+        <span className="sr-only">{t({ context: 'site title', message: 'Cofacts' })}</span>
       </h1>
-      <nav aria-label="使用說明" className="flex gap-spacing-16">
+      <nav aria-label={t`Guide navigation`} className="flex gap-spacing-16">
         {PAGES.map(({ to, label }) => (
           <Link
             key={to}
@@ -43,7 +47,7 @@ export function IntroHero({
                 : 'border border-border-on-dark-strong text-text-on-dark hover:bg-surface-dark',
             )}
           >
-            {label}
+            {t(label)}
           </Link>
         ))}
       </nav>
