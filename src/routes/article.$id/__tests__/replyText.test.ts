@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'vitest'
 
-import { continueList, listStyleAt, toggleList } from '../-replyText'
+import {
+  continueList,
+  isInputMethodKey,
+  listStyleAt,
+  toggleList,
+} from '../-replyText'
 import type { TextEdit } from '../-replyText'
 
 function apply(value: string, edit: TextEdit | null) {
@@ -58,4 +63,17 @@ test('listStyleAt reads the line under the cursor', () => {
   expect(listStyleAt(value, 3)).toBe('BULLETED')
   expect(listStyleAt(value, 4)).toBe('NUMBERED')
   expect(listStyleAt(value, 10)).toBeNull()
+})
+
+describe('isInputMethodKey', () => {
+  test('the Enter that confirms a word, in Chrome and in Safari', () => {
+    // Chrome: still composing when the keydown comes.
+    expect(isInputMethodKey({ isComposing: true, keyCode: 229 })).toBe(true)
+    // Safari: compositionend came first, so only keyCode 229 tells.
+    expect(isInputMethodKey({ isComposing: false, keyCode: 229 })).toBe(true)
+  })
+
+  test('a plain Enter', () => {
+    expect(isInputMethodKey({ isComposing: false, keyCode: 13 })).toBe(false)
+  })
 })

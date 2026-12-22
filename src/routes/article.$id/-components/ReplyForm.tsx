@@ -9,7 +9,12 @@ import {
   loadReplyDraft,
   saveReplyDraft,
 } from '../-replyDraft'
-import { continueList, listStyleAt, toggleList } from '../-replyText'
+import {
+  continueList,
+  isInputMethodKey,
+  listStyleAt,
+  toggleList,
+} from '../-replyText'
 import { EmojiButton } from './EmojiButton'
 import type { MessageDescriptor } from '@lingui/core'
 import type { ReactNode } from 'react'
@@ -386,7 +391,8 @@ export function ReplyForm({
           }}
           onKeyDown={(event) => {
             // Enter also confirms a word in a Chinese or Japanese input method.
-            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+            if (event.key !== 'Enter' || isInputMethodKey(event.nativeEvent))
+              return
             if (event.shiftKey || event.ctrlKey || event.metaKey) return
             const field = event.currentTarget
             if (field.selectionStart !== field.selectionEnd) return
