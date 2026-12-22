@@ -65,6 +65,10 @@ through TanStack Start server functions and the TanStack Query cache.
    routes can't overwrite each other's cache. A `queryOptions` factory (`articleQuery(id)`)
    bundles key + `queryFn` and works for both `ensureQueryData` and the hooks; it is **the** way
    to share data access. Per-user queries are removed from the cache on logout.
+   One exception: `['ArticleReplyVote', { articleId, replyId }]` (`src/lib/articleReplyVote.ts`)
+   is not a GraphQL operation. It holds one reply's votes, seeded by every query that loads replies and
+   written by a vote, so a vote changes one entry instead of every list that shows the reply.
+   Queries seed it only in the browser, so the SSR HTML does not carry each vote twice.
 6. **Set `staleTime` per query**, greater than 0 (otherwise the browser refetches right after SSR).
 7. Data the page can render without (a sidebar widget, below-the-fold extras) uses `useQuery`
    or a nested Suspense boundary instead, so its failure doesn't fail the page. To start it
