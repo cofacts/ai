@@ -58,6 +58,7 @@ def openfun(monkeypatch):
     class Fake:
         answers: list = []
         status = 200
+        headers: dict = {}
 
         def __init__(self):
             self.requests: list[httpx.Request] = []
@@ -73,7 +74,7 @@ def openfun(monkeypatch):
             self.requests.append(request)
             answer = self.answers[min(len(self.requests), len(self.answers)) - 1]
             if isinstance(answer, str):
-                return httpx.Response(self.status, text=answer)
+                return httpx.Response(self.status, text=answer, headers=self.headers)
             return httpx.Response(self.status, json=answer)
 
     fake = Fake()
@@ -163,8 +164,18 @@ class TestQueryRecords:
         assert result["data"]["total"] == 500
         assert f"first {len(rows)} of the 100 rows" in result["notes"][0]
 
+    async def test_error_sent_as_an_answer_is_not_zero_records(self, openfun):
+        openfun.answers = [{"error": True, "message": "internal"}]
+        result = await open_data.query_records(COMPANIES, "統一編號=1")
+        assert "no `total`" in result["error"]
+
 
 class TestAggregateRecords:
+    async def test_unknown_group_is_not_sent(self, openfun):
+        result = await open_data.aggregate_records(COMPANIES, "縣市")
+        assert "no field `縣市`" in result["error"]
+        assert openfun.requests == []
+
     async def test_sends_conditions(self, openfun):
         openfun.answers = [{"total_records": 7, "groups": []}, {"total": 7}]
         result = await open_data.aggregate_records(
@@ -244,7 +255,7 @@ class TestCallDatasetApi:
         ]
         result = await open_data.call_dataset_api(
             LEGISLATION,
-            'https://ly.govapi.tw/v2/speeches?q="災害防救"&屆=11&包含AI=1&日期:2026-11-01,2026-11-30&limit=1',
+            'https://ly.govapi.tw/v2/speeches?q="災害%26防救"&屆=11&包含AI=1&日期:2026-11-01,2026-11-30&limit=1',
         )
         assert result["data"]["total"] == 484
         assert result["notes"] == []
@@ -332,26 +343,38 @@ class TestCallDatasetApi:
 
     async def test_redirect_is_not_followed(self, openfun):
         openfun.status = 302
+        openfun.headers = {"Location": "https://evil.example/"}
         openfun.answers = [""]
         result = await open_data.call_dataset_api(
             LEGISLATION, "https://ly.govapi.tw/v2/bills"
         )
         assert "HTTP 302" in result["error"]
-        assert len(openfun.requests) == 1
+        assert [request.url.host for request in openfun.requests] == ["ly.govapi.tw"]
 
 
 class TestReadDatasetGuide:
     async def test_reads_the_guide_or_a_part_of_it(self, openfun):
         openfun.answers = ["# 指引"]
         assert await open_data.read_dataset_guide(COMPANIES) == {"guide": "# 指引"}
-        await open_data.read_dataset_guide(COMPANIES, "../../api/v1/x")
+        await open_data.read_dataset_guide(COMPANIES, "a/../../../x")
         assert [request.url.raw_path for request in openfun.requests] == [
             f"/datasets/{COMPANIES}/skill.md".encode(),
-            f"/datasets/{COMPANIES}/..%2F..%2Fapi%2Fv1%2Fx".encode(),
+            f"/datasets/{COMPANIES}/a%2F..%2F..%2F..%2Fx".encode(),
         ]
 
-    async def test_web_page_is_not_a_guide(self, openfun):
-        openfun.answers = ["<!DOCTYPE html><title>Making sure you are not a bot"]
+    async def test_token_does_not_leave_the_datasets(self, openfun):
+        """`/datasets/../user` is the account page."""
+        for result in (
+            await open_data.read_dataset_guide("..", "user"),
+            await open_data.read_dataset_guide(COMPANIES, ".."),
+            await open_data.query_records("..", ""),
+        ):
+            assert "not the name" in result["error"]
+        assert openfun.requests == []
+
+    @pytest.mark.parametrize("page", ["<!DOCTYPE html><title>x", "<html lang='zh'>"])
+    async def test_web_page_is_not_a_guide(self, openfun, page):
+        openfun.answers = [page]
         result = await open_data.read_dataset_guide(COMPANIES)
         assert "no guide" in result["error"]
 
@@ -375,6 +398,28 @@ async def test_search_leaves_out_datasets_openfun_cannot_query(openfun):
     ]
     result = await open_data.search_datasets("判決書")
     assert result["datasets"] == [{"slug": "a", "title": "A", "description": "x" * 200}]
+
+
+P = "https://a.gov.tw/x?id=1"
+
+
+@pytest.mark.parametrize(
+    ("report", "kept", "linked"),
+    [
+        (f"見{P}查詢，**{P}**；{P}?", f"見{P}查詢，**{P}**；{P}?", {P}),
+        (f"[a]({P}(1).html)。", f"[a]({P}(1).html)。", {f"{P}(1).html"}),
+        (f'[a]({P} "標題") <{P}>', f'[a]({P} "標題") <{P}>', {P}),
+        # The start of a longer link is not that page.
+        (f"{P}2 {P}&b=2", "(link removed) (link removed)", set()),
+        ("[標案](https://made-up.example/1)", "標案 (link removed)", set()),
+        ("[標案](//made-up.example/1)", "標案 (link removed)", set()),
+        ("見 WWW.made-up.example/1。", "見 (link removed)。", set()),
+        ("HTTPS://made-up.example/1查詢", "(link removed)查詢", set()),
+    ],
+)
+def test_only_links_a_tool_returned_are_kept(report, kept, linked):
+    returned = {P, f"{P}(1).html"}
+    assert open_data._keep_returned_links(report, returned) == (kept, linked)
 
 
 async def test_unreachable_server_is_an_error(monkeypatch):

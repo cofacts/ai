@@ -22,6 +22,7 @@ flowchart LR
     ADK --> VIS[Google Vision]
     ADK -->|gRPC · internal only| UR[url-resolver]
     ADK --> LF[Langfuse]
+    ADK -.->|optional| OF[歐噴資料庫 · OpenFun]
     BFF -->|run registry| R[(Redis)]
 ```
 

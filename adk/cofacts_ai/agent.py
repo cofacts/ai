@@ -463,8 +463,8 @@ _WRITER_OPEN_DATA_INSTRUCTION = (
        - **To verify a `{AI_OPEN_DATA_NAME}` finding**, cite its result in `{AI_VERIFIER_NAME}`'s
          request with the claims to check: the citation carries the raw query records. Under `URLs:`
          you may add official pages from its `sources`, but not data.openfun.tw, which shows no
-         records. A claim it marks ✓ from a record may be used with the matching URL from
-         `sources`, preferring an official page over data.openfun.tw.
+         records. A claim it marks ✓ from a record may be used, also in a draft's `references`,
+         with the matching URL from `sources`, preferring an official page over data.openfun.tw.
 """
     if open_data_enabled()
     else ""
