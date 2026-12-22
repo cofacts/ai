@@ -111,7 +111,9 @@ function RelatedArticleLink({ article }: { article: RelatedArticle }) {
           }
           onError={() => onThumbnailError(shownThumbnail)}
           loading="lazy"
-          className="aspect-square w-full rounded-radius-5 object-cover"
+          // Penpot draws it 226×226; capped so it doesn't blow up (and blur)
+          // where the column is wide, under the middle one at lg–xl.
+          className="aspect-square w-full max-w-[226px] rounded-radius-5 object-cover"
         />
       ) : (
         <span

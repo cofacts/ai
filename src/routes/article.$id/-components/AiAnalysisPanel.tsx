@@ -25,12 +25,13 @@ export type AiAnalysisVoting = {
 export type AiAnalysisPanelProps = {
   /** The anchor of the section (`ai-analysis`). */
   id: string
-  /** rumors-api's AI reply. Null when there is none yet. */
-  text: string | null
+  /** rumors-api's AI reply. The page leaves the panel out when there is none. */
+  text: string
   /** Where 「與 Cofacts AI 討論」 goes: the AI page with this message. */
   discussHref: string
   /** 👍 / 👎 (rumors-site VoteButtons). Left out when voting is off. */
   voting?: AiAnalysisVoting
+  /** Folded when the message already has fact-check replies (rumors-site). */
   defaultExpanded?: boolean
   className?: string
 }
@@ -42,9 +43,8 @@ const COMMENT_PROMPT: Record<1 | -1, string> = {
 
 /**
  * [Penpot Content/AIAnalysisPanel](https://design.penpot.app/?screen=workspace&team-id=1710bc7f-8249-8127-8007-d006475d6947&file-id=81f57451-85cc-819d-8008-71f291481dd2&page-id=86907e95-1cb8-8122-8008-4f4d51befa98&layout=layers&board-id=616271fc-5104-804e-8008-833d5dcf1bc2):
- * AI 自動分析, rumors-api's AI reply to a message no one has fact-checked yet
- * (rumors-site AIReplySection). It only shows the reply: there is no way to ask
- * for one here.
+ * AI 自動分析, rumors-api's AI reply to the message (rumors-site AIReplySection).
+ * It only shows the reply: there is no way to ask for one here.
  *
  * The heading is a disclosure button that folds the panel. 👍 / 👎 are
  * rumors-site's VoteButtons: after a vote, a popover asks for a comment.
@@ -100,22 +100,24 @@ export function AiAnalysisPanel({
           初步分析此訊息的結果，希望能在有人查核之前，先帶給您一些想法。
         </p>
 
-        {text ? (
-          <p className="text-type-body-m whitespace-pre-line text-text-secondary [overflow-wrap:anywhere]">
-            {text}
-          </p>
-        ) : (
-          <p className="text-type-body-m text-text-tertiary">
-            這則訊息還沒有 AI 自動分析。
-          </p>
-        )}
+        <p className="text-type-body-m whitespace-pre-line text-text-secondary [overflow-wrap:anywhere]">
+          {text}
+        </p>
 
         <div className="flex flex-wrap items-center gap-spacing-8">
-          {/* Goes to another page, so a link styled as Penpot's Primary / Medium button. */}
-          <a href={discussHref} className={buttonVariants({ size: 'md' })}>
+          {/* Goes to another page, so a link styled as Penpot's Medium button. Penpot
+              gives this one the light accent (surface-accent-subtle), lighter
+              than 我要查核闢謠's primary. */}
+          <a
+            href={discussHref}
+            className={cn(
+              buttonVariants({ size: 'md' }),
+              'bg-surface-accent-subtle hover:bg-surface-accent active:bg-surface-accent-pressed',
+            )}
+          >
             與 Cofacts AI 討論
           </a>
-          {voting && text && <VoteButtons {...voting} />}
+          {voting && <VoteButtons {...voting} />}
         </div>
       </div>
     </section>

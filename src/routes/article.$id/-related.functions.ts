@@ -2,7 +2,11 @@
 // (rumors-api `aiReplies`), 訊息組合 (`cooccurrences`) and 相似可疑訊息
 // (`relatedArticles`), and the 👍 / 👎 on an AI reply. They are a query of their
 // own, not fields of GetArticle: the page renders without them when rumors-api
-// is slow to answer, and a kNN search doesn't hold up the message itself.
+// fails to answer. The loader awaits GetArticleRelated, so the server render
+// has the links between messages (for crawlers and AI) and 本頁索引 knows
+// whether there is an AI reply. It matches by text only, which is quick; the
+// slower kNN search is GetArticleRelatedKnn, which only the browser of a
+// logged-in user asks for, after the page is up.
 
 import { createServerFn } from '@tanstack/react-start'
 import { getCookie } from '@tanstack/react-start/server'
@@ -21,13 +25,9 @@ function requireId(value: unknown, name: string): string {
 export const getArticleRelated = createServerFn({ method: 'GET' })
   .validator((id: unknown) => requireId(id, 'id'))
   .handler(async ({ data: id }) => {
-    // Like rumors-site: the embedding (kNN) search for similar messages is for
-    // logged-in users only. It costs an Elasticsearch kNN query on every view,
-    // and most views are anonymous. Logged out, rumors-api matches by text.
-    const knn = !!getCookie(SESSION_COOKIE_NAME)
     const result = await cofactsExec(
       graphql(`
-        query GetArticleRelated($id: String!, $filter: RelatedArticleFilter) {
+        query GetArticleRelated($id: String!) {
           GetArticle(id: $id) {
             id
             aiReplies {
@@ -40,7 +40,7 @@ export const getArticleRelated = createServerFn({ method: 'GET' })
                 ...RelatedArticleItem
               }
             }
-            relatedArticles(filter: $filter) {
+            relatedArticles {
               edges {
                 node {
                   ...RelatedArticleItem
@@ -61,9 +61,7 @@ export const getArticleRelated = createServerFn({ method: 'GET' })
           thumbnailUrl: attachmentUrl(variant: THUMBNAIL)
         }
       `),
-      // Leave the filter out rather than null: rumors-api reads
-      // filter.embedding without checking for null.
-      knn ? { id, filter: { embedding: {} } } : { id },
+      { id },
     )
     return {
       ...result,
@@ -79,15 +77,52 @@ export const getArticleRelated = createServerFn({ method: 'GET' })
     }
   })
 
-/**
- * queryKey = [GraphQL operation name, variables]. The kNN choice is the
- * server's (the session cookie), so it isn't part of the key: logging in or
- * out reloads the page.
- */
+/** queryKey = [GraphQL operation name, variables]. */
 export const articleRelatedQuery = (id: string) =>
   queryOptions({
     queryKey: ['GetArticleRelated', id],
     queryFn: () => getArticleRelated({ data: id }),
+    staleTime: 5 * 60_000,
+  })
+
+/**
+ * 相似可疑訊息 by embedding (kNN) as well as text. Like rumors-site, for
+ * logged-in users only: it costs an Elasticsearch kNN query on every view, and
+ * most views are anonymous. Null without a session, so a stale login in the
+ * browser gets nothing instead of a second text match.
+ */
+export const getArticleRelatedKnn = createServerFn({ method: 'GET' })
+  .validator((id: unknown) => requireId(id, 'id'))
+  .handler(async ({ data: id }) => {
+    if (!getCookie(SESSION_COOKIE_NAME)) return null
+    const { GetArticle } = await cofactsExec(
+      graphql(`
+        query GetArticleRelatedKnn($id: String!) {
+          GetArticle(id: $id) {
+            id
+            relatedArticles(filter: { embedding: {} }) {
+              edges {
+                node {
+                  ...RelatedArticleItem
+                }
+              }
+            }
+          }
+        }
+      `),
+      { id },
+    )
+    return GetArticle?.relatedArticles ?? null
+  })
+
+/**
+ * The page asks for it in the browser only, once someone is logged in
+ * (`enabled`); the key leaves the login out, as the page drops it on logout.
+ */
+export const articleRelatedKnnQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['GetArticleRelatedKnn', id],
+    queryFn: () => getArticleRelatedKnn({ data: id }),
     staleTime: 5 * 60_000,
   })
 

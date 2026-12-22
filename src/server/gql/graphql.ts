@@ -151,12 +151,6 @@ export type RangeInput = {
   LTE?: number | null | undefined
 }
 
-export type RelatedArticleFilter = {
-  /** Opt-in hybrid search; pass `{}` for the default thresholds. This article's stored embeddings are the kNN query, and its article type is the query type. Articles that have no embeddings yet, and TEXT articles that are nothing but URLs, get the text and media similarity only. */
-  embedding?: ArticleEmbeddingFilter | null | undefined
-  replyCount?: RangeInput | null | undefined
-}
-
 export type ReplyRequestStatusEnum =
   /** Created by a blocked user violating terms of use. */
   'BLOCKED' | 'NORMAL'
@@ -401,7 +395,6 @@ export type ListArticleCategoryDisagreementsQuery = {
 
 export type GetArticleRelatedQueryVariables = Exact<{
   id: string
-  filter?: RelatedArticleFilter | null | undefined
 }>
 
 export type GetArticleRelatedQuery = {
@@ -441,6 +434,28 @@ export type RelatedArticleItemFragment = {
   replyRequestCount: number | null
   replyCount: number
   thumbnailUrl: string | null
+}
+
+export type GetArticleRelatedKnnQueryVariables = Exact<{
+  id: string
+}>
+
+export type GetArticleRelatedKnnQuery = {
+  GetArticle: {
+    id: string
+    relatedArticles: {
+      edges: Array<{
+        node: {
+          id: string
+          text: string | null
+          articleType: ArticleTypeEnum
+          replyRequestCount: number | null
+          replyCount: number
+          thumbnailUrl: string | null
+        }
+      }>
+    }
+  } | null
 }
 
 export type VoteArticleReplyMutationVariables = Exact<{
@@ -2084,17 +2099,6 @@ export const GetArticleRelatedDocument = {
             },
           },
         },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'filter' },
-          },
-          type: {
-            kind: 'NamedType',
-            name: { kind: 'Name', value: 'RelatedArticleFilter' },
-          },
-        },
       ],
       selectionSet: {
         kind: 'SelectionSet',
@@ -2159,13 +2163,134 @@ export const GetArticleRelatedDocument = {
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'relatedArticles' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'edges' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'node' },
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [
+                                  {
+                                    kind: 'FragmentSpread',
+                                    name: {
+                                      kind: 'Name',
+                                      value: 'RelatedArticleItem',
+                                    },
+                                  },
+                                ],
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'RelatedArticleItem' },
+      typeCondition: {
+        kind: 'NamedType',
+        name: { kind: 'Name', value: 'Article' },
+      },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'text' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'articleType' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'replyRequestCount' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'replyCount' } },
+          {
+            kind: 'Field',
+            alias: { kind: 'Name', value: 'thumbnailUrl' },
+            name: { kind: 'Name', value: 'attachmentUrl' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'variant' },
+                value: { kind: 'EnumValue', value: 'THUMBNAIL' },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  GetArticleRelatedQuery,
+  GetArticleRelatedQueryVariables
+>
+export const GetArticleRelatedKnnDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetArticleRelatedKnn' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'GetArticle' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'relatedArticles' },
                   arguments: [
                     {
                       kind: 'Argument',
                       name: { kind: 'Name', value: 'filter' },
                       value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'filter' },
+                        kind: 'ObjectValue',
+                        fields: [
+                          {
+                            kind: 'ObjectField',
+                            name: { kind: 'Name', value: 'embedding' },
+                            value: { kind: 'ObjectValue', fields: [] },
+                          },
+                        ],
                       },
                     },
                   ],
@@ -2238,8 +2363,8 @@ export const GetArticleRelatedDocument = {
     },
   ],
 } as unknown as DocumentNode<
-  GetArticleRelatedQuery,
-  GetArticleRelatedQueryVariables
+  GetArticleRelatedKnnQuery,
+  GetArticleRelatedKnnQueryVariables
 >
 export const VoteArticleReplyDocument = {
   kind: 'Document',

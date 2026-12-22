@@ -8,8 +8,8 @@ decision-makers: YuTin
 
 ## Context and Problem Statement
 
-`/article/:id` shows rumors-api's AI reply (`Article.aiReplies`) under AI 自動分析 while no one
-has fact-checked the message (cofacts/ai#184, PR 4). Penpot `Content/AIAnalysisPanel` draws
+`/article/:id` shows rumors-api's AI reply (`Article.aiReplies`) under AI 自動分析, folded once
+the message has fact-check replies, as on rumors-site (cofacts/ai#184, PR 4). Penpot `Content/AIAnalysisPanel` draws
 👍 / 👎 under it, and rumors-site already has them (`components/AIReplySection/VoteButtons.tsx`).
 
 rumors-site votes from the browser with `LangfuseWeb` and its public key: a `user-feedback` score

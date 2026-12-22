@@ -140,15 +140,21 @@ export const WithoutVoting: Story = {
 }
 
 /**
- * Not in Penpot: no AI reply yet. The section stays, with 「與 Cofacts AI
- * 討論」, since 本頁索引 links to it.
+ * The message already has fact-check replies: the panel starts folded, as on
+ * rumors-site (`defaultExpand={replyCount === 0}`).
  */
-export const NoAiReply: Story = {
-  tags: ['not-in-penpot'],
-  args: { text: null },
+export const Folded: Story = {
+  args: { defaultExpanded: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText('這則訊息還沒有 AI 自動分析。')).toBeVisible()
-    await expect(canvas.queryByRole('button', { name: '有幫助' })).toBeNull()
+    const toggle = canvas.getByRole('button', { name: 'AI 自動分析' })
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(
+      canvas.queryByRole('link', { name: '與 Cofacts AI 討論' }),
+    ).toBeNull()
+    await userEvent.click(toggle)
+    await expect(
+      canvas.getByRole('link', { name: '與 Cofacts AI 討論' }),
+    ).toBeVisible()
   },
 }

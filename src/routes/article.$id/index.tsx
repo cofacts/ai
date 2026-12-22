@@ -32,7 +32,11 @@ import {
   removeArticleCategory,
   voteArticleCategory,
 } from './-categories.functions'
-import { articleRelatedQuery, voteAiReply } from './-related.functions'
+import {
+  articleRelatedKnnQuery,
+  articleRelatedQuery,
+  voteAiReply,
+} from './-related.functions'
 import {
   articleReplyFeedbacksQuery,
   updateArticleReplyStatus,
@@ -262,9 +266,11 @@ export const Route = createFileRoute('/article/$id/')({
     context.queryClient
       .ensureQueryData(viewTrendQuery(params.id))
       .catch(() => {}) // ArticleViewTrend's boundary handles it
-    // AI 自動分析 and the right column, asked for alongside the message. The
-    // page renders without them (the browser asks again), so a failure here
-    // doesn't fail the page.
+    // AI 自動分析 and the right column, asked for alongside the message and
+    // awaited: matching by text is quick, and the server render then has the
+    // links between messages for crawlers. The page renders without them (the
+    // browser asks again), so a failure here doesn't fail the page. The slower
+    // kNN search waits for the browser (ArticleRelatedSection).
     const related = context.queryClient
       .ensureQueryData(articleRelatedQuery(params.id))
       .catch(() => undefined)
@@ -309,7 +315,11 @@ function ArticlePage() {
   const { normal: replies, deleted: deletedReplies } = splitArticleReplies(
     article.articleReplies,
   )
-  const quickNavItems = getQuickNavItems({ replyCount: replies.length })
+  const { data: related } = useQuery(articleRelatedQuery(id))
+  const quickNavItems = getQuickNavItems({
+    replyCount: replies.length,
+    hasAiReply: !!related?.GetArticle?.aiReplies.length,
+  })
   const { user, login } = useAuth()
   const location = useLocation()
 
@@ -382,7 +392,13 @@ function ArticlePage() {
           />
         </ArticleSection>
 
-        {replies.length === 0 && <AiAnalysisSection articleId={article.id} />}
+        {/* Keyed: a vote must not carry over to the next message opened from
+            the right column (the route doesn't remount). */}
+        <AiAnalysisSection
+          key={article.id}
+          articleId={article.id}
+          defaultExpanded={replies.length === 0}
+        />
       </div>
 
       <ArticleRelatedSection articleId={article.id} />
@@ -404,11 +420,19 @@ function ArticleViewTrend({ articleId }: { articleId: string }) {
 }
 
 /**
- * AI 自動分析, shown while no one has fact-checked the message (Penpot 開發 Note),
- * with rumors-api's AI reply and 👍 / 👎. Renders nothing until the reply has
- * loaded, and after a failure.
+ * AI 自動分析, rumors-api's AI reply with 👍 / 👎. As on rumors-site, it is
+ * there whenever there is an AI reply, folded once the message has fact-check
+ * replies, and left out when there is none: many messages predate AI replies
+ * and will never get one. Renders nothing until the reply has loaded, and after
+ * a failure.
  */
-function AiAnalysisSection({ articleId }: { articleId: string }) {
+function AiAnalysisSection({
+  articleId,
+  defaultExpanded,
+}: {
+  articleId: string
+  defaultExpanded: boolean
+}) {
   const { data } = useQuery(articleRelatedQuery(articleId))
   const [vote, setVote] = useState<AiReplyVote>(0)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
@@ -425,16 +449,17 @@ function AiAnalysisSection({ articleId }: { articleId: string }) {
     onError: () => setStatusMessage('沒有成功，請稍後再試。'),
   })
 
-  if (!data) return null
   // rumors-site shows the first one; rumors-api keeps the latest successful reply there.
-  const aiReply = data.GetArticle?.aiReplies[0]
+  const aiReply = data?.GetArticle?.aiReplies[0]
+  if (!data || !aiReply?.text) return null
   return (
     <AiAnalysisPanel
       id={ARTICLE_SECTION_IDS.aiAnalysis}
-      text={aiReply?.text ?? null}
+      text={aiReply.text}
       discussHref={aiCheckHref(articleId)}
+      defaultExpanded={defaultExpanded}
       voting={
-        data.aiReplyVoting && aiReply
+        data.aiReplyVoting
           ? {
               vote,
               onVote: (next) => {
@@ -464,6 +489,15 @@ const aiReplyVoterId = Math.random().toString(36).slice(2, 12) || 'voter'
 function ArticleRelatedSection({ articleId }: { articleId: string }) {
   const { data } = useQuery(articleRelatedQuery(articleId))
   const related = data?.GetArticle
+  // Logged in: 相似可疑訊息 by kNN too, asked for by the browser after the page is
+  // up, and swapped in for the text matches when it answers.
+  const { user } = useAuth()
+  const { data: knnRelated } = useQuery({
+    ...articleRelatedKnnQuery(articleId),
+    enabled: !!user,
+  })
+  // A cached answer stays after logout; it counts only while logged in.
+  const relatedArticles = (user && knnRelated) || related?.relatedArticles
   const toItem = (article: RelatedArticleItemFragment) => ({
     ...article,
     text: article.text ?? '',
@@ -503,7 +537,7 @@ function ArticleRelatedSection({ articleId }: { articleId: string }) {
       {data && (
         <RelatedArticles
           title="相似可疑訊息"
-          articles={(related?.relatedArticles.edges ?? []).map(({ node }) =>
+          articles={(relatedArticles?.edges ?? []).map(({ node }) =>
             toItem(node),
           )}
           emptyText="找不到相似的訊息。"

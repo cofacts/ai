@@ -33,13 +33,16 @@ export type QuickNavItem = {
  */
 export function getQuickNavItems({
   replyCount,
+  hasAiReply,
 }: {
   replyCount: number
+  /** AI 自動分析 is on the page only when rumors-api has an AI reply. */
+  hasAiReply: boolean
 }): Array<QuickNavItem> {
   return [
     { id: ARTICLE_SECTION_IDS.original, label: '原始訊息' },
     { id: ARTICLE_SECTION_IDS.replies, label: `查核回應 (${replyCount})` },
-    ...(replyCount === 0
+    ...(hasAiReply
       ? [{ id: ARTICLE_SECTION_IDS.aiAnalysis, label: 'AI 自動分析' }]
       : []),
     {
