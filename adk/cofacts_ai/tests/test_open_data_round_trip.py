@@ -271,7 +271,8 @@ async def test_a_search_that_goes_nowhere_ends():
     await run(writer)
 
     [part] = seen(lookup)[-1].contents[-1].parts
-    assert part.function_response.response["error"].startswith("NOT called")
+    result = json.loads(part.function_response.response["content"])
+    assert result["error"].startswith("NOT called")
 
 
 def test_mounted_only_with_a_token():

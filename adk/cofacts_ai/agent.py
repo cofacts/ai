@@ -379,14 +379,14 @@ ai_investigator = LlmAgent(
 # query is checked and how its answer reaches the verifier.
 ai_open_data = LlmAgent(
     name=AI_OPEN_DATA_NAME,
-    model="gemini-3-flash-preview",
+    model=Claude(model="claude-haiku-5-5", max_tokens=16000),
     description="Looks up Taiwanese public records in 歐噴資料庫 (OpenFun): company registrations by 統一編號 or name, candidates and election results down to polling stations, Legislative Yuan bills, votes and speeches, government procurement, court judgments, current laws, and official statistics. Describe the fact to look up, with exact names, numbers and dates. Returns {content, sources} — sources lists {title, url} pairs for the records found.",
-    generate_content_config=genai_types.GenerateContentConfig(
-        thinking_config=genai_types.ThinkingConfig(
-            thinking_level=genai_types.ThinkingLevel.MEDIUM
-        ),
-        http_options=genai_types.HttpOptions(timeout=240_000),
+    generate_content_config=AnthropicGenerateContentConfig(
+        thinking_config=genai_types.ThinkingConfig(thinking_budget=-1),
+        effort="medium",
     ),
+    # Caching, and tool results without \uXXXX escapes, as for the writer.
+    before_model_callback=prepare_writer_request,
     before_tool_callback=limit_tool_calls,
     after_model_callback=build_open_data_response,
     instruction=f"""
