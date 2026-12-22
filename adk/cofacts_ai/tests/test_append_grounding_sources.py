@@ -96,11 +96,12 @@ class TestAppendGroundingSources:
         assert text_of(result) == _RECITATION_RETRY_TEXT
 
     async def test_blank_answer_with_sources_stays_blank(self):
-        """Left unwrapped, so `after_tool` still sees an empty response and
-        returns its empty-response error (see test_writer_callbacks.py)."""
-        response = make_response("\n", grounding_metadata=GROUNDING)
-        assert await append_grounding_sources(CONTEXT, response) is None
-        assert text_of(response) == "\n"
+        """Left unwrapped, so `after_tool` can tell the answer is empty and
+        return its empty-response error (see test_writer_callbacks.py)."""
+        for blank in ("", "\n"):
+            response = make_response(blank, grounding_metadata=GROUNDING)
+            assert await append_grounding_sources(CONTEXT, response) is None
+            assert text_of(response) == blank
 
     async def test_ungrounded_answer_asks_for_the_same_call_again(self):
         result = await append_grounding_sources(

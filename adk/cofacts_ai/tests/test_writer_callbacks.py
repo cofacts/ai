@@ -20,6 +20,10 @@ from typing import Optional, cast
 from unittest.mock import AsyncMock
 
 from google.adk.agents.callback_context import CallbackContext
+from google.adk.flows.llm_flows.core._model_call import (
+    NO_CONTENT_ERROR_MESSAGE,
+    NO_MEANINGFUL_CONTENT_ERROR_MESSAGE,
+)
 from google.adk.tools.base_tool import BaseTool
 
 from cofacts_ai.agent_names import (
@@ -30,7 +34,11 @@ from cofacts_ai.agent_names import (
     AI_PROOFREADER_TPP_NAME,
     AI_VERIFIER_NAME,
 )
-from cofacts_ai.agent import after_tool, handle_writer_tool_error
+from cofacts_ai.agent import (
+    _EMPTY_RETRY_HINTS,
+    after_tool,
+    handle_writer_tool_error,
+)
 from cofacts_ai.writer_citations import _citation_id
 
 
@@ -94,6 +102,20 @@ INVESTIGATOR_TIMEOUT_ERROR = timeout_error(
 VERIFIER_TIMEOUT_ERROR = timeout_error(
     AI_VERIFIER_NAME, "Retry with fewer URLs or claims."
 )
+
+
+async def test_adk_empty_answer_message_returns_timeout_error():
+    """What AgentTool returns when a sub-agent's model answers with `""` or with
+    no parts. Taken for a result, it would be citable and never retried."""
+    for name, hint in _EMPTY_RETRY_HINTS.items():
+        for message in (NO_CONTENT_ERROR_MESSAGE, NO_MEANINGFUL_CONTENT_ERROR_MESSAGE):
+            result = await after_tool(
+                tool=make_tool(name),
+                args={},
+                tool_context=make_tool_context(),
+                tool_response=message,
+            )
+            assert result == timeout_error(name, hint)
 
 
 class TestAfterToolInvestigator:

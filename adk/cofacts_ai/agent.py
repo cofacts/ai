@@ -19,6 +19,10 @@ from dotenv import load_dotenv
 from google.adk.agents import LlmAgent
 from google.adk.agents.callback_context import CallbackContext
 from google.adk.apps import App
+from google.adk.flows.llm_flows.core._model_call import (
+    NO_CONTENT_ERROR_MESSAGE,
+    NO_MEANINGFUL_CONTENT_ERROR_MESSAGE,
+)
 from google.adk.models import AnthropicGenerateContentConfig, Claude
 from google.adk.models.llm_request import LlmRequest
 from google.adk.models.llm_response import LlmResponse
@@ -81,8 +85,8 @@ async def update_last_event_time(callback_context: CallbackContext) -> None:
 # reworded without them. Quotes are the verifier's job anyway. One retry only, so
 # that a request that stays blocked does not loop.
 _RECITATION_RETRY_TEXT = (
-    f"[SYSTEM] {AI_INVESTIGATOR_NAME} returned no findings: its whole answer was "
-    "blocked by a copyright filter (RECITATION). Sending the same request again "
+    f"[SYSTEM] {AI_INVESTIGATOR_NAME} returned no findings: its answer was blocked, "
+    "fully or partway, by a copyright filter (RECITATION). Sending the same request again "
     "will likely be blocked again. Retry once with a reworded request: do not ask "
     "for verbatim quotes, original sentences or full text -- ask what the pages "
     "say, in the investigator's own words -- and make the question narrower or "
@@ -770,6 +774,10 @@ _EMPTY_RETRY_HINTS = {
     **{name: "Retry this proofreader." for name in AI_PROOFREADER_NAMES},
 }
 
+# When a sub-agent's model answers with nothing at all, AgentTool returns one of
+# these messages of ADK's as the result, instead of an empty string.
+_ADK_EMPTY_MESSAGES = (NO_CONTENT_ERROR_MESSAGE, NO_MEANINGFUL_CONTENT_ERROR_MESSAGE)
+
 
 async def _normalized_response(
     tool: BaseTool,
@@ -795,7 +803,10 @@ async def _normalized_response(
     retry_hint = _EMPTY_RETRY_HINTS.get(tool.name)
     if retry_hint and (
         tool_response is None
-        or (isinstance(tool_response, str) and not tool_response.strip())
+        or (
+            isinstance(tool_response, str)
+            and (not tool_response.strip() or tool_response in _ADK_EMPTY_MESSAGES)
+        )
     ):
         return {
             "error": "timeout",
