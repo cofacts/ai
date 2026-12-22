@@ -110,7 +110,8 @@ condition it doesn't know and answers with the whole table, so the tools check c
 against the dataset's schema and turn such answers into errors. The model picks the address of
 some calls, so those calls, which carry the token, are limited to OpenFun's API domains
 (`_API_HOST_SUFFIXES`). The agent's `sources` and `query_records` (each query with the data it
-returned) are built by code from the tool results. `query_records` never reaches the writer's
+returned) are built by code from the tool results; of the pages those returned, `sources` keeps
+the ones the agent's report links. `query_records` never reaches the writer's
 model: when the writer cites an `open_data` result to the verifier, `writer_citations.py`
 appends the records, so the verifier checks the claims against the data itself.
 

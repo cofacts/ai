@@ -45,13 +45,15 @@ def says(*parts: genai_types.Part | str) -> genai_types.Content:
     )
 
 
-async def openfun(url: str, json_body: object = None) -> str:
-    if url.endswith("/records?per_page=1"):
-        return json.dumps({"schema": [{"name": "統一編號", "type": "keyword"}]})
-    return json.dumps({"total": 1, "records": [{"資本額": 10000000}]})
+COMPANY = json.dumps({"total": 1, "records": [{"資本額": 10000000}]})
 
 
-async def run(writer: LlmAgent) -> None:
+async def run(writer: LlmAgent, answer: str = COMPANY) -> None:
+    async def openfun(url: str, json_body: object = None) -> str:
+        if str(url).endswith("/records?per_page=1"):
+            return json.dumps({"schema": [{"name": "統一編號", "type": "keyword"}]})
+        return answer
+
     runner = InMemoryRunner(agent=writer, app_name="open_data_round_trip_test")
     session = await runner.session_service.create_session(
         app_name=runner.app_name, user_id="u"
@@ -152,6 +154,39 @@ async def test_only_the_verifier_reads_the_query_records():
         ---
 
         {request}""")
+
+
+async def test_only_pages_the_report_links_are_sources():
+    page = "https://web.pcc.gov.tw/tender?pk="
+    tenders = [
+        {"brief": {"title": f"標案 {n}"}, "source_url": f"{page}{n}"} for n in "123"
+    ]
+    slug = "tw.openfun~api~procurement"
+    url = "https://pcc-api.openfun.app/api/searchbycompanyname?query=台灣民主實驗室"
+    lookup = scripted(
+        ai_open_data,
+        says(call("q1", "call_dataset_api", slug=slug, url=url)),
+        says(f"[標案 2]({page}2)，又見 https://made-up.example/1。"),
+        tools=ai_open_data.tools,
+    )
+    writer = scripted(
+        ai_writer,
+        says(call("adk-lookup01", "open_data", request="台灣民主實驗室的標案")),
+        says("ok"),
+        tools=[AgentTool(lookup)],
+    )
+    await run(writer, json.dumps({"total_records": 3, "records": tenders}))
+
+    [part] = seen(writer)[1].contents[-1].parts
+    result = json.loads(part.function_response.response["content"])
+    assert result["content"] == f"[標案 2]({page}2)，又見 (link removed)。"
+    assert result["sources"] == [
+        {"title": "標案 2", "url": f"{page}2"},
+        {
+            "title": f"歐噴資料庫 {slug}",
+            "url": f"https://data.openfun.tw/datasets/{slug}",
+        },
+    ]
 
 
 async def test_report_without_a_successful_query_is_not_evidence():

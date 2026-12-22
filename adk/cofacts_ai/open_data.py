@@ -64,7 +64,6 @@ _MAX_GUIDE_CHARS = 40_000
 # All query records of one ai_open_data call, i.e. what citing it adds to the
 # verifier's request.
 _MAX_RECORDS_CHARS = 60_000
-_MAX_SOURCES = 20
 # A lookup takes about four calls (search, guide, one or two queries).
 _MAX_TOOL_CALLS = 20
 
@@ -287,6 +286,7 @@ def _fit(data: Any, limit: int = _MAX_RESULT_CHARS) -> tuple[Any, list[str]]:
 # Fields whose value is the record's page on the official site.
 _PAGE_FIELDS = ("url", "source_url", "LawURL")
 _JUDGMENT_SLUG = "tw.openfun~api~elastic-jud-data"
+_PROCUREMENT_HOST = "pcc-api.openfun.app"
 
 
 def _official_pages(slug: str, data: Any) -> list[dict[str, str]]:
@@ -489,7 +489,8 @@ async def aggregate_records(
     Args:
         slug: The dataset's slug.
         group_by: The field to group by.
-        params: Conditions as in query_records, but no `q`, `q[field]` or `sort`.
+        params: Exact conditions only, `field=value`. To count within a range, use
+            query_records and read its `total`.
         value_field: A number field to sum and average per group.
 
     Returns:
@@ -498,11 +499,12 @@ async def aggregate_records(
     """
     conditions = _parse_conditions(params)
     fields = await _get_schema(slug)
-    for key, _, _ in conditions:
-        if key in _RECORDS_OPTIONS or key.startswith("q["):
+    for key, operator, _ in conditions:
+        if operator != "=" or key in _RECORDS_OPTIONS or key.startswith("q["):
             raise OpenDataError(
-                f"An aggregation takes only conditions on a field, not `{key}`; "
-                "OpenFun would have ignored it and counted the whole table."
+                f"An aggregation takes only exact conditions on a field, not "
+                f"`{key}{operator}`; OpenFun would have ignored it and counted the "
+                "whole table. Use query_records, once per group, and read its `total`."
             )
     _check_conditions(slug, conditions, fields)
     for name in filter(None, (group_by, value_field)):
@@ -573,8 +575,8 @@ async def call_dataset_api(slug: str, url: str, json_body: str = "") -> dict[str
         url: The endpoint's full address, its base URL and path as the guide
             writes them, not URL-encoded except for a space, `%20`:
             `https://ly.govapi.tw/v2/bills?法律編號=05150&limit=5&output_fields=議案編號&output_fields=議案名稱`.
-            Put Chinese search terms in double quotes, `q="難民法"`, and ask only
-            for the fields you need.
+            Ask only for the fields you need. For the Legislative Yuan, put search
+            terms in double quotes, `q="難民法"`; for procurement, never.
         json_body: For endpoints that take a POST, the body as JSON text.
 
     Returns:
@@ -590,6 +592,9 @@ async def call_dataset_api(slug: str, url: str, json_body: str = "") -> dict[str
             "Take the base URL from the dataset's guide. A dataset served by "
             "another site cannot be queried here."
         )
+    if address.host == _PROCUREMENT_HOST and '"' in unquote(url):
+        # It quotes terms itself. Quoted twice, a company name matches every tender.
+        raise OpenDataError("Write the search term without double quotes.")
     body = await _fetch(address, _parse_json(json_body) if json_body else None)
     answer = _parse_json(body)
     if isinstance(answer, dict) and answer.get("error"):
@@ -615,6 +620,10 @@ _DATA_TOOL_NAMES = frozenset(
 
 
 # ── Agent callbacks ──────────────────────────────────────────────────────────
+
+_URL_RE = re.compile(
+    r"https?://[^\s<>()\[\]\"'`，。、；）」]*[^\s<>()\[\]\"'`，。、；）」.,;:]"
+)
 
 
 def limit_tool_calls(
@@ -642,6 +651,10 @@ def build_open_data_response(
     `sources` is where a reader can look, and `query_records` is each query with
     the data it returned, for the verifier to check the report against.
 
+    An answer may list many records of which the report uses a few, so the report
+    links the pages it relies on and the others are left out of `sources`. A link
+    that no tool returned is removed from the report.
+
     A report without a single successful query says so, because the model may
     then be speaking from its training data.
     """
@@ -654,30 +667,45 @@ def build_open_data_response(
     if not content.strip():
         return None
 
+    results = [
+        answer.response
+        for event in callback_context.session.events
+        for answer in event.get_function_responses()
+        if answer.name in _DATA_TOOL_NAMES
+        and answer.response
+        and "error" not in answer.response
+    ]
+    returned = {source["url"] for result in results for source in result["sources"]}
+    linked = returned.intersection(_URL_RE.findall(content))
+    content = _URL_RE.sub(
+        lambda match: match[0] if match[0] in linked else "(link removed)", content
+    )
+
     sources: dict[str, dict[str, str]] = {}
     records = []
     room = _MAX_RECORDS_CHARS
     now = datetime.now(_TAIPEI).strftime("%Y-%m-%d")
-    for event in callback_context.session.events:
-        for answer in event.get_function_responses():
-            result = answer.response or {}
-            if answer.name not in _DATA_TOOL_NAMES or "error" in result:
-                continue
-            for source in result["sources"]:
-                sources.setdefault(source["url"], source)
-            lines = [
-                f"[OPEN DATA RECORD {len(records) + 1}]",
-                f"QUERY: {result['query']}",
-                f"RETRIEVED: {now}",
-                "SOURCES: " + " ".join(source["url"] for source in result["sources"]),
-                *(f"NOTE: {note}" for note in result["notes"]),
-                f"DATA: {_dump(result['data'])}",
-            ]
-            record = "\n".join(lines)
-            if len(record) > room:
-                record = "\n".join(lines[:-1] + ["DATA: left out, too long in total"])
-            room -= len(record)
-            records.append(record)
+    for result in results:
+        used = [
+            source
+            for source in result["sources"]
+            if source["url"] in linked or source["url"].startswith(_DATASET_PAGE)
+        ]
+        for source in used:
+            sources.setdefault(source["url"], source)
+        lines = [
+            f"[OPEN DATA RECORD {len(records) + 1}]",
+            f"QUERY: {result['query']}",
+            f"RETRIEVED: {now}",
+            "SOURCES: " + " ".join(source["url"] for source in used),
+            *(f"NOTE: {note}" for note in result["notes"]),
+            f"DATA: {_dump(result['data'])}",
+        ]
+        record = "\n".join(lines)
+        if len(record) > room:
+            record = "\n".join(lines[:-1] + ["DATA: left out, too long in total"])
+        room -= len(record)
+        records.append(record)
 
     if not records:
         content = (
@@ -686,7 +714,7 @@ def build_open_data_response(
         )
     response = {
         "content": content,
-        "sources": list(sources.values())[:_MAX_SOURCES],
+        "sources": list(sources.values()),
         "query_records": "\n\n".join(records),
     }
     llm_response.content = genai_types.Content(
