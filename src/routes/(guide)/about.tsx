@@ -105,12 +105,16 @@ function AboutPage() {
         </section>
 
         <section className={cn(SECTION, 'max-w-[1025px]')}>
-          <h2 className={HEADING}>{t`How does misinformation be fact-checked?`}</h2>
+          <h2
+            className={HEADING}
+          >{t`How does misinformation be fact-checked?`}</h2>
           <LineTutorial />
         </section>
 
         <section className="flex flex-col items-center gap-spacing-32 bg-surface-base px-spacing-16 py-spacing-64">
-          <h2 className={HEADING}>{t`In what scenarios can Cofacts help you?`}</h2>
+          <h2
+            className={HEADING}
+          >{t`In what scenarios can Cofacts help you?`}</h2>
           <ul className="grid grid-cols-2 gap-spacing-24">
             {WHEN.map(({ id, text, image }) => (
               <li

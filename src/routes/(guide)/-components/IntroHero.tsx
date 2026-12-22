@@ -6,8 +6,14 @@ import { Logo } from '@/components/Logo'
 import { cn } from '@/lib/utils'
 
 const PAGES = [
-  { to: '/about', label: msg({ context: 'Tutorial', message: 'What is Cofacts?' }) },
-  { to: '/tutorial', label: msg({ context: 'Tutorial', message: 'How to use it?' }) },
+  {
+    to: '/about',
+    label: msg({ context: 'Tutorial', message: 'What is Cofacts?' }),
+  },
+  {
+    to: '/tutorial',
+    label: msg({ context: 'Tutorial', message: 'How to use it?' }),
+  },
 ] as const
 
 /**
@@ -31,7 +37,9 @@ export function IntroHero({
     >
       <h1>
         <Logo variant="wordmark" onDark className="h-[28px] md:h-[36px]" />
-        <span className="sr-only">{t({ context: 'site title', message: 'Cofacts' })}</span>
+        <span className="sr-only">
+          {t({ context: 'site title', message: 'Cofacts' })}
+        </span>
       </h1>
       <nav aria-label={t`Guide navigation`} className="flex gap-spacing-16">
         {PAGES.map(({ to, label }) => (

@@ -57,7 +57,10 @@ function TutorialPage() {
   return (
     <main>
       <IntroHero current="/tutorial">
-        <nav aria-label={t`Tutorial categories`} className="flex gap-spacing-12">
+        <nav
+          aria-label={t`Tutorial categories`}
+          className="flex gap-spacing-12"
+        >
           {TABS.map((item) => {
             const active = item.tab === current.tab
             return (
