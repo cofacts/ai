@@ -100,6 +100,8 @@ class TestQueryRecords:
             "&營業地址.geo.level=exact&sort=資本額>&per_page=2&schema=0"
         ]
         assert openfun.requests[0].headers["Authorization"] == "Bearer ofk_test"
+        # As OpenFun's guides write a range: the `=` stays bare.
+        assert b"&%E8%B3%87%E6%9C%AC%E9%A1%8D%3E=100&" in openfun.requests[0].url.query
         assert result["data"] == {"total": 1, "records": [COMPANY]}
         assert result["sources"] == [
             {
