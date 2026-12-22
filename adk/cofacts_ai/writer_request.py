@@ -1,5 +1,6 @@
 """
 Before-model callback that keeps ai_writer's request sendable to Claude.
+ai_open_data, also on Claude, uses it for its caching and tool results.
 
 ai_writer runs on Claude (Haiku) through ADK's Anthropic adapter, which cannot
 carry three kinds of part that a session can still hold as they are:
@@ -31,7 +32,7 @@ request sends the same prefix — Claude invalidates its own thinking blocks whe
 an earlier turn changes between requests.
 
 The same stable prefix is what makes prompt caching pay off, so this callback
-also turns it on for the writer alone. ``App(context_cache_config=...)`` would
+also turns it on, for these two agents only. ``App(context_cache_config=...)`` would
 apply to every agent, and the Gemini sub-agents would then create server-side
 cache resources for single-request sessions that are never reused. The adapter
 reads ``llm_request.cache_config`` after this callback; ADK's default
