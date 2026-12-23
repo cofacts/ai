@@ -38,6 +38,7 @@ import {
   searchPageSearch,
   searchPageSearchSchema,
 } from '@/lib/search-params'
+import { seedListVotes } from '@/lib/articleReplyVote'
 import { Input } from '@/components/ui/input'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { cn } from '@/lib/utils'
@@ -305,8 +306,12 @@ export const searchMessagesQuery = (search: SearchPageSearch) =>
 export const searchRepliesQuery = (search: SearchPageSearch) =>
   infiniteQueryOptions({
     queryKey: ['SearchReplies', search],
-    queryFn: ({ pageParam }) =>
-      searchReplies({ data: { search, after: pageParam } }),
+    queryFn: async ({ pageParam, client }) => {
+      const startedAt = Date.now()
+      const page = await searchReplies({ data: { search, after: pageParam } })
+      seedListVotes(client, page.items, startedAt)
+      return page
+    },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor,
     staleTime: 60_000,

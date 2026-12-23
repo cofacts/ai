@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@tanstack/react-start', () => import('@/test/createServerFnMock'))
 vi.mock('@/server/cofacts.server', () => ({ cofactsExec: vi.fn() }))
@@ -10,9 +10,13 @@ const {
   searchMessages,
   searchReplies,
   countSearch,
+  searchRepliesQuery,
   MESSAGES_PAGE_SIZE,
   REPLIES_PAGE_SIZE,
 } = await import('../search')
+const { QueryClient } = await import('@tanstack/react-query')
+const { articleReplyVoteQuery, writeArticleReplyVote } =
+  await import('@/lib/articleReplyVote')
 
 const exec = vi.mocked(cofactsExec)
 const visitor = vi.mocked(getVisitorId)
@@ -154,6 +158,42 @@ describe('searchReplies', () => {
     await searchReplies({ data: { search } })
     expect(exec.mock.calls[1]?.[1]).not.toMatchObject({
       filter: { selfOnly: true },
+    })
+  })
+})
+
+describe('searchRepliesQuery', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('a loaded list replaces votes cached earlier', async () => {
+    // Lists seed the votes only in the browser.
+    vi.stubGlobal('window', {})
+    exec.mockResolvedValue({
+      ListReplies: { totalCount: 1, edges: [replyEdge('r1', ['a1'])] },
+    })
+    const queryClient = new QueryClient()
+    const { queryKey } = articleReplyVoteQuery({
+      articleId: 'a1',
+      replyId: 'r1',
+    })
+    writeArticleReplyVote(
+      queryClient,
+      { articleId: 'a1', replyId: 'r1' },
+      { positiveCount: 1, negativeCount: 0, ownVote: null },
+    )
+    // The list is asked for after that vote was cached.
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1_000 })
+    await queryClient.fetchInfiniteQuery(
+      searchRepliesQuery({ q: 'x', type: 'replies' } as never),
+    )
+    vi.useRealTimers()
+
+    expect(queryClient.getQueryData(queryKey)).toEqual({
+      positiveCount: 4,
+      negativeCount: 1,
+      ownVote: 'UPVOTE',
     })
   })
 })

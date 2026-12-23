@@ -42,7 +42,7 @@ import {
   replyListSearchSchema,
 } from '@/lib/search-params'
 import {
-  seedArticleReplyVote,
+  seedListVotes,
   useArticleReplyVote,
   writeArticleReplyVote,
 } from '@/lib/articleReplyVote'
@@ -217,17 +217,7 @@ export const repliesQuery = (search: ReplyListSearch) =>
     queryFn: async ({ pageParam, client }) => {
       const startedAt = Date.now()
       const page = await listReplies({ data: { search, after: pageParam } })
-      // Only in the browser. The server's cache is serialized into the HTML, where a copy per
-      // reply would carry each vote twice; until a list seeds them, the page reads the list's.
-      if (typeof window !== 'undefined')
-        for (const item of page.items)
-          for (const reply of item.replies)
-            seedArticleReplyVote(
-              client,
-              { articleId: item.id, replyId: reply.id },
-              reply,
-              startedAt,
-            )
+      seedListVotes(client, page.items, startedAt)
       return page
     },
     initialPageParam: undefined as string | undefined,
