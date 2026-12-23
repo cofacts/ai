@@ -73,7 +73,7 @@ invokes sub-agents wrapped as ADK `AgentTool`s (the writer cannot call built-in 
 | Agent                                        | Role                                                                                                                                                                     |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `ai_writer`                                  | Orchestrator. Triages, extracts claims, coordinates research + verification, drafts the reply. Runs on **Claude Haiku**; text-only.                                      |
-| `ai_investigator`                            | **Discovers** candidate sources via `google_search`.                                                                                                                     |
+| `ai_investigator`                            | **Discovers** candidate sources via `google_search`. Runs on **Gemini 4 Hydrogen**.                                                                                      |
 | `ai_verifier`                                | **Confirms** which source backs which claim, from page text pre-fetched via `url-resolver` plus `url_context`; the only agent that perceives **images / video / audio**. |
 | `ai_proofreader_{kmt,dpp,tpp,minor_parties}` | Role-play Taiwan political perspectives to test the reply's neutrality.                                                                                                  |
 

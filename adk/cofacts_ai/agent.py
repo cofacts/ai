@@ -19,6 +19,10 @@ from dotenv import load_dotenv
 from google.adk.agents import LlmAgent
 from google.adk.agents.callback_context import CallbackContext
 from google.adk.apps import App
+from google.adk.flows.llm_flows.core._model_call import (
+    NO_CONTENT_ERROR_MESSAGE,
+    NO_MEANINGFUL_CONTENT_ERROR_MESSAGE,
+)
 from google.adk.models import AnthropicGenerateContentConfig, Claude
 from google.adk.models.llm_request import LlmRequest
 from google.adk.models.llm_response import LlmResponse
@@ -76,9 +80,11 @@ async def update_last_event_time(callback_context: CallbackContext) -> None:
     callback_context.state[SESSION_LAST_EVENT_TIME_KEY] = time.time()
 
 
+# The blocked request we have seen (cofacts/ai#257) asked for the pages' original
+# sentences. Repeating it was blocked every time; asking without quotes got through.
 _RECITATION_RETRY_TEXT = (
-    "[SYSTEM] The previous search was blocked by a copyright filter (RECITATION). "
-    "Please retry immediately using different or more specific search terms to find the same information."
+    "[SYSTEM] The answer was blocked by a copyright filter (RECITATION). "
+    "Retry once, asking what the pages say instead of for verbatim quotes."
 )
 
 _GROUNDING_RETRY_TEXT = (
@@ -105,18 +111,28 @@ async def append_grounding_sources(
     Transforms the raw LLM response into structured JSON {content, sources}:
     - Resolves grounding chunk redirect URLs in parallel; builds sources[] (1:1 with chunks)
     - If grounding metadata is missing (intermittent), injects a retry instruction for the writer
-    - If response was blocked by copyright filter (RECITATION), injects a retry with different terms
+    - If response was blocked by copyright filter (RECITATION), asks the writer to
+      reword the request and retry
+    - If the answer has no text, leaves it empty so the writer's empty-response
+      retry fires (see `_EMPTY_RETRY_HINTS`)
     """
-    if llm_response.error_code == "RECITATION":
+    # ADK sets error_code only when the blocked answer has no parts. One cut off
+    # midway keeps its parts and shows the block in finish_reason alone; passed
+    # on, it would read as a complete report.
+    if "RECITATION" in (llm_response.error_code, llm_response.finish_reason):
         return _set_text_content(llm_response, _RECITATION_RETRY_TEXT)
+    # Before the grounding checks and the JSON below: either would make an empty
+    # answer stop looking empty.
+    parts = (llm_response.content.parts if llm_response.content else None) or []
+    content = "".join(p.text or "" for p in parts)
+    if not content.strip():
+        return None
     if not llm_response.grounding_metadata:
         return _set_text_content(llm_response, _GROUNDING_RETRY_TEXT)
     metadata = llm_response.grounding_metadata
     chunks = metadata.grounding_chunks
     if not chunks:
         return _set_text_content(llm_response, _GROUNDING_RETRY_TEXT)
-    if not llm_response.content or not llm_response.content.parts:
-        return None
 
     # ── A: Resolve grounding chunks to real URLs in parallel (1:1 with chunks) ─
 
@@ -136,10 +152,7 @@ async def append_grounding_sources(
         for chunk, resolved in zip(chunks, resolved_urls)
     ]
 
-    # ── B: Build content from all text parts ─────────────────────────────────
-    content = "".join(p.text or "" for p in llm_response.content.parts)
-
-    # ── Write back as JSON so writer's after_tool_callback gets structured output
+    # ── B: Write back as JSON so writer's after_tool_callback gets structured output
     response_dict: dict = {"content": content, "sources": sources_list}
 
     # Embed the search-widget HTML so after_tool can persist it as an artifact
@@ -315,10 +328,10 @@ def inject_youtube_filedata(
 # AI Web Searcher - Google Search snippet reporter
 ai_investigator = LlmAgent(
     name=AI_INVESTIGATOR_NAME,
-    # Reference: Gemini CLI is also using gemini-3-flash-preview for web-search
-    # https://github.com/google-gemini/gemini-cli/blob/8cda688fe24de99a0add72d70ed54c19c2e9f5c0/packages/core/src/config/defaultModelConfigs.ts#L185-L192
-    #
-    model="gemini-3-flash-preview",
+    # Chosen over gemini-3-flash-preview in a blind comparison on 50 production
+    # requests with this same instruction (cofacts/ai#257). It runs more searches
+    # per call, so it costs more; to go back, restore that model id here.
+    model="gemini-4-hydrogen",
     description="A research assistant you can delegate fact-checking tasks to. Describe what you want to know or investigate; it will search the web, read results, and report back with detailed findings. Returns {content, sources} — sources lists reliable {title, url} pairs.",
     generate_content_config=genai_types.GenerateContentConfig(
         thinking_config=genai_types.ThinkingConfig(
@@ -751,6 +764,10 @@ _EMPTY_RETRY_HINTS = {
     **{name: "Retry this proofreader." for name in AI_PROOFREADER_NAMES},
 }
 
+# When a sub-agent's model answers with nothing at all, AgentTool returns one of
+# these messages of ADK's as the result, instead of an empty string.
+_ADK_EMPTY_MESSAGES = (NO_CONTENT_ERROR_MESSAGE, NO_MEANINGFUL_CONTENT_ERROR_MESSAGE)
+
 
 async def _normalized_response(
     tool: BaseTool,
@@ -776,7 +793,10 @@ async def _normalized_response(
     retry_hint = _EMPTY_RETRY_HINTS.get(tool.name)
     if retry_hint and (
         tool_response is None
-        or (isinstance(tool_response, str) and not tool_response.strip())
+        or (
+            isinstance(tool_response, str)
+            and (not tool_response.strip() or tool_response in _ADK_EMPTY_MESSAGES)
+        )
     ):
         return {
             "error": "timeout",
