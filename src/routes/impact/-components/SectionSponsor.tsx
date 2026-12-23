@@ -118,7 +118,7 @@ export function SectionSponsor() {
           <ActionLink
             href={shareUrl}
             target="_blank"
-            className="text-(--impact-orange)"
+            className="text-(--impact-purple)"
           >
             {t`Share to Facebook`}
           </ActionLink>
