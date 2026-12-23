@@ -14,7 +14,7 @@ import {
 import { ArticleList } from './-components/ArticleList'
 import { ArticleListFilters } from './-components/ArticleListFilters'
 import { ReplyList } from './-components/ReplyList'
-import { ReplyVotes } from './replies'
+import { ReplyVotes } from './-components/ReplyVotes'
 import {
   SEARCH_STATUSES,
   needsVisitor,
