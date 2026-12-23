@@ -367,6 +367,18 @@ msgstr "Opinion Sources"
 msgid "Original message"
 msgstr "Original message"
 
+#: src/routes/_ai/index.tsx
+msgid "Paste a Cofacts message link, such as https://cofacts.tw/article/…"
+msgstr "Paste a Cofacts message link, such as https://cofacts.tw/article/…"
+
+#: src/components/WelcomeHero.tsx
+msgid "Paste the Cofacts link of a suspicious message, and the AI helps you fact-check it and write a reply."
+msgstr "Paste the Cofacts link of a suspicious message, and the AI helps you fact-check it and write a reply."
+
+#: src/routes/_ai/index.tsx
+msgid "Please include the message's Cofacts link (https://cofacts.tw/article/…). If you don't have one, <0>report the message</0> first, and we will check whether it is already on Cofacts. If you got it on LINE and it has no link, report it to the <1>Cofacts LINE bot</1> instead."
+msgstr "Please include the message's Cofacts link (https://cofacts.tw/article/…). If you don't have one, <0>report the message</0> first, and we will check whether it is already on Cofacts. If you got it on LINE and it has no link, report it to the <1>Cofacts LINE bot</1> instead."
+
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Quick setup"
 msgstr "Quick setup"
@@ -567,6 +579,10 @@ msgstr "Web visits: {totalWebVisits}"
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
 msgstr "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
+
+#: src/components/WelcomeHero.tsx
+msgid "Welcome to Cofacts.ai"
+msgstr "Welcome to Cofacts.ai"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Why do you think it is not useful?"

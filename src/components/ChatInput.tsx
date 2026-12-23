@@ -9,8 +9,11 @@ import { useChatDraft } from '@/lib/chatDraft'
 const ACCEPT = 'image/*,application/pdf,audio/*,video/*,text/plain'
 
 interface ChatInputProps {
-  /** May resolve to false when the message wasn't sent; the draft comes back. */
-  onSend: (text: string, files: Array<File>) => void | Promise<boolean>
+  /**
+   * Returns false to refuse the message, which stays in the box. May also resolve
+   * to false when the message wasn't sent; the draft comes back.
+   */
+  onSend: (text: string, files: Array<File>) => void | false | Promise<boolean>
   onStop?: () => void
   isStreaming?: boolean
   /** Stop was pressed and the run hasn't ended yet: the button waits. */
@@ -18,6 +21,8 @@ interface ChatInputProps {
   disabled?: boolean
   placeholder?: string
   sessionId?: string
+  /** The id of the text saying what is wrong with the message, while it shows. */
+  errorId?: string
 }
 
 export function ChatInput({
@@ -28,6 +33,7 @@ export function ChatInput({
   disabled,
   placeholder = '詢問後續問題或要求修改...',
   sessionId = '', // ChatInput without sessionId will connect to empty sessionId
+  errorId,
 }: ChatInputProps) {
   // The session's unsent text; a stop can also put a question back in it.
   const [value, setValue] = useChatDraft(sessionId)
@@ -136,6 +142,7 @@ export function ChatInput({
     if ((!value.trim() && files.length === 0) || disabled) return
     const text = value.trim()
     const sent = onSend(text, files)
+    if (sent === false) return
     setValue('')
     setFiles([])
     if (sent instanceof Promise) {
@@ -150,7 +157,7 @@ export function ChatInput({
   return (
     <div className="px-spacing-12 md:px-spacing-16 pb-spacing-12 md:pb-spacing-16 pt-spacing-8 bg-surface-base shrink-0 z-10">
       <div
-        className={`relative rounded-radius-10 shadow-btn-shadow border bg-surface-base focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-border-strong transition-all ${isDragging && !disabled && !isStreaming ? 'border-border-accent' : 'border-border-subtle'}`}
+        className={`relative rounded-radius-10 shadow-btn-shadow border bg-surface-base focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-border-strong transition-all ${isDragging && !disabled && !isStreaming ? 'border-border-accent' : errorId ? 'border-status-incorrect' : 'border-border-subtle'}`}
         onDragOver={handleDragOver}
         onDragEnter={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -187,6 +194,8 @@ export function ChatInput({
           disabled={disabled || isStreaming}
           className="w-full bg-transparent border-none px-spacing-12 py-spacing-8 min-h-[40px] max-h-[128px] resize-none text-type-body-s rounded-radius-10 focus-visible:[box-shadow:none] focus-visible:outline-none"
           placeholder={placeholder}
+          aria-invalid={errorId ? true : undefined}
+          aria-describedby={errorId}
         />
 
         {/* Row 2: upload button · attached-file pills · send button */}

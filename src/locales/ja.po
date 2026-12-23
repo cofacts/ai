@@ -367,6 +367,18 @@ msgstr "異なる意見の情報源"
 msgid "Original message"
 msgstr "元の情報"
 
+#: src/routes/_ai/index.tsx
+msgid "Paste a Cofacts message link, such as https://cofacts.tw/article/…"
+msgstr "Cofacts の情報のリンクを貼り付けてください（例：https://cofacts.tw/article/…）"
+
+#: src/components/WelcomeHero.tsx
+msgid "Paste the Cofacts link of a suspicious message, and the AI helps you fact-check it and write a reply."
+msgstr "疑わしい情報の Cofacts リンクを貼り付けると、AI が検証とリプライの作成をお手伝いします。"
+
+#: src/routes/_ai/index.tsx
+msgid "Please include the message's Cofacts link (https://cofacts.tw/article/…). If you don't have one, <0>report the message</0> first, and we will check whether it is already on Cofacts. If you got it on LINE and it has no link, report it to the <1>Cofacts LINE bot</1> instead."
+msgstr "この情報の Cofacts リンク（https://cofacts.tw/article/…）を入れてください。まだない場合は、先に<0>疑わしい情報を報告</0>してください。すでに Cofacts にあるかどうかを確認します。LINE で受け取ったものでリンクがない場合は、<1>Cofacts の LINE ボット</1>に報告してください。"
+
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Quick setup"
 msgstr "かんたん設定"
@@ -567,6 +579,10 @@ msgstr "ウェブ閲覧 {totalWebVisits} 回"
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
 msgstr "過去 30 日間のウェブ閲覧は {totalWebVisits} 回、LINE での質問は {totalLineVisits} 回"
+
+#: src/components/WelcomeHero.tsx
+msgid "Welcome to Cofacts.ai"
+msgstr "Cofacts.ai へようこそ"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Why do you think it is not useful?"
