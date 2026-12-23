@@ -390,8 +390,16 @@ msgid "Paste a message or type some words"
 msgstr "Paste a message or type some words"
 
 #: src/routes/(lists)/search.tsx
+msgid "Paste a message you received to search the suspicious messages people reported to Cofacts and the fact-check replies from volunteer editors."
+msgstr "Paste a message you received to search the suspicious messages people reported to Cofacts and the fact-check replies from volunteer editors."
+
+#: src/routes/(lists)/search.tsx
 msgid "Paste a message you received, or type some words from it, to find it and its fact-checks."
 msgstr "Paste a message you received, or type some words from it, to find it and its fact-checks."
+
+#: src/routes/report/-lib.ts
+msgid "Paste the link to a message going around to see whether someone has reported it and whether it has a fact-check reply, or ask everyone to look into it."
+msgstr "Paste the link to a message going around to see whether someone has reported it and whether it has a fact-check reply, or ask everyone to look into it."
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Quick setup"
@@ -455,6 +463,10 @@ msgstr "Reply list"
 msgid "Report"
 msgstr "Report"
 
+#: src/routes/report/-lib.ts
+msgid "Report a suspicious message"
+msgstr "Report a suspicious message"
+
 #: src/components/ReactionGroup.tsx
 msgid "Report this comment"
 msgstr "Report this comment"
@@ -484,6 +496,10 @@ msgstr "Retry"
 #: src/routes/(lists)/-components/CopyFeedDialog.tsx
 msgid "RSS feed link"
 msgstr "RSS feed link"
+
+#: src/routes/(lists)/search.tsx
+msgid "Search"
+msgstr "Search"
 
 #: src/routes/(lists)/search.tsx
 msgid "Search in"
@@ -536,6 +552,18 @@ msgstr "Subscribe to Hoax for you"
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Subscribe to Hoax for you on {name}"
 msgstr "Subscribe to Hoax for you on {name}"
+
+#: src/routes/(lists)/hoax-for-you.tsx
+msgid "Suspicious messages on Cofacts that several people reported and that have no good reply yet. Pick one to fact-check."
+msgstr "Suspicious messages on Cofacts that several people reported and that have no good reply yet. Pick one to fact-check."
+
+#: src/routes/(lists)/articles.tsx
+msgid "Suspicious messages people reported to Cofacts, with fact-check replies from volunteer editors."
+msgstr "Suspicious messages people reported to Cofacts, with fact-check replies from volunteer editors."
+
+#: src/routes/(lists)/replies.tsx
+msgid "Suspicious messages that volunteer editors on Cofacts fact-checked recently, with their replies."
+msgstr "Suspicious messages that volunteer editors on Cofacts fact-checked recently, with their replies."
 
 #: src/routes/(lists)/-lib.ts
 msgid "Text"

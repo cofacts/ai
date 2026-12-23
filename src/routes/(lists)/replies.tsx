@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
@@ -17,6 +18,7 @@ import { REPLY_LIST_STATUSES, needsVisitor, replyListVariables } from './-lib'
 import { topicsQuery } from './-topics.functions'
 
 import type { ArticleListSearch, ReplyListSearch } from '@/lib/search-params'
+import { getPageMeta } from '@/lib/i18n/pageMeta'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'
 import { getVisitorId } from '@/server/visitor.server'
@@ -236,16 +238,14 @@ export const Route = createFileRoute('/(lists)/replies')({
   // the HTML has it disabled, and React does not fix attributes that differ at hydration.
   loader: async ({ context, deps }) => {
     await context.queryClient.ensureInfiniteQueryData(repliesQuery(deps))
+    return {
+      meta: await getPageMeta(context.locale, {
+        title: msg({ message: 'Latest replies', context: 'page heading' }),
+        description: msg`Suspicious messages that volunteer editors on Cofacts fact-checked recently, with their replies.`,
+      }),
+    }
   },
-  head: () => ({
-    meta: [
-      { title: '最新查核訊息 | Cofacts 真的假的' },
-      {
-        name: 'description',
-        content: 'Cofacts 真的假的：志工編輯最近查核的可疑訊息與查核回應。',
-      },
-    ],
-  }),
+  head: ({ loaderData }) => ({ meta: loaderData?.meta }),
   component: RepliesPage,
 })
 

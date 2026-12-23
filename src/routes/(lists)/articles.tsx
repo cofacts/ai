@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
@@ -20,6 +21,7 @@ import {
   needsVisitor,
 } from './-lib'
 import type { ArticleListSearch } from '@/lib/search-params'
+import { getPageMeta } from '@/lib/i18n/pageMeta'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'
 import { getVisitorId } from '@/server/visitor.server'
@@ -174,17 +176,14 @@ export const Route = createFileRoute('/(lists)/articles')({
   // the HTML has it disabled, and React does not fix attributes that differ at hydration.
   loader: async ({ context, deps }) => {
     await context.queryClient.ensureInfiniteQueryData(articlesQuery(deps))
+    return {
+      meta: await getPageMeta(context.locale, {
+        title: msg`Dubious Messages`,
+        description: msg`Suspicious messages people reported to Cofacts, with fact-check replies from volunteer editors.`,
+      }),
+    }
   },
-  head: () => ({
-    meta: [
-      { title: '可疑訊息 | Cofacts 真的假的' },
-      {
-        name: 'description',
-        content:
-          'Cofacts 真的假的：網友回報的可疑訊息，以及志工編輯的查核回應。',
-      },
-    ],
-  }),
+  head: ({ loaderData }) => ({ meta: loaderData?.meta }),
   component: ArticlesPage,
 })
 

@@ -390,8 +390,16 @@ msgid "Paste a message or type some words"
 msgstr "情報を貼り付けるか、キーワードを入力"
 
 #: src/routes/(lists)/search.tsx
+msgid "Paste a message you received to search the suspicious messages people reported to Cofacts and the fact-check replies from volunteer editors."
+msgstr "受け取った情報を貼り付けて、Cofacts に報告された怪しい情報とボランティア編集者による検証リプライを検索できます。"
+
+#: src/routes/(lists)/search.tsx
 msgid "Paste a message you received, or type some words from it, to find it and its fact-checks."
 msgstr "受け取った情報を貼り付けるか、その一部を入力すると、その情報と検証のリプライを探せます。"
+
+#: src/routes/report/-lib.ts
+msgid "Paste the link to a message going around to see whether someone has reported it and whether it has a fact-check reply, or ask everyone to look into it."
+msgstr "広まっている情報のリンクを貼り付けて、すでに報告されているか、検証リプライがあるかを確認できます。みんなに検証を依頼することもできます。"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Quick setup"
@@ -455,6 +463,10 @@ msgstr "リプライ一覧"
 msgid "Report"
 msgstr "通報"
 
+#: src/routes/report/-lib.ts
+msgid "Report a suspicious message"
+msgstr "怪しい情報を報告"
+
 #: src/components/ReactionGroup.tsx
 msgid "Report this comment"
 msgstr "このコメントを通報する"
@@ -484,6 +496,10 @@ msgstr "再試行"
 #: src/routes/(lists)/-components/CopyFeedDialog.tsx
 msgid "RSS feed link"
 msgstr "RSS フィードのリンク"
+
+#: src/routes/(lists)/search.tsx
+msgid "Search"
+msgstr "検索"
 
 #: src/routes/(lists)/search.tsx
 msgid "Search in"
@@ -536,6 +552,18 @@ msgstr "「リプライしてみましょう」を購読"
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Subscribe to Hoax for you on {name}"
 msgstr "「リプライしてみましょう」を {name} で購読"
+
+#: src/routes/(lists)/hoax-for-you.tsx
+msgid "Suspicious messages on Cofacts that several people reported and that have no good reply yet. Pick one to fact-check."
+msgstr "Cofacts に複数の人から報告され、まだ良いリプライがない怪しい情報です。検証してリプライしてみましょう。"
+
+#: src/routes/(lists)/articles.tsx
+msgid "Suspicious messages people reported to Cofacts, with fact-check replies from volunteer editors."
+msgstr "Cofacts に報告された怪しい情報と、ボランティア編集者による検証リプライ。"
+
+#: src/routes/(lists)/replies.tsx
+msgid "Suspicious messages that volunteer editors on Cofacts fact-checked recently, with their replies."
+msgstr "Cofacts のボランティア編集者が最近検証した怪しい情報と、そのリプライ。"
 
 #: src/routes/(lists)/-lib.ts
 msgid "Text"

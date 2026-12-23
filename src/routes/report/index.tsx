@@ -21,7 +21,7 @@ import {
 import { useRef, useState } from 'react'
 
 import { ReportShell } from './-components/ReportShell'
-import { REASON_DRAFT, URL_DRAFT } from './-lib'
+import { REASON_DRAFT, URL_DRAFT, loadReportMeta } from './-lib'
 import type { FormEvent } from 'react'
 import { NAV_LINKS } from '@/components/SiteNav'
 import { useSessionStorageDraft } from '@/hooks/useSessionStorageDraft'
@@ -33,16 +33,8 @@ import { Textarea } from '@/components/ui/textarea'
 
 export const Route = createFileRoute('/report/')({
   component: ReportFormPage,
-  head: () => ({
-    meta: [
-      { title: '回報可疑訊息 — Cofacts.ai' },
-      {
-        name: 'description',
-        content:
-          '貼上正在流傳的訊息連結，看看有沒有人回報過、有沒有查核回應，也可以請大家一起查。',
-      },
-    ],
-  }),
+  loader: loadReportMeta,
+  head: ({ loaderData }) => ({ meta: loaderData?.meta }),
 })
 
 function ReportFormPage() {
