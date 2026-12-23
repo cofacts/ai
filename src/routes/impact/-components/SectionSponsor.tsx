@@ -40,7 +40,10 @@ function Partners({
   const { t } = useLingui()
   return (
     <>
-      <h3 className="my-[1.33em] flex items-center gap-[18px] text-type-body-s font-bold tracking-[0.08em] text-(--impact-ink-muted) before:flex-1 before:border-t before:border-current before:opacity-50 before:content-[''] after:flex-1 after:border-t after:border-current after:opacity-50 after:content-[''] min-[960px]:text-type-heading-m">
+      <h3
+        lang="zh-TW"
+        className="my-[1.33em] flex items-center gap-[18px] text-type-body-s font-bold tracking-[0.08em] text-(--impact-ink-muted) before:flex-1 before:border-t before:border-current before:opacity-50 before:content-[''] after:flex-1 after:border-t after:border-current after:opacity-50 after:content-[''] min-[960px]:text-type-heading-m"
+      >
         {title}
       </h3>
       <ul className="my-spacing-12 flex items-center justify-center gap-spacing-12 min-[960px]:gap-spacing-32">
@@ -83,10 +86,16 @@ export function SectionSponsor() {
         className="absolute right-0 bottom-[7vw] h-[32vw] w-[30vw] object-contain"
       />
       <section className="relative mx-auto max-w-[1232px] px-spacing-32">
-        <SectionTitle className="mt-spacing-32 text-(--impact-ink) min-[960px]:mt-spacing-64">
+        <SectionTitle
+          lang="zh-TW"
+          className="mt-spacing-32 text-(--impact-ink) min-[960px]:mt-spacing-64"
+        >
           永續經營
         </SectionTitle>
-        <p className="mt-spacing-32 mb-[1em] text-center text-type-body-s text-(--impact-ink-muted) min-[960px]:mt-spacing-64 min-[960px]:text-type-heading-m min-[960px]:font-normal">
+        <p
+          lang="zh-TW"
+          className="mt-spacing-32 mb-[1em] text-center text-type-body-s text-(--impact-ink-muted) min-[960px]:mt-spacing-64 min-[960px]:text-type-heading-m min-[960px]:font-normal"
+        >
           邀請您一起協助，
           <br />
           消弭不實訊息對國際社會的危害，有錢出錢有力出力
