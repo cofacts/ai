@@ -15,14 +15,15 @@ export function SectionFeatures() {
       <ul className="mx-auto flex max-w-[600px] flex-col min-[960px]:max-w-[1070px] min-[960px]:flex-row">
         {FEATURES.map(({ image, title, content, mobileReverse }) => (
           <li
-            key={image}
+            key={image.src}
             className={cn(
               'mx-[30px] mb-spacing-20 flex flex-row items-start min-[960px]:mx-[25px] min-[960px]:mb-0 min-[960px]:w-full min-[960px]:flex-col min-[960px]:items-center',
               mobileReverse && 'max-[960px]:flex-row-reverse',
             )}
           >
             <img
-              src={image}
+              {...image}
+              loading="lazy"
               alt=""
               className="h-[100px] w-auto shrink-0 min-[960px]:h-[170px]"
             />

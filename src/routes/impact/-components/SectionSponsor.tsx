@@ -11,6 +11,7 @@ import slidingGiraffeImg from '../-images/sliding-giraffe.webp'
 import starImg from '../-images/sponsor-star.webp'
 import { ActionLink } from './ActionLink'
 import { SectionTitle } from './SectionTitle'
+import type { Picture } from '../-content'
 import type { MessageDescriptor } from '@lingui/core'
 import { cn } from '@/lib/utils'
 
@@ -19,15 +20,27 @@ const DONATION_URL = 'https://ocf.neticrm.tw/civicrm/contribute/transact?id=48'
 const FACEBOOK_SHARE_URL_PREFIX =
   'https://www.facebook.com/dialog/share?app_id=719656818195367&display=popup'
 
-type Partner = { logo: string; name: MessageDescriptor; url: string }
+type Partner = { logo: Picture; name: MessageDescriptor; url: string }
 
 const COOP: Array<Partner> = [
-  { logo: ocfImg, name: msg`Open Culture Foundation`, url: 'https://ocf.tw' },
-  { logo: g0vImg, name: msg`g0v`, url: 'http://grants.g0v.tw/power' },
+  {
+    logo: { src: ocfImg, width: 1024, height: 1024 },
+    name: msg`Open Culture Foundation`,
+    url: 'https://ocf.tw',
+  },
+  {
+    logo: { src: g0vImg, width: 800, height: 400 },
+    name: msg`g0v`,
+    url: 'http://grants.g0v.tw/power',
+  },
 ]
 
 const ANGEL: Array<Partner> = [
-  { logo: dcardImg, name: msg`Dcard`, url: 'https://www.dcard.tw/' },
+  {
+    logo: { src: dcardImg, width: 156, height: 88 },
+    name: msg`Dcard`,
+    url: 'https://www.dcard.tw/',
+  },
 ]
 
 function Partners({
@@ -51,7 +64,8 @@ function Partners({
           <li key={url}>
             <a href={url}>
               <img
-                src={logo}
+                {...logo}
+                loading="lazy"
                 alt={t(name)}
                 className="size-[84px] object-contain min-[960px]:size-[160px]"
               />
@@ -77,11 +91,17 @@ export function SectionSponsor() {
     <div className={cn(styles.progression, 'relative z-10 bg-surface-raised')}>
       <img
         src={starImg}
+        width={73}
+        height={82}
+        loading="lazy"
         alt=""
         className="absolute right-[29vw] bottom-[28vw] h-[6vw] w-[5vw] object-contain"
       />
       <img
         src={slidingGiraffeImg}
+        width={437}
+        height={466}
+        loading="lazy"
         alt=""
         className="absolute right-0 bottom-[7vw] h-[32vw] w-[30vw] object-contain"
       />
@@ -114,7 +134,14 @@ export function SectionSponsor() {
           </div>
         </div>
         <div className="relative mx-auto mb-spacing-24 w-[214px] min-[960px]:mb-[36px] min-[960px]:w-[462px]">
-          <img src={donateImg} alt="" className="w-full" />
+          <img
+            src={donateImg}
+            width={924}
+            height={1056}
+            loading="lazy"
+            alt=""
+            className="w-full"
+          />
           <ActionLink
             href={DONATION_URL}
             target="_blank"
