@@ -403,10 +403,13 @@ function SearchBox({ q, type }: { q: string; type: SearchType }) {
   const id = useId()
   const ref = useRef<HTMLInputElement>(null)
   const [hasValue, setHasValue] = useState(q !== '')
-  // Back and links change `q` without remounting the page: show the keyword being searched.
+  // Back and links change `q` without remounting the page: show the keyword being searched. Only
+  // when `q` changes, so that what was typed before hydration stays.
+  const shownQ = useRef(q)
   useEffect(() => {
-    if (ref.current) ref.current.value = q
-    setHasValue(q !== '')
+    if (ref.current && shownQ.current !== q) ref.current.value = q
+    shownQ.current = q
+    setHasValue(!!ref.current?.value)
   }, [q])
 
   return (
