@@ -44,8 +44,8 @@ import { cn } from '@/lib/utils'
 
 /**
  * /search — 搜尋: the messages (`type=messages`) or the replies (`type=replies`) that match `q`,
- * best match first, as on rumors-site. People paste a whole message they received, so the box
- * takes several lines. Without `q` the page shows the box and a hint, and no list.
+ * best match first, as on rumors-site. People paste a whole message they received; its line
+ * breaks become spaces. Without `q` the page shows the box and a hint, and no list.
  *
  * Messages use /articles' cards and filters, without 格式 and 排序 (the order is the match).
  * Replies are listed one each, under the first message they answer, with /replies' cards;
@@ -343,7 +343,9 @@ export const Route = createFileRoute('/(lists)/search')({
       )
       return
     }
-    void context.queryClient.prefetchQuery(topicsQuery)
+    // Topics are left to SearchFilters' useQuery, which fetches them after hydration. In the
+    // cache before that, they would enable 主題 while the HTML has it disabled, and React
+    // does not fix attributes that differ at hydration.
     await context.queryClient.ensureInfiniteQueryData(searchMessagesQuery(deps))
   },
   head: () => ({
