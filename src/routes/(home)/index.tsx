@@ -14,6 +14,7 @@ import { SectionNews } from './-components/SectionNews'
 import { Stats } from './-components/Stats'
 import ogImage from './-images/og-image.png'
 import { getI18n } from '@/lib/i18n/i18n'
+import { getPageOrigin } from '@/lib/pageOrigin'
 
 const SITE = msg({ context: 'home page title', message: 'Cofacts' })
 const TAGLINE = msg`Message reporting chatbot and crowd-sourced fact-checking community`
@@ -29,9 +30,13 @@ export const Route = createFileRoute('/(home)/')({
   // head() can't use the React i18n context, so the loader translates the meta text.
   loader: async ({ context }) => {
     const i18n = await getI18n(context.locale)
+    const origin = getPageOrigin()
     return {
       title: `${i18n._(SITE)} - ${i18n._(TAGLINE)}`,
       description: i18n._(DESCRIPTION),
+      url: `${origin}/`,
+      // Absolute: sites that show a share preview don't resolve a path.
+      imageUrl: new URL(ogImage, origin).href,
     }
   },
   head: ({ loaderData }) => ({
@@ -42,7 +47,8 @@ export const Route = createFileRoute('/(home)/')({
           { property: 'og:title', content: loaderData.title },
           { property: 'og:description', content: loaderData.description },
           { property: 'og:type', content: 'website' },
-          { property: 'og:image', content: ogImage },
+          { property: 'og:url', content: loaderData.url },
+          { property: 'og:image', content: loaderData.imageUrl },
           { property: 'og:image:width', content: '702' },
           { property: 'og:image:height', content: '484' },
         ]
