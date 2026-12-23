@@ -11,7 +11,7 @@ msgstr " (opens in a new tab)"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "\"(Hoax) for you\" section compiles contents that have been reported over twice but yet to have validated checking responses. On the left side of each piece of content is the current count of responses and number of times it has been reported that shows how many people want to authenticate this content."
-msgstr "\"(Hoax) for you\" section compiles contents that have been reported over twice but yet to have validated checking responses. On the left side of each piece of content is the current count of responses and number of times it has been reported that shows how many people want to authenticate this content."
+msgstr "\"Hoax for you\" section compiles contents that have been reported over twice but yet to have validated checking responses. On the left side of each piece of content is the current count of responses and number of times it has been reported that shows how many people want to authenticate this content."
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "\"Replies\" section lists all volunteer editors' reviews to fact-checking responses, you can filter information pieces with the tags as follows:\n"
@@ -138,7 +138,7 @@ msgstr "Cast your up votes whenever you pass by. Keep up on voting up!"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Choose \"(Hoax) for you\". It is more blessed to give than to receive, and fact-checking is like standing on the shoulders of giants to look at the world. With your help, false information will be defeated one after another!"
-msgstr "Choose \"(Hoax) for you\". It is more blessed to give than to receive, and fact-checking is like standing on the shoulders of giants to look at the world. With your help, false information will be defeated one after another!"
+msgstr "Choose \"Hoax for you\". It is more blessed to give than to receive, and fact-checking is like standing on the shoulders of giants to look at the world. With your help, false information will be defeated one after another!"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Choose topics"
@@ -387,7 +387,7 @@ msgstr "Get RSS Feed Link"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Go to \"(Hoax) for you\" to find information to be checked."
-msgstr "Go to \"(Hoax) for you\" to find information to be checked."
+msgstr "Go to \"Hoax for you\" to find information to be checked."
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Go to <0>https://ifttt.com/create/<1> (opens in a new tab)</1></0>"
@@ -403,7 +403,7 @@ msgstr "Has useful replies"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Have you add Cofacts as your friend on LINE? Feel free to ask if you have any questions!"
-msgstr "Have you add Cofacts as your friend on LINE? Feel free to ask if you have any questions!"
+msgstr "Have you added Cofacts as a friend on LINE? Feel free to ask if you have any questions!"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Help train AI via classification"
@@ -416,7 +416,7 @@ msgstr "Helpful"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Hit the \"Fact-Check\" button to enter the page and see the sources and references attached by the editors, as information source is critical to determining the validity of fact-checking response."
-msgstr "Hit the \"Fact-Check\" button to enter the page and see the sources and references attached by the editors, as information source is critical to determining the validity of fact-checking response."
+msgstr "Hit the \"Bust Hoaxes\" button to enter the page and see the sources and references attached by the editors, as information source is critical to determining the validity of fact-checking response."
 
 #: src/routes/(lists)/hoax-for-you.tsx
 msgid "Hoax for you"
@@ -428,7 +428,7 @@ msgstr "How Cofacts was born"
 
 #: src/routes/(guide)/about.tsx
 msgid "How does misinformation be fact-checked?"
-msgstr "How does misinformation be fact-checked?"
+msgstr "How is misinformation fact-checked?"
 
 #: src/routes/(guide)/tutorial.tsx
 msgid "How to use Cofacts"
@@ -644,7 +644,7 @@ msgstr "Original message"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Paste the links of information and list your reference in the \"Reference\" or \"Opinion Sources\" column, then your response is good to go!"
-msgstr "Paste the links of information and list your reference in the \"Reference\" or \"Opinion Sources\" column, then your response is good to go!"
+msgstr "Paste the links of information and list your reference in the \"References\" or \"Opinion Sources\" column, then your response is good to go!"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Please assign tags of categories, \"contains true information\", \"contains misinformation\", or \"contains personal perspective\" to the content based on your findings.\n"
@@ -863,7 +863,7 @@ msgstr "Subscribe to Hoax for you on {name}"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Take a look at how many people reported the message. If there is only one person, it may be a test message the user typed in on their own, which will never be requested again by another user. If this is the case, mark this message a \"invalid request\". You can also mark commercial advertisements as \"invalid requests\" as we do not need to help in advertising businesses."
-msgstr "Take a look at how many people reported the message. If there is only one person, it may be a test message the user typed in on their own, which will never be requested again by another user. If this is the case, mark this message a \"invalid request\". You can also mark commercial advertisements as \"invalid requests\" as we do not need to help in advertising businesses."
+msgstr "Take a look at how many people reported the message. If there is only one person, it may be a test message the user typed in on their own, which will never be requested again by another user. If this is the case, mark this message as \"Outside the scope of fact-checking\". You can also mark commercial advertisements as \"Outside the scope of fact-checking\" as we do not need to help in advertising businesses."
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Take a look at how others do fact-checking may help you write good quality responses."
@@ -883,7 +883,7 @@ msgstr "The core idea of this project is to make diverse voices easier to be lis
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "The first step is to select \"Contains false information\""
-msgstr "The first step is to select \"Contains false information\""
+msgstr "The first step is to select \"Contains misinformation\""
 
 #: src/components/ArticleMedia.tsx
 msgid "The image can't be shown right now."
@@ -1001,7 +1001,7 @@ msgstr "We have a collaborative note \"Editor's Fantastic Journey\" that records
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "We need your help on the way developing our artificial intelligence. Click \"Add Category\" to have messages going through the first-round of classification processing. Also, you can take a look at the contents to see if you can check on the pieces of information."
-msgstr "We need your help on the way developing our artificial intelligence. Click \"Add Category\" to have messages going through the first-round of classification processing. Also, you can take a look at the contents to see if you can check on the pieces of information."
+msgstr "We need your help on the way developing our artificial intelligence. Click \"Suggest categories\" to have messages going through the first-round of classification processing. Also, you can take a look at the contents to see if you can check on the pieces of information."
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Web Visit"
@@ -1062,7 +1062,7 @@ msgstr "You can paste it in the search box and always get relevant materials."
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "You can react to others' checking responses with \"Vote Up\" and \"Vote Down\". Through the collaborative evaluation, good quality responses will gradually surface and be exposed to more users. Please leave your reasons of determining a response as of good or poor quality in the evaluation process. You can click \"Read More Reasons\" to read the comments left by others."
-msgstr "You can react to others' checking responses with \"Vote Up\" and \"Vote Down\". Through the collaborative evaluation, good quality responses will gradually surface and be exposed to more users. Please leave your reasons of determining a response as of good or poor quality in the evaluation process. You can click \"Read More Reasons\" to read the comments left by others."
+msgstr "You can react to others' checking responses with \"Helpful\" and \"Not helpful\". Through the collaborative evaluation, good quality responses will gradually surface and be exposed to more users. Please leave your reasons of determining a response as of good or poor quality in the evaluation process. You can click \"See Reasons\" to read the comments left by others."
 
 #: src/routes/(guide)/about.tsx
 msgid "You think that the messages you\n"

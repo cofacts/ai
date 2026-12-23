@@ -11,7 +11,7 @@ msgstr "（新しいタブで開きます）"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "\"(Hoax) for you\" section compiles contents that have been reported over twice but yet to have validated checking responses. On the left side of each piece of content is the current count of responses and number of times it has been reported that shows how many people want to authenticate this content."
-msgstr "「回答待ち」セクションには、2回以上報告され、まだ有効な検証リプライがない情報がまとめられています。各情報の左側には、現在のリプライ数と報告回数（その情報の真偽を知りたい人数）が表示されます。"
+msgstr "「リプライしてみましょう」セクションには、2回以上報告され、まだ有効な検証リプライがない情報がまとめられています。各情報の左側には、現在のリプライ数と報告回数（その情報の真偽を知りたい人数）が表示されます。"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "\"Replies\" section lists all volunteer editors' reviews to fact-checking responses, you can filter information pieces with the tags as follows:\n"
@@ -19,9 +19,9 @@ msgid "\"Replies\" section lists all volunteer editors' reviews to fact-checking
 "\"Asked many times\": This labels the suspicious messages that are trending among requests for fact-checking.\n"
 "\"Replied many times\": This labels the suspicious messages that have been responded to and reviewed a lot."
 msgstr "「最新のリプライ」セクションには、他のボランティア編集者による検証リプライが一覧表示されます。以下のフィルターで絞り込むことができます：\n"
-"「まだ有効なリプライなし」：まだユーザーに評価された質の高いリプライがない情報です。まずここから探すことをおすすめします。\n"
-"「報告が多い」：多くのユーザーが真偽を知りたがっている疑わしい情報です。\n"
-"「リプライが多い」：多くの編集者がリプライ・議論している疑わしい情報です。"
+"「まだ有効なリプライはありません」：まだユーザーに評価された質の高いリプライがない情報です。まずここから探すことをおすすめします。\n"
+"「人気の報告」：多くのユーザーが真偽を知りたがっている疑わしい情報です。\n"
+"「人気のリプライ」：多くの編集者がリプライ・議論している疑わしい情報です。"
 
 #: src/components/FactCheckReplyTitle.tsx
 msgid "{author} thinks it contains misinformation"
@@ -138,7 +138,7 @@ msgstr "通りかかったら気軽に「役に立った」を押して応援し
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Choose \"(Hoax) for you\". It is more blessed to give than to receive, and fact-checking is like standing on the shoulders of giants to look at the world. With your help, false information will be defeated one after another!"
-msgstr "「回答待ち」を選びましょう。与えることは受けることより幸いであり、検証は巨人の肩の上に立って世界を見ることです。あなたの協力があれば、間違いの情報は一つずつ解明されていきます！"
+msgstr "「リプライしてみましょう」を選びましょう。与えることは受けることより幸いであり、検証は巨人の肩の上に立って世界を見ることです。あなたの協力があれば、間違いの情報は一つずつ解明されていきます！"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Choose topics"
@@ -259,7 +259,7 @@ msgstr "検証は難しそう？まずは他の人のリプライを確認する
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Don't worry. Leave your progress in \"Comment\" and let the community continue your work."
-msgstr "あきらめないで。調べた途中経過を「補足」に残して、コミュニティのみんなに引き継ぎましょう。"
+msgstr "あきらめないで。調べた途中経過を「コメントする」に残して、コミュニティのみんなに引き継ぎましょう。"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgctxt "TrendPlot"
@@ -387,7 +387,7 @@ msgstr "RSS Feed のリンクを取得する"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Go to \"(Hoax) for you\" to find information to be checked."
-msgstr "「回答待ち」で検証対象の情報を見つける"
+msgstr "「リプライしてみましょう」で検証対象の情報を見つける"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Go to <0>https://ifttt.com/create/<1> (opens in a new tab)</1></0>"
@@ -416,7 +416,7 @@ msgstr "役に立った"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Hit the \"Fact-Check\" button to enter the page and see the sources and references attached by the editors, as information source is critical to determining the validity of fact-checking response."
-msgstr "「検証」ボタンを押すと情報ページが開き、編集者が添付した出典や参考資料を確認できます。質の高いリプライには、出典の妥当性がとても重要です。"
+msgstr "「デマを検証します」ボタンを押すと情報ページが開き、編集者が添付した出典や参考資料を確認できます。質の高いリプライには、出典の妥当性がとても重要です。"
 
 #: src/routes/(lists)/hoax-for-you.tsx
 msgid "Hoax for you"
@@ -644,7 +644,7 @@ msgstr "元の情報"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Paste the links of information and list your reference in the \"Reference\" or \"Opinion Sources\" column, then your response is good to go!"
-msgstr "「参考資料」または「意見の出典」欄に見つけたリンクを貼り付ければ、リプライの完成です！"
+msgstr "「情報源」または「異なる意見の情報源」欄に見つけたリンクを貼り付ければ、リプライの完成です！"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Please assign tags of categories, \"contains true information\", \"contains misinformation\", or \"contains personal perspective\" to the content based on your findings.\n"
@@ -659,7 +659,7 @@ msgstr "調査結果に基づいて、「正しい情報が含まれています
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Please click \"Comment\", put the information and materials you have found so far there, and briefly share the parts you could not find.\n"
 "The \"Response Count\" will increase after you send the supplement then attract other editors to view, so the community members can start from the supplementary materials you shared to finish remaining fact-checking process!"
-msgstr "「補足」を開き、これまでに見つけた資料を貼り付け、調べられなかった部分も簡単に共有してください。\n"
+msgstr "「コメントする」を開き、これまでに見つけた資料を貼り付け、調べられなかった部分も簡単に共有してください。\n"
 "補足を送信すると「報告回数」が増え、他の編集者の目に留まりやすくなり、あなたの共有した資料から検証を引き継いでもらえます！"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
@@ -954,7 +954,7 @@ msgstr "チュートリアルの分類"
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Under the suspicious messages, find and select \"Share\" on the right to share the response to help your friends.\n"
 "Choose login in the upper right corner! Will you be the next Wow-rrior contributing a sky-high volume of up votes?"
-msgstr "疑わしい情報の下の右側にある「共有」から、検証リプライを友だちにシェアできます。\n"
+msgstr "疑わしい情報の下の右側にある「シェア」から、検証リプライを友だちにシェアできます。\n"
 "右上からログインしましょう！あなたも次の「役に立った」達人になれるかもしれません。"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
@@ -964,7 +964,7 @@ msgstr "不明な情報源"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Use \"Comment\" function"
-msgstr "「補足」機能を使う"
+msgstr "「コメントする」機能を使う"
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Via Feedrabbit"
@@ -1001,7 +1001,7 @@ msgstr "過去の編集者たちが共有した事例をまとめた共同ノー
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "We need your help on the way developing our artificial intelligence. Click \"Add Category\" to have messages going through the first-round of classification processing. Also, you can take a look at the contents to see if you can check on the pieces of information."
-msgstr "AIの開発にはあなたの協力が必要です。「カテゴリーを追加」をクリックすると、情報が最初の分類処理に進みます。あわせて本文を読んで、検証に協力できそうかも確認してみてください。"
+msgstr "AIの開発にはあなたの協力が必要です。「おススメの分類」をクリックすると、情報が最初の分類処理に進みます。あわせて本文を読んで、検証に協力できそうかも確認してみてください。"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Web Visit"

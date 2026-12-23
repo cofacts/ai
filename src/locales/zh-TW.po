@@ -19,9 +19,9 @@ msgid "\"Replies\" section lists all volunteer editors' reviews to fact-checking
 "\"Asked many times\": This labels the suspicious messages that are trending among requests for fact-checking.\n"
 "\"Replied many times\": This labels the suspicious messages that have been responded to and reviewed a lot."
 msgstr "「最新查核」會列出其他志工編輯查核回應，以下不同篩選能幫你篩選出——\n"
-"「還未有效查核」：目前還沒有使用者覺得好的可疑訊息，推薦使用。\n"
+"「尚無有效查核」：目前還沒有使用者覺得好的可疑訊息，推薦使用。\n"
 "「熱門回報」：目前很多使用者想問真假的可疑訊息。\n"
-"「熱門討論」：目前很多編輯查核回應的可疑訊息。"
+"「多份查核」：目前很多編輯查核回應的可疑訊息。"
 
 #: src/components/FactCheckReplyTitle.tsx
 msgid "{author} thinks it contains misinformation"
@@ -644,14 +644,14 @@ msgstr "訊息原文"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Paste the links of information and list your reference in the \"Reference\" or \"Opinion Sources\" column, then your response is good to go!"
-msgstr "在「參考資料」或「不同意見」欄位，貼上你找到的資料的連結們，就完成撰寫，可以送出囉！。"
+msgstr "在「資料佐證」或「不同意見出處」欄位，貼上你找到的資料的連結們，就完成撰寫，可以送出囉！。"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Please assign tags of categories, \"contains true information\", \"contains misinformation\", or \"contains personal perspective\" to the content based on your findings.\n"
 "If your research result proves that the content includes false information, you can mark it as \"contains misinformation\".\n"
 "While your findings show personal perspectives divergent from the original, you can tag the content as \"contains personal perspective\".\n"
 "Finally, if the fact-checking result demonstrates that the content presents valid information, you can mark it as \"contains true information\"."
-msgstr "請根據你找到的資料，選擇「含有真實訊息」、「含有不實訊息」與「含有個人意見」。\n"
+msgstr "請根據你找到的資料，選擇「含有正確訊息」、「含有不實訊息」與「含有個人意見」。\n"
 "若你找到的資料能說明訊息所說的部分不正確，可以將訊息標成「含有不實訊息」。\n"
 "若你找到的資料大多也都是其他人的個人意見，只是看法與原訊息不同，那可以將訊息標成「含有個人意見」。\n"
 "最後，如果你找到的資料說明訊息裡的資訊是正確的，那可以標成「含有正確訊息」。"
@@ -659,7 +659,7 @@ msgstr "請根據你找到的資料，選擇「含有真實訊息」、「含有
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Please click \"Comment\", put the information and materials you have found so far there, and briefly share the parts you could not find.\n"
 "The \"Response Count\" will increase after you send the supplement then attract other editors to view, so the community members can start from the supplementary materials you shared to finish remaining fact-checking process!"
-msgstr "請點開「我要補充」，把目前找到的資料貼進去，也簡短分享一下自己查不到的部分。\n"
+msgstr "請點開「我想補充」，把目前找到的資料貼進去，也簡短分享一下自己查不到的部分。\n"
 "在你送出補充之後，「回報數」會增加，吸引其他編輯點入訊息查看，從你分享的補充資料開始，接手你的查證喲！"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
@@ -954,7 +954,7 @@ msgstr "教學分類"
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Under the suspicious messages, find and select \"Share\" on the right to share the response to help your friends.\n"
 "Choose login in the upper right corner! Will you be the next Wow-rrior contributing a sky-high volume of up votes?"
-msgstr "可疑訊息下右邊可以選擇「SHARE」分享這則查核回應，幫助你更多好朋友。右上角選擇登入！你會是下一個等級突破天際的狂讚士嗎？"
+msgstr "可疑訊息下右邊可以選擇「分享」分享這則查核回應，幫助你更多好朋友。右上角選擇登入！你會是下一個等級突破天際的狂讚士嗎？"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgctxt "TrendPlot"
@@ -963,7 +963,7 @@ msgstr "未知來源"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Use \"Comment\" function"
-msgstr "使用「我要補充」功能"
+msgstr "使用「我想補充」功能"
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Via Feedrabbit"
