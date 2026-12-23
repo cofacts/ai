@@ -22,6 +22,7 @@ flowchart LR
     ADK --> VIS[Google Vision]
     ADK -->|gRPC · internal only| UR[url-resolver]
     ADK --> LF[Langfuse]
+    ADK -.->|optional| OF[歐噴資料庫 · OpenFun]
     BFF -->|run registry| R[(Redis)]
 ```
 
@@ -54,6 +55,8 @@ flowchart LR
   `url-resolver`'s headless browser does not run in that container: `BROWSER_BACKEND` is
   pinned to Cloudflare Browser Rendering, which is what lets the sidecar hold 0.5 vCPU /
   512 MiB. It needs the `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN` repo secrets.
+  The optional `OPENFUN_TOKEN` repo secret turns on the `open_data` agent here; production
+  (GCE) needs the same variable on its `adk` container.
   The `ingress` image also serves the built Storybook at `/storybook/`.
   It also draws each article's share-preview image at `/article/:id/og.png` (satori +
   resvg-wasm, with Noto Sans TC/SC bundled into the server).
@@ -75,14 +78,15 @@ invokes sub-agents wrapped as ADK `AgentTool`s (the writer cannot call built-in 
 | `ai_writer`                                  | Orchestrator. Triages, extracts claims, coordinates research + verification, drafts the reply. Runs on **Claude Haiku**; text-only.                                      |
 | `ai_investigator`                            | **Discovers** candidate sources via `google_search`. Runs on **Gemini 4 Hydrogen**.                                                                                      |
 | `ai_verifier`                                | **Confirms** which source backs which claim, from page text pre-fetched via `url-resolver` plus `url_context`; the only agent that perceives **images / video / audio**. |
+| `ai_open_data`                               | Looks up records in Taiwan's public databases through 歐噴資料庫 (OpenFun). Runs on **Claude Haiku**. Only mounted when `OPENFUN_TOKEN` is set.                          |
 | `ai_proofreader_{kmt,dpp,tpp,minor_parties}` | Role-play Taiwan political perspectives to test the reply's neutrality.                                                                                                  |
 
 The `ai_` prefix is only the Python variable name in `adk/cofacts_ai/agent.py`; the ADK runtime
 names — the `name=` strings, mirrored in `src/lib/adk.ts` — drop it: `writer`, `investigator`,
-`verifier`, `proofreader_*`.
+`open_data`, `verifier`, `proofreader_*`.
 
-The writer runs on Claude Haiku (`claude-haiku-5-5`) through ADK's `Claude` adapter on Vertex
-AI; every other agent runs on Gemini. Agents exchange data through callbacks in
+The writer and `ai_open_data` run on Claude Haiku (`claude-haiku-5-5`) through ADK's `Claude`
+adapter on Vertex AI; every other agent runs on Gemini. Agents exchange data through callbacks in
 `adk/cofacts_ai/agent.py` (a structured `{content, sources}` JSON contract), and media is
 injected as Gemini `FileData` into the verifier by before-model callbacks in
 `adk/cofacts_ai/media_filedata.py` and `agent.py`. The same callback chain pre-fetches web pages
@@ -102,6 +106,16 @@ session. So a `gs://` string for another session or bucket is never attached (th
 service agent can read every bucket in the project), and nothing is passed through session
 state. The verifier's instruction forbids describing media that was not actually attached.
 
+`ai_open_data` (`adk/cofacts_ai/open_data.py`) queries OpenFun's REST API. OpenFun ignores a
+condition it doesn't know and answers with the whole table, so the tools check conditions
+against the dataset's schema and turn such answers into errors. The model picks the address of
+some calls, so those calls, which carry the token, are limited to OpenFun's API domains
+(`_API_HOST_SUFFIXES`). The agent's `sources` and `query_records` (each query with the data it
+returned) are built by code from the tool results; of the pages those returned, `sources` keeps
+the ones the agent's report links. `query_records` never reaches the writer's
+model: when the writer cites an `open_data` result to the verifier, `writer_citations.py`
+appends the records, so the verifier checks the claims against the data itself.
+
 Each `AgentTool` call is a **fresh, stateless, single-message session** — a sub-agent sees only
 that call's `request` string. So every tool result is stamped with a footnote id (`cite_as`, e.g.
 `[^verifier-ygxikp2o]`), and writing that id in a sub-agent's `request` hoists the result's full
@@ -115,6 +129,7 @@ callback.
 [media injection via callbacks](decisions/20260531-callback-media-injection.md),
 [multimodal perception on Vertex AI](decisions/20260606-multimodal-perception-vertex-ai.md),
 [writer on Claude Haiku](decisions/20261021-writer-on-claude-haiku.md),
+[open data agent](decisions/20261223-openfun-open-data-agent.md),
 [auth token via ContextVar](decisions/20260603-auth-token-contextvar.md).
 
 ## Frontend design system

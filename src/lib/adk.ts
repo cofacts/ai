@@ -106,6 +106,19 @@ export type AllTools = {
       | AdkFallbackResp
       | ToolErrorResp
   }
+  /** Only present when the backend has an `OPENFUN_TOKEN`. */
+  open_data: {
+    args: { request?: string }
+    resp:
+      | {
+          content: string
+          sources: Array<ToolSource>
+          /** Every query that ran, with the data it returned; '' when none did. */
+          query_records: string
+        }
+      | AdkFallbackResp
+      | ToolErrorResp
+  }
   verifier: {
     args: { request?: string }
     /**

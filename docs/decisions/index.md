@@ -7,6 +7,7 @@ this format is itself a record — the 2026-07-23 entry below.
 
 | Date       | Decision                                                                                                     |
 | ---------- | ------------------------------------------------------------------------------------------------------------ |
+| 2026-12-23 | [Look up public records with an agent of its own over OpenFun's API](20261223-openfun-open-data-agent.md)    |
 | 2026-12-11 | [Draw article og:images in `ingress` with satori + resvg-wasm](20261211-article-og-image-in-ingress.md)      |
 | 2026-12-08 | [The chat UI tells the writer today's date in each message it sends](20261208-today-date-from-chat-ui.md)    |
 | 2026-11-26 | [UI text through lingui, with the language picked by the host](20261126-lingui-host-locale.md)               |
