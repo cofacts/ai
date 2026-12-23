@@ -6,15 +6,17 @@ import { cn } from '@/lib/utils'
 /** A section heading between two stars (rumors-site ReportPage/SectionTitle). */
 export function SectionTitle({
   className,
+  lang,
   as: Heading = 'h2',
   children,
 }: {
   className?: string
+  lang?: string
   as?: 'h2' | 'h3'
   children: ReactNode
 }) {
   return (
-    <div className={cn('relative flex justify-center', className)}>
+    <div lang={lang} className={cn('relative flex justify-center', className)}>
       <img src={star2} alt="" className="-mb-spacing-32 w-[64px] self-end" />
       <Heading className="m-0 max-w-[100vw] shrink-0 text-center text-type-heading-m min-[960px]:text-type-heading-xl min-[960px]:tracking-[5px]">
         {children}
