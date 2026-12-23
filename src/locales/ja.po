@@ -900,10 +900,6 @@ msgid "There are many clues left by previous fact-checkers, or reporters who req
 msgstr "ウェブサイトには、以前の検証者や情報を報告した人が残した多くの手がかりがあります。画像の出典や検証情報、役立つ参考資料などがあれば「役に立った」を押して応援しましょう。また、自分で役立つ情報を見つけたときは報告ボタンから共有できます。"
 
 #: src/routes/(guide)/-content/checkRumors.ts
-msgid "There is a filter in the lower right corner and a small monthly calendar on the left for time setting to help you target varied categories of contents, such as \"recent\", \"within a specified time range\", \"most frequently asked\", \"latest response\", and messages related to specific topics. You can choose whichever you want."
-msgstr "右下にフィルターがあり、左には期間を指定できるカレンダーがあります。「最近」「指定期間内」「報告が多い」「最新のリプライ」や特定トピックに関連する情報など、目的に合わせて自由に絞り込めます。"
-
-#: src/routes/(guide)/-content/checkRumors.ts
 msgid "There is a magnifying glass in the upper right corner of the website. Paste the message you received or the keywords on your mind next to the magnifying glass to find information you care about!"
 msgstr "ウェブサイトの右上に虫眼鏡アイコンがあります。その横に受け取った情報や気になるキーワードを貼り付ければ、関連する資料を検索できます。"
 
@@ -965,6 +961,10 @@ msgstr "不明な情報源"
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Use \"Comment\" function"
 msgstr "「コメントする」機能を使う"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Use \"Filter\" to narrow the list by \"Format\", \"Conditions\", \"Marked as\" and \"Topic\". On a phone, the button is in the lower right corner. The menus above the list let you limit the time range, or sort by \"Most asked\" or \"Most recently replied\"."
+msgstr "「絞り込み」では「形式」「条件」「このように認定されます」「トピック」で一覧を絞り込めます（スマートフォンでは右下のボタンから開きます）。一覧の上のメニューでは、期間を指定したり、「報告が多い順」や「最近検証された順」に並び替えたりできます。"
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Via Feedrabbit"

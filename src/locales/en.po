@@ -900,10 +900,6 @@ msgid "There are many clues left by previous fact-checkers, or reporters who req
 msgstr "There are many clues left by previous fact-checkers, or reporters who requested fact-checking) on the website. Vote up the clues you find helpful, such as image source, relevant fact-checking information, other useful reference, to applaud for the efforts! If you find information that may be helpful for fact-checking, click the report button to submit your findings."
 
 #: src/routes/(guide)/-content/checkRumors.ts
-msgid "There is a filter in the lower right corner and a small monthly calendar on the left for time setting to help you target varied categories of contents, such as \"recent\", \"within a specified time range\", \"most frequently asked\", \"latest response\", and messages related to specific topics. You can choose whichever you want."
-msgstr "There is a filter in the lower right corner and a small monthly calendar on the left for time setting to help you target varied categories of contents, such as \"recent\", \"within a specified time range\", \"most frequently asked\", \"latest response\", and messages related to specific topics. You can choose whichever you want."
-
-#: src/routes/(guide)/-content/checkRumors.ts
 msgid "There is a magnifying glass in the upper right corner of the website. Paste the message you received or the keywords on your mind next to the magnifying glass to find information you care about!"
 msgstr "There is a magnifying glass in the upper right corner of the website. Paste the message you received or the keywords on your mind next to the magnifying glass to find information you care about!"
 
@@ -965,6 +961,10 @@ msgstr "Unknown source"
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Use \"Comment\" function"
 msgstr "Use \"Comment\" function"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Use \"Filter\" to narrow the list by \"Format\", \"Conditions\", \"Marked as\" and \"Topic\". On a phone, the button is in the lower right corner. The menus above the list let you limit the time range, or sort by \"Most asked\" or \"Most recently replied\"."
+msgstr "Use \"Filter\" to narrow the list by \"Format\", \"Conditions\", \"Marked as\" and \"Topic\". On a phone, the button is in the lower right corner. The menus above the list let you limit the time range, or sort by \"Most asked\" or \"Most recently replied\"."
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Via Feedrabbit"

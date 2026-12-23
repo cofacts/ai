@@ -900,10 +900,6 @@ msgid "There are many clues left by previous fact-checkers, or reporters who req
 msgstr "網站內有許多前人（或收到訊息提報出來的人）留下的線索，如果這則線索很有幫助（附上圖片來源、提供查證資訊、提供其他有用的情報），給他一個讚！或是你自己找到了可以幫助大家的情報，按下回報，提供更多有用的資料。"
 
 #: src/routes/(guide)/-content/checkRumors.ts
-msgid "There is a filter in the lower right corner and a small monthly calendar on the left for time setting to help you target varied categories of contents, such as \"recent\", \"within a specified time range\", \"most frequently asked\", \"latest response\", and messages related to specific topics. You can choose whichever you want."
-msgstr "右下角有篩選器、左邊也有小月曆可以設定時間，幫助你找到「最近」的、「指定時間範圍內」的、「最常被問」、「最新回應」，跟特定主題相關的可疑訊息，各種分類任你選擇。"
-
-#: src/routes/(guide)/-content/checkRumors.ts
 msgid "There is a magnifying glass in the upper right corner of the website. Paste the message you received or the keywords on your mind next to the magnifying glass to find information you care about!"
 msgstr "網站的右上角有一個放大鏡，在放大鏡的旁邊貼上你收到的訊息或是你想到的關鍵字，就可以找到你關心的可疑訊息資料喔！"
 
@@ -964,6 +960,10 @@ msgstr "未知來源"
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Use \"Comment\" function"
 msgstr "使用「我想補充」功能"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Use \"Filter\" to narrow the list by \"Format\", \"Conditions\", \"Marked as\" and \"Topic\". On a phone, the button is in the lower right corner. The menus above the list let you limit the time range, or sort by \"Most asked\" or \"Most recently replied\"."
+msgstr "用「篩選」依「格式」、「篩選條件」、「被認為」和「主題」縮小範圍（手機版按右下角的按鈕）。清單上方的選單可以限定時間，也可以改成依「最多人回報」或「最近被查核」排序。"
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Via Feedrabbit"

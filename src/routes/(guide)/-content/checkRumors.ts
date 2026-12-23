@@ -38,7 +38,7 @@ const articles: Array<TutorialArticle> = [
         content: [
           {
             type: 'text',
-            data: msg`There is a filter in the lower right corner and a small monthly calendar on the left for time setting to help you target varied categories of contents, such as "recent", "within a specified time range", "most frequently asked", "latest response", and messages related to specific topics. You can choose whichever you want.`,
+            data: msg`Use "Filter" to narrow the list by "Format", "Conditions", "Marked as" and "Topic". On a phone, the button is in the lower right corner. The menus above the list let you limit the time range, or sort by "Most asked" or "Most recently replied".`,
           },
           {
             type: 'screenshot',
