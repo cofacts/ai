@@ -61,6 +61,24 @@ describe('listHoaxForYou', () => {
     expect(short.nextCursor).toBeUndefined()
     expect(short.items[0]).toMatchObject({ id: 'a', replyRequestCount: 2 })
   })
+
+  it('passes on the thumbnail of a video, or null before it has one', async () => {
+    const video = (id: string, attachmentUrl: string | null) => {
+      const { cursor, node: text } = node(id)
+      return { cursor, node: { ...text, articleType: 'VIDEO', attachmentUrl } }
+    }
+    exec.mockResolvedValue({
+      ListArticles: {
+        totalCount: 2,
+        edges: [video('a', 'https://example.com/a.jpg'), video('b', null)],
+      },
+    })
+    const page = await listHoaxForYou({ data: { search: {} } })
+    expect(page.items.map((i) => i.thumbnailUrl)).toEqual([
+      'https://example.com/a.jpg',
+      null,
+    ])
+  })
 })
 
 describe('asListSearch', () => {
