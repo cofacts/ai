@@ -57,7 +57,7 @@ describe('articleListVariables', () => {
     ).toEqual({ articleRepliesFrom: { userId: 'u1', exists: false } })
   })
 
-  it('names the author and the app instead of selfOnly in a feed', () => {
+  it('names the author instead of selfOnly in a feed', () => {
     const search = parse({ status: 'reported-by-me' })
     expect(
       articleListVariables(search, { userId: 'u1', forFeed: true }).filter,
