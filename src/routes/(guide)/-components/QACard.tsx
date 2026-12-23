@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import type { TutorialArticle } from '../-content/types'
 import { Flag } from '@/components/Flag'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
+import { useLocale } from '@/lib/i18n/useLocale'
 import { cn } from '@/lib/utils'
 
 /**
@@ -23,6 +24,7 @@ export function QACard({
   className?: string
 }) {
   const { t } = useLingui()
+  const locale = useLocale()
   const [open, setOpen] = useState(false)
   const answerId = useId()
   const steps = article.subContent ?? []
@@ -91,10 +93,14 @@ export function QACard({
                       <span className="text-text-primary">{t(step.title)}</span>
                     </h3>
                     {step.content?.map((item, j) =>
-                      item.type === 'image' ? (
+                      item.type === 'image' || item.type === 'screenshot' ? (
                         <img
                           key={j}
-                          src={item.data}
+                          src={
+                            item.type === 'image'
+                              ? item.data
+                              : item.data[locale]
+                          }
                           alt=""
                           loading="lazy"
                           className="mx-auto max-w-full"

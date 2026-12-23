@@ -1,13 +1,10 @@
-// Content ported from rumors-site components/Tutorial/content, unchanged.
+// Content ported from rumors-site components/Tutorial/content. Text and screenshots that show
+// controls follow this app's UI.
 
 import { msg } from '@lingui/core/macro'
 
-import tutorial1 from '../-images/bust-hoaxes-tutorial-1.webp'
-import tutorial2 from '../-images/bust-hoaxes-tutorial-2.webp'
-import tutorial3 from '../-images/bust-hoaxes-tutorial-3.webp'
 import tutorial4 from '../-images/bust-hoaxes-tutorial-4.webp'
-import tutorial5 from '../-images/bust-hoaxes-tutorial-5.webp'
-import tutorial6 from '../-images/bust-hoaxes-tutorial-6.webp'
+import { screenshot } from './screenshot'
 import type { TutorialArticle } from './types'
 
 const articles: Array<TutorialArticle> = [
@@ -53,8 +50,8 @@ const articles: Array<TutorialArticle> = [
             data: msg`"(Hoax) for you" section compiles contents that have been reported over twice but yet to have validated checking responses. On the left side of each piece of content is the current count of responses and number of times it has been reported that shows how many people want to authenticate this content.`,
           },
           {
-            type: 'image',
-            data: tutorial1,
+            type: 'screenshot',
+            data: screenshot('bust-hoaxes-tutorial-1'),
           },
         ],
       },
@@ -66,8 +63,8 @@ const articles: Array<TutorialArticle> = [
             data: msg`If you can't find contents you are interested in responding, try the topic filter! Click the topic filter, and the contents tagged by the topic keywords will be listed.\nSome tags have little relevance to professional realms, such as petition, crowd support, BOLO (be on the lookout), donation, commercial advertising, message scam, etc. There are tags related to public affairs, such as preferential measures, new regulations, publicity of policies, gender issues, China's influence, policy of agriculture, forestry, fishery and animal husbandry. In addition, there are topics like transnational interaction, COVID-19 pandemic and so forth that are waiting for professionals in specific areas to review.`,
           },
           {
-            type: 'image',
-            data: tutorial2,
+            type: 'screenshot',
+            data: screenshot('bust-hoaxes-tutorial-2'),
           },
         ],
       },
@@ -99,8 +96,8 @@ const articles: Array<TutorialArticle> = [
             data: msg`Some messages are very short and clueless yet reported by many users, indicating that the contents may not be spams out of several single users.`,
           },
           {
-            type: 'image',
-            data: tutorial3,
+            type: 'screenshot',
+            data: screenshot('bust-hoaxes-tutorial-3'),
           },
           {
             type: 'text',
@@ -115,8 +112,8 @@ const articles: Array<TutorialArticle> = [
             data: msg`In addition, some messages may be truncated or incomplete. These may be texts referred from other chatbots that are cut due to technical limitations on word counts.`,
           },
           {
-            type: 'image',
-            data: tutorial5,
+            type: 'screenshot',
+            data: screenshot('bust-hoaxes-tutorial-5'),
           },
           {
             type: 'text',
@@ -141,8 +138,8 @@ const articles: Array<TutorialArticle> = [
             data: msg`If you don't have a clue, you can refer to the section of "Supplementary Notes from Reporters" to see if the reporters have shared their views on the contents, or even extra information.`,
           },
           {
-            type: 'image',
-            data: tutorial6,
+            type: 'screenshot',
+            data: screenshot('bust-hoaxes-tutorial-6'),
           },
         ],
       },

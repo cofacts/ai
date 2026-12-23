@@ -1,11 +1,10 @@
-// Content ported from rumors-site components/Tutorial/content, unchanged.
+// Content ported from rumors-site components/Tutorial/content. Text and screenshots that show
+// controls follow this app's UI.
 
 import { msg } from '@lingui/core/macro'
 
 import lineQrcode from '../-images/line-qrcode.webp'
-import tutorial1 from '../-images/check-rumors-tutorial-1.webp'
-import tutorial2 from '../-images/check-rumors-tutorial-2.webp'
-import tutorial3 from '../-images/check-rumors-tutorial-3.webp'
+import { screenshot } from './screenshot'
 import type { TutorialArticle } from './types'
 
 const articles: Array<TutorialArticle> = [
@@ -42,8 +41,8 @@ const articles: Array<TutorialArticle> = [
             data: msg`There is a filter in the lower right corner and a small monthly calendar on the left for time setting to help you target varied categories of contents, such as "recent", "within a specified time range", "most frequently asked", "latest response", and messages related to specific topics. You can choose whichever you want.`,
           },
           {
-            type: 'image',
-            data: tutorial1,
+            type: 'screenshot',
+            data: screenshot('check-rumors-tutorial-1'),
           },
         ],
       },
@@ -62,8 +61,8 @@ const articles: Array<TutorialArticle> = [
             data: msg`We need your help on the way developing our artificial intelligence. Click "Add Category" to have messages going through the first-round of classification processing. Also, you can take a look at the contents to see if you can check on the pieces of information.`,
           },
           {
-            type: 'image',
-            data: tutorial2,
+            type: 'screenshot',
+            data: screenshot('check-rumors-tutorial-2'),
           },
         ],
       },
@@ -82,8 +81,8 @@ const articles: Array<TutorialArticle> = [
             data: msg`After reading the response, if you regard it as a substantial content, please click like on the bottom left to vote up the response. In LINE, the bot will also inquire if a response is helpful. You can choose "Yes" to keep a good response helping more people! If you feel the response can be done better, please help fix it and respond with a new comment of yours.`,
           },
           {
-            type: 'image',
-            data: tutorial3,
+            type: 'screenshot',
+            data: screenshot('check-rumors-tutorial-3'),
           },
         ],
       },
