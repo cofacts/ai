@@ -38,6 +38,14 @@ function writeDraft(id: string, value: string) {
   }
 }
 
+/**
+ * Keep `value` as this field's draft, for text that arrived some other way than
+ * typing, such as a link handed over by a share sheet.
+ */
+export function saveSessionStorageDraft(id: string, value: string) {
+  writeDraft(id, value)
+}
+
 /** Forget these fields' drafts, once their text has been sent. */
 export function clearSessionStorageDraft(...ids: Array<string>) {
   for (const id of ids) writeDraft(id, '')

@@ -78,6 +78,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           rel: 'stylesheet',
           href: materialSymbolsHref,
         },
+        // Without this link the manifest is never fetched, the app is not
+        // installable, and Android's share sheet never lists it, so the
+        // manifest's share_target (to /report) would never fire.
+        {
+          rel: 'manifest',
+          href: '/manifest.json',
+        },
+        {
+          rel: 'icon',
+          type: 'image/svg+xml',
+          href: '/icon.svg',
+        },
+        {
+          rel: 'icon',
+          sizes: '48x48',
+          href: '/favicon.ico',
+        },
+        {
+          rel: 'apple-touch-icon',
+          href: '/icon-192.png',
+        },
       ],
     }),
 
