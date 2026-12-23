@@ -121,14 +121,18 @@ async def append_grounding_sources(
     # on, it would read as a complete report.
     if "RECITATION" in (llm_response.error_code, llm_response.finish_reason):
         return _set_text_content(llm_response, _RECITATION_RETRY_TEXT)
+    # Before the grounding checks and the JSON below: either would make an empty
+    # answer stop looking empty.
+    parts = (llm_response.content.parts if llm_response.content else None) or []
+    content = "".join(p.text or "" for p in parts)
+    if not content.strip():
+        return None
     if not llm_response.grounding_metadata:
         return _set_text_content(llm_response, _GROUNDING_RETRY_TEXT)
     metadata = llm_response.grounding_metadata
     chunks = metadata.grounding_chunks
     if not chunks:
         return _set_text_content(llm_response, _GROUNDING_RETRY_TEXT)
-    if not llm_response.content or not llm_response.content.parts:
-        return None
 
     # ── A: Resolve grounding chunks to real URLs in parallel (1:1 with chunks) ─
 
@@ -148,13 +152,7 @@ async def append_grounding_sources(
         for chunk, resolved in zip(chunks, resolved_urls)
     ]
 
-    # ── B: Build content from all text parts ─────────────────────────────────
-    content = "".join(p.text or "" for p in llm_response.content.parts)
-    if not content.strip():
-        # Wrapped in JSON, an empty report would no longer look empty.
-        return None
-
-    # ── Write back as JSON so writer's after_tool_callback gets structured output
+    # ── B: Write back as JSON so writer's after_tool_callback gets structured output
     response_dict: dict = {"content": content, "sources": sources_list}
 
     # Embed the search-widget HTML so after_tool can persist it as an artifact
