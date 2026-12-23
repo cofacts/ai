@@ -88,16 +88,24 @@ export function SectionCanDo() {
                 'mb-spacing-4 w-full resize-none rounded-radius-5 bg-transparent text-type-heading-s font-normal text-text-primary min-[960px]:text-type-heading-m',
               )}
             />
+            {/* 8px larger on every side, so the scrolling row doesn't cut off a focus ring. */}
             <ul
               ref={rowRef}
               onScroll={updateFade}
-              className="flex scroll-pr-[66px] w-full gap-[6px] overflow-auto"
+              className="-m-spacing-8 flex scroll-px-spacing-8 scroll-pr-[66px] gap-[6px] overflow-auto p-spacing-8"
             >
               {keywords.map((keyword) => (
                 <li key={keyword}>
                   <button
                     type="button"
                     onClick={() => addKeyword(keyword)}
+                    // Browsers leave a half-visible button where it is when Tab reaches it.
+                    onFocus={(event) =>
+                      event.currentTarget.scrollIntoView({
+                        block: 'nearest',
+                        inline: 'nearest',
+                      })
+                    }
                     className="rounded-full border-2 border-border-subtle px-[18px] pt-[2px] pb-spacing-4 text-type-heading-s font-normal whitespace-nowrap text-text-secondary min-[960px]:text-type-heading-m"
                   >
                     {keyword}
