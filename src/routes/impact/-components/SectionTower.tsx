@@ -15,11 +15,17 @@ export function SectionTower() {
     <div className="mx-auto mt-[12.5vw] mb-spacing-48 max-w-[1024px] px-spacing-32 text-center text-type-body-s text-(--impact-ink-muted) min-[960px]:text-type-body-l">
       <img
         src={dropletImg}
+        width={198}
+        height={260}
+        loading="lazy"
         alt=""
         className="relative -top-[34px] z-10 mx-auto w-[100px] min-[960px]:-top-[68px] min-[960px]:w-[198px]"
       />
       <img
         src={towerImg}
+        width={434}
+        height={424}
+        loading="lazy"
         alt=""
         className="mx-auto -mt-[100px] mb-spacing-12 w-[262px] translate-x-[4px] min-[960px]:-mt-[200px] min-[960px]:w-[434px] min-[960px]:translate-x-[8px]"
       />

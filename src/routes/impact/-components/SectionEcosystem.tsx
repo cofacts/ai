@@ -37,6 +37,9 @@ export function SectionEcosystem() {
       >
         <img
           src={starBgImg}
+          width={1315}
+          height={1369}
+          loading="lazy"
           alt=""
           className="absolute top-[4vw] right-[4vw] left-[4vw] -z-10 h-[96vw] w-[92vw] object-contain object-top"
         />
@@ -47,6 +50,9 @@ export function SectionEcosystem() {
         <div className="relative mx-auto max-w-[100vh] px-spacing-12">
           <img
             src={trinityLinkImg}
+            width={2048}
+            height={1864}
+            loading="lazy"
             alt=""
             className={cn('w-full', styles.breath)}
           />
@@ -65,7 +71,8 @@ export function SectionEcosystem() {
                 style={style}
               >
                 <img
-                  src={image}
+                  {...image}
+                  loading="lazy"
                   alt=""
                   className="w-full transition-transform duration-150 ease-out group-hover:scale-110"
                   style={nudge ? { marginLeft: `${nudge}%` } : undefined}
@@ -100,7 +107,8 @@ export function SectionEcosystem() {
               </div>
               <div className="-mx-spacing-24 flex flex-col items-center gap-spacing-20 overflow-y-auto overscroll-contain px-spacing-24 min-[960px]:flex-row min-[960px]:items-start">
                 <img
-                  src={open.image}
+                  {...open.image}
+                  loading="lazy"
                   alt=""
                   className="w-[178px] shrink-0 min-[960px]:w-[347px]"
                 />

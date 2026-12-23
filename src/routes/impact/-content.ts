@@ -27,15 +27,18 @@ import type { MessageDescriptor } from '@lingui/core'
 type ZhOnly = string
 type Text = MessageDescriptor | ZhOnly
 
+/** A picture with its intrinsic size, which holds its place while it loads. */
+export type Picture = { src: string; width: number; height: number }
+
 export const ECOSYSTEM: Array<{
   title: MessageDescriptor
-  image: string
+  image: Picture
   body: MessageDescriptor
   links: Array<{ href: string; label: MessageDescriptor }>
 }> = [
   {
     title: msg`Fact-check community`,
-    image: communityImg,
+    image: { src: communityImg, width: 694, height: 610 },
     body: msg`Involves in physical gatherings, independent contributions, daily audit reports as the frontline organizational community.`,
     links: [
       {
@@ -55,7 +58,7 @@ export const ECOSYSTEM: Array<{
   },
   {
     title: msg`Developers`,
-    image: devsImg,
+    image: { src: devsImg, width: 694, height: 610 },
     body: msg`Establish the fact-checking platform, develop chatbots, and create technological tools to solve problems.`,
     links: [
       {
@@ -70,7 +73,7 @@ export const ECOSYSTEM: Array<{
   },
   {
     title: msg`International sharing`,
-    image: intlImg,
+    image: { src: intlImg, width: 694, height: 610 },
     body: msg`Provides teaching resources of development, focuses on open source sharing, assists in the development of chatbots, interacts with international communities and helps with technical support.`,
     links: [
       {
@@ -97,7 +100,7 @@ export const ECOSYSTEM: Array<{
   },
   {
     title: msg`Research`,
-    image: researchImg,
+    image: { src: researchImg, width: 694, height: 610 },
     body: msg`Provides open data for investigative journalists and scholars to conduct research and analysis, and keep data analysis materials public.`,
     links: [
       { href: 'https://github.com/cofacts', label: msg`Cofacts open dataset` },
@@ -139,29 +142,29 @@ export const TOWER: Array<ZhOnly> = [
 ]
 
 export const FEATURES: Array<{
-  image: string
+  image: Picture
   title: Text
   content: MessageDescriptor
   mobileReverse?: boolean
 }> = [
   {
-    image: feature1Img,
+    image: { src: feature1Img, width: 210, height: 300 },
     title: msg`Notification`,
     content: msg`An exclusive service keeps users from repeating requests and provides immediate information about false messages in the previous queries.`,
   },
   {
-    image: feature2Img,
+    image: { src: feature2Img, width: 196, height: 300 },
     title: msg`Personal fact-check contribution`,
     content: msg`Volunteers would login Cofacts and fact-check the suspicious messages. What fact-checkers have replied and commented would be transparent and reviewed, the achievement was opened and shareable.`,
     mobileReverse: true,
   },
   {
-    image: feature3Img,
+    image: { src: feature3Img, width: 301, height: 300 },
     title: msg`AI tagging`,
     content: msg`Cofacts has categorized misinformation via topics automatically, making different expertise focus on their professional fields. Such as COVID-19, Vaccine related, propaganda, public policy, or fraud, these could be categorized by Artificial Intelligence.`,
   },
   {
-    image: feature4Img,
+    image: { src: feature4Img, width: 300, height: 300 },
     title: '工程典範',
     content: msg`Cofacts has provided API connecting instruction, fact-checking system since 2016. This achievement leads the combating misinformation ecosystem. There were third party chatbots connecting to Cofacts open API and IFCN member started to conduct own chatbots.`,
     mobileReverse: true,
@@ -169,57 +172,57 @@ export const FEATURES: Array<{
 ]
 
 export const ORIGINAL_FEATURES: Array<{
-  image: string
+  image: Picture
   title: MessageDescriptor
   content: MessageDescriptor
 }> = [
   {
-    image: rssImg,
+    image: { src: rssImg, width: 250, height: 250 },
     title: msg`RSS Reading ability`,
     content: msg`Our database has a large quantity of material, so we use a subscription system to help link up to IFTTT, find popular topics, and to link to LINE, telegram, Slack and mail to send reminders that verification is underway.`,
   },
   {
-    image: lineImg,
+    image: { src: lineImg, width: 250, height: 250 },
     title: msg`LINE notifications`,
     content: msg`Traditional chatbots can only report information that has already been verified, but now when one tries to check a non-yet verified piece of information, the system can send a notification when the information has been verified. If a better response has since been provided, the system can also send a notification to ensure that information provided is always the most up-to-date.`,
   },
   {
-    image: searchImg,
+    image: { src: searchImg, width: 250, height: 250 },
     title: msg`Users can easily check infromation that has already been asked about`,
     content: msg`You can access the list of rumours that have already been checked, and the chatbot can help you organise your own table of information and help produce personalised information`,
   },
   {
-    image: newUiImg,
+    image: { src: newUiImg, width: 250, height: 250 },
     title: msg`The UI of the new website`,
     content: msg`The site now has gamified features and it is nohow easier to see the contribution of each collaborator. We also now have data visualisation and the tools to see what material has been accessed by journalists and the process of verification for each article.`,
   },
   {
-    image: aiImg,
+    image: { src: aiImg, width: 250, height: 250 },
     title: msg`AI automatic categorisation`,
     content: msg`We use machine learning technology to help categorise our data. The technology is capable of correctly labeling messages as being about politics, scams, the environment, energy, amongst others. This helps doctors or journalists quickly find messages relating to their areas of expertise to help with message verification.`,
   },
   {
-    image: featureCommunityImg,
+    image: { src: featureCommunityImg, width: 250, height: 250 },
     title: msg`Community Builder`,
     content: msg`We help community organisers to efficiently check up on current work progress, the quantity of messages, the positive reviews under the review mechanism, the list of contributors who helped with the output, and the review of response and user feedback from a particular period.`,
   },
   {
-    image: factCheckImg,
+    image: { src: factCheckImg, width: 250, height: 250 },
     title: msg`The ecology of fact checking`,
     content: msg`We collaborate with all fact checking organizations and help them enter the fact checking community by setting aside their competition and rivalry, and encourage them to work together to help create the largest datasets possible.`,
   },
   {
-    image: tutorialImg,
+    image: { src: tutorialImg, width: 250, height: 250 },
     title: msg`Teaching tools`,
     content: msg`Cofacts helps educators the ability to create their own chatbots with search capabilities. We provide free consultancy and assistance to our international collaborators to help the open source community grow. Thailand has already successfully replicated Cofacts' experience to create their own search chatbot based on Cofacts.`,
   },
   {
-    image: feedbackImg,
+    image: { src: feedbackImg, width: 250, height: 250 },
     title: msg`User Feedback`,
     content: msg`We collected user feedback and encourage users to cooperate with us to create a better open source environment in which many can use our resources. In addition, by encouraging user feedback and collaboration, our collaborators can use this feedback to help improve their user experience.`,
   },
   {
-    image: statsImg,
+    image: { src: statsImg, width: 250, height: 250 },
     title: msg`Data`,
     content: msg`Cofacts provides a chart that explains how to link the chatbot to a website as a way to help researchers and journalists to follow important topics and write impactful reports. There have already been many academics from Taiwan and other countries who have quoted this data, and many have directly accessed material Cofacts' open database.`,
   },
