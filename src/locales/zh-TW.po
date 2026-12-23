@@ -326,6 +326,10 @@ msgstr "Cofacts 需要大家一起來幫忙讓目前的專案做得更好更完�
 msgid "Cofacts originated as an open-source project in 2016. In 2023, the core members of Cofacts established an NGO named Cofacts Association in Taiwan to sustain the Cofacts community."
 msgstr "Cofacts 開源專案開始於 2016 年。2023 年，Cofacts 工作小組成立社團法人台灣實科協會，持續營運 Cofacts 社群。"
 
+#: src/components/ReplyRequestItem.tsx
+msgid "Comment by {name}"
+msgstr "{name}的補充"
+
 #: src/routes/(lists)/-components/CommentList.tsx
 msgid "Comment list"
 msgstr "回報補充列表"
@@ -1415,6 +1419,10 @@ msgstr "有些訊息特別短、沒頭沒尾的，卻有很多人回報，代表
 msgid "someone"
 msgstr "有人"
 
+#: src/components/ReplyRequestItem.tsx
+msgid "Someone"
+msgstr "某位網友"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Sort by"
 msgstr "排序"
@@ -1832,6 +1840,10 @@ msgid "You would like to absorb novel knowledge\n"
 "and see what topics are popular recently"
 msgstr "想看看最近大家都在\n"
 "討論什麼話題？"
+
+#: src/components/ReplyRequestItem.tsx
+msgid "Your comment"
+msgstr "你的補充"
 
 #: src/routes/article.$id/-components/ReplySubmittedNotice.tsx
 msgid "Your reply has been submitted."

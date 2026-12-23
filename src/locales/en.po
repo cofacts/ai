@@ -323,6 +323,10 @@ msgstr "Cofacts needs all of you to help our current program to be more efficien
 msgid "Cofacts originated as an open-source project in 2016. In 2023, the core members of Cofacts established an NGO named Cofacts Association in Taiwan to sustain the Cofacts community."
 msgstr "Cofacts originated as an open-source project in 2016. In 2023, the core members of Cofacts established an NGO named Cofacts Association in Taiwan to sustain the Cofacts community."
 
+#: src/components/ReplyRequestItem.tsx
+msgid "Comment by {name}"
+msgstr "Comment by {name}"
+
 #: src/routes/(lists)/-components/CommentList.tsx
 msgid "Comment list"
 msgstr "Comment list"
@@ -1411,6 +1415,10 @@ msgstr "Some messages are very short and clueless yet reported by many users, in
 msgid "someone"
 msgstr "someone"
 
+#: src/components/ReplyRequestItem.tsx
+msgid "Someone"
+msgstr "Someone"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Sort by"
 msgstr "Sort by"
@@ -1829,6 +1837,10 @@ msgid "You would like to absorb novel knowledge\n"
 "and see what topics are popular recently"
 msgstr "You would like to absorb novel knowledge\n"
 "and see what topics are popular recently"
+
+#: src/components/ReplyRequestItem.tsx
+msgid "Your comment"
+msgstr "Your comment"
 
 #: src/routes/article.$id/-components/ReplySubmittedNotice.tsx
 msgid "Your reply has been submitted."

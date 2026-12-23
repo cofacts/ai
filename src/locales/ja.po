@@ -326,6 +326,10 @@ msgstr "Cofacts はプログラムをより良いものにするためにみん�
 msgid "Cofacts originated as an open-source project in 2016. In 2023, the core members of Cofacts established an NGO named Cofacts Association in Taiwan to sustain the Cofacts community."
 msgstr "Cofactsは2016年にオープンソースプロジェクトとして始まりました。2023年にはコアメンバーが台湾で非営利団体「台灣實科協會（Cofacts Association）」を設立し、コミュニティの継続的な運営を行っています。"
 
+#: src/components/ReplyRequestItem.tsx
+msgid "Comment by {name}"
+msgstr "{name}さんの報告の補足"
+
 #: src/routes/(lists)/-components/CommentList.tsx
 msgid "Comment list"
 msgstr "報告の補足一覧"
@@ -1415,6 +1419,10 @@ msgstr "とても短くて文脈がわかりにくいのに、多くの人から
 msgid "someone"
 msgstr "誰か"
 
+#: src/components/ReplyRequestItem.tsx
+msgid "Someone"
+msgstr "あるユーザー"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Sort by"
 msgstr "並び替え"
@@ -1833,6 +1841,10 @@ msgid "You would like to absorb novel knowledge\n"
 "and see what topics are popular recently"
 msgstr "新しい知識を吸収して\n"
 "最近話題のトピックを知りたい"
+
+#: src/components/ReplyRequestItem.tsx
+msgid "Your comment"
+msgstr "あなたの報告の補足"
 
 #: src/routes/article.$id/-components/ReplySubmittedNotice.tsx
 msgid "Your reply has been submitted."
