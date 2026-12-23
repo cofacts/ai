@@ -5,11 +5,11 @@ import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { Button, buttonVariants } from '@/components/ui/button'
 
 /**
- * 回應此訊息, 分享 and 檢舉 for the message itself (rumors-site
+ * 我要回應此訊息, 分享 and 檢舉 for the message itself (rumors-site
  * CreateReplyRequestForm's 我要查核闢謠, 分享 and ⋮ → 檢舉). The page puts them under
  * the 補充, right above the replies, where a new reply shows up. Not in Penpot:
- * kept so the new site loses nothing; the designer decides where they go
- * (cofacts/ai#209).
+ * the designer settled the place on cofacts/ai#241, next to the same reply button
+ * in ArticleQuickNav.
  */
 export function ArticleActions({
   replyHref,

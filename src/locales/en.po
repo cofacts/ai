@@ -1215,6 +1215,7 @@ msgid "Reply text"
 msgstr "Reply text"
 
 #: src/routes/article.$id/-components/ArticleActions.tsx
+#: src/routes/article.$id/-components/ArticleQuickNav.tsx
 msgid "Reply to this message"
 msgstr "Reply to this message"
 

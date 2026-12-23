@@ -1217,8 +1217,9 @@ msgid "Reply text"
 msgstr "回應內文"
 
 #: src/routes/article.$id/-components/ArticleActions.tsx
+#: src/routes/article.$id/-components/ArticleQuickNav.tsx
 msgid "Reply to this message"
-msgstr "回應此訊息"
+msgstr "我要回應此訊息"
 
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Reply type"

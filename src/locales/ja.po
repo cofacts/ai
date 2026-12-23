@@ -1217,6 +1217,7 @@ msgid "Reply text"
 msgstr "リプライの本文"
 
 #: src/routes/article.$id/-components/ArticleActions.tsx
+#: src/routes/article.$id/-components/ArticleQuickNav.tsx
 msgid "Reply to this message"
 msgstr "この情報にリプライする"
 

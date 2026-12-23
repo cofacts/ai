@@ -11,7 +11,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '**Not in Penpot.** 回應此訊息, 分享 and 檢舉 for the message, under the 補充 and right above the replies on /article/:id, ported from rumors-site so the new site loses nothing. To discuss with the designer: where they go, or whether to drop them.',
+          '**Not in Penpot.** 我要回應此訊息, 分享 and 檢舉 for the message, under the 補充 and right above the replies on /article/:id, ported from rumors-site so the new site loses nothing. The designer settled the place on cofacts/ai#241.',
       },
     },
   },
@@ -29,7 +29,7 @@ export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
     await expect(
-      canvas.getByRole('link', { name: '回應此訊息' }),
+      canvas.getByRole('link', { name: '我要回應此訊息' }),
     ).toHaveAttribute('href', '/article/a1/reply/new')
     await userEvent.click(canvas.getByRole('button', { name: '分享' }))
     await expect(args.onShare).toHaveBeenCalled()
