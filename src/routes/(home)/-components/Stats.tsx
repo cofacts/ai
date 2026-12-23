@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
  */
 export function Stats() {
   const { t } = useLingui()
-  const [ref, inView] = useInView<HTMLDivElement>(1)
+  const [ref, inView] = useInView<HTMLDivElement>(0.5)
   const count = (value: string) => (
     <span className="block w-full text-center text-[64px] leading-[1.3] font-medium text-status-incorrect min-[960px]:text-[96px] min-[960px]:leading-[1.67]">
       {value}
@@ -55,6 +55,9 @@ export function Stats() {
           <img
             src={statsImg}
             alt=""
+            width={1205}
+            height={220}
+            loading="lazy"
             className={cn(
               'w-full min-[1280px]:w-auto',
               styles.slideFromLeft,

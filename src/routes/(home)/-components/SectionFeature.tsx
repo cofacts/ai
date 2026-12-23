@@ -44,6 +44,9 @@ export function SectionFeature() {
             <img
               src={image}
               alt=""
+              width={160}
+              height={160}
+              loading="lazy"
               className="mb-spacing-12 w-full max-w-[110px] min-[960px]:mb-[36px] min-[960px]:max-w-[160px]"
             />
             <h3 className="mb-spacing-12 text-center text-type-heading-m font-normal min-[960px]:mb-[23px]">

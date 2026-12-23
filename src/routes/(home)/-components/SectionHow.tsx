@@ -30,9 +30,19 @@ export function SectionHow() {
           <img
             src={how1FlashImg}
             alt=""
+            width={812}
+            height={576}
+            loading="lazy"
             className={`absolute w-full ${styles.flashing}`}
           />
-          <img src={how1Img} alt="" className="w-full" />
+          <img
+            src={how1Img}
+            alt=""
+            width={812}
+            height={576}
+            loading="lazy"
+            className="w-full"
+          />
         </div>
         <div className="order-2 w-full px-[30px] min-[960px]:order-none min-[960px]:w-1/2 min-[960px]:px-[40px]">
           <h3 className={SMALL_TITLE}>
@@ -87,7 +97,14 @@ export function SectionHow() {
           </p>
         </div>
         <div className="order-2 mx-auto w-full max-w-[400px] pt-[65px] min-[960px]:order-none min-[960px]:w-1/2 min-[960px]:max-w-none">
-          <img src={how2Img} alt="" className="w-full" />
+          <img
+            src={how2Img}
+            alt=""
+            width={563}
+            height={391}
+            loading="lazy"
+            className="w-full"
+          />
         </div>
       </div>
     </section>

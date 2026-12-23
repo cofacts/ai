@@ -12,7 +12,7 @@ const DEVELOPER_HOMEPAGE = 'https://hackmd.io/s/r1nfwTrgM'
 /** 闢謠者聯盟正在對你招手 (rumors-site LandingPage/SectionContribute): the picture rises into place. */
 export function SectionContribute() {
   const { t } = useLingui()
-  const [ref, inView] = useInView<HTMLDivElement>(1)
+  const [ref, inView] = useInView<HTMLDivElement>(0.5)
   const action = cn(
     buttonVariants({ variant: 'primary', size: 'lg' }),
     // Unlike the site's other buttons these wrap, as on rumors-site: the English labels are long.
@@ -33,6 +33,9 @@ export function SectionContribute() {
         <img
           src={bgImg}
           alt=""
+          width={1443}
+          height={582}
+          loading="lazy"
           className={cn(
             'w-full align-bottom',
             styles.rise,
