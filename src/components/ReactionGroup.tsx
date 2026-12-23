@@ -20,6 +20,8 @@ export type ReactionGroupProps = {
    * (translated). CategoryDialog passes 同意 / 不同意.
    */
   labels?: { group?: string; positive?: string; negative?: string }
+  /** Shows the votes' names (e.g. 同意 / 不同意) next to the icons, not only to screen readers. */
+  showLabels?: boolean
   /** 有幫助 votes. */
   positiveCount: number
   /** 沒幫助 votes. */
@@ -75,6 +77,7 @@ export function ReactionGroup({
   voteDisabled,
   item = 'reply',
   labels,
+  showLabels = false,
   className,
 }: ReactionGroupProps) {
   const { t } = useLingui()
@@ -98,6 +101,7 @@ export function ReactionGroup({
         pressed={ownVote === 'UPVOTE'}
         onPressedChange={vote('UPVOTE')}
         disabled={voteDisabled}
+        showLabel={showLabels}
       />
       <VoteToggle
         icon="thumb_down"
@@ -106,6 +110,7 @@ export function ReactionGroup({
         pressed={ownVote === 'DOWNVOTE'}
         onPressedChange={vote('DOWNVOTE')}
         disabled={voteDisabled}
+        showLabel={showLabels}
       />
       {type === 'none' ? null : type === 'reason' ? (
         <button
@@ -149,6 +154,7 @@ function VoteToggle({
   pressed,
   onPressedChange,
   disabled,
+  showLabel,
 }: {
   icon: MaterialSymbol
   label: string
@@ -156,6 +162,7 @@ function VoteToggle({
   pressed: boolean
   onPressedChange: () => void
   disabled?: boolean
+  showLabel?: boolean
 }) {
   return (
     <TogglePrimitive
@@ -176,7 +183,7 @@ function VoteToggle({
         filled
         className="hidden text-icon-brand group-data-pressed/reaction:inline-flex"
       />
-      <span className="sr-only">{label}</span>
+      <span className={showLabel ? undefined : 'sr-only'}>{label}</span>
       {count}
     </TogglePrimitive>
   )

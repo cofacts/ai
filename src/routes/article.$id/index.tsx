@@ -377,15 +377,18 @@ function ArticleCategoriesPanel({
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [disagreeingId, setDisagreeingId] = useState<string | null>(null)
+  // 看理由: the category whose reasons are open.
+  const [reasonsId, setReasonsId] = useState<string | null>(null)
+  const reasonsFor = disagreeingId ?? reasonsId
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
 
   const allCategories = useQuery({ ...categoriesQuery, enabled: open })
   const disagreements = useQuery({
     ...categoryDisagreementsQuery({
       articleId,
-      categoryId: disagreeingId ?? '',
+      categoryId: reasonsFor ?? '',
     }),
-    enabled: open && disagreeingId !== null,
+    enabled: open && reasonsFor !== null,
   })
 
   const write = useMutation({
@@ -458,6 +461,7 @@ function ArticleCategoriesPanel({
           setOpen(next)
           if (!next) {
             setDisagreeingId(null)
+            setReasonsId(null)
             setStatusMessage(null)
           }
         }}
@@ -465,8 +469,11 @@ function ArticleCategoriesPanel({
         loadFailed={allCategories.isError}
         busyCategoryId={write.isPending ? write.variables.categoryId : null}
         statusMessage={statusMessage}
+        statusFailed={write.isError}
         disagreeingId={disagreeingId}
+        reasonsId={reasonsId}
         disagreements={disagreements.data}
+        onShowReasons={setReasonsId}
         onMark={(categoryId) => write.mutate({ kind: 'mark', categoryId })}
         onUnmark={(categoryId) => write.mutate({ kind: 'unmark', categoryId })}
         onAgree={(categoryId) =>
