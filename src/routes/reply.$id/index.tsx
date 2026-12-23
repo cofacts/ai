@@ -442,26 +442,32 @@ function ReplyPanel({
                   )
               : undefined
           }
+          // On one's own reply, in the flag button's place, as on /article/:id.
+          deleteAction={
+            canUpdateStatus && !deleted
+              ? {
+                  label: t`Delete this reply`,
+                  disabled: updateStatus.isPending,
+                  onClick: () => updateStatus.mutate('DELETED'),
+                }
+              : undefined
+          }
         />
-        {(deleted || canUpdateStatus) && (
-          // Not in rumors-site's layout: a strip inside the reply's frame, as on /article/:id.
+        {deleted && (
+          // Not in rumors-site's layout: a strip inside the reply's frame.
           <div className="flex flex-col gap-spacing-12 border border-t-0 border-border-accent bg-surface-base px-spacing-20 pt-spacing-16 pb-spacing-20 md:flex-row md:items-center md:px-spacing-32 md:pb-spacing-24">
-            {deleted && (
-              <p className="text-type-body-m text-text-secondary">
-                {t`Deleted by its author`}
-              </p>
-            )}
+            <p className="text-type-body-m text-text-secondary">
+              {t`Deleted by its author`}
+            </p>
             {canUpdateStatus && (
               <Button
                 variant="outline"
                 size="sm"
                 className="self-start md:self-auto"
                 disabled={updateStatus.isPending}
-                onClick={() =>
-                  updateStatus.mutate(deleted ? 'NORMAL' : 'DELETED')
-                }
+                onClick={() => updateStatus.mutate('NORMAL')}
               >
-                {deleted ? t`Restore this reply` : t`Delete this reply`}
+                {t`Restore this reply`}
               </Button>
             )}
           </div>
