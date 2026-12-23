@@ -28,7 +28,7 @@ export function SectionHowToUse() {
   const { t } = useLingui()
   return (
     <section className="flex flex-col items-center justify-center bg-(--impact-orange) pt-spacing-20 pb-[90px] min-[960px]:pt-[43px] min-[960px]:pb-[54px]">
-      <SectionTitle className="text-(--impact-white)">{t`Super EASY`}</SectionTitle>
+      <SectionTitle className="text-(--impact-ink)">{t`Super EASY`}</SectionTitle>
       <div className="relative mx-auto my-spacing-20 mb-[35px] w-full px-[40px] min-[960px]:mt-[40px] min-[960px]:mb-[56px] min-[960px]:w-auto min-[960px]:max-w-[1020px] min-[960px]:px-0">
         <img
           src={plane1Img}
@@ -57,7 +57,7 @@ export function SectionHowToUse() {
           className="absolute -bottom-[220px] left-spacing-20 z-10 w-[88px] min-[960px]:-left-[40px] min-[960px]:w-auto"
         />
       </div>
-      <ActionLink href="/about" className="text-(--impact-white)">
+      <ActionLink href="/about" className="text-(--impact-ink)">
         {t({ context: 'impact', message: 'More' })}
       </ActionLink>
     </section>
