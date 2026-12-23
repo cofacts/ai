@@ -139,10 +139,8 @@ export const listReplies = createServerFn({ method: 'GET' })
         articleType: node.articleType,
         createdAt: node.createdAt ?? '',
         replyRequestCount: node.replyRequestCount ?? 0,
-        // Only IMAGE: for VIDEO it is still the whole video until rumors-api#326, and AUDIO
-        // has none.
-        thumbnailUrl:
-          node.articleType === 'IMAGE' ? (node.attachmentUrl ?? null) : null,
+        // A JPEG for IMAGE and VIDEO. Null for AUDIO, and for a VIDEO without one yet.
+        thumbnailUrl: node.attachmentUrl ?? null,
         replies: node.articleReplies
           .flatMap(({ reply, user, ...articleReply }) =>
             reply

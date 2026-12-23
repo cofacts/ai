@@ -97,10 +97,8 @@ export const listArticles = createServerFn({ method: 'GET' })
         createdAt: node.createdAt ?? '',
         replyCount: node.replyCount,
         replyRequestCount: node.replyRequestCount ?? 0,
-        // Only IMAGE: for VIDEO it is still the whole video until rumors-api#326, and AUDIO
-        // has none.
-        thumbnailUrl:
-          node.articleType === 'IMAGE' ? (node.attachmentUrl ?? null) : null,
+        // A JPEG for IMAGE and VIDEO. Null for AUDIO, and for a VIDEO without one yet.
+        thumbnailUrl: node.attachmentUrl ?? null,
       })),
       // A short page is the last one.
       nextCursor:

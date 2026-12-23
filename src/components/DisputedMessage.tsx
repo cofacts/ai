@@ -18,8 +18,7 @@ export type DisputedMessageProps = {
   /** The message text. Clamped to 6 lines on mobile and 4 on desktop. */
   text: string
   /**
-   * IMAGE and VIDEO: the thumbnail, as in ArticleCard. Until rumors-api#326, don't pass one for
-   * VIDEO (see ArticleCard's `thumbnailUrl`).
+   * IMAGE and VIDEO: the thumbnail, as in ArticleCard.
    */
   thumbnailUrl?: string | null
   /** How many replies the message has (rumors-api `replyCount`). 「回應」. */
