@@ -130,7 +130,10 @@ export function SectionEcosystem() {
           </p>
         </div>
 
-        <ul className="mx-auto flex w-full max-w-[1024px] flex-row flex-wrap gap-spacing-24 px-spacing-32 py-spacing-48 min-[960px]:gap-[80px] min-[960px]:px-0 min-[960px]:py-[80px]">
+        <ul
+          lang="zh-TW"
+          className="mx-auto flex w-full max-w-[1024px] flex-row flex-wrap gap-spacing-24 px-spacing-32 py-spacing-48 min-[960px]:gap-[80px] min-[960px]:px-0 min-[960px]:py-[80px]"
+        >
           {STATS.map(({ name, value, unit, valueFirst }) => {
             const nameEl = (
               <div className="text-type-ui-s-bold leading-[1.9] text-(--impact-paper) min-[960px]:text-type-heading-m min-[960px]:leading-[1.667]">
@@ -163,12 +166,13 @@ export function SectionEcosystem() {
 
         <div className="text-center">
           <ActionLink href="/" className="text-(--impact-yellow)">
-            前往 Cofacts 真的假的網站
+            <span lang="zh-TW">前往 Cofacts 真的假的網站</span>
           </ActionLink>
         </div>
 
         <SectionTitle
           as="h2"
+          lang="zh-TW"
           className="mt-[80px] mb-spacing-16 min-[960px]:mt-[96px] min-[960px]:mb-[42px]"
         >
           事實查核培力
@@ -176,6 +180,7 @@ export function SectionEcosystem() {
         {EMPOWER.map((text) => (
           <p
             key={text}
+            lang="zh-TW"
             className="mx-auto my-[1em] max-w-[604px] px-spacing-32 text-justify tracking-[0.2px]"
           >
             {text}

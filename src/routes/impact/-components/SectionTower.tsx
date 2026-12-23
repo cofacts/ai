@@ -24,7 +24,7 @@ export function SectionTower() {
         className="mx-auto -mt-[100px] mb-spacing-12 w-[262px] translate-x-[4px] min-[960px]:-mt-[200px] min-[960px]:w-[434px] min-[960px]:translate-x-[8px]"
       />
       {TOWER.map((text) => (
-        <p key={text} className="my-[1em]">
+        <p key={text} lang="zh-TW" className="my-[1em]">
           {text}
         </p>
       ))}

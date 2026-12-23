@@ -33,6 +33,7 @@ export function SectionFeatures() {
               )}
             >
               <h3
+                lang={typeof title === 'string' ? 'zh-TW' : undefined}
                 className={cn(
                   'mt-spacing-8 mb-spacing-8 text-left text-type-heading-s text-(--impact-ink) min-[960px]:mt-spacing-4 min-[960px]:mb-[18px] min-[960px]:text-center min-[960px]:text-type-heading-m',
                   mobileReverse && 'max-[960px]:text-right',
