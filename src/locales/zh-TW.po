@@ -284,7 +284,7 @@ msgstr "覺得查核太難了嗎？從覆核別人的查核回應開始吧！"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Don't worry. Leave your progress in \"Comment\" and let the community continue your work."
-msgstr "別氣餒，把你的進度留在「我想補充」裡，讓大家接力查核！"
+msgstr "別氣餒，把你的進度留在「補充想法」裡，讓大家接力查核！"
 
 #: src/components/SiteFooter.tsx
 msgid "Donate to Cofacts"
@@ -747,7 +747,7 @@ msgstr "請根據你找到的資料，選擇「含有正確訊息」、「含有
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Please click \"Comment\", put the information and materials you have found so far there, and briefly share the parts you could not find.\n"
 "The \"Response Count\" will increase after you send the supplement then attract other editors to view, so the community members can start from the supplementary materials you shared to finish remaining fact-checking process!"
-msgstr "請點開「我想補充」，把目前找到的資料貼進去，也簡短分享一下自己查不到的部分。\n"
+msgstr "請在「補充想法」貼上目前找到的資料，也簡短分享一下自己查不到的部分。\n"
 "在你送出補充之後，「回報數」會增加，吸引其他編輯點入訊息查看，從你分享的補充資料開始，接手你的查證喲！"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
@@ -1043,7 +1043,7 @@ msgstr "網站內有許多前人（或收到訊息提報出來的人）留下的
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "There is a filter in the lower right corner and a small monthly calendar on the left for time setting to help you target varied categories of contents, such as \"recent\", \"within a specified time range\", \"most frequently asked\", \"latest response\", and messages related to specific topics. You can choose whichever you want."
-msgstr "右下角有篩選器、左邊也有小月曆可以設定時間，幫助你找到「最近」的、「指定時間範圍內」的、「最常被問」、「最新回應」，跟特定主題相關的可疑訊息，各種分類任你選擇。"
+msgstr "右下角有篩選器、左邊也有小月曆可以設定時間，幫助你找到「最近」的、「指定時間範圍內」的、「最多人回報」、「最近被查核」，跟特定主題相關的可疑訊息，各種分類任你選擇。"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "There is a magnifying glass in the upper right corner of the website. Paste the message you received or the keywords on your mind next to the magnifying glass to find information you care about!"
@@ -1110,7 +1110,7 @@ msgstr "未知來源"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Use \"Comment\" function"
-msgstr "使用「我想補充」功能"
+msgstr "使用「補充想法」功能"
 
 #: src/components/SiteFooter.tsx
 #: src/routes/terms.tsx

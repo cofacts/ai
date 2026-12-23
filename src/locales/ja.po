@@ -1043,7 +1043,7 @@ msgstr "ウェブサイトには、以前の検証者や情報を報告した人
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "There is a filter in the lower right corner and a small monthly calendar on the left for time setting to help you target varied categories of contents, such as \"recent\", \"within a specified time range\", \"most frequently asked\", \"latest response\", and messages related to specific topics. You can choose whichever you want."
-msgstr "右下にフィルターがあり、左には期間を指定できるカレンダーがあります。「最近」「指定期間内」「報告が多い」「最新のリプライ」や特定トピックに関連する情報など、目的に合わせて自由に絞り込めます。"
+msgstr "右下にフィルターがあり、左には期間を指定できるカレンダーがあります。「最近」「指定期間内」「報告が多い順」「最近検証された順」や特定トピックに関連する情報など、目的に合わせて自由に絞り込めます。"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "There is a magnifying glass in the upper right corner of the website. Paste the message you received or the keywords on your mind next to the magnifying glass to find information you care about!"
