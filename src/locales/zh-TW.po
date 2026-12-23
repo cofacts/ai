@@ -201,6 +201,7 @@ msgstr "關閉"
 msgid "Codes of different patches, meeting records and database statistics are all opened to public. We encourage more open source data; work and share with others in a transparent environment, create different possibilities."
 msgstr "過往的程式碼、會議紀錄、數據資料都完全公開，鼓勵更多的開放資料，透明化地與每個人分享合作，創造不同的可能性。"
 
+#: src/routes/(home)/-components/Hero.tsx
 #: src/routes/(home)/index.tsx
 msgctxt "home page title"
 msgid "Cofacts"
@@ -1042,6 +1043,7 @@ msgid "reports"
 msgstr "回報"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"
 msgstr "重試"
@@ -1341,6 +1343,11 @@ msgstr "按讚，提供補充理由，我也好奇想知道"
 #: src/routes/(guide)/about.tsx
 msgid "Wanna help elders or friends who can’t fact-check information? Let the chatbot check them for you!"
 msgstr "想幫助不會查證訊息的長輩或朋友？"
+
+#: src/routes/(home)/-components/Hero.tsx
+msgctxt "landing page"
+msgid "Was it fake news?"
+msgstr "懷疑自己收到謠言嗎？"
 
 #: src/routes/(home)/-components/SectionHow.tsx
 msgctxt "landing page"

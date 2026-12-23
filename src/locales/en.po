@@ -201,6 +201,7 @@ msgstr "Close"
 msgid "Codes of different patches, meeting records and database statistics are all opened to public. We encourage more open source data; work and share with others in a transparent environment, create different possibilities."
 msgstr "Codes of different patches, meeting records and database statistics are all opened to public. We encourage more open source data; work and share with others in a transparent environment, create different possibilities."
 
+#: src/routes/(home)/-components/Hero.tsx
 #: src/routes/(home)/index.tsx
 msgctxt "home page title"
 msgid "Cofacts"
@@ -1040,6 +1041,7 @@ msgid "reports"
 msgstr "Reports"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"
 msgstr "Retry"
@@ -1338,6 +1340,11 @@ msgstr "Vote, supplement, and show your curiosity"
 #: src/routes/(guide)/about.tsx
 msgid "Wanna help elders or friends who can’t fact-check information? Let the chatbot check them for you!"
 msgstr "Wanna help elders or friends who can't fact-check information? Let the chatbot check them for you!"
+
+#: src/routes/(home)/-components/Hero.tsx
+msgctxt "landing page"
+msgid "Was it fake news?"
+msgstr "Was it fake news?"
 
 #: src/routes/(home)/-components/SectionHow.tsx
 msgctxt "landing page"

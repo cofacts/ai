@@ -201,6 +201,7 @@ msgstr "閉じる"
 msgid "Codes of different patches, meeting records and database statistics are all opened to public. We encourage more open source data; work and share with others in a transparent environment, create different possibilities."
 msgstr "全てのソースコードや議事録やデータなどは公開しています。多くのオープンデータを作ることで、透明性のある環境でみんなで協働して、共に新しい可能性を作り上げていくことを目指しています。"
 
+#: src/routes/(home)/-components/Hero.tsx
 #: src/routes/(home)/index.tsx
 msgctxt "home page title"
 msgid "Cofacts"
@@ -1042,6 +1043,7 @@ msgid "reports"
 msgstr "報告"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"
 msgstr "再試行"
@@ -1342,6 +1344,11 @@ msgstr "評価して、補足し、好奇心を共有しよう"
 #: src/routes/(guide)/about.tsx
 msgid "Wanna help elders or friends who can’t fact-check information? Let the chatbot check them for you!"
 msgstr "情報の検証が難しい家族や友だちを助けたい？チャットボットに確認してもらおう！"
+
+#: src/routes/(home)/-components/Hero.tsx
+msgctxt "landing page"
+msgid "Was it fake news?"
+msgstr "それ、デマかもしれない？"
 
 #: src/routes/(home)/-components/SectionHow.tsx
 msgctxt "landing page"
