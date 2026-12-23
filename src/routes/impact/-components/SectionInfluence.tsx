@@ -20,7 +20,14 @@ export function SectionInfluence() {
   const locale = useLocale()
   return (
     <section className="relative bg-(--impact-cream) pt-[40px] min-[960px]:pt-[112px]">
-      <img src={bgTopImg} alt="" className="absolute top-0 w-full" />
+      <img
+        src={bgTopImg}
+        width={1440}
+        height={200}
+        loading="lazy"
+        alt=""
+        className="absolute top-0 w-full"
+      />
       <SectionTitle className="mb-spacing-48 text-(--impact-ink) min-[960px]:mb-[77px]">
         {t`Community Influence`}
       </SectionTitle>
@@ -41,6 +48,9 @@ export function SectionInfluence() {
         <source media="(max-width: 599px)" srcSet={bgBottomMobileImg} />
         <img
           src={bgBottomImg}
+          width={1440}
+          height={258}
+          loading="lazy"
           alt=""
           className="mt-[30px] block h-[110px] w-full object-cover object-bottom min-[600px]:mt-0 min-[600px]:h-auto"
         />

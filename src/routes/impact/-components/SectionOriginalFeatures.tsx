@@ -7,6 +7,7 @@ import arrowImg from '../-images/arrow-gray.svg'
 import footerImg from '../-images/footer.webp'
 import starBgImg from '../-images/star-bg.webp'
 import { SectionTitle } from './SectionTitle'
+import type { Picture } from '../-content'
 import { cn } from '@/lib/utils'
 
 function Card({
@@ -15,7 +16,7 @@ function Card({
   content,
   className,
 }: {
-  image: string
+  image: Picture
   title: string
   content: string
   className?: string
@@ -28,7 +29,8 @@ function Card({
       )}
     >
       <img
-        src={image}
+        {...image}
+        loading="lazy"
         alt=""
         className="mb-spacing-12 h-[100px] w-auto self-center min-[960px]:mb-spacing-24 min-[960px]:h-[170px]"
       />
@@ -64,6 +66,9 @@ function MobileFeatures() {
       >
         <img
           src={arrowImg}
+          width={14}
+          height={31}
+          loading="lazy"
           alt=""
           className={atStart ? 'invisible' : undefined}
         />
@@ -86,6 +91,9 @@ function MobileFeatures() {
       >
         <img
           src={arrowImg}
+          width={14}
+          height={31}
+          loading="lazy"
           alt=""
           className={atEnd ? 'invisible' : undefined}
         />
@@ -106,6 +114,9 @@ export function SectionOriginalFeatures() {
     >
       <img
         src={starBgImg}
+        width={1381}
+        height={1060}
+        loading="lazy"
         alt=""
         className="absolute top-0 left-0 h-[500px] w-full object-cover"
       />
@@ -114,7 +125,7 @@ export function SectionOriginalFeatures() {
       </SectionTitle>
       <ul className="relative mx-auto flex max-w-[1100px] flex-wrap justify-between max-[960px]:hidden">
         {ORIGINAL_FEATURES.map((feature) => (
-          <li key={feature.image} className="m-[10px] w-[calc(33%-20px)]">
+          <li key={feature.image.src} className="m-[10px] w-[calc(33%-20px)]">
             <Card
               image={feature.image}
               title={t(feature.title)}
@@ -127,6 +138,9 @@ export function SectionOriginalFeatures() {
       <MobileFeatures />
       <img
         src={footerImg}
+        width={1694}
+        height={824}
+        loading="lazy"
         alt=""
         className="absolute bottom-0 left-0 h-[400px] w-full object-cover object-bottom min-[960px]:h-[824px]"
       />
