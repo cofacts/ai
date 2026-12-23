@@ -24,7 +24,13 @@ const PILL =
 export function SectionCanDo() {
   const { t } = useLingui()
   const locale = useLocale()
-  const [text, setText] = useState('')
+  // Uncontrolled: the browser keeps what was typed before hydration, which React state would miss.
+  const textRef = useRef<HTMLTextAreaElement>(null)
+  const addKeyword = (keyword: string) => {
+    const field = textRef.current
+    if (!field) return
+    field.value = field.value ? `${field.value} ${keyword}` : keyword
+  }
   const keywords = locale === 'zh-TW' ? KEYWORDS_ZH : KEYWORDS_EN
   // The fade at the end of the suggestions, shown while there are more to scroll to.
   const rowRef = useRef<HTMLUListElement>(null)
@@ -73,11 +79,10 @@ export function SectionCanDo() {
           <input type="hidden" name="type" value="messages" />
           <div className="relative mt-[10px] w-full rounded-[8px] bg-surface-base p-spacing-8 min-[960px]:p-spacing-12">
             <textarea
+              ref={textRef}
               id="landing-search"
               name="q"
               rows={4}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
               className={cn(
                 textFieldFocusClassName,
                 'mb-spacing-4 w-full resize-none rounded-radius-5 bg-transparent text-type-heading-s font-normal text-text-primary min-[960px]:text-type-heading-m',
@@ -92,9 +97,7 @@ export function SectionCanDo() {
                 <li key={keyword}>
                   <button
                     type="button"
-                    onClick={() =>
-                      setText(text ? `${text} ${keyword}` : keyword)
-                    }
+                    onClick={() => addKeyword(keyword)}
                     className="rounded-full border-2 border-border-subtle px-[18px] pt-[2px] pb-spacing-4 text-type-heading-s font-normal whitespace-nowrap text-text-secondary min-[960px]:text-type-heading-m"
                   >
                     {keyword}
@@ -133,6 +136,7 @@ export function SectionCanDo() {
               alt={t`LINE QR code of Cofacts`}
               width={172}
               height={172}
+              loading="lazy"
               className="mr-[10px] w-[124px] min-[960px]:w-[172px]"
             />
             <h3 className={CARD_TEXT}>
