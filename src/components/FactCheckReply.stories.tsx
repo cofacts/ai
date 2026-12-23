@@ -207,6 +207,23 @@ export const WithReasonForm: Story = {
   },
 }
 
+/** One's own reply: a trash button (刪除這則回應) in the flag button's place. */
+export const WithLinkOwnReply: Story = {
+  args: {
+    variant: 'with-link',
+    onReport: undefined,
+    deleteAction: { label: '刪除這則回應', onClick: fn() },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.queryByRole('button', { name: '檢舉這則回應' }),
+    ).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: '刪除這則回應' }))
+    await expect(args.deleteAction?.onClick).toHaveBeenCalled()
+  },
+}
+
 /** with-link without onShare and onReport, e.g. a logged-out visitor: no 分享, no 檢舉. */
 export const WithLinkWithoutActions: Story = {
   args: { variant: 'with-link', onShare: undefined, onReport: undefined },

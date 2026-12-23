@@ -64,6 +64,7 @@ import type { AiReplyVote } from './-related.functions'
 import type { CategoryOptionData } from './-components/CategoryDialog'
 import type { ReplyRequestVote } from './-replyRequests.functions'
 import type { ReplyType } from '@/components/FactCheckReplyTitle'
+import type { FactCheckReplyProps } from '@/components/FactCheckReply'
 import type { ReplyFeedbackReason } from '@/components/ReplyFeedback'
 import type {
   GetArticleQuery,
@@ -770,7 +771,8 @@ function ArticleRepliesPanel({
         // Penpot: the replies are stacked with no gap, under the banner.
         <ul className="flex flex-col">
           {replies.map((articleReply) => {
-            const button = statusButton(articleReply)
+            // A cached GetArticle may still say so after logout; rumors-api would refuse.
+            const canDelete = !!user && articleReply.canUpdateStatus
             return (
               <li
                 key={articleReply.replyId}
@@ -782,13 +784,21 @@ function ArticleRepliesPanel({
                   articleReply={articleReply}
                   now={now}
                   onStatusMessage={setStatusMessage}
+                  // On one's own reply: 刪除這則回應, in the flag button's place.
+                  deleteAction={
+                    canDelete
+                      ? {
+                          label: '刪除這則回應',
+                          disabled: updateStatus.isPending,
+                          onClick: () =>
+                            updateStatus.mutate({
+                              replyId: articleReply.replyId,
+                              status: 'DELETED',
+                            }),
+                        }
+                      : undefined
+                  }
                 />
-                {button && (
-                  // Not in Penpot: a strip under one's own reply, inside the same frame.
-                  <div className="flex border border-t-0 border-border-accent bg-surface-base px-spacing-20 pb-spacing-20 md:px-spacing-32 md:pb-spacing-24">
-                    {button}
-                  </div>
-                )}
               </li>
             )
           })}
@@ -875,12 +885,14 @@ function ArticleReplyItem({
   now,
   onStatusMessage,
   readOnly = false,
+  deleteAction,
 }: {
   articleId: string
   articleReply: ArticleReplyRow
   now: string
   onStatusMessage: (message: string) => void
   readOnly?: boolean
+  deleteAction?: FactCheckReplyProps['deleteAction']
 }) {
   const { user, login } = useAuth()
   const location = useLocation()
@@ -1006,6 +1018,7 @@ function ArticleReplyItem({
               })
           : undefined
       }
+      deleteAction={deleteAction}
     />
   )
 }
