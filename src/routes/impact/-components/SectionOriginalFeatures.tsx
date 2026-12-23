@@ -48,18 +48,26 @@ function MobileFeatures() {
   const [index, setIndex] = useState(0)
   const feature = ORIGINAL_FEATURES[index]!
   const last = ORIGINAL_FEATURES.length - 1
+  // At an end the arrow is hidden but its button stays, so keyboard focus is not lost.
+  const atStart = index === 0
+  const atEnd = index === last
   return (
     <div className="relative mx-auto max-w-[360px] min-[960px]:hidden">
-      {index > 0 && (
-        <button
-          type="button"
-          onClick={() => setIndex(index - 1)}
-          aria-label={t`Previous`}
-          className="absolute top-[128px] left-[9px] rotate-180 px-[15px] py-spacing-8"
-        >
-          <img src={arrowImg} alt="" />
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => {
+          if (!atStart) setIndex(index - 1)
+        }}
+        aria-disabled={atStart}
+        aria-label={t`Previous`}
+        className="absolute top-[128px] left-[9px] rotate-180 px-[15px] py-spacing-8 aria-disabled:cursor-default"
+      >
+        <img
+          src={arrowImg}
+          alt=""
+          className={atStart ? 'invisible' : undefined}
+        />
+      </button>
       <div aria-live="polite">
         <Card
           image={feature.image}
@@ -67,16 +75,21 @@ function MobileFeatures() {
           content={t(feature.content)}
         />
       </div>
-      {index < last && (
-        <button
-          type="button"
-          onClick={() => setIndex(index + 1)}
-          aria-label={t`Next`}
-          className="absolute top-[128px] right-[9px] px-[15px] py-spacing-8"
-        >
-          <img src={arrowImg} alt="" />
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => {
+          if (!atEnd) setIndex(index + 1)
+        }}
+        aria-disabled={atEnd}
+        aria-label={t`Next`}
+        className="absolute top-[128px] right-[9px] px-[15px] py-spacing-8 aria-disabled:cursor-default"
+      >
+        <img
+          src={arrowImg}
+          alt=""
+          className={atEnd ? 'invisible' : undefined}
+        />
+      </button>
     </div>
   )
 }
