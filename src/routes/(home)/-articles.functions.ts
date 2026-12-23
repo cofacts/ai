@@ -62,7 +62,12 @@ export const listLandingArticles = createServerFn({ method: 'GET' }).handler(
   },
 )
 
+export type LandingArticles = Awaited<ReturnType<typeof listLandingArticles>>
+
 export const landingArticlesQuery = queryOptions({
   queryKey: ['ListLandingArticles'],
   queryFn: () => listLandingArticles(),
+  staleTime: 60_000,
+  // One quick retry, then the section offers its own; the default three take 7 seconds.
+  retry: 1,
 })

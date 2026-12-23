@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 
+import { landingArticlesQuery } from './-articles.functions'
 import { Hero } from './-components/Hero'
 import { SectionArticles } from './-components/SectionArticles'
 import { SectionCanDo } from './-components/SectionCanDo'
@@ -50,11 +52,18 @@ export const Route = createFileRoute('/(home)/')({
 })
 
 function HomePage() {
+  // Loaded in the browser, as on rumors-site, so the page still renders when rumors-api is slow.
+  const articles = useQuery(landingArticlesQuery)
   return (
     <main data-theme="light" className="bg-surface-base">
       <Hero />
       <SectionCanDo />
-      <SectionArticles />
+      <SectionArticles
+        articles={articles.data}
+        isError={articles.isError}
+        isRetrying={articles.isFetching}
+        onRetry={() => void articles.refetch()}
+      />
       <SectionHow />
       <SectionFeature />
       <SectionJoin />
