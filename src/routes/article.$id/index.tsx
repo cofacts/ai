@@ -15,6 +15,7 @@ import {
 } from '@tanstack/react-query'
 
 import { ArticleActions } from './-components/ArticleActions'
+import { AiAnalysisPanel } from './-components/AiAnalysisPanel'
 import { ArticleCategories } from './-components/ArticleCategories'
 import { ArticleOriginal } from './-components/ArticleOriginal'
 import { ArticleQuickNav } from './-components/ArticleQuickNav'
@@ -23,6 +24,7 @@ import { CategoryDialog } from './-components/CategoryDialog'
 import { ReplyRequestForm } from './-components/ReplyRequestForm'
 import { ReplyRequests } from './-components/ReplyRequests'
 import { ViewChart, ViewChartPlaceholder } from './-components/ViewChart'
+import { RelatedArticles } from './-components/RelatedArticles'
 import {
   addArticleCategory,
   categoriesQuery,
@@ -31,6 +33,11 @@ import {
   voteArticleCategory,
 } from './-categories.functions'
 import {
+  articleRelatedKnnQuery,
+  articleRelatedQuery,
+  voteAiReply,
+} from './-related.functions'
+import {
   articleReplyFeedbacksQuery,
   updateArticleReplyStatus,
   voteArticleReply,
@@ -38,9 +45,11 @@ import {
 import { saveReplyRequest, voteReplyRequest } from './-replyRequests.functions'
 import {
   ARTICLE_SECTION_IDS,
+  aiCheckHref,
   findOwnReplyRequest,
   getArticleHead,
   getQuickNavItems,
+  groupCooccurrences,
   ogImageVersion,
   ogReplyTypeCounts,
   replyAnchorId,
@@ -51,11 +60,15 @@ import {
 } from './-lib'
 import { buildViewTrend } from './-viewTrend'
 import type { CategoryVote } from './-categories.functions'
+import type { AiReplyVote } from './-related.functions'
 import type { CategoryOptionData } from './-components/CategoryDialog'
 import type { ReplyRequestVote } from './-replyRequests.functions'
 import type { ReplyType } from '@/components/FactCheckReplyTitle'
 import type { ReplyFeedbackReason } from '@/components/ReplyFeedback'
-import type { GetArticleQuery } from '@/server/gql/graphql'
+import type {
+  GetArticleQuery,
+  RelatedArticleItemFragment,
+} from '@/server/gql/graphql'
 
 import { FactCheckReply } from '@/components/FactCheckReply'
 import { Button } from '@/components/ui/button'
@@ -73,6 +86,7 @@ import {
   TERMS_LICENSE_URL,
   TERMS_SHORT_LICENSE,
 } from '@/lib/terms'
+import { formatDate, formatDateTime } from '@/lib/timeAgo'
 import { cofactsExec } from '@/server/cofacts.server'
 import { graphql } from '@/server/gql'
 
@@ -252,10 +266,19 @@ export const Route = createFileRoute('/article/$id/')({
     context.queryClient
       .ensureQueryData(viewTrendQuery(params.id))
       .catch(() => {}) // ArticleViewTrend's boundary handles it
+    // AI 自動分析 and the right column, asked for alongside the message and
+    // awaited: matching by text is quick, and the server render then has the
+    // links between messages for crawlers. The page renders without them (the
+    // browser asks again), so a failure here doesn't fail the page. The slower
+    // kNN search waits for the browser (ArticleRelatedSection).
+    const related = context.queryClient
+      .ensureQueryData(articleRelatedQuery(params.id))
+      .catch(() => undefined)
     const { GetArticle: article } = await context.queryClient.ensureQueryData(
       articleQuery(params.id),
     )
     if (!article) throw notFound()
+    await related
     // NORMAL only, as og[.]png.ts counts them: GetArticle also has the DELETED ones, and
     // counting those would give og:image a ?v= the card doesn't have.
     const replyTypes = splitArticleReplies(article.articleReplies).normal.map(
@@ -292,19 +315,30 @@ function ArticlePage() {
   const { normal: replies, deleted: deletedReplies } = splitArticleReplies(
     article.articleReplies,
   )
-  const quickNavItems = getQuickNavItems({ replyCount: replies.length })
+  const { data: related } = useQuery(articleRelatedQuery(id))
+  const quickNavItems = getQuickNavItems({
+    replyCount: replies.length,
+    hasAiReply: !!related?.GetArticle?.aiReplies.length,
+  })
   const { user, login } = useAuth()
   const location = useLocation()
 
   return (
-    <main className="mx-auto flex w-full max-w-[1136px] flex-1 flex-col gap-spacing-32 px-spacing-20 py-spacing-32 lg:grid lg:grid-cols-[minmax(0,1fr)_200px] lg:items-start lg:px-spacing-48">
+    // Penpot MessagePage-1440: 快速索引 on the left, the message in the middle and
+    // 訊息組合 / 相似可疑訊息 on the right. Below xl the right column moves under
+    // the middle one; on mobile everything is one column.
+    <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-spacing-32 px-spacing-20 py-spacing-32 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-x-spacing-20 lg:px-spacing-48 xl:grid-cols-[238px_minmax(0,1fr)_298px] xl:px-spacing-64">
       {/* The design shows no page title; the h1 is for screen readers and outlines. */}
       <h1 className="sr-only">可疑訊息</h1>
 
-      {/* First in the DOM so the mobile row sits at the top; the second column on desktop. */}
-      <ArticleQuickNav items={quickNavItems} className="lg:col-start-2" />
+      {/* First in the DOM so the mobile row sits at the top; the left column on desktop. */}
+      <ArticleQuickNav
+        items={quickNavItems}
+        checkHref={aiCheckHref(article.id)}
+        className="lg:row-span-2"
+      />
 
-      <div className="flex flex-col gap-spacing-48 lg:col-start-1 lg:row-start-1">
+      <div className="flex flex-col gap-spacing-48">
         <ArticleSection id={ARTICLE_SECTION_IDS.original} title="原始訊息">
           <ArticleOriginal
             text={article.text}
@@ -358,22 +392,16 @@ function ArticlePage() {
           />
         </ArticleSection>
 
-        {replies.length === 0 && (
-          <ArticleSection
-            id={ARTICLE_SECTION_IDS.aiAnalysis}
-            title="AI 自動分析"
-          >
-            <p className="text-type-body-m text-text-secondary">準備中。</p>
-          </ArticleSection>
-        )}
-
-        <ArticleSection
-          id={ARTICLE_SECTION_IDS.similar}
-          title="相似可疑訊息與組合"
-        >
-          <p className="text-type-body-m text-text-secondary">準備中。</p>
-        </ArticleSection>
+        {/* Keyed: a vote must not carry over to the next message opened from
+            the right column (the route doesn't remount). */}
+        <AiAnalysisSection
+          key={article.id}
+          articleId={article.id}
+          defaultExpanded={replies.length === 0}
+        />
       </div>
+
+      <ArticleRelatedSection articleId={article.id} />
     </main>
   )
 }
@@ -389,6 +417,134 @@ const VIEW_CHART_MARGIN = 'mt-spacing-4 lg:mt-spacing-32'
 function ArticleViewTrend({ articleId }: { articleId: string }) {
   const { data: trend } = useSuspenseQuery(viewTrendQuery(articleId))
   return trend && <ViewChart trend={trend} className={VIEW_CHART_MARGIN} />
+}
+
+/**
+ * AI 自動分析, rumors-api's AI reply with 👍 / 👎. As on rumors-site, it is
+ * there whenever there is an AI reply, folded once the message has fact-check
+ * replies, and left out when there is none: many messages predate AI replies
+ * and will never get one. Renders nothing until the reply has loaded, and after
+ * a failure.
+ */
+function AiAnalysisSection({
+  articleId,
+  defaultExpanded,
+}: {
+  articleId: string
+  defaultExpanded: boolean
+}) {
+  const { data } = useQuery(articleRelatedQuery(articleId))
+  const [vote, setVote] = useState<AiReplyVote>(0)
+  const [statusMessage, setStatusMessage] = useState<string | null>(null)
+  const send = useMutation({
+    mutationFn: (input: {
+      aiReplyId: string
+      vote: AiReplyVote
+      comment?: string
+    }) => voteAiReply({ data: { ...input, voterId: aiReplyVoterId } }),
+    onMutate: () => setStatusMessage(null),
+    onSuccess: (_, input) => {
+      if (input.comment) setStatusMessage('感謝你的回饋。')
+    },
+    onError: () => setStatusMessage('沒有成功，請稍後再試。'),
+  })
+
+  // rumors-site shows the first one; rumors-api keeps the latest successful reply there.
+  const aiReply = data?.GetArticle?.aiReplies[0]
+  if (!data || !aiReply?.text) return null
+  return (
+    <AiAnalysisPanel
+      id={ARTICLE_SECTION_IDS.aiAnalysis}
+      text={aiReply.text}
+      discussHref={aiCheckHref(articleId)}
+      defaultExpanded={defaultExpanded}
+      voting={
+        data.aiReplyVoting
+          ? {
+              vote,
+              onVote: (next) => {
+                setVote(next)
+                send.mutate({ aiReplyId: aiReply.id, vote: next })
+              },
+              onComment: (comment) =>
+                send.mutate({ aiReplyId: aiReply.id, vote, comment }),
+              statusMessage,
+            }
+          : undefined
+      }
+    />
+  )
+}
+
+/**
+ * One voter per page load, as on rumors-site: the Langfuse score id is
+ * `${aiReplyId}__${voter}`, so a second vote on the same load replaces the first.
+ */
+const aiReplyVoterId = Math.random().toString(36).slice(2, 12) || 'voter'
+
+/**
+ * #similar: 訊息組合 (rumors-site CooccurrenceSection) and 相似可疑訊息, the
+ * right column on desktop and the end of the page on mobile.
+ */
+function ArticleRelatedSection({ articleId }: { articleId: string }) {
+  const { data } = useQuery(articleRelatedQuery(articleId))
+  const related = data?.GetArticle
+  // Logged in: 相似可疑訊息 by kNN too, asked for by the browser after the page is
+  // up, and swapped in for the text matches when it answers.
+  const { user } = useAuth()
+  const { data: knnRelated } = useQuery({
+    ...articleRelatedKnnQuery(articleId),
+    enabled: !!user,
+  })
+  // A cached answer stays after logout; it counts only while logged in.
+  const relatedArticles = (user && knnRelated) || related?.relatedArticles
+  const toItem = (article: RelatedArticleItemFragment) => ({
+    ...article,
+    text: article.text ?? '',
+    replyRequestCount: article.replyRequestCount ?? 0,
+  })
+  const groups = groupCooccurrences(related?.cooccurrences ?? [], articleId)
+
+  return (
+    <section
+      id={ARTICLE_SECTION_IDS.similar}
+      aria-labelledby={`${ARTICLE_SECTION_IDS.similar}-heading`}
+      className="flex scroll-mt-[124px] flex-col gap-spacing-12 lg:col-start-2 lg:scroll-mt-[88px] xl:col-start-3 xl:row-start-1"
+    >
+      {/* Penpot shows no title over the column; each card has its own. */}
+      <h2 id={`${ARTICLE_SECTION_IDS.similar}-heading`} className="sr-only">
+        相似可疑訊息與組合
+      </h2>
+      {groups.map((group) => (
+        <RelatedArticles
+          key={group.key}
+          title={`${group.count}人回報以下訊息組合變體`}
+          articles={group.articles.map(toItem)}
+          footer={
+            <>
+              最後回報於{' '}
+              <time
+                dateTime={group.lastCooccurredAt}
+                title={formatDateTime(group.lastCooccurredAt)}
+              >
+                {/* The answer's own time, so SSR and the browser agree. */}
+                {formatDate(group.lastCooccurredAt, new Date(data!.now))}
+              </time>
+            </>
+          }
+        />
+      ))}
+      {data && (
+        <RelatedArticles
+          title="相似可疑訊息"
+          articles={(relatedArticles?.edges ?? []).map(({ node }) =>
+            toItem(node),
+          )}
+          emptyText="找不到相似的訊息。"
+        />
+      )}
+    </section>
+  )
 }
 
 type ArticleCategoryRow = NonNullable<
