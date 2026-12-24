@@ -9,7 +9,7 @@ import { isAuthExpiredError } from '@/lib/authExpired'
  * The frame every /report screen shares: the page heading, and the sign-in
  * prompt in place of the screen while logged out (Penpot 01-回報可疑訊息-未登入).
  *
- * The /report routes sit OUTSIDE the `_ai` layout on purpose: `_ai` swaps its
+ * The /report routes sit OUTSIDE the `/ai` layout on purpose: `/ai` swaps its
  * whole outlet for `LoggedOutLanding` when there is no user and pins the page
  * to the viewport, and these pages need their own heading and "sign in to
  * report" copy in that state, and scroll the document like any other page. The

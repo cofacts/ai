@@ -7,12 +7,10 @@ import { useAuth } from '@/lib/auth'
 
 /**
  * The Cofacts AI area: login gate, session sidebar, and the chat that scrolls inside its panels.
- *
- * Temporary location. `_ai` is a pathless layout, so the AI pages live at `/ai` (moved off `/` for the home page) and
- * `/session/*` as on the old cofacts.ai. Track 5 moves this folder to `routes/ai/` (URLs become
- * `/ai/*`, kb Phase 3 §2.2 / §3.4); the old `/session/*` URLs then redirect there (Track 6).
+ * The landing is at `/ai` and the sessions at `/ai/session/*`; `session.$.tsx` redirects the old
+ * `/session/*` URLs.
  */
-export const Route = createFileRoute('/_ai')({
+export const Route = createFileRoute('/ai')({
   // The AI screens share the global nav (Penpot uses the same Nav there). The chat scrolls
   // inside its side panels, so the page is pinned to the viewport, and a footer below it could
   // never be scrolled to.

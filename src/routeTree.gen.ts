@@ -9,7 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AiRouteImport } from './routes/_ai'
+import { Route as AiRouteImport } from './routes/ai'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as guideAboutRouteImport } from './routes/(guide)/about'
 import { Route as guideTutorialRouteImport } from './routes/(guide)/tutorial'
@@ -18,21 +18,23 @@ import { Route as listsArticlesRouteImport } from './routes/(lists)/articles'
 import { Route as listsHoaxForYouRouteImport } from './routes/(lists)/hoax-for-you'
 import { Route as listsRepliesRouteImport } from './routes/(lists)/replies'
 import { Route as listsSearchRouteImport } from './routes/(lists)/search'
-import { Route as AiAiRouteImport } from './routes/_ai/ai'
+import { Route as AiIndexRouteImport } from './routes/ai/index'
 import { Route as ReportIndexRouteImport } from './routes/report/index'
 import { Route as ReportArticleIdRouteImport } from './routes/report/$articleId'
 import { Route as ReportCheckRouteImport } from './routes/report/check'
-import { Route as AiSessionSessionIdRouteImport } from './routes/_ai/session.$sessionId'
+import { Route as SessionSplatRouteImport } from './routes/session.$'
+import { Route as AiSessionSessionIdRouteImport } from './routes/ai/session.$sessionId'
 import { Route as ApiAuthCallbackRouteImport } from './routes/api/auth/callback'
 import { Route as ArticleIdIndexRouteImport } from './routes/article.$id/index'
 import { Route as ArticleIdOgDotpngRouteImport } from './routes/article.$id/og[.]png'
 import { Route as ApiRunsSessionIdCancelRouteImport } from './routes/api/runs.$sessionId.cancel'
 import { Route as ApiRunsSessionIdEventsRouteImport } from './routes/api/runs.$sessionId.events'
 import { Route as ApiRunsSessionIdStartRouteImport } from './routes/api/runs.$sessionId.start'
-import { Route as AiSessionSessionIdToolToolCallIdRouteImport } from './routes/_ai/session.$sessionId.tool.$toolCallId'
+import { Route as AiSessionSessionIdToolToolCallIdRouteImport } from './routes/ai/session.$sessionId.tool.$toolCallId'
 
 const AiRoute = AiRouteImport.update({
-  id: '/_ai',
+  id: '/ai',
+  path: '/ai',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -75,9 +77,9 @@ const listsSearchRoute = listsSearchRouteImport.update({
   path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AiAiRoute = AiAiRouteImport.update({
-  id: '/ai',
-  path: '/ai',
+const AiIndexRoute = AiIndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => AiRoute,
 } as any)
 const ReportIndexRoute = ReportIndexRouteImport.update({
@@ -93,6 +95,11 @@ const ReportArticleIdRoute = ReportArticleIdRouteImport.update({
 const ReportCheckRoute = ReportCheckRouteImport.update({
   id: '/report/check',
   path: '/report/check',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SessionSplatRoute = SessionSplatRouteImport.update({
+  id: '/session/$',
+  path: '/session/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AiSessionSessionIdRoute = AiSessionSessionIdRouteImport.update({
@@ -138,7 +145,7 @@ const AiSessionSessionIdToolToolCallIdRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof homeIndexRoute
+  '/ai': typeof AiRouteWithChildren
   '/terms': typeof TermsRoute
   '/about': typeof guideAboutRoute
   '/tutorial': typeof guideTutorialRoute
@@ -146,21 +153,22 @@ export interface FileRoutesByFullPath {
   '/hoax-for-you': typeof listsHoaxForYouRoute
   '/replies': typeof listsRepliesRoute
   '/search': typeof listsSearchRoute
-  '/ai': typeof AiAiRoute
   '/report/$articleId': typeof ReportArticleIdRoute
   '/report/check': typeof ReportCheckRoute
+  '/session/$': typeof SessionSplatRoute
+  '/': typeof homeIndexRoute
+  '/ai/': typeof AiIndexRoute
   '/report/': typeof ReportIndexRoute
-  '/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
+  '/ai/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/article/$id/og.png': typeof ArticleIdOgDotpngRoute
   '/article/$id/': typeof ArticleIdIndexRoute
   '/api/runs/$sessionId/cancel': typeof ApiRunsSessionIdCancelRoute
   '/api/runs/$sessionId/events': typeof ApiRunsSessionIdEventsRoute
   '/api/runs/$sessionId/start': typeof ApiRunsSessionIdStartRoute
-  '/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
+  '/ai/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof homeIndexRoute
   '/terms': typeof TermsRoute
   '/about': typeof guideAboutRoute
   '/tutorial': typeof guideTutorialRoute
@@ -168,22 +176,24 @@ export interface FileRoutesByTo {
   '/hoax-for-you': typeof listsHoaxForYouRoute
   '/replies': typeof listsRepliesRoute
   '/search': typeof listsSearchRoute
-  '/ai': typeof AiAiRoute
   '/report/$articleId': typeof ReportArticleIdRoute
   '/report/check': typeof ReportCheckRoute
+  '/session/$': typeof SessionSplatRoute
+  '/': typeof homeIndexRoute
+  '/ai': typeof AiIndexRoute
   '/report': typeof ReportIndexRoute
-  '/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
+  '/ai/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/article/$id/og.png': typeof ArticleIdOgDotpngRoute
   '/article/$id': typeof ArticleIdIndexRoute
   '/api/runs/$sessionId/cancel': typeof ApiRunsSessionIdCancelRoute
   '/api/runs/$sessionId/events': typeof ApiRunsSessionIdEventsRoute
   '/api/runs/$sessionId/start': typeof ApiRunsSessionIdStartRoute
-  '/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
+  '/ai/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/_ai': typeof AiRouteWithChildren
+  '/ai': typeof AiRouteWithChildren
   '/terms': typeof TermsRoute
   '/(guide)/about': typeof guideAboutRoute
   '/(guide)/tutorial': typeof guideTutorialRoute
@@ -191,24 +201,25 @@ export interface FileRoutesById {
   '/(lists)/hoax-for-you': typeof listsHoaxForYouRoute
   '/(lists)/replies': typeof listsRepliesRoute
   '/(lists)/search': typeof listsSearchRoute
-  '/_ai/ai': typeof AiAiRoute
   '/report/$articleId': typeof ReportArticleIdRoute
   '/report/check': typeof ReportCheckRoute
+  '/session/$': typeof SessionSplatRoute
   '/(home)/': typeof homeIndexRoute
+  '/ai/': typeof AiIndexRoute
   '/report/': typeof ReportIndexRoute
-  '/_ai/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
+  '/ai/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/article/$id/og.png': typeof ArticleIdOgDotpngRoute
   '/article/$id/': typeof ArticleIdIndexRoute
   '/api/runs/$sessionId/cancel': typeof ApiRunsSessionIdCancelRoute
   '/api/runs/$sessionId/events': typeof ApiRunsSessionIdEventsRoute
   '/api/runs/$sessionId/start': typeof ApiRunsSessionIdStartRoute
-  '/_ai/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
+  '/ai/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
+    | '/ai'
     | '/terms'
     | '/about'
     | '/tutorial'
@@ -216,21 +227,22 @@ export interface FileRouteTypes {
     | '/hoax-for-you'
     | '/replies'
     | '/search'
-    | '/ai'
     | '/report/$articleId'
     | '/report/check'
+    | '/session/$'
+    | '/'
+    | '/ai/'
     | '/report/'
-    | '/session/$sessionId'
+    | '/ai/session/$sessionId'
     | '/api/auth/callback'
     | '/article/$id/og.png'
     | '/article/$id/'
     | '/api/runs/$sessionId/cancel'
     | '/api/runs/$sessionId/events'
     | '/api/runs/$sessionId/start'
-    | '/session/$sessionId/tool/$toolCallId'
+    | '/ai/session/$sessionId/tool/$toolCallId'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/terms'
     | '/about'
     | '/tutorial'
@@ -238,21 +250,23 @@ export interface FileRouteTypes {
     | '/hoax-for-you'
     | '/replies'
     | '/search'
-    | '/ai'
     | '/report/$articleId'
     | '/report/check'
+    | '/session/$'
+    | '/'
+    | '/ai'
     | '/report'
-    | '/session/$sessionId'
+    | '/ai/session/$sessionId'
     | '/api/auth/callback'
     | '/article/$id/og.png'
     | '/article/$id'
     | '/api/runs/$sessionId/cancel'
     | '/api/runs/$sessionId/events'
     | '/api/runs/$sessionId/start'
-    | '/session/$sessionId/tool/$toolCallId'
+    | '/ai/session/$sessionId/tool/$toolCallId'
   id:
     | '__root__'
-    | '/_ai'
+    | '/ai'
     | '/terms'
     | '/(guide)/about'
     | '/(guide)/tutorial'
@@ -260,19 +274,20 @@ export interface FileRouteTypes {
     | '/(lists)/hoax-for-you'
     | '/(lists)/replies'
     | '/(lists)/search'
-    | '/_ai/ai'
     | '/report/$articleId'
     | '/report/check'
+    | '/session/$'
     | '/(home)/'
+    | '/ai/'
     | '/report/'
-    | '/_ai/session/$sessionId'
+    | '/ai/session/$sessionId'
     | '/api/auth/callback'
     | '/article/$id/og.png'
     | '/article/$id/'
     | '/api/runs/$sessionId/cancel'
     | '/api/runs/$sessionId/events'
     | '/api/runs/$sessionId/start'
-    | '/_ai/session/$sessionId/tool/$toolCallId'
+    | '/ai/session/$sessionId/tool/$toolCallId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -286,6 +301,7 @@ export interface RootRouteChildren {
   listsSearchRoute: typeof listsSearchRoute
   ReportArticleIdRoute: typeof ReportArticleIdRoute
   ReportCheckRoute: typeof ReportCheckRoute
+  SessionSplatRoute: typeof SessionSplatRoute
   homeIndexRoute: typeof homeIndexRoute
   ReportIndexRoute: typeof ReportIndexRoute
   ApiAuthCallbackRoute: typeof ApiAuthCallbackRoute
@@ -298,10 +314,10 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/_ai': {
-      id: '/_ai'
-      path: ''
-      fullPath: '/'
+    '/ai': {
+      id: '/ai'
+      path: '/ai'
+      fullPath: '/ai'
       preLoaderRoute: typeof AiRouteImport
       parentRoute: typeof rootRouteImport
     }
@@ -361,11 +377,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof listsSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_ai/ai': {
-      id: '/_ai/ai'
-      path: '/ai'
-      fullPath: '/ai'
-      preLoaderRoute: typeof AiAiRouteImport
+    '/ai/': {
+      id: '/ai/'
+      path: '/'
+      fullPath: '/ai/'
+      preLoaderRoute: typeof AiIndexRouteImport
       parentRoute: typeof AiRoute
     }
     '/report/': {
@@ -389,10 +405,17 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_ai/session/$sessionId': {
-      id: '/_ai/session/$sessionId'
+    '/session/$': {
+      id: '/session/$'
+      path: '/session/$'
+      fullPath: '/session/$'
+      preLoaderRoute: typeof SessionSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai/session/$sessionId': {
+      id: '/ai/session/$sessionId'
       path: '/session/$sessionId'
-      fullPath: '/session/$sessionId'
+      fullPath: '/ai/session/$sessionId'
       preLoaderRoute: typeof AiSessionSessionIdRouteImport
       parentRoute: typeof AiRoute
     }
@@ -438,10 +461,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRunsSessionIdStartRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_ai/session/$sessionId/tool/$toolCallId': {
-      id: '/_ai/session/$sessionId/tool/$toolCallId'
+    '/ai/session/$sessionId/tool/$toolCallId': {
+      id: '/ai/session/$sessionId/tool/$toolCallId'
       path: '/tool/$toolCallId'
-      fullPath: '/session/$sessionId/tool/$toolCallId'
+      fullPath: '/ai/session/$sessionId/tool/$toolCallId'
       preLoaderRoute: typeof AiSessionSessionIdToolToolCallIdRouteImport
       parentRoute: typeof AiSessionSessionIdRoute
     }
@@ -460,12 +483,12 @@ const AiSessionSessionIdRouteWithChildren =
   AiSessionSessionIdRoute._addFileChildren(AiSessionSessionIdRouteChildren)
 
 interface AiRouteChildren {
-  AiAiRoute: typeof AiAiRoute
+  AiIndexRoute: typeof AiIndexRoute
   AiSessionSessionIdRoute: typeof AiSessionSessionIdRouteWithChildren
 }
 
 const AiRouteChildren: AiRouteChildren = {
-  AiAiRoute: AiAiRoute,
+  AiIndexRoute: AiIndexRoute,
   AiSessionSessionIdRoute: AiSessionSessionIdRouteWithChildren,
 }
 
@@ -482,6 +505,7 @@ const rootRouteChildren: RootRouteChildren = {
   listsSearchRoute: listsSearchRoute,
   ReportArticleIdRoute: ReportArticleIdRoute,
   ReportCheckRoute: ReportCheckRoute,
+  SessionSplatRoute: SessionSplatRoute,
   homeIndexRoute: homeIndexRoute,
   ReportIndexRoute: ReportIndexRoute,
   ApiAuthCallbackRoute: ApiAuthCallbackRoute,

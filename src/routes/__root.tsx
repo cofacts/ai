@@ -176,8 +176,6 @@ function RootNav() {
  * /articles/:id still mark their section as current.
  */
 function currentNavKey(pathname: string): SiteNavProps['current'] {
-  // The AI landing is at /ai; its sessions still live at /session/* for now.
-  if (pathname === '/ai' || pathname.startsWith('/session/')) return 'ai'
   return (Object.keys(NAV_LINKS) as Array<keyof typeof NAV_LINKS>).find(
     (key) => {
       const { href } = NAV_LINKS[key]

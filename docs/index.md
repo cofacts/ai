@@ -166,9 +166,9 @@ layer. This section is only the overview.
   around every page, and the document scrolls with the nav stuck to the top. A route opts out of the nav or
   footer with `staticData: { hideGlobalNav, hideGlobalFooter }`; `fillViewport` pins it to the
   viewport height (`h-dvh`) so it scrolls inside its own panels. The flags are independent. The
-  Cofacts AI layout `_ai` sets `fillViewport` and `hideGlobalFooter`: the chat scrolls inside its
-  side panels, so a footer below it could never be reached. `_ai` is pathless so the AI pages
-  are at `/ai` and `/session/*` for now; Track 5 moves it to `routes/ai/` (`/ai/*`).
+  Cofacts AI layout `routes/ai.tsx` sets `fillViewport` and `hideGlobalFooter`: the chat scrolls inside its
+  side panels, so a footer below it could never be reached. The landing is at
+  `/ai` and the sessions at `/ai/session/*`; old `/session/*` URLs redirect there with a 301.
 - **User agreement:** `/terms` is built from `LEGAL.md` at build time (the `.md?html` import in
   `vite.config.ts`). The text is zh-TW on every host.
 

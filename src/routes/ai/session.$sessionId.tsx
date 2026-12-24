@@ -13,12 +13,12 @@ import { handleAuthExpired, isAuthExpiredError } from '@/lib/authExpired'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { Button } from '@/components/ui/button'
 
-export const Route = createFileRoute('/_ai/session/$sessionId')({
+export const Route = createFileRoute('/ai/session/$sessionId')({
   component: SessionPage,
 })
 
 function SessionPage() {
-  const { sessionId } = useParams({ from: '/_ai/session/$sessionId' })
+  const { sessionId } = useParams({ from: '/ai/session/$sessionId' })
   const { toolCallId } = useParams({ strict: false })
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -41,7 +41,7 @@ function SessionPage() {
     (id: string) => {
       if (toolCallId === id) {
         navigate({
-          to: '/session/$sessionId',
+          to: '/ai/session/$sessionId',
           params: { sessionId },
           viewTransition: true,
           replace: true,
@@ -49,7 +49,7 @@ function SessionPage() {
         return
       }
       navigate({
-        to: '/session/$sessionId/tool/$toolCallId',
+        to: '/ai/session/$sessionId/tool/$toolCallId',
         params: { sessionId, toolCallId: id },
         viewTransition: true,
         replace: toolCallId !== undefined,
@@ -66,7 +66,7 @@ function SessionPage() {
 
     openedCallIds.current.add(lastReplyDraftId)
     navigate({
-      to: '/session/$sessionId/tool/$toolCallId',
+      to: '/ai/session/$sessionId/tool/$toolCallId',
       params: { sessionId, toolCallId: lastReplyDraftId },
       viewTransition: true,
       replace: true,

@@ -124,7 +124,7 @@ function SessionItem({ session, isActive, onClose }: SessionItemProps) {
         </div>
       ) : (
         <Link
-          to="/session/$sessionId"
+          to="/ai/session/$sessionId"
           params={{ sessionId: session.id }}
           onClick={onClose}
           className={`
