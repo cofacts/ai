@@ -45,6 +45,7 @@ export function clearUserScopedCache(queryClient: QueryClient) {
   // resolved from the session on the server, and /search finds by meaning only for a logged-in
   // visitor. Reset (not remove) them: a list on screen drops the previous user's data at once
   // and loads again as the anonymous viewer.
+  // /reply/:id holds a reply on BLOCKED messages only for a logged-in visitor.
   for (const queryKey of [
     ['ListArticles'],
     ['CountArticles'],
@@ -53,6 +54,7 @@ export function clearUserScopedCache(queryClient: QueryClient) {
     ['SearchMessages'],
     ['SearchReplies'],
     ['CountSearch'],
+    ['GetReply'],
   ])
     void queryClient.resetQueries({ queryKey })
   // Each reply's votes hold the previous user's own vote. Reset them, so each reply shows the

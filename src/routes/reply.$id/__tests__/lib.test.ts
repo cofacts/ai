@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { getReplyHead, isUsageListCapped, splitReplyUsages } from '../-lib'
+import {
+  getReplyHead,
+  isOnBlockedOnly,
+  isUsageListCapped,
+  splitReplyUsages,
+} from '../-lib'
 
 describe('splitReplyUsages', () => {
   const usage = (articleId: string, status: string, createdAt: string) => ({
@@ -29,6 +34,17 @@ describe('splitReplyUsages', () => {
   })
 })
 
+describe('isOnBlockedOnly', () => {
+  it('is true only when every link is BLOCKED: a deleted reply is not hidden', () => {
+    const on = (...statuses: Array<string>) =>
+      isOnBlockedOnly(statuses.map((status) => ({ status })))
+    expect(on('BLOCKED', 'BLOCKED')).toBe(true)
+    expect(on('BLOCKED', 'NORMAL')).toBe(false)
+    expect(on('BLOCKED', 'DELETED')).toBe(false)
+    expect(on('DELETED')).toBe(false)
+  })
+})
+
 describe('isUsageListCapped', () => {
   it('is capped when rumors-api returned its maximum of 10 links', () => {
     expect(isUsageListCapped(Array(9).fill({ status: 'NORMAL' }))).toBe(false)
@@ -44,6 +60,7 @@ describe('getReplyHead', () => {
       text: '假的。\n\n雨水不會傳播病毒。',
       url,
       hidden: false,
+      siteName: 'Cofacts 真的假的',
     })
     expect(head.meta[0]).toEqual({
       title: '假的。 雨水不會傳播病毒。 | Cofacts 真的假的',
@@ -52,7 +69,12 @@ describe('getReplyHead', () => {
   })
 
   it('keeps a hidden reply out of the head and out of search engines', () => {
-    const head = getReplyHead({ text: '詐騙廣告', url, hidden: true })
+    const head = getReplyHead({
+      text: '詐騙廣告',
+      url,
+      hidden: true,
+      siteName: 'Cofacts',
+    })
     expect(JSON.stringify(head)).not.toContain('詐騙廣告')
     expect(head.meta).toContainEqual({
       name: 'robots',

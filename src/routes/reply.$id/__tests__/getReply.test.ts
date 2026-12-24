@@ -39,11 +39,17 @@ const link = (articleId: string, status: string, createdAt: string) => ({
   article: article(articleId),
 })
 
-function reply(articleReplies: Array<ReturnType<typeof link>>) {
+function reply(
+  articleReplies: Array<
+    Omit<ReturnType<typeof link>, 'user'> & { user: object | null }
+  >,
+) {
   return {
     id: 'r1',
     text: '雨水不會傳播病毒。',
-    reference: null,
+    reference: 'https://spam.test/ref',
+    createdAt: '2025-12-31T00:00:00Z',
+    user: { id: 'author', name: '原作者' },
     hyperlinks: [{ url: null }, { url: 'https://example.test/source' }],
     articleReplies,
     similarReplies: {
@@ -54,6 +60,20 @@ function reply(articleReplies: Array<ReturnType<typeof link>>) {
             id: 'r2',
             text: '相似',
             articleReplies: [{ status: 'NORMAL' }, { status: 'DELETED' }],
+          },
+        },
+        {
+          node: {
+            id: 'r3',
+            text: '被隱藏',
+            articleReplies: [{ status: 'BLOCKED' }],
+          },
+        },
+        {
+          node: {
+            id: 'r4',
+            text: '作者刪除',
+            articleReplies: [{ status: 'DELETED' }],
           },
         },
       ],
@@ -86,17 +106,56 @@ describe('getReply', () => {
         citationCount: 1,
         citationCountCapped: false,
       },
+      {
+        id: 'r4',
+        text: '作者刪除',
+        citationCount: 0,
+        citationCountCapped: false,
+      },
     ])
   })
 
-  test('keeps the text of a reply on BLOCKED messages only out of a logged-out page', async () => {
+  test('lists similar replies on BLOCKED messages only to a logged-in visitor', async () => {
+    mockedExec.mockResolvedValue({
+      GetReply: reply([link('a1', 'NORMAL', '2026-01-01T00:00:00Z')]),
+      GetUser: { id: 'u1' },
+    })
+    const data = await getReply({ data: 'r1' })
+    expect(data?.similarReplies.map(({ id }) => id)).toEqual(['r2', 'r3', 'r4'])
+  })
+
+  test('takes the author from the reply, not from whoever added it to the first message listed', async () => {
+    mockedExec.mockResolvedValue({
+      GetReply: reply([
+        {
+          ...link('a2', 'NORMAL', '2026-02-01T00:00:00Z'),
+          user: { id: 'editor', name: '後來的編輯' },
+        },
+      ]),
+      GetUser: null,
+    })
+    const data = await getReply({ data: 'r1' })
+    expect(data?.author).toMatchObject({ id: 'author', name: '原作者' })
+    expect(data?.createdAt).toBe('2025-12-31T00:00:00Z')
+  })
+
+  test('keeps a reply on BLOCKED messages only out of a logged-out page', async () => {
     const onlyBlocked = reply([link('a1', 'BLOCKED', '2026-01-01T00:00:00Z')])
     mockedExec.mockResolvedValue({ GetReply: onlyBlocked, GetUser: null })
-    expect(await getReply({ data: 'r1' })).toMatchObject({
+    const loggedOut = await getReply({ data: 'r1' })
+    expect(loggedOut).toMatchObject({
       hidden: true,
       text: null,
+      reference: null,
+      hyperlinks: [],
+      author: null,
       original: null,
+      similarReplies: [],
     })
+    // Nothing of it anywhere in what goes into the page's HTML.
+    expect(JSON.stringify(loggedOut)).not.toMatch(
+      /雨水|spam\.test|example\.test|原作者|相似/,
+    )
 
     mockedExec.mockResolvedValue({
       GetReply: onlyBlocked,
@@ -110,6 +169,34 @@ describe('getReply', () => {
 
   test('rejects an empty id', async () => {
     await expect(getReply({ data: '' })).rejects.toThrow('id must be text')
+  })
+})
+
+describe('the loader', () => {
+  const load = (hidden: boolean, locale: string) =>
+    (
+      Route.options.loader as unknown as (
+        ctx: object,
+      ) => Promise<{ text: string | null; siteName: string }>
+    )({
+      params: { id: 'r1' },
+      context: {
+        locale,
+        queryClient: {
+          ensureQueryData: () => Promise.resolve({ text: '內文', hidden }),
+        },
+      },
+    })
+
+  test("leaves a hidden reply's text out, as the router keeps it after logout", async () => {
+    expect((await load(true, 'zh-TW')).text).toBeNull()
+    expect((await load(false, 'zh-TW')).text).toBe('內文')
+  })
+
+  test("names the site in the visitor's language", async () => {
+    expect((await load(false, 'zh-TW')).siteName).toBe('Cofacts 真的假的')
+    expect((await load(false, 'en')).siteName).toBe('Cofacts')
+    expect((await load(false, 'ja')).siteName).toBe('Cofacts')
   })
 })
 

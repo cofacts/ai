@@ -42,6 +42,13 @@ export function splitReplyUsages<T extends ReplyUsage>(
 }
 
 /**
+ * A reply on no message anyone may see: its own page shows it to logged-in users only. One that
+ * its author deleted is not hidden, so this is not the same as being used 0 times.
+ */
+export const isOnBlockedOnly = (usages: ReadonlyArray<{ status: string }>) =>
+  usages.every((usage) => usage.status === 'BLOCKED')
+
+/**
  * The list may be short: rumors-api returns at most 10 links of a reply (see `countCitations`),
  * so a reply used on more messages lists only some of them.
  */
@@ -49,7 +56,6 @@ export function isUsageListCapped(usages: ReadonlyArray<{ status: string }>) {
   return countCitations(usages).citationCountCapped
 }
 
-const SITE_NAME = 'Cofacts 真的假的'
 const TITLE_LENGTH = 60
 const DESCRIPTION_LENGTH = 160
 
@@ -61,28 +67,31 @@ export function getReplyHead({
   text,
   url,
   hidden,
+  siteName,
 }: {
   text: string | null | undefined
   /** Absolute URL of the page, without a hash or query. */
   url: string
   hidden: boolean
+  /** The site's name in the UI language (getSiteName). */
+  siteName: string
 }) {
   if (hidden) {
     return {
       meta: [
-        { title: SITE_NAME },
+        { title: siteName },
         { name: 'robots', content: 'noindex, nofollow' },
       ],
     }
   }
-  const title = summarizeText(text, TITLE_LENGTH) || SITE_NAME
+  const title = summarizeText(text, TITLE_LENGTH) || siteName
   const description = summarizeText(text, DESCRIPTION_LENGTH)
   return {
     meta: [
-      { title: `${title} | ${SITE_NAME}` },
+      { title: `${title} | ${siteName}` },
       ...(description ? [{ name: 'description', content: description }] : []),
       { property: 'og:type', content: 'article' },
-      { property: 'og:site_name', content: SITE_NAME },
+      { property: 'og:site_name', content: siteName },
       { property: 'og:locale', content: 'zh_TW' },
       { property: 'og:url', content: url },
       { property: 'og:title', content: title },
