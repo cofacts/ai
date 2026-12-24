@@ -116,7 +116,7 @@ export function LineTutorial() {
                     setShot(0)
                   }}
                   className={cn(
-                    'w-full rounded-radius-5 px-spacing-16 py-spacing-8 text-left text-type-ui-l-bold',
+                    'w-full rounded-radius-5 px-spacing-16 py-spacing-8 text-left text-type-heading-s',
                     open
                       ? 'bg-surface-accent text-text-on-accent'
                       : 'bg-surface-base text-text-primary hover:bg-surface-selected',

@@ -129,7 +129,7 @@ function AboutPage() {
                   src={image}
                   alt=""
                   className={cn(
-                    'aspect-[4/3] w-full object-contain',
+                    'mt-auto aspect-[4/3] w-full object-contain',
                     styles.invertInDark,
                   )}
                 />
