@@ -11,7 +11,12 @@ import {
 } from '@tanstack/react-query'
 
 import { SimilarReplies } from './-components/SimilarReplies'
-import { getReplyHead, isUsageListCapped, splitReplyUsages } from './-lib'
+import {
+  getReplyHead,
+  isOnBlockedOnly,
+  isUsageListCapped,
+  splitReplyUsages,
+} from './-lib'
 import type { ReplyType } from '@/components/FactCheckReplyTitle'
 import type { ReplyFeedbackReason } from '@/components/ReplyFeedback'
 
@@ -21,6 +26,7 @@ import { LicenseNotice } from '@/components/LicenseNotice'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth'
 import { countCitations } from '@/lib/citations'
+import { getSiteName } from '@/lib/i18n/pageMeta'
 import { useLocale } from '@/lib/i18n/useLocale'
 import { getPageOrigin } from '@/lib/pageOrigin'
 import { replyShareText, shareOrCopy } from '@/lib/replyShare'
@@ -57,6 +63,15 @@ export const getReply = createServerFn({ method: 'GET' })
             id
             text
             reference
+            createdAt
+            # The reply's author. Not taken from the first link: rumors-api may cut it off.
+            user {
+              id
+              name
+              avatarUrl
+              avatarType
+              avatarData
+            }
             hyperlinks {
               url
               title
@@ -120,31 +135,41 @@ export const getReply = createServerFn({ method: 'GET' })
     )
     const { original, others } = splitReplyUsages(usages)
     // rumors-site: a reply only on BLOCKED messages shows its text to logged-in users only,
-    // and stays out of search engines. Left out here, so it is not in a logged-out page's HTML.
+    // and stays out of search engines. Its text, references (often the spam link itself) and
+    // author are left out here, so they are not in a logged-out page's HTML.
     const hidden = !original
+    const withheld = hidden && !user
     return {
       id: reply.id,
-      text: hidden && !user ? null : (reply.text ?? ''),
+      text: withheld ? null : (reply.text ?? ''),
       hidden,
-      reference: reply.reference,
+      author: withheld ? null : reply.user,
+      createdAt: reply.createdAt,
+      reference: withheld ? null : reply.reference,
       // The schema lets both a hyperlink and its url be null; a card needs a url.
-      hyperlinks: (reply.hyperlinks ?? []).flatMap((link) =>
-        link?.url ? [{ ...link, url: link.url }] : [],
-      ),
+      hyperlinks: withheld
+        ? []
+        : (reply.hyperlinks ?? []).flatMap((link) =>
+            link?.url ? [{ ...link, url: link.url }] : [],
+          ),
       ...countCitations(reply.articleReplies),
       usageListCapped: isUsageListCapped(reply.articleReplies),
       original: original ?? null,
       others,
-      similarReplies: reply.similarReplies.edges.flatMap(({ node }) =>
-        node.id === reply.id
-          ? []
-          : [
-              {
-                id: node.id,
-                text: node.text ?? '',
-                ...countCitations(node.articleReplies),
-              },
-            ],
+      // Logged out, without the replies whose own page would hide them. A hidden reply's page
+      // doesn't show this list.
+      similarReplies: (hidden ? [] : reply.similarReplies.edges).flatMap(
+        ({ node }) =>
+          node.id === reply.id ||
+          (!user && isOnBlockedOnly(node.articleReplies))
+            ? []
+            : [
+                {
+                  id: node.id,
+                  text: node.text ?? '',
+                  ...countCitations(node.articleReplies),
+                },
+              ],
       ),
     }
   })
@@ -166,8 +191,10 @@ export const Route = createFileRoute('/reply/$id/')({
     )
     if (!reply) throw notFound()
     return {
-      text: reply.text,
+      // For head(), which leaves a hidden reply's text out. The router keeps this after logout.
+      text: reply.hidden ? null : reply.text,
       hidden: reply.hidden,
+      siteName: getSiteName(context.locale),
       url: `${getPageOrigin()}/reply/${encodeURIComponent(params.id)}`,
       // Taken once, so the server and the browser write 「3 小時前」 alike (FactCheckReply `now`).
       now: new Date().toISOString(),
@@ -235,6 +262,10 @@ function ReplyPage() {
                   <ReplyUsageCard
                     usage={usage}
                     isOriginal={usage === reply.original}
+                    addedByAuthor={
+                      usage === reply.original &&
+                      usage.user?.id === reply.author?.id
+                    }
                     now={now}
                   />
                 </li>
@@ -310,7 +341,7 @@ function ReplyPanel({
   const { articleId, replyId } = original
   const ids = { articleId, replyId }
   const deleted = original.status === 'DELETED'
-  const author = original.user
+  const { author } = reply
   const failed = t`That didn't work. Please try again later.`
 
   const feedbacks = useQuery({
@@ -398,7 +429,7 @@ function ReplyPanel({
             avatarData: author?.avatarData ?? null,
           }}
           text={reply.text ?? ''}
-          createdAt={original.createdAt ?? ''}
+          createdAt={reply.createdAt ?? original.createdAt ?? ''}
           now={now}
           citationCount={reply.citationCount}
           citationCountCapped={reply.citationCountCapped}
@@ -497,10 +528,13 @@ function ReplyPanel({
 function ReplyUsageCard({
   usage,
   isOriginal,
+  addedByAuthor,
   now,
 }: {
   usage: ReplyUsageRow
   isOriginal: boolean
+  /** The original, added by the reply's author, who is named above. */
+  addedByAuthor: boolean
   now: string
 }) {
   const { t } = useLingui()
@@ -515,8 +549,7 @@ function ReplyUsageCard({
     isOriginal && usage.status === 'DELETED' && (
       <span key="deleted">{t`Deleted by its author`}</span>
     ),
-    // The original's author is the reply's, named above.
-    !isOriginal && <span key="editor">{t`Added by ${editor}`}</span>,
+    !addedByAuthor && <span key="editor">{t`Added by ${editor}`}</span>,
     hasCreatedAt && (
       <span key="time">
         <Trans>

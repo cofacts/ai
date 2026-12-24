@@ -77,6 +77,17 @@ describe('clearUserScopedCache', () => {
       expect(queryClient.getQueryData([key, search])).toBeUndefined()
   })
 
+  test('resets /reply/:id, which holds a hidden reply for a logged-in visitor', () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
+    })
+    queryClient.setQueryData(['GetReply', 'r1'], { text: 'hidden' })
+
+    clearUserScopedCache(queryClient)
+
+    expect(queryClient.getQueryData(['GetReply', 'r1'])).toBeUndefined()
+  })
+
   test("resets each reply's votes, which hold the user's own vote", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
