@@ -128,6 +128,34 @@ export type ListArticleOrderBy = {
   updatedAt?: SortOrderEnum | null | undefined
 }
 
+export type ListReplyFilter = {
+  /** Show only replies created by a specific app. */
+  appId?: string | null | undefined
+  /** List only the replies that were created between the specific time range. */
+  createdAt?: TimeRangeInput | null | undefined
+  /** Opt-in hybrid search with `moreLikeThis`; pass `{}` for the default threshold. The query text embedding is only created when logged in. A `moreLikeThis` text that is nothing but URLs gets no kNN, since its embedding only matches other links. Omit for BM25-only (default). */
+  embedding?: ReplyEmbeddingFilter | null | undefined
+  /** If given, only list out replies with specific IDs */
+  ids?: Array<string | number> | null | undefined
+  moreLikeThis?: MoreLikeThisInput | null | undefined
+  /** Only list the replies created by the currently logged in user */
+  selfOnly?: boolean | null | undefined
+  /** [Deprecated] use types instead. */
+  type?: ReplyTypeEnum | null | undefined
+  /** List the replies of certain types */
+  types?: Array<ReplyTypeEnum | null | undefined> | null | undefined
+  /** Show only replies created by the specific user. */
+  userId?: string | null | undefined
+  /** Show only replies created by the specified users. */
+  userIds?: Array<string> | null | undefined
+}
+
+/** An entry of orderBy argument. Specifies field name and the sort order. Only one field name is allowd per entry. */
+export type ListReplyOrderBy = {
+  _score?: SortOrderEnum | null | undefined
+  createdAt?: SortOrderEnum | null | undefined
+}
+
 /**
  * Parameters for Elasticsearch more_like_this query.
  * See: https://www.elastic.co/guide/en/elasticsearch/reference/current/query-dsl-mlt-query.html
@@ -149,6 +177,14 @@ export type RangeInput = {
   GTE?: number | null | undefined
   LT?: number | null | undefined
   LTE?: number | null | undefined
+}
+
+/** Opt-in hybrid search: also retrieve the nearest neighbors via kNN, in addition to what BM25 matches (up to `k`). Pass `{}` to use the defaults. `totalCount` then also counts the nearest neighbors, so it no longer tells how many match the keywords. */
+export type ReplyEmbeddingFilter = {
+  /** How many nearest neighbors kNN takes, between 1 and 250. Defaults to 100 (20 for Article.relatedArticles). */
+  k?: number | null | undefined
+  /** Minimum cosine similarity for replies to be found by kNN. Defaults to 0.75. */
+  textDocSimilarity?: number | null | undefined
 }
 
 export type ReplyRequestStatusEnum =
@@ -331,6 +367,99 @@ export type CountRepliesQueryVariables = Exact<{
 }>
 
 export type CountRepliesQuery = { ListArticles: { totalCount: number } | null }
+
+export type SearchMessagesQueryVariables = Exact<{
+  filter?: ListArticleFilter | null | undefined
+  orderBy?:
+    | Array<ListArticleOrderBy | null | undefined>
+    | ListArticleOrderBy
+    | null
+    | undefined
+  after?: string | null | undefined
+  first?: number | null | undefined
+}>
+
+export type SearchMessagesQuery = {
+  ListArticles: {
+    totalCount: number
+    edges: Array<{
+      cursor: string
+      node: {
+        id: string
+        text: string | null
+        articleType: ArticleTypeEnum
+        createdAt: string | null
+        replyCount: number
+        replyRequestCount: number | null
+        attachmentUrl: string | null
+      }
+    }>
+  } | null
+}
+
+export type SearchRepliesQueryVariables = Exact<{
+  filter?: ListReplyFilter | null | undefined
+  orderBy?:
+    | Array<ListReplyOrderBy | null | undefined>
+    | ListReplyOrderBy
+    | null
+    | undefined
+  after?: string | null | undefined
+  first?: number | null | undefined
+}>
+
+export type SearchRepliesQuery = {
+  ListReplies: {
+    totalCount: number
+    edges: Array<{
+      cursor: string
+      node: {
+        id: string
+        type: ReplyTypeEnum
+        text: string | null
+        citations: Array<{ status: ArticleReplyStatusEnum }>
+        articleReplies: Array<{
+          createdAt: string | null
+          userId: string
+          ownVote: FeedbackVote | null
+          positiveFeedbackCount: number
+          negativeFeedbackCount: number
+          user: {
+            name: string | null
+            avatarUrl: string | null
+            avatarType: AvatarTypeEnum | null
+            avatarData: string | null
+            level: number
+          } | null
+          article: {
+            id: string
+            text: string | null
+            articleType: ArticleTypeEnum
+            createdAt: string | null
+            replyRequestCount: number | null
+            attachmentUrl: string | null
+          } | null
+        }>
+      }
+    }>
+  } | null
+}
+
+export type CountSearchRepliesQueryVariables = Exact<{
+  filter?: ListReplyFilter | null | undefined
+}>
+
+export type CountSearchRepliesQuery = {
+  ListReplies: { totalCount: number } | null
+}
+
+export type CountSearchMessagesQueryVariables = Exact<{
+  filter?: ListArticleFilter | null | undefined
+}>
+
+export type CountSearchMessagesQuery = {
+  ListArticles: { totalCount: number } | null
+}
 
 export type ListCategoriesForArticleQueryVariables = Exact<{
   [key: string]: never
@@ -1635,6 +1764,583 @@ export const CountRepliesDocument = {
     },
   ],
 } as unknown as DocumentNode<CountRepliesQuery, CountRepliesQueryVariables>
+export const SearchMessagesDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'SearchMessages' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'filter' },
+          },
+          type: {
+            kind: 'NamedType',
+            name: { kind: 'Name', value: 'ListArticleFilter' },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'orderBy' },
+          },
+          type: {
+            kind: 'ListType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'ListArticleOrderBy' },
+            },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'after' },
+          },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'first' },
+          },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'ListArticles' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'filter' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'filter' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'orderBy' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'orderBy' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'after' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'after' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'first' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'first' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'totalCount' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'edges' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'cursor' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'node' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'id' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'text' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'articleType' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'createdAt' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'replyCount' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: {
+                                kind: 'Name',
+                                value: 'replyRequestCount',
+                              },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'attachmentUrl' },
+                              arguments: [
+                                {
+                                  kind: 'Argument',
+                                  name: { kind: 'Name', value: 'variant' },
+                                  value: {
+                                    kind: 'EnumValue',
+                                    value: 'THUMBNAIL',
+                                  },
+                                },
+                              ],
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<SearchMessagesQuery, SearchMessagesQueryVariables>
+export const SearchRepliesDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'SearchReplies' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'filter' },
+          },
+          type: {
+            kind: 'NamedType',
+            name: { kind: 'Name', value: 'ListReplyFilter' },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'orderBy' },
+          },
+          type: {
+            kind: 'ListType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'ListReplyOrderBy' },
+            },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'after' },
+          },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'first' },
+          },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'ListReplies' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'filter' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'filter' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'orderBy' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'orderBy' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'after' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'after' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'first' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'first' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'totalCount' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'edges' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'cursor' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'node' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'id' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'type' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'text' },
+                            },
+                            {
+                              kind: 'Field',
+                              alias: { kind: 'Name', value: 'citations' },
+                              name: { kind: 'Name', value: 'articleReplies' },
+                              arguments: [
+                                {
+                                  kind: 'Argument',
+                                  name: { kind: 'Name', value: 'statuses' },
+                                  value: {
+                                    kind: 'ListValue',
+                                    values: [
+                                      { kind: 'EnumValue', value: 'NORMAL' },
+                                      { kind: 'EnumValue', value: 'DELETED' },
+                                      { kind: 'EnumValue', value: 'BLOCKED' },
+                                    ],
+                                  },
+                                },
+                              ],
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'status' },
+                                  },
+                                ],
+                              },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'articleReplies' },
+                              arguments: [
+                                {
+                                  kind: 'Argument',
+                                  name: { kind: 'Name', value: 'statuses' },
+                                  value: {
+                                    kind: 'ListValue',
+                                    values: [
+                                      { kind: 'EnumValue', value: 'NORMAL' },
+                                    ],
+                                  },
+                                },
+                              ],
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'createdAt' },
+                                  },
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'userId' },
+                                  },
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'ownVote' },
+                                  },
+                                  {
+                                    kind: 'Field',
+                                    name: {
+                                      kind: 'Name',
+                                      value: 'positiveFeedbackCount',
+                                    },
+                                  },
+                                  {
+                                    kind: 'Field',
+                                    name: {
+                                      kind: 'Name',
+                                      value: 'negativeFeedbackCount',
+                                    },
+                                  },
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'user' },
+                                    selectionSet: {
+                                      kind: 'SelectionSet',
+                                      selections: [
+                                        {
+                                          kind: 'Field',
+                                          name: { kind: 'Name', value: 'name' },
+                                        },
+                                        {
+                                          kind: 'Field',
+                                          name: {
+                                            kind: 'Name',
+                                            value: 'avatarUrl',
+                                          },
+                                        },
+                                        {
+                                          kind: 'Field',
+                                          name: {
+                                            kind: 'Name',
+                                            value: 'avatarType',
+                                          },
+                                        },
+                                        {
+                                          kind: 'Field',
+                                          name: {
+                                            kind: 'Name',
+                                            value: 'avatarData',
+                                          },
+                                        },
+                                        {
+                                          kind: 'Field',
+                                          name: {
+                                            kind: 'Name',
+                                            value: 'level',
+                                          },
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'article' },
+                                    selectionSet: {
+                                      kind: 'SelectionSet',
+                                      selections: [
+                                        {
+                                          kind: 'Field',
+                                          name: { kind: 'Name', value: 'id' },
+                                        },
+                                        {
+                                          kind: 'Field',
+                                          name: { kind: 'Name', value: 'text' },
+                                        },
+                                        {
+                                          kind: 'Field',
+                                          name: {
+                                            kind: 'Name',
+                                            value: 'articleType',
+                                          },
+                                        },
+                                        {
+                                          kind: 'Field',
+                                          name: {
+                                            kind: 'Name',
+                                            value: 'createdAt',
+                                          },
+                                        },
+                                        {
+                                          kind: 'Field',
+                                          name: {
+                                            kind: 'Name',
+                                            value: 'replyRequestCount',
+                                          },
+                                        },
+                                        {
+                                          kind: 'Field',
+                                          name: {
+                                            kind: 'Name',
+                                            value: 'attachmentUrl',
+                                          },
+                                          arguments: [
+                                            {
+                                              kind: 'Argument',
+                                              name: {
+                                                kind: 'Name',
+                                                value: 'variant',
+                                              },
+                                              value: {
+                                                kind: 'EnumValue',
+                                                value: 'THUMBNAIL',
+                                              },
+                                            },
+                                          ],
+                                        },
+                                      ],
+                                    },
+                                  },
+                                ],
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<SearchRepliesQuery, SearchRepliesQueryVariables>
+export const CountSearchRepliesDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'CountSearchReplies' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'filter' },
+          },
+          type: {
+            kind: 'NamedType',
+            name: { kind: 'Name', value: 'ListReplyFilter' },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'ListReplies' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'filter' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'filter' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'totalCount' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  CountSearchRepliesQuery,
+  CountSearchRepliesQueryVariables
+>
+export const CountSearchMessagesDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'CountSearchMessages' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'filter' },
+          },
+          type: {
+            kind: 'NamedType',
+            name: { kind: 'Name', value: 'ListArticleFilter' },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'ListArticles' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'filter' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'filter' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'totalCount' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  CountSearchMessagesQuery,
+  CountSearchMessagesQueryVariables
+>
 export const ListCategoriesForArticleDocument = {
   kind: 'Document',
   definitions: [

@@ -46,6 +46,10 @@ msgstr "{replyRequestCount, plural, other {# 回報告されました}}"
 msgid "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
 msgstr "{totalCount, plural, other {全 # 件中 {shown} 件を表示}}"
 
+#: src/routes/(lists)/-components/ReplyList.tsx
+msgid "{totalCount, plural, one {# reply, {shown} shown} other {# replies, {shown} shown}}"
+msgstr "{totalCount, plural, other {全 # 件中 {shown} 件を表示}}"
+
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgctxt "LineChart"
 msgid "{value, plural, one {# time} other {# times}}"
@@ -95,6 +99,7 @@ msgid "Choose topics"
 msgstr "トピックを選択"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
+#: src/routes/(lists)/search.tsx
 msgid "Clear"
 msgstr "クリア"
 
@@ -317,6 +322,15 @@ msgstr "このように認定されます"
 msgid "Message list"
 msgstr "情報一覧"
 
+#: src/routes/(lists)/search.tsx
+msgid "Message or words to search for"
+msgstr "検索する情報またはキーワード"
+
+#: src/routes/(lists)/search.tsx
+msgctxt "search type"
+msgid "Messages"
+msgstr "情報"
+
 #: src/routes/(lists)/-lib.ts
 msgid "Most asked"
 msgstr "報告が多い順"
@@ -346,6 +360,10 @@ msgstr "役に立たなかった理由はまだ寄せられていません。"
 msgid "No preview"
 msgstr "プレビューできません"
 
+#: src/routes/(lists)/-components/ReplyList.tsx
+msgid "No replies match these filters."
+msgstr "条件に合うリプライはありません。"
+
 #: src/routes/(lists)/-lib.ts
 msgid "No useful reply yet"
 msgstr "まだ有効なリプライはありません"
@@ -366,6 +384,14 @@ msgstr "異なる意見の情報源"
 #: src/components/ArticleCard.tsx
 msgid "Original message"
 msgstr "元の情報"
+
+#: src/routes/(lists)/search.tsx
+msgid "Paste a message or type some words"
+msgstr "情報を貼り付けるか、キーワードを入力"
+
+#: src/routes/(lists)/search.tsx
+msgid "Paste a message you received, or type some words from it, to find it and its fact-checks."
+msgstr "受け取った情報を貼り付けるか、その一部を入力すると、その情報と検証のリプライを探せます。"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Quick setup"
@@ -416,6 +442,15 @@ msgstr "人気のリプライ"
 msgid "replies"
 msgstr "リプライ"
 
+#: src/routes/(lists)/search.tsx
+msgctxt "search type"
+msgid "Replies"
+msgstr "リプライ"
+
+#: src/routes/(lists)/-components/ReplyList.tsx
+msgid "Reply list"
+msgstr "リプライ一覧"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Report"
 msgstr "通報"
@@ -449,6 +484,14 @@ msgstr "再試行"
 #: src/routes/(lists)/-components/CopyFeedDialog.tsx
 msgid "RSS feed link"
 msgstr "RSS フィードのリンク"
+
+#: src/routes/(lists)/search.tsx
+msgid "Search in"
+msgstr "検索対象"
+
+#: src/routes/(lists)/search.tsx
+msgid "Search results"
+msgstr "検索結果"
 
 #: src/components/ReactionGroup.tsx
 msgid "See Reasons"

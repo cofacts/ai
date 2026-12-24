@@ -38,7 +38,7 @@ describe('clearUserScopedCache', () => {
     ).toBeUndefined()
   })
 
-  test('resets the message lists, whose 我… filters depend on the session', () => {
+  test('resets the message lists and /search, whose results depend on the session', () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
     })
@@ -53,6 +53,15 @@ describe('clearUserScopedCache', () => {
       pageParams: [undefined],
     })
     queryClient.setQueryData(['CountReplies', search], 3)
+    queryClient.setQueryData(['SearchMessages', search], {
+      pages: [{ items: ['mine'] }],
+      pageParams: [undefined],
+    })
+    queryClient.setQueryData(['SearchReplies', search], {
+      pages: [{ items: ['mine'] }],
+      pageParams: [undefined],
+    })
+    queryClient.setQueryData(['CountSearch', search], 3)
 
     clearUserScopedCache(queryClient)
 
@@ -61,6 +70,9 @@ describe('clearUserScopedCache', () => {
       'CountArticles',
       'ListReplies',
       'CountReplies',
+      'SearchMessages',
+      'SearchReplies',
+      'CountSearch',
     ])
       expect(queryClient.getQueryData([key, search])).toBeUndefined()
   })
