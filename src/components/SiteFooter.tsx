@@ -30,13 +30,6 @@ const URLS = {
   g0vGrants: 'https://grants.g0v.tw/power/',
 } as const
 
-/** /impact on cofacts.tw's site in the same language, until it is ported to this app. */
-const IMPACT_URLS: Record<Locale, string> = {
-  'zh-TW': 'https://cofacts.tw/impact',
-  en: 'https://en.cofacts.tw/impact',
-  ja: 'https://ja.cofacts.tw/impact',
-}
-
 /** `<Link>` for this app's own paths, `<a>` for everything else (as SiteNav does). */
 function FooterAnchor({
   href,
@@ -148,7 +141,6 @@ function LanguageSelect() {
  */
 export function SiteFooter() {
   const { t } = useLingui()
-  const locale = useLocale()
   const iconClass = 'shrink-0 text-icon-on-dark'
   return (
     <footer
@@ -177,9 +169,7 @@ export function SiteFooter() {
             <FooterLink href={URLS.hackfoldr}>{t`Introduction`}</FooterLink>
             <FooterLink href={URLS.sourceCode}>{t`Source Code`}</FooterLink>
             <FooterLink href={URLS.medium}>Medium</FooterLink>
-            <FooterLink
-              href={IMPACT_URLS[locale]}
-            >{t`Impact Report`}</FooterLink>
+            <FooterLink href="/impact">{t`Impact Report`}</FooterLink>
           </FooterColumn>
           <FooterColumn title={t`Contact`}>
             <ContactLink
