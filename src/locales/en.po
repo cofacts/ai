@@ -1145,7 +1145,7 @@ msgstr "Vote, supplement, and show your curiosity"
 
 #: src/routes/(guide)/about.tsx
 msgid "Wanna help elders or friends who can’t fact-check information? Let the chatbot check them for you!"
-msgstr "Wanna help elders or friends who can’t fact-check information? Let the chatbot check them for you!"
+msgstr "Wanna help elders or friends who can't fact-check information? Let the chatbot check them for you!"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "We have a collaborative note \"Editor's Fantastic Journey\" that records the cases shared by editors in the past. You can refer to how these editors analyzed and wrote responses when faced with varied types of information and contents."
