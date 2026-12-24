@@ -161,13 +161,15 @@ layer. This section is only the overview.
   render, and sets `<html lang>`. Components translate with
   `useLingui()` (see the skill's `references/i18n.md`). Why it is built this way:
   [`20261126-lingui-host-locale`](decisions/20261126-lingui-host-locale.md).
-- **Site shell:** `__root.tsx` renders the nav (`SiteNav`, and later the footer) around every
-  page, and the document scrolls with the nav stuck to the top. A route opts out of the nav or
+- **Site shell:** `__root.tsx` renders the nav (`SiteNav`) and the footer (`SiteFooter`)
+  around every page, and the document scrolls with the nav stuck to the top. A route opts out of the nav or
   footer with `staticData: { hideGlobalNav, hideGlobalFooter }`; `fillViewport` pins it to the
   viewport height (`h-dvh`) so it scrolls inside its own panels. The flags are independent. The
   Cofacts AI layout `_ai` sets `fillViewport` and `hideGlobalFooter`: the chat scrolls inside its
   side panels, so a footer below it could never be reached. `_ai` is pathless so the AI pages
   stay at `/` and `/session/*` for now; Track 5 moves it to `routes/ai/` (`/ai/*`).
+- **User agreement:** `/terms` is built from `LEGAL.md` at build time (the `.md?html` import in
+  `vite.config.ts`). The text is zh-TW on every host.
 
 Design record: the kb doc
 [Phase 3 網站遷移與前端架構](https://github.com/cofacts/kb/blob/main/src/technical-design/cofacts.ai/Phase%203%20網站遷移與前端架構.md).

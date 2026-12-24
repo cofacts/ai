@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AiRouteImport } from './routes/_ai'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as guideAboutRouteImport } from './routes/(guide)/about'
 import { Route as guideTutorialRouteImport } from './routes/(guide)/tutorial'
 import { Route as listsArticlesRouteImport } from './routes/(lists)/articles'
@@ -31,6 +32,11 @@ import { Route as AiSessionSessionIdToolToolCallIdRouteImport } from './routes/_
 
 const AiRoute = AiRouteImport.update({
   id: '/_ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const guideAboutRoute = guideAboutRouteImport.update({
@@ -127,6 +133,7 @@ const AiSessionSessionIdToolToolCallIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AiIndexRoute
+  '/terms': typeof TermsRoute
   '/about': typeof guideAboutRoute
   '/tutorial': typeof guideTutorialRoute
   '/articles': typeof listsArticlesRoute
@@ -146,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/session/$sessionId/tool/$toolCallId': typeof AiSessionSessionIdToolToolCallIdRoute
 }
 export interface FileRoutesByTo {
+  '/terms': typeof TermsRoute
   '/about': typeof guideAboutRoute
   '/tutorial': typeof guideTutorialRoute
   '/articles': typeof listsArticlesRoute
@@ -168,6 +176,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_ai': typeof AiRouteWithChildren
+  '/terms': typeof TermsRoute
   '/(guide)/about': typeof guideAboutRoute
   '/(guide)/tutorial': typeof guideTutorialRoute
   '/(lists)/articles': typeof listsArticlesRoute
@@ -191,6 +200,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/terms'
     | '/about'
     | '/tutorial'
     | '/articles'
@@ -210,6 +220,7 @@ export interface FileRouteTypes {
     | '/session/$sessionId/tool/$toolCallId'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/terms'
     | '/about'
     | '/tutorial'
     | '/articles'
@@ -231,6 +242,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_ai'
+    | '/terms'
     | '/(guide)/about'
     | '/(guide)/tutorial'
     | '/(lists)/articles'
@@ -253,6 +265,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AiRoute: typeof AiRouteWithChildren
+  TermsRoute: typeof TermsRoute
   guideAboutRoute: typeof guideAboutRoute
   guideTutorialRoute: typeof guideTutorialRoute
   listsArticlesRoute: typeof listsArticlesRoute
@@ -277,6 +290,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(guide)/about': {
@@ -433,6 +453,7 @@ const AiRouteWithChildren = AiRoute._addFileChildren(AiRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AiRoute: AiRouteWithChildren,
+  TermsRoute: TermsRoute,
   guideAboutRoute: guideAboutRoute,
   guideTutorialRoute: guideTutorialRoute,
   listsArticlesRoute: listsArticlesRoute,
