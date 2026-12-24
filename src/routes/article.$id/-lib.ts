@@ -69,21 +69,6 @@ export function isCategoryDisputed({
   return (negativeFeedbackCount ?? 0) > (positiveFeedbackCount ?? 0)
 }
 
-/** Agree / disagree shares in whole percent, or null when nobody has voted. */
-export function categoryVoteShares({
-  positiveFeedbackCount,
-  negativeFeedbackCount,
-}: CategoryVotes): { agree: number; disagree: number } | null {
-  const agree = positiveFeedbackCount ?? 0
-  const disagree = negativeFeedbackCount ?? 0
-  const total = agree + disagree
-  if (total === 0) return null
-  return {
-    agree: Math.floor((agree / total) * 100),
-    disagree: Math.floor((disagree / total) * 100),
-  }
-}
-
 /**
  * The replies the 查核回應 section lists, and those their authors deleted, which
  * rumors-site keeps behind 「有 N 則回應被作者自行刪除」. A reply in neither
