@@ -581,16 +581,20 @@ function ArticleCategoriesPanel({
   const [disagreeingId, setDisagreeingId] = useState<string | null>(null)
   // 看理由: the category whose reasons are open.
   const [reasonsId, setReasonsId] = useState<string | null>(null)
-  const reasonsFor = disagreeingId ?? reasonsId
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
 
   const allCategories = useQuery({ ...categoriesQuery, enabled: open })
   const disagreements = useQuery({
     ...categoryDisagreementsQuery({
       articleId,
-      categoryId: reasonsFor ?? '',
+      categoryId: disagreeingId ?? '',
     }),
-    enabled: open && reasonsFor !== null,
+    enabled: open && disagreeingId !== null,
+  })
+  // Its own query: 看理由 can be open on one category and the form on another.
+  const reasons = useQuery({
+    ...categoryDisagreementsQuery({ articleId, categoryId: reasonsId ?? '' }),
+    enabled: open && reasonsId !== null,
   })
 
   const write = useMutation({
@@ -675,6 +679,7 @@ function ArticleCategoriesPanel({
         disagreeingId={disagreeingId}
         reasonsId={reasonsId}
         disagreements={disagreements.data}
+        reasons={reasons.data}
         onShowReasons={setReasonsId}
         onMark={(categoryId) => write.mutate({ kind: 'mark', categoryId })}
         onUnmark={(categoryId) => write.mutate({ kind: 'unmark', categoryId })}

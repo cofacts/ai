@@ -208,6 +208,7 @@ export const Interactive: Story = {
         disagreements={[
           { id: 'd1', comment: '這是政治新聞。', userName: '小明' },
         ]}
+        reasons={[{ id: 'd1', comment: '這是政治新聞。', userName: '小明' }]}
         onMark={(categoryId) => {
           update(categoryId, (category) => ({
             ...category,
@@ -250,7 +251,48 @@ export const Interactive: Story = {
 export const Reasons: Story = {
   args: {
     reasonsId: 'c-health',
-    disagreements: [{ id: 'd1', comment: '這是政治新聞。', userName: '小明' }],
+    reasons: [{ id: 'd1', comment: '這是政治新聞。', userName: '小明' }],
+  },
+  play: async () => {
+    const dialog = await findDialog()
+    await expect(dialog.getByText('這是政治新聞。')).toBeInTheDocument()
+  },
+}
+
+/** The form open on one category and 看理由 on another: each shows its own reasons. */
+export const DisagreeingAndReasons: Story = {
+  args: {
+    categories: [
+      ...meta.args.categories,
+      {
+        id: 'c-scam',
+        title: '免費訊息詐騙',
+        description: '假稱免費送貼圖、禮券或補助的訊息。',
+        marked: true,
+        canUnmark: false,
+        ownVote: null,
+        positiveFeedbackCount: 1,
+        negativeFeedbackCount: 1,
+      },
+    ],
+    disagreeingId: 'c-health',
+    disagreements: [{ id: 'f1', comment: '這是政治新聞。', userName: '小明' }],
+    reasonsId: 'c-scam',
+    reasons: [{ id: 'f2', comment: '活動是真的。', userName: '小華' }],
+  },
+  play: async () => {
+    const dialog = await findDialog()
+    const card = (name: string) => {
+      const item = dialog.getByRole('heading', { name }).closest('li')
+      if (!item) throw new Error(`No card for ${name}`)
+      return within(item)
+    }
+    const form = card('保健秘訣、食品安全')
+    await expect(form.getByText('這是政治新聞。')).toBeInTheDocument()
+    await expect(form.queryByText('活動是真的。')).toBeNull()
+    const reasons = card('免費訊息詐騙')
+    await expect(reasons.getByText('活動是真的。')).toBeInTheDocument()
+    await expect(reasons.queryByText('這是政治新聞。')).toBeNull()
   },
 }
 

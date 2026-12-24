@@ -49,8 +49,13 @@ export type CategoryDialogProps = {
   disagreeingId?: string | null
   /** The category whose reasons (看理由) are open. */
   reasonsId?: string | null
-  /** Others' reasons for disagreeing with that category; undefined while loading. */
+  /** Others' reasons for disagreeing with `disagreeingId`; undefined while loading. */
   disagreements?: Array<Disagreement>
+  /**
+   * The same for `reasonsId`. Separate, as the form and 看理由 can be open on
+   * two categories at once.
+   */
+  reasons?: Array<Disagreement>
   /** 看理由: opens a category's reasons, or closes them with null. */
   onShowReasons?: (categoryId: string | null) => void
   onMark: (categoryId: string) => void
@@ -88,6 +93,7 @@ export function CategoryDialog({
   disagreeingId,
   reasonsId,
   disagreements,
+  reasons,
   onShowReasons,
   onMark,
   onUnmark,
@@ -208,10 +214,11 @@ export function CategoryDialog({
                             ))
                         }
                         disagreements={
-                          disagreeingId === category.id ||
-                          reasonsId === category.id
+                          disagreeingId === category.id
                             ? disagreements
-                            : undefined
+                            : reasonsId === category.id
+                              ? reasons
+                              : undefined
                         }
                         onUnmark={() => {
                           write(category.id, true)
