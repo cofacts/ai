@@ -28,6 +28,7 @@ import type {
   SearchPageSearch,
   SearchType,
 } from '@/lib/search-params'
+import { getPageMeta } from '@/lib/i18n/pageMeta'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'
 import { getVisitorId } from '@/server/visitor.server'
@@ -341,28 +342,25 @@ export const Route = createFileRoute('/(lists)/search')({
   // Awaited so a failed query reaches the router (500 + error component) instead of an empty
   // 200. Without a keyword there is nothing to load.
   loader: async ({ context, deps }) => {
-    if (!deps.q) return
-    if (deps.type === 'replies') {
+    const meta = await getPageMeta(context.locale, {
+      title: msg`Search`,
+      description: msg`Paste a message you received to search the suspicious messages people reported to Cofacts and the fact-check replies from volunteer editors.`,
+    })
+    if (deps.q && deps.type === 'replies') {
       await context.queryClient.ensureInfiniteQueryData(
         searchRepliesQuery(deps),
       )
-      return
+    } else if (deps.q) {
+      // Topics are left to SearchFilters' useQuery, which fetches them after hydration. In the
+      // cache before that, they would enable 主題 while the HTML has it disabled, and React
+      // does not fix attributes that differ at hydration.
+      await context.queryClient.ensureInfiniteQueryData(
+        searchMessagesQuery(deps),
+      )
     }
-    // Topics are left to SearchFilters' useQuery, which fetches them after hydration. In the
-    // cache before that, they would enable 主題 while the HTML has it disabled, and React
-    // does not fix attributes that differ at hydration.
-    await context.queryClient.ensureInfiniteQueryData(searchMessagesQuery(deps))
+    return { meta }
   },
-  head: () => ({
-    meta: [
-      { title: '搜尋 | Cofacts 真的假的' },
-      {
-        name: 'description',
-        content:
-          'Cofacts 真的假的：貼上收到的訊息，搜尋網友回報過的可疑訊息與志工編輯的查核回應。',
-      },
-    ],
-  }),
+  head: ({ loaderData }) => ({ meta: loaderData?.meta }),
   component: SearchPage,
 })
 
