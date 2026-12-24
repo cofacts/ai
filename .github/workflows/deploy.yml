@@ -173,6 +173,11 @@ jobs:
           # staging LINE bot's Redis Cloud instance: rediss://default:<pw>@<host>:<port>.
           # Required: the chat runs through Redis (the deploy fails without it).
           REDIS_URL: ${{ secrets.REDIS_URL }}
+          # rumors-api's Langfuse project, for 👍 / 👎 on AI replies on
+          # /article/:id. The public key is public (rumors-site ships it to
+          # browsers), so these are repo variables. Unset = voting hidden.
+          RUMORS_LANGFUSE_BASE_URL: ${{ vars.RUMORS_LANGFUSE_BASE_URL }}
+          RUMORS_LANGFUSE_PUBLIC_KEY: ${{ vars.RUMORS_LANGFUSE_PUBLIC_KEY }}
         run: |
           # The chat needs Redis: fail here rather than deploy a chat that
           # answers 503.
@@ -206,7 +211,7 @@ jobs:
           # placeholder missing from this list reaches Cloud Run as literal text.
           # Listed-but-unset names become the empty string, which is the safe
           # default the template is written around.
-          envsubst '${FRONTEND_IMAGE} ${BACKEND_IMAGE} ${TRAFFIC_BLOCK} ${LANGFUSE_PUBLIC_KEY} ${LANGFUSE_SECRET_KEY} ${LANGFUSE_TRACING_ENVIRONMENT} ${DATABASE_URL} ${GCS_ARTIFACT_BUCKET} ${SERVICE_ACCOUNT_EMAIL} ${GC_PROJECT_ID} ${COFACTS_API_URL} ${CLOUDFLARE_ACCOUNT_ID} ${CLOUDFLARE_API_TOKEN} ${CLOUDFLARE_KEEP_ALIVE_MS} ${REDIS_URL}' < service.template.yaml > service.yaml
+          envsubst '${FRONTEND_IMAGE} ${BACKEND_IMAGE} ${TRAFFIC_BLOCK} ${LANGFUSE_PUBLIC_KEY} ${LANGFUSE_SECRET_KEY} ${LANGFUSE_TRACING_ENVIRONMENT} ${DATABASE_URL} ${GCS_ARTIFACT_BUCKET} ${SERVICE_ACCOUNT_EMAIL} ${GC_PROJECT_ID} ${COFACTS_API_URL} ${CLOUDFLARE_ACCOUNT_ID} ${CLOUDFLARE_API_TOKEN} ${CLOUDFLARE_KEEP_ALIVE_MS} ${REDIS_URL} ${RUMORS_LANGFUSE_BASE_URL} ${RUMORS_LANGFUSE_PUBLIC_KEY}' < service.template.yaml > service.yaml
           # Deliberately not dumping service.yaml here: envsubst has just inlined
           # DATABASE_URL, the Langfuse secret key and the Cloudflare API token
           # into it. `gcloud run services replace` reports its own errors.

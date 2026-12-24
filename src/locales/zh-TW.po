@@ -4,6 +4,8 @@ msgstr ""
 "Language: zh-TW\n"
 
 #: src/components/HyperlinkPreview.tsx
+#: src/routes/(lists)/-components/IftttDialog.tsx
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid " (opens in a new tab)"
 msgstr "（另開新分頁）"
 
@@ -24,6 +26,10 @@ msgid "{author} thinks it is outside the scope of fact-checking"
 msgstr "{author} 認為不在查證範圍"
 
 #: src/components/FactCheckReply.tsx
+msgid "{citationCount, plural, one {Used # time or more} other {Used # times or more}}"
+msgstr "{citationCount, plural, other {被引用 # 次以上}}"
+
+#: src/components/FactCheckReply.tsx
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, other {被引用 # 次}}"
 
@@ -36,13 +42,22 @@ msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times
 msgstr "{replyRequestCount, plural, other {被回報 # 次}}"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/ReplyList.tsx
 msgid "{totalCount, plural, one {# message, {shown} shown} other {# messages, {shown} shown}}"
 msgstr "{totalCount, plural, other {共 # 則訊息，已顯示 {shown} 則}}"
+
+#: src/routes/(lists)/-components/ReplyList.tsx
+msgid "{totalCount, plural, one {# reply, {shown} shown} other {# replies, {shown} shown}}"
+msgstr "{totalCount, plural, other {共 # 則回應，已顯示 {shown} 則}}"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgctxt "LineChart"
 msgid "{value, plural, one {# time} other {# times}}"
 msgstr "{value, plural, other {# 次}}"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Advanced"
+msgstr "進階設定"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
@@ -84,9 +99,11 @@ msgid "Choose topics"
 msgstr "選擇主題"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
+#: src/routes/(lists)/search.tsx
 msgid "Clear"
 msgstr "清除"
 
+#: src/components/DialogCloseButton.tsx
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Close"
 msgstr "關閉"
@@ -115,6 +132,35 @@ msgstr "含有個人意見"
 msgid "contains true information"
 msgstr "含有正確訊息"
 
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Copied"
+msgstr "已複製"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Copied to clipboard!"
+msgstr "已複製到剪貼簿！"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Copy"
+msgstr "複製"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Copy this list's RSS URL"
+msgstr "複製這個列表的 RSS URL"
+
+#: src/routes/(lists)/-components/CopyFeedDialog.tsx
+msgid "Couldn't copy it. Select the link below and copy it yourself."
+msgstr "無法自動複製，請選取下面的連結手動複製。"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Couldn't copy. Copy the link yourself."
+msgstr "無法複製，請手動複製。"
+
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Couldn't load the subscription link."
+msgstr "訂閱連結載入失敗。"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
 msgid "Custom"
@@ -129,6 +175,10 @@ msgstr "防詐達人"
 msgid "Dubious Messages"
 msgstr "可疑訊息"
 
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Email"
+msgstr "電子郵件訂閱"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to load."
 msgstr "載入失敗。"
@@ -136,6 +186,10 @@ msgstr "載入失敗。"
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to send. Please try again later."
 msgstr "送出失敗，請稍後再試。"
+
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Feedly"
+msgstr "Feedly 訂閱"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Filter"
@@ -161,6 +215,14 @@ msgctxt "disputed message"
 msgid "First reported <0>{0}</0>"
 msgstr "首次回報於 <0>{0}</0>"
 
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "For \"If this\", choose RSS Feed, and paste the Feed URL you copied when it asks for one."
+msgstr "「If this」選擇 RSS Feed，在要填入 Feed URL 的時候貼上剛才複製的 Feed URL"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "For \"Then that\", choose where the news should go. IFTTT will walk you through signing in and setting it up."
+msgstr "「Then that」選擇您要傳送新資訊的平台。IFTTT 會指導您進行必要的登入與設定。"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Format"
 msgstr "格式"
@@ -170,6 +232,14 @@ msgctxt "date range"
 msgid "From"
 msgstr "從"
 
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Get RSS Feed Link"
+msgstr "取得 RSS Feed 連結"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Go to <0>https://ifttt.com/create/<1> (opens in a new tab)</1></0>"
+msgstr "進到 <0>https://ifttt.com/create/<1>（另開新分頁）</1></0>"
+
 #: src/routes/(lists)/-lib.ts
 msgid "Has useful replies"
 msgstr "查核有效"
@@ -178,6 +248,14 @@ msgstr "查核有效"
 #: src/components/ReplyFeedback.tsx
 msgid "Helpful"
 msgstr "有幫助"
+
+#: src/routes/(lists)/hoax-for-you.tsx
+msgid "Hoax for you"
+msgstr "等你來答"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "IFTTT (If this then that) links a trigger (this) to an action (that). You can set it up to send what is new in Cofacts' Dubious Messages, Latest replies or Hoax for you, filtered as you like, to LINE, Slack or Telegram."
+msgstr "IFTTT（If this then that）是能把觸發事件（this）與執行動作（that）串在一起的平台。您可以設定 IFTTT，將您篩選過後 Cofacts「可疑訊息」、「最新查核」或「等你來答」的新資訊，傳到指定的 LINE、Slack 或 Telegram 中。"
 
 #: src/components/ArticleMedia.tsx
 #: src/routes/(lists)/-lib.ts
@@ -205,6 +283,11 @@ msgstr "一週內"
 msgid "invalid request"
 msgstr "不在查證範圍"
 
+#: src/routes/(lists)/replies.tsx
+msgctxt "page heading"
+msgid "Latest replies"
+msgstr "最新查核訊息"
+
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Line Inquery: {totalLineVisits}"
 msgstr "LINE 詢問 {totalLineVisits} 次"
@@ -218,12 +301,15 @@ msgid "Load More"
 msgstr "載入更多"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/ReplyList.tsx
 msgctxt "message list"
 msgid "Load More"
 msgstr "查看更多"
 
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/IftttDialog.tsx
+#: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Loading…"
 msgstr "載入中…"
 
@@ -232,8 +318,18 @@ msgid "Marked as"
 msgstr "被認為"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Message list"
 msgstr "訊息列表"
+
+#: src/routes/(lists)/search.tsx
+msgid "Message or words to search for"
+msgstr "要搜尋的訊息或關鍵字"
+
+#: src/routes/(lists)/search.tsx
+msgctxt "search type"
+msgid "Messages"
+msgstr "訊息"
 
 #: src/routes/(lists)/-lib.ts
 msgid "Most asked"
@@ -248,6 +344,7 @@ msgid "Most recently replied"
 msgstr "最近被查核"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/ReplyList.tsx
 msgid "No messages match these filters."
 msgstr "沒有符合條件的訊息。"
 
@@ -263,6 +360,10 @@ msgstr "還沒有人留下沒幫助的理由。"
 msgid "No preview"
 msgstr "無法預覽"
 
+#: src/routes/(lists)/-components/ReplyList.tsx
+msgid "No replies match these filters."
+msgstr "沒有符合條件的回應。"
+
 #: src/routes/(lists)/-lib.ts
 msgid "No useful reply yet"
 msgstr "尚無有效查核"
@@ -276,9 +377,33 @@ msgstr "沒幫助"
 msgid "Not replied by me"
 msgstr "我沒查過的"
 
+#: src/components/FactCheckReplyTitle.tsx
+msgid "Opinion Sources"
+msgstr "不同意見出處"
+
 #: src/components/ArticleCard.tsx
 msgid "Original message"
 msgstr "訊息原文"
+
+#: src/routes/(lists)/search.tsx
+msgid "Paste a message or type some words"
+msgstr "貼上訊息或輸入關鍵字"
+
+#: src/routes/(lists)/search.tsx
+msgid "Paste a message you received to search the suspicious messages people reported to Cofacts and the fact-check replies from volunteer editors."
+msgstr "Cofacts 真的假的：貼上收到的訊息，搜尋網友回報過的可疑訊息與志工編輯的查核回應。"
+
+#: src/routes/(lists)/search.tsx
+msgid "Paste a message you received, or type some words from it, to find it and its fact-checks."
+msgstr "貼上你收到的訊息，或輸入其中幾個字，找找這則訊息與它的查核回應。"
+
+#: src/routes/report/-lib.ts
+msgid "Paste the link to a message going around to see whether someone has reported it and whether it has a fact-check reply, or ask everyone to look into it."
+msgstr "貼上正在流傳的訊息連結，看看有沒有人回報過、有沒有查核回應，也可以請大家一起查。"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Quick setup"
+msgstr "快速訂閱"
 
 #: src/components/ReactionGroup.tsx
 msgid "Rate this comment"
@@ -300,7 +425,7 @@ msgstr "沒幫助的理由"
 msgid "Reasons people gave"
 msgstr "大家留下的理由"
 
-#: src/components/FactCheckReply.tsx
+#: src/components/FactCheckReplyTitle.tsx
 msgid "References"
 msgstr "資料佐證"
 
@@ -325,9 +450,22 @@ msgstr "多份查核"
 msgid "replies"
 msgstr "回應"
 
+#: src/routes/(lists)/search.tsx
+msgctxt "search type"
+msgid "Replies"
+msgstr "回應"
+
+#: src/routes/(lists)/-components/ReplyList.tsx
+msgid "Reply list"
+msgstr "回應列表"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Report"
 msgstr "檢舉"
+
+#: src/routes/report/-lib.ts
+msgid "Report a suspicious message"
+msgstr "回報可疑訊息"
 
 #: src/components/ReactionGroup.tsx
 msgid "Report this comment"
@@ -351,8 +489,25 @@ msgid "reports"
 msgstr "回報"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"
 msgstr "重試"
+
+#: src/routes/(lists)/-components/CopyFeedDialog.tsx
+msgid "RSS feed link"
+msgstr "RSS Feed 連結"
+
+#: src/routes/(lists)/search.tsx
+msgid "Search"
+msgstr "搜尋"
+
+#: src/routes/(lists)/search.tsx
+msgid "Search in"
+msgstr "搜尋範圍"
+
+#: src/routes/(lists)/search.tsx
+msgid "Search results"
+msgstr "搜尋結果"
 
 #: src/components/ReactionGroup.tsx
 msgid "See Reasons"
@@ -382,6 +537,34 @@ msgstr "排序"
 msgid "Submit"
 msgstr "送出"
 
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Subscribe"
+msgstr "訂閱本頁"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Subscribe to {name} through IFTTT"
+msgstr "透過 IFTTT 訂閱到 {name}"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Subscribe to Hoax for you"
+msgstr "快速訂閱等你來答"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Subscribe to Hoax for you on {name}"
+msgstr "訂閱「等你來答」到 {name}"
+
+#: src/routes/(lists)/hoax-for-you.tsx
+msgid "Suspicious messages on Cofacts that several people reported and that have no good reply yet. Pick one to fact-check."
+msgstr "Cofacts 真的假的：多人回報、還沒有好的查核回應的可疑訊息，等你來查證回應。"
+
+#: src/routes/(lists)/articles.tsx
+msgid "Suspicious messages people reported to Cofacts, with fact-check replies from volunteer editors."
+msgstr "Cofacts 真的假的：網友回報的可疑訊息，以及志工編輯的查核回應。"
+
+#: src/routes/(lists)/replies.tsx
+msgid "Suspicious messages that volunteer editors on Cofacts fact-checked recently, with their replies."
+msgstr "Cofacts 真的假的：志工編輯最近查核的可疑訊息與查核回應。"
+
 #: src/routes/(lists)/-lib.ts
 msgid "Text"
 msgstr "文字"
@@ -397,6 +580,10 @@ msgstr "圖片暫時無法顯示"
 #: src/components/ArticleMedia.tsx
 msgid "This is a video message. Open it to see the original video."
 msgstr "這則是影片訊息，點開查看原始影片"
+
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Through IFTTT to"
+msgstr "透過 IFTTT 訂閱到"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Time"
@@ -419,6 +606,10 @@ msgctxt "TrendPlot"
 msgid "Unknown"
 msgstr "未知來源"
 
+#: src/routes/(lists)/-components/SubscribeMenu.tsx
+msgid "Via Feedrabbit"
+msgstr "透過 Feedrabbit"
+
 #: src/components/ArticleMedia.tsx
 #: src/routes/(lists)/-lib.ts
 msgid "Video"
@@ -427,6 +618,10 @@ msgstr "影片"
 #: src/components/ArticleMedia.tsx
 msgid "Video message"
 msgstr "影片訊息"
+
+#: src/routes/(lists)/-components/IftttDialog.tsx
+msgid "Video: subscribe to {name} through IFTTT"
+msgstr "教學影片：用 IFTTT 訂閱到 {name}"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Views in the past 30 days"

@@ -11,11 +11,12 @@ import {
   toggle,
   toggleStatus,
 } from '../-lib'
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import type { MessageDescriptor } from '@lingui/core'
 
 import type {
   ArticleListSearch,
+  ArticleSort,
   ArticleStatus,
   Period,
 } from '@/lib/search-params'
@@ -43,7 +44,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  ARTICLE_SORTS,
   LOGIN_ONLY_STATUSES,
   MEDIA_TYPES,
   PERIODS,
@@ -51,23 +51,17 @@ import {
 } from '@/lib/search-params'
 import { cn } from '@/lib/utils'
 
-/**
- * 篩選條件 on /articles: Penpot's, plus 無人查核 (`no-reply`) and 我送出的 (`reported-by-me`), which
- * Penpot does not show yet. Order as on rumors-site, 我送出的 last.
- */
-const SHOWN_STATUSES: ReadonlyArray<ArticleStatus> = [
-  'asked-once',
-  'asked-many',
-  'no-reply',
-  'replied-many',
-  'no-useful-reply',
-  'has-useful-reply',
-  'replied-by-me',
-  'not-replied-by-me',
-  'reported-by-me',
-]
-
 export type Topic = { id: string; title: string }
+
+/** The rows of badges: 格式, 篩選條件, 被認為 and 主題. */
+export type BadgeGroup = 'media' | 'status' | 'replyType' | 'topic'
+
+const ALL_BADGE_GROUPS: ReadonlyArray<BadgeGroup> = [
+  'media',
+  'status',
+  'replyType',
+  'topic',
+]
 
 /** A change to the search params, from the latest ones. */
 export type SearchUpdate = (
@@ -75,7 +69,17 @@ export type SearchUpdate = (
 ) => Partial<ArticleListSearch>
 
 type FiltersProps = {
+  /**
+   * The page's search. /replies' search fits this type too: it has the same fields, with fewer
+   * statuses and sorts.
+   */
   search: ArticleListSearch
+  /** The 篩選條件 badges this page offers, in order. */
+  statuses: ReadonlyArray<ArticleStatus>
+  /** The 排序 choices this page offers, in order. None: the page has a fixed order and no 排序. */
+  sorts: ReadonlyArray<ArticleSort>
+  /** The rows of badges this page offers. All four unless a page names fewer. */
+  groups?: ReadonlyArray<BadgeGroup>
   /** 主題's choices. Empty while they load: the 主題 control is then disabled. */
   topics: ReadonlyArray<Topic>
   /**
@@ -100,7 +104,7 @@ type FiltersProps = {
 }
 
 /**
- * The filters of /articles. On desktop, Penpot `Doubious Message-1440`: 時間 and 排序, then rows
+ * The filters of the list pages. On desktop, Penpot `Doubious Message-1440`: 時間 and 排序, then rows
  * of badges (格式, 篩選條件, 被認為) and 主題, applied on click. On mobile, `Doubious
  * Message-Mobile` shows only 時間 and 排序; the other filters are in a panel (Penpot `Latest
  * replies` › `filter=mobile`) opened by a 篩選 button that floats at the bottom right, as on
@@ -108,6 +112,9 @@ type FiltersProps = {
  */
 export function ArticleListFilters({
   search,
+  statuses,
+  sorts,
+  groups = ALL_BADGE_GROUPS,
   topics,
   loggedIn,
   onChange,
@@ -119,7 +126,12 @@ export function ArticleListFilters({
     <>
       {/* Mobile: 時間 and 排序 under the title, with a line under them. */}
       <div className="border-b border-border-subtle pb-spacing-16 md:hidden">
-        <TimeAndSort search={search} onChange={onChange} stretch />
+        <TimeAndSort
+          search={search}
+          sorts={sorts}
+          onChange={onChange}
+          stretch
+        />
       </div>
 
       <section
@@ -127,11 +139,18 @@ export function ArticleListFilters({
         className="hidden flex-col gap-spacing-16 py-spacing-24 md:flex"
       >
         <div className="flex flex-wrap items-center gap-x-spacing-48 gap-y-spacing-16">
-          <TimeAndSort search={search} onChange={onChange} labelled />
+          <TimeAndSort
+            search={search}
+            sorts={sorts}
+            onChange={onChange}
+            labelled
+          />
         </div>
         <hr className="border-border-subtle" />
         <BadgeFilters
           value={search}
+          statuses={statuses}
+          groups={groups}
           onChange={onChange}
           topics={topics}
           loggedIn={loggedIn}
@@ -141,6 +160,8 @@ export function ArticleListFilters({
 
       <MobileFilterPanel
         search={search}
+        statuses={statuses}
+        groups={groups}
         topics={topics}
         loggedIn={loggedIn}
         // Only the panel's own filters: 時間 and 排序 stay as the URL has them now, even if they
@@ -171,14 +192,16 @@ const TIME_LABELS: Record<TimeChoice, MessageDescriptor> = {
   custom: msg({ message: 'Custom', context: 'Time range dropdown' }),
 }
 
-/** 時間 (with the days of a custom range) and 排序. */
+/** 時間 (with the days of a custom range) and 排序, when the page offers one. */
 function TimeAndSort({
   search,
+  sorts,
   onChange,
   labelled = false,
   stretch = false,
 }: {
   search: ArticleListSearch
+  sorts: ReadonlyArray<ArticleSort>
   onChange: (update: SearchUpdate) => void
   /** Desktop shows 時間 / 排序 beside the controls; mobile names them only for screen readers. */
   labelled?: boolean
@@ -259,12 +282,22 @@ function TimeAndSort({
           </Select>
         </div>
 
-        {!stretch && (
-          <SortSelect search={search} onChange={onChange} labelled={labelled} />
+        {sorts.length > 0 && !stretch && (
+          <SortSelect
+            search={search}
+            sorts={sorts}
+            onChange={onChange}
+            labelled={labelled}
+          />
         )}
-        {stretch && (
+        {sorts.length > 0 && stretch && (
           <div className="flex flex-1">
-            <SortSelect search={search} onChange={onChange} stretch />
+            <SortSelect
+              search={search}
+              sorts={sorts}
+              onChange={onChange}
+              stretch
+            />
           </div>
         )}
       </div>
@@ -284,11 +317,13 @@ function TimeAndSort({
 
 function SortSelect({
   search,
+  sorts,
   onChange,
   labelled = false,
   stretch = false,
 }: {
   search: ArticleListSearch
+  sorts: ReadonlyArray<ArticleSort>
   onChange: (update: SearchUpdate) => void
   labelled?: boolean
   stretch?: boolean
@@ -305,7 +340,7 @@ function SortSelect({
         </span>
       )}
       <Select
-        items={ARTICLE_SORTS.map((s) => ({
+        items={sorts.map((s) => ({
           value: s,
           label: t(ARTICLE_SORT_LABELS[s]),
         }))}
@@ -322,7 +357,7 @@ function SortSelect({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {ARTICLE_SORTS.map((s) => (
+          {sorts.map((s) => (
             <SelectItem key={s} value={s}>
               {t(ARTICLE_SORT_LABELS[s])}
             </SelectItem>
@@ -420,12 +455,16 @@ function CustomDays({
  */
 function BadgeFilters({
   value,
+  statuses,
+  groups: shownGroups,
   onChange,
   topics,
   loggedIn,
   layout,
 }: {
   value: ArticleListSearch
+  statuses: ReadonlyArray<ArticleStatus>
+  groups: ReadonlyArray<BadgeGroup>
   onChange: (update: SearchUpdate) => void
   topics: ReadonlyArray<Topic>
   loggedIn: boolean
@@ -435,76 +474,84 @@ function BadgeFilters({
   const Group = layout === 'rows' ? FilterRow : FilterSection
   const loginRequired = (s: ArticleStatus) =>
     !loggedIn && LOGIN_ONLY_STATUSES.includes(s)
-  const groups = [
-    <Group key="type" title={t`Format`}>
-      {MEDIA_TYPES.map((m) => (
-        <Badge
-          key={m}
-          pressed={value.media.includes(m)}
-          onPressedChange={() =>
-            onChange((v) => ({ media: toggle(v.media, m) }))
-          }
-        >
-          {t(MEDIA_TYPE_LABELS[m])}
-        </Badge>
-      ))}
-    </Group>,
-    <Group key="status" title={t`Conditions`}>
-      {SHOWN_STATUSES.map((s) => (
-        <Badge
-          key={s}
-          pressed={value.status.includes(s) && !loginRequired(s)}
-          disabled={loginRequired(s)}
-          onPressedChange={() =>
-            onChange((v) => ({ status: toggleStatus(v.status, s) }))
-          }
-        >
-          {t(STATUS_LABELS[s])}
-        </Badge>
-      ))}
-    </Group>,
-    <Group key="replyType" title={t`Marked as`}>
-      {REPLY_TYPE_OPTIONS.map((o) => (
-        <Badge
-          key={o.value}
-          icon={
-            <StatusIcon
-              type={o.icon}
-              className="size-spacing-16 md:size-spacing-16"
-            />
-          }
-          pressed={value.replyType.includes(o.value)}
-          onPressedChange={() =>
-            onChange((v) => ({ replyType: toggle(v.replyType, o.value) }))
-          }
-        >
-          {t(o.label)}
-        </Badge>
-      ))}
-    </Group>,
-    layout === 'rows' ? (
-      <TopicRow
-        key="topic"
-        selected={value.topic}
-        topics={topics}
-        onChange={(update) => onChange((v) => ({ topic: update(v.topic) }))}
-      />
-    ) : (
-      <FilterSection key="topic" title={t`Topic`} loose>
-        {topics.map((topic) => (
+  const byGroup: Record<BadgeGroup, ReactElement> = {
+    media: (
+      <Group key="media" title={t`Format`}>
+        {MEDIA_TYPES.map((m) => (
           <Badge
-            key={topic.id}
-            pressed={value.topic.includes(topic.id)}
+            key={m}
+            pressed={value.media.includes(m)}
             onPressedChange={() =>
-              onChange((v) => ({ topic: toggle(v.topic, topic.id) }))
+              onChange((v) => ({ media: toggle(v.media, m) }))
             }
           >
-            {topic.title}
+            {t(MEDIA_TYPE_LABELS[m])}
           </Badge>
         ))}
-      </FilterSection>
+      </Group>
     ),
-  ]
+    status: (
+      <Group key="status" title={t`Conditions`}>
+        {statuses.map((s) => (
+          <Badge
+            key={s}
+            pressed={value.status.includes(s) && !loginRequired(s)}
+            disabled={loginRequired(s)}
+            onPressedChange={() =>
+              onChange((v) => ({ status: toggleStatus(v.status, s) }))
+            }
+          >
+            {t(STATUS_LABELS[s])}
+          </Badge>
+        ))}
+      </Group>
+    ),
+    replyType: (
+      <Group key="replyType" title={t`Marked as`}>
+        {REPLY_TYPE_OPTIONS.map((o) => (
+          <Badge
+            key={o.value}
+            icon={
+              <StatusIcon
+                type={o.icon}
+                className="size-spacing-16 md:size-spacing-16"
+              />
+            }
+            pressed={value.replyType.includes(o.value)}
+            onPressedChange={() =>
+              onChange((v) => ({ replyType: toggle(v.replyType, o.value) }))
+            }
+          >
+            {t(o.label)}
+          </Badge>
+        ))}
+      </Group>
+    ),
+    topic:
+      layout === 'rows' ? (
+        <TopicRow
+          key="topic"
+          selected={value.topic}
+          topics={topics}
+          onChange={(update) => onChange((v) => ({ topic: update(v.topic) }))}
+        />
+      ) : (
+        <FilterSection key="topic" title={t`Topic`} loose>
+          {topics.map((topic) => (
+            <Badge
+              key={topic.id}
+              pressed={value.topic.includes(topic.id)}
+              onPressedChange={() =>
+                onChange((v) => ({ topic: toggle(v.topic, topic.id) }))
+              }
+            >
+              {topic.title}
+            </Badge>
+          ))}
+        </FilterSection>
+      ),
+  }
+  const groups = shownGroups.map((g) => byGroup[g])
 
   if (layout === 'sections') return <>{groups}</>
   return (
@@ -653,6 +700,8 @@ const cleared = (search: ArticleListSearch): ArticleListSearch => ({
  */
 function MobileFilterPanel({
   search,
+  statuses,
+  groups,
   topics,
   loggedIn,
   onApply,
@@ -660,6 +709,8 @@ function MobileFilterPanel({
   draftCount,
 }: {
   search: ArticleListSearch
+  statuses: ReadonlyArray<ArticleStatus>
+  groups: ReadonlyArray<BadgeGroup>
   topics: ReadonlyArray<Topic>
   loggedIn: boolean
   onApply: (next: ArticleListSearch) => void
@@ -722,6 +773,8 @@ function MobileFilterPanel({
             <div tabIndex={-1} className="flex-1 overflow-y-auto pb-[68px]">
               <BadgeFilters
                 value={draft}
+                statuses={statuses}
+                groups={groups}
                 onChange={(change) =>
                   setDraft((prev) => prev && { ...prev, ...change(prev) })
                 }

@@ -37,48 +37,65 @@ export function ArticleList({
 }) {
   const { t } = useLingui()
   const shown = items.length
-
-  if (!items.length)
-    return (
-      // Not in Penpot. rumors-site shows an empty list; a sentence says why the page is empty.
-      <p className="py-spacing-48 text-center text-type-body-m text-text-secondary">
-        {t`No messages match these filters.`}
-      </p>
-    )
+  const empty = !shown
 
   return (
     <section
       aria-label={t`Message list`}
-      className="flex flex-col pt-spacing-24 pb-spacing-48 md:pt-spacing-32"
+      className={
+        empty
+          ? 'py-spacing-48'
+          : 'flex flex-col pt-spacing-24 pb-spacing-48 md:pt-spacing-32'
+      }
     >
-      {/* Screen readers hear the count; the design shows none. */}
-      <p className="sr-only" aria-live="polite">
-        <Plural
-          value={totalCount}
-          one={`# message, ${shown} shown`}
-          other={`# messages, ${shown} shown`}
-        />
+      {/* One live region whether or not anything matches: removing it when the list empties
+          would leave a screen reader silent. With results it holds the count, which the design
+          doesn't show. With none it shows why the page is empty (not in Penpot; rumors-site
+          shows an empty list). */}
+      <p
+        aria-live="polite"
+        className={
+          empty ? 'text-center text-type-body-m text-text-secondary' : 'sr-only'
+        }
+      >
+        {empty ? (
+          t`No messages match these filters.`
+        ) : (
+          <Plural
+            value={totalCount}
+            one={`# message, ${shown} shown`}
+            other={`# messages, ${shown} shown`}
+          />
+        )}
       </p>
-      <ul className="flex flex-col gap-spacing-12">
-        {items.map((item) => (
-          <li key={item.id}>
-            <DisputedMessage {...item} now={now} href={`/article/${item.id}`} />
-          </li>
-        ))}
-      </ul>
-      {hasMore && (
-        <Button
-          variant="outline"
-          size="lg"
-          className="mt-spacing-48 self-center"
-          disabled={loadingMore}
-          onClick={onLoadMore}
-        >
-          {loadingMore
-            ? t`Loading…`
-            : // Penpot says 查看更多 here; master's other Load More says 載入更多.
-              t({ message: 'Load More', context: 'message list' })}
-        </Button>
+      {!empty && (
+        <>
+          <ul className="flex flex-col gap-spacing-12">
+            {items.map((item) => (
+              <li key={item.id}>
+                <DisputedMessage
+                  {...item}
+                  now={now}
+                  href={`/article/${item.id}`}
+                />
+              </li>
+            ))}
+          </ul>
+          {hasMore && (
+            <Button
+              variant="outline"
+              size="lg"
+              className="mt-spacing-48 self-center"
+              disabled={loadingMore}
+              onClick={onLoadMore}
+            >
+              {loadingMore
+                ? t`Loading…`
+                : // Penpot says 查看更多 here; master's other Load More says 載入更多.
+                  t({ message: 'Load More', context: 'message list' })}
+            </Button>
+          )}
+        </>
       )}
     </section>
   )

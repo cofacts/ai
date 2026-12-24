@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { getDraft, setDraft } from '../chatDraft'
 import {
   BUSY_NOTICE,
   INITIAL_CHAT_STATE,
@@ -183,6 +184,7 @@ describe('the session feed', () => {
   }
 
   beforeEach(() => {
+    setDraft('s', '')
     qc = new QueryClient()
     vi.stubGlobal('fetch', fetchMock)
     fetchMock.mockReset()
@@ -400,6 +402,78 @@ describe('the session feed', () => {
     expect(await sent).toBe(true)
   })
 
+  test.each([409, 503])(
+    'a send after a stop that fails (%i) leaves the page idle',
+    async (status) => {
+      let releaseStart!: () => void
+      const startGate = new Promise<void>((r) => (releaseStart = r))
+      const feed = openFeed()
+      route([feed.response], {
+        '/api/runs/s/cancel': () => json({ questionStored: true }, 202),
+        '/api/runs/s/start': async () => {
+          await startGate
+          return json({ message: 'no' }, status)
+        },
+      })
+      connect()
+      feed.push(
+        synced(false),
+        started('q', clock),
+        msg(ev('cur', 'model', 'half', { partial: true })),
+      )
+      await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+      await stopRun(qc, 's')
+      const sent = sendChatMessage(qc, 's', 'q2')
+      feed.push(end('cancelled')) // the stopped run's, while the send is out
+      await new Promise((r) => setTimeout(r, 20))
+      releaseStart()
+      expect(await sent).toBe(false)
+      // Nothing runs: no stopped run brought back as streaming.
+      expect(state()?.isStreaming).toBe(false)
+      expect(state()?.live).toBeNull()
+    },
+  )
+
+  test("a reconnect replaying the stopped run's started doesn't undo the stop", async () => {
+    const first = openFeed()
+    const second = openFeed()
+    route([first.response, second.response], {
+      '/api/runs/s/cancel': () => json({ questionStored: false }, 202),
+    })
+    connect()
+    const at = clock
+    first.push(synced(false), started('q', at))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    await stopRun(qc, 's')
+    expect(getDraft('s')).toBe('q')
+    first.close() // the feed drops while the stopped run still settles
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
+    second.push(started('q', at), synced(true))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(state()?.isStreaming).toBe(false)
+    expect(state()?.messages).toEqual([])
+    // A new run's started still counts.
+    second.push(end('cancelled'), started('q2', at + 1))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+  })
+
+  test("the stopped run's end after the next send's 202 doesn't flicker", async () => {
+    const feed = openFeed()
+    route([feed.response], {
+      '/api/runs/s/cancel': () => json({ questionStored: true }, 202),
+      '/api/runs/s/start': () => json({}, 202),
+    })
+    connect()
+    feed.push(synced(false), started('q', clock))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    await stopRun(qc, 's')
+    expect(await sendChatMessage(qc, 's', 'q2')).toBe(true)
+    feed.push(end('cancelled')) // the stopped run's, late
+    await new Promise((r) => setTimeout(r, 20))
+    expect(state()?.isStreaming).toBe(true)
+    expect(state()?.messages.at(-1)?.role).toBe('user')
+  })
+
   test('stop pressed while the start request is in flight cancels the run', async () => {
     let releaseStart!: () => void
     const startGate = new Promise<void>((r) => (releaseStart = r))
@@ -408,16 +482,154 @@ describe('the session feed', () => {
         await startGate
         return json({ invocationId: 'cur' }, 202)
       },
-      '/api/runs/s/cancel': () => json({}, 202),
+      '/api/runs/s/cancel': () => json({ questionStored: true }, 202),
     })
     const sent = sendChatMessage(qc, 's', 'hello')
-    await stopRun('s') // no lock yet: remembered, not sent
+    await stopRun(qc, 's') // no lock yet: remembered, not sent
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/runs/s/start'])
     releaseStart()
     await sent
     expect(fetchMock.mock.calls.map((c) => c[0])).toContain(
       '/api/runs/s/cancel',
     )
+  })
+
+  test("a stop parked for a send that 409s doesn't leave the button stuck", async () => {
+    const feed = openFeed()
+    let releaseStart!: () => void
+    const startGate = new Promise<void>((r) => (releaseStart = r))
+    route([feed.response], {
+      '/api/runs/s/start': async () => {
+        await startGate
+        return json({ message: 'busy' }, 409)
+      },
+      '/api/runs/s/cancel': () => json({ questionStored: true }, 202),
+    })
+    connect()
+    // Another window's run, which this window's send then collides with.
+    feed.push(synced(false), started('other', clock))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    const sent = sendChatMessage(qc, 's', 'hello')
+    await stopRun(qc, 's') // parked until the start answers
+    expect(state()?.stopping).toBe(true)
+    releaseStart()
+    expect(await sent).toBe(false)
+    // The other run still shows, and this window can stop it.
+    expect(state()?.isStreaming).toBe(true)
+    expect(state()?.stopping).toBe(false)
+    expect(fetchMock.mock.calls.map((c) => c[0])).not.toContain(
+      '/api/runs/s/cancel',
+    )
+  })
+
+  test('a stop shows as stopped once the server answers', async () => {
+    let answer!: () => void
+    const cancelGate = new Promise<void>((r) => (answer = r))
+    const feed = openFeed()
+    route([feed.response], {
+      '/api/runs/s/cancel': async () => {
+        await cancelGate
+        return json({ questionStored: true }, 202)
+      },
+    })
+    connect()
+    feed.push(
+      synced(false),
+      started('q', clock),
+      msg(ev('cur', 'model', 'half', { partial: true })),
+    )
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    const stopping = stopRun(qc, 's')
+    expect(state()?.stopping).toBe(true)
+    answer()
+    await stopping
+    // Stopped right away: no need to wait for the run's end.
+    expect(state()?.isStreaming).toBe(false)
+    expect(state()?.stopping).toBe(false)
+    expect(state()?.messages.map((m) => m.isStreaming)).not.toContain(true)
+    // The stopped run's late frames don't bring it back.
+    feed.push(
+      msg(ev('cur', 'model', 'half more', { partial: true })),
+      synced(true),
+    )
+    await new Promise((r) => setTimeout(r, 20))
+    expect(state()?.isStreaming).toBe(false)
+    feed.push(end('cancelled'))
+    await vi.waitFor(() => expect(state()?.live).toBeNull())
+    expect(state()?.isStreaming).toBe(false)
+  })
+
+  test('a stop before ADK stored the question gives its text back', async () => {
+    const feed = openFeed()
+    route([feed.response], {
+      '/api/runs/s/cancel': () => json({ questionStored: false }, 202),
+    })
+    connect()
+    feed.push(synced(false), started('q', clock))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    expect(state()?.messages.map((m) => m.role)).toEqual(['user'])
+    await stopRun(qc, 's')
+    // Off the screen and back in the input box, without the hidden date.
+    expect(state()?.messages).toEqual([])
+    expect(getDraft('s')).toBe('q')
+    expect(state()?.isStreaming).toBe(false)
+    feed.push(end('cancelled'))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(state()?.messages).toEqual([])
+  })
+
+  test('sending right after a stop keeps the new question through the old end', async () => {
+    let releaseStart!: () => void
+    const startGate = new Promise<void>((r) => (releaseStart = r))
+    const feed = openFeed()
+    route([feed.response], {
+      '/api/runs/s/cancel': () => json({ questionStored: false }, 202),
+      // The server waits for the stopped run to let go before answering.
+      '/api/runs/s/start': async () => {
+        await startGate
+        return json({}, 202)
+      },
+    })
+    connect()
+    feed.push(synced(false), started('q', clock))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    await stopRun(qc, 's')
+    const sent = sendChatMessage(qc, 's', 'q2')
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    feed.push(end('cancelled')) // the stopped run's
+    await new Promise((r) => setTimeout(r, 20))
+    expect(state()?.messages.map((m) => m.role)).toEqual(['user'])
+    expect(state()?.isStreaming).toBe(true)
+    releaseStart()
+    expect(await sent).toBe(true)
+  })
+
+  test('a stop after ADK stored the question keeps it on screen', async () => {
+    const feed = openFeed()
+    route([feed.response], {
+      '/api/runs/s/cancel': () => json({ questionStored: true }, 202),
+    })
+    connect()
+    feed.push(synced(false), started('q', clock))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    await stopRun(qc, 's')
+    expect(state()?.messages.map((m) => m.role)).toEqual(['user'])
+    expect(getDraft('s')).toBe('')
+    feed.push(end('cancelled'))
+    await vi.waitFor(() => expect(state()?.live).toBeNull())
+  })
+
+  test('a stop request that fails lets the button work again', async () => {
+    const feed = openFeed()
+    route([feed.response], {
+      '/api/runs/s/cancel': () => json({ message: 'boom' }, 500),
+    })
+    connect()
+    feed.push(synced(false), started('q', clock))
+    await vi.waitFor(() => expect(state()?.isStreaming).toBe(true))
+    await stopRun(qc, 's')
+    expect(state()?.stopping).toBe(false)
+    expect(state()?.isStreaming).toBe(true)
   })
 
   test('503 (shutting down, or Redis down) gives the draft back', async () => {

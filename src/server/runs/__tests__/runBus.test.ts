@@ -66,6 +66,11 @@ class FakeAdk implements AdkAccess {
   abortMarkerDelayMs = 0
   /** Text KeepPartialOnAbortPlugin would put on the marker. */
   abortText: string | null = null
+  /**
+   * How long ADK's setup takes to store the question. Like real ADK, an
+   * abort before then cancels the setup: no question and no marker stored.
+   */
+  questionDelayMs = 0
   constructor(
     public script: Array<Step>,
     public inv = 'e-1',
@@ -78,20 +83,32 @@ class FakeAdk implements AdkAccess {
     if (!store)
       return new Response('{"detail":"Session not found"}', { status: 404 })
     const inv = this.inv
-    clock++
-    store.push({
-      id: `${inv}-user-${clock}`,
-      invocationId: inv,
-      author: 'user',
-      timestamp: ts(),
-      content: newMessage as AdkEvent['content'],
-    })
+    let questionStored = false
+    const storeQuestion = () => {
+      if (signal.aborted) return
+      clock++
+      store.push({
+        id: `${inv}-user-${clock}`,
+        invocationId: inv,
+        author: 'user',
+        timestamp: ts(),
+        content: newMessage as AdkEvent['content'],
+      })
+      questionStored = true
+    }
+    if (this.questionDelayMs) setTimeout(storeQuestion, this.questionDelayMs)
+    else storeQuestion()
     const script = this.script
     const adk = this
     const encoder = new TextEncoder()
     const body = new ReadableStream<Uint8Array>({
       async start(controller) {
         const abort = () => {
+          if (!questionStored) {
+            // Setup cancelled: ADK stores nothing for this run.
+            controller.error(new DOMException('aborted', 'AbortError'))
+            return
+          }
           const storeMarker = () => {
             clock++
             store.push({
@@ -136,11 +153,20 @@ class FakeAdk implements AdkAccess {
   /** How long a state write takes; a slow database. */
   patchDelayMs = 0
 
-  patchState: AdkAccess['patchState'] = async (_u, _s, delta) => {
+  patchState: AdkAccess['patchState'] = async (_u, sessionId, delta) => {
     if (this.patchDelayMs) {
       await new Promise((r) => setTimeout(r, this.patchDelayMs))
     }
     Object.assign(this.state, delta)
+    // Like ADK's PATCH: a user-authored event with only a state delta.
+    clock++
+    this.sessions.get(sessionId)?.push({
+      id: `p-${clock}`,
+      invocationId: `p-${clock}`,
+      author: 'user',
+      timestamp: ts(),
+      actions: { stateDelta: delta },
+    } as AdkEvent)
   }
 }
 
@@ -425,7 +451,7 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
     await readUntil(feed.reader, (f) =>
       datas(f).some((p) => text(p) === 'half'),
     )
-    expect(await bus.cancel(USER, SID)).toBe(true)
+    expect(await bus.cancel(USER, SID)).toBeTruthy()
     const frames = await readUntil(feed.reader, (f) => ends(f).length === 1)
     await feed.close()
     await idle(bus)
@@ -452,7 +478,7 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
       newMessage: msg(),
       token: 't',
     })
-    expect(await bus.cancel(USER, SID)).toBe(true)
+    expect(await bus.cancel(USER, SID)).toBeTruthy()
     const frames = await readUntil(feed.reader, (f) => ends(f).length === 1)
     await feed.close()
     await idle(bus)
@@ -464,6 +490,138 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
     )
     expect(marker).toBeGreaterThanOrEqual(0)
     expect(marker).toBeLessThan(endAt)
+  })
+
+  test('a stop during ADK setup says the question was not stored', async () => {
+    const adk = new FakeAdk([
+      { delay: 2000, event: (inv) => textEvent(inv, 'late', false) },
+    ])
+    adk.questionDelayMs = 300
+    const bus = await makeBus(adk)
+    const feed = await open(bus)
+    await readUntil(feed.reader, synced)
+    await bus.start({
+      userId: USER,
+      sessionId: SID,
+      newMessage: msg(),
+      token: 't',
+    })
+    // Right away: ADK hasn't stored the question yet, and now never will.
+    expect(await bus.cancel(USER, SID)).toEqual({ questionStored: false })
+    const frames = await readUntil(feed.reader, (f) => ends(f).length === 1)
+    await feed.close()
+    await idle(bus)
+    expect(adk.sessions.get(SID)!.some((e) => e.author === 'user')).toBe(false)
+    expect(frames.find(([k]) => k === 'end')?.[1]).toBe('cancelled')
+  })
+
+  test("a state write stored meanwhile isn't taken for the question", async () => {
+    const adk = new FakeAdk([
+      { delay: 5000, event: (inv) => textEvent(inv, 'never', false) },
+    ])
+    adk.patchDelayMs = 200
+    adk.questionDelayMs = 300
+    const bus = await makeBus(adk)
+    // start() waits out the write's lock; ADK stores its state event then.
+    const write = bus.writeState(USER, SID, { title: 'x' })
+    await new Promise((r) => setTimeout(r, 20))
+    await bus.start({
+      userId: USER,
+      sessionId: SID,
+      newMessage: msg(),
+      token: 't',
+    })
+    await write
+    expect(await bus.cancel(USER, SID)).toEqual({ questionStored: false })
+    await idle(bus)
+  })
+
+  test('a start right after a stop waits for the stopped run, not 409', async () => {
+    const adk = new FakeAdk([
+      { delay: 50, event: (inv) => textEvent(inv, 'done', false) },
+    ])
+    adk.questionDelayMs = 300
+    const bus = await makeBus(adk)
+    const other = await makeBus(adk)
+    await bus.start({
+      userId: USER,
+      sessionId: SID,
+      newMessage: msg(),
+      token: 't',
+    })
+    // A run that isn't being stopped still turns a start away.
+    expect(
+      (
+        await other.start({
+          userId: USER,
+          sessionId: SID,
+          newMessage: msg(),
+          token: 't',
+        })
+      ).started,
+    ).toBe(false)
+    expect(await bus.cancel(USER, SID)).toEqual({ questionStored: false })
+    // The stopped run waits for an abort marker that never comes (setup was
+    // cancelled); a start on any process waits for it to let go.
+    adk.questionDelayMs = 0
+    const second = await other.start({
+      userId: USER,
+      sessionId: SID,
+      newMessage: msg(),
+      token: 't',
+    })
+    expect(second.started).toBe(true)
+    await idle(other)
+    await idle(bus)
+  })
+
+  test('a stop after ADK stored the question says so', async () => {
+    const adk = new FakeAdk([
+      { delay: 10, event: (inv) => textEvent(inv, 'half', true) },
+      { delay: 5000, event: (inv) => textEvent(inv, 'never', false) },
+    ])
+    const bus = await makeBus(adk)
+    const feed = await open(bus)
+    await readUntil(feed.reader, synced)
+    await bus.start({
+      userId: USER,
+      sessionId: SID,
+      newMessage: msg(),
+      token: 't',
+    })
+    await readUntil(feed.reader, (f) =>
+      datas(f).some((p) => text(p) === 'half'),
+    )
+    expect(await bus.cancel(USER, SID)).toEqual({ questionStored: true })
+    await readUntil(feed.reader, (f) => ends(f).length === 1)
+    await feed.close()
+    await idle(bus)
+  })
+
+  test('a stop on another process also says whether the question was stored', async () => {
+    const adk = new FakeAdk([
+      { delay: 5000, event: (inv) => textEvent(inv, 'never', false) },
+    ])
+    adk.questionDelayMs = 2000
+    const bus = await makeBus(adk)
+    const other = await makeBus(adk)
+    await bus.start({
+      userId: USER,
+      sessionId: SID,
+      newMessage: msg(),
+      token: 't',
+    })
+    // The lock carries the run's start, so `other` can tell an older
+    // question in the session from this run's.
+    adk.sessions.get(SID)!.unshift({
+      id: 'old',
+      invocationId: 'e-0',
+      author: 'user',
+      timestamp: 1,
+      content: { role: 'user', parts: [{ text: 'older' }] },
+    } as AdkEvent)
+    expect(await other.cancel(USER, SID)).toEqual({ questionStored: false })
+    await idle(bus)
   })
 
   test('cancel on the owner aborts the run and ends it as cancelled', async () => {
@@ -483,7 +641,7 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
     await readUntil(feed.reader, (f) =>
       datas(f).some((p) => text(p) === 'half'),
     )
-    expect(await bus.cancel(USER, SID)).toBe(true)
+    expect(await bus.cancel(USER, SID)).toBeTruthy()
     const frames = await readUntil(feed.reader, (f) => ends(f).length === 1)
     await feed.close()
     await idle(bus)
@@ -510,7 +668,7 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
       token: 't',
     })
     const other = await makeBus(adk)
-    expect(await other.cancel(USER, SID)).toBe(true)
+    expect(await other.cancel(USER, SID)).toBeTruthy()
     await idle(owner)
     expect(await redis.get(cancelKey(USER, SID))).toBeNull()
     expect(adk.sessions.get(SID)!.at(-1)).toMatchObject({
@@ -520,7 +678,7 @@ describe.skipIf(!REDIS_URL)('RunBus (BFF background runs)', () => {
 
   test('cancel with no run is false', async () => {
     const bus = await makeBus(new FakeAdk([]))
-    expect(await bus.cancel(USER, SID)).toBe(false)
+    expect(await bus.cancel(USER, SID)).toBeNull()
   })
 
   test('one feed carries run after run, from any process', async () => {

@@ -1,5 +1,6 @@
 /**
- * Generates the design-token outputs from design/tokens.json (exported from Penpot).
+ * Generates the design-token outputs from design/tokens.json, the only token source (edited by
+ * hand; originally exported from Penpot, which is no longer kept in step).
  *
  *   node scripts/build-tokens.ts          # write the outputs
  *   node scripts/build-tokens.ts --check  # exit 1 if any output is out of date (CI)
@@ -8,7 +9,8 @@
  *   - src/styles/tokens.css            CSS variables (light / dark) + Tailwind @theme
  *   - src/styles/tokens.generated.ts   twMergeTheme for cn()
  *
- * Naming rule: every token keeps its Penpot name; the class is the Tailwind utility + that name.
+ * Naming rule: every token keeps its name from tokens.json; the class is the Tailwind utility +
+ * that name.
  *   surface-raised → bg-surface-raised, text-primary → text-text-primary,
  *   border-control → border-border-control (any color utility takes any color token),
  *   type-body-m → text-type-body-m, spacing-16 → p-spacing-16, RADIUS-5 → rounded-radius-5,
@@ -196,7 +198,7 @@ const primitives = byType('color')
 const header = `/* ⚙️ Generated from ${SOURCE} by scripts/build-tokens.ts — do not edit. Run \`pnpm tokens\`. */`
 
 /**
- * One Tailwind color per semantic token, named exactly like the Penpot token: a plain value if
+ * One Tailwind color per semantic token, named exactly like the token in tokens.json: a plain value if
  * it's fixed, otherwise light-dark(light, dark).
  */
 const colorLine = (name: string) => {

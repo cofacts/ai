@@ -1,10 +1,16 @@
 import { handleAuthExpired } from './authExpired'
 import { sseFrames } from './sse'
 import { UPLOAD_FILENAME_PREFIX } from './adk'
+import { restoreDraft } from './chatDraft'
 import type { SseFrame } from './sse'
 import type { QueryClient } from '@tanstack/react-query'
 import type { AdkEvent, AdkPart, ChatMessage, ToolInvocation } from './adk'
-import type { StartRequest, StartedPayload, SyncedPayload } from './runsApi'
+import type {
+  CancelResult,
+  StartRequest,
+  StartedPayload,
+  SyncedPayload,
+} from './runsApi'
 
 export interface ChatSessionState {
   messages: Array<ChatMessage>
@@ -40,6 +46,12 @@ export interface ChatSessionState {
    * and nothing runs now. Never true while isStreaming.
    */
   interrupted: boolean
+  /**
+   * This window asked the run to stop and the server hasn't answered yet
+   * (the stop waits for a send still on its way), so the stop button shows
+   * it is working instead of looking ignored. Never true unless isStreaming.
+   */
+  stopping: boolean
 }
 
 export const INITIAL_CHAT_STATE: ChatSessionState = {
@@ -52,6 +64,7 @@ export const INITIAL_CHAT_STATE: ChatSessionState = {
   live: null,
   notice: null,
   interrupted: false,
+  stopping: false,
 }
 
 export function chatCacheKey(): readonly ['chat']
@@ -68,6 +81,14 @@ export function chatCacheKey(sessionId?: string) {
 const pendingSends = new Set<string>()
 /** Stop pressed during a send in flight; carried out once the run starts. */
 const pendingStops = new Set<string>()
+/**
+ * Sessions whose run this window stopped and already shows as stopped,
+ * until the run's `end` (or a new run's `started`) comes: the server takes
+ * a moment longer to settle, and the stopped run's late frames must not
+ * bring it back. The value is the stopped run's startedAt, to tell its own
+ * `started` (replayed on a feed reconnect) from a new run's.
+ */
+const stoppedRuns = new Map<string, number | undefined>()
 
 // Messages are only ever appended or have their last entry updated, so a
 // message's position is a stable id: recomputing the screen from events
@@ -123,9 +144,13 @@ function setChat(
       const next = update(prev ?? INITIAL_CHAT_STATE)
       // Asking again only makes sense while nothing runs. E.g. an interrupted
       // run's `end` can arrive while this window's next send is on its way.
-      return next.interrupted && next.isStreaming
-        ? { ...next, interrupted: false }
-        : next
+      if (next.interrupted && next.isStreaming) {
+        return { ...next, interrupted: false }
+      }
+      // Nothing to stop any more.
+      if (next.stopping && !next.isStreaming)
+        return { ...next, stopping: false }
+      return next
     },
   )
 }
@@ -146,6 +171,7 @@ export function rebuildChatState(
     isStreaming: prev.isStreaming,
     error: prev.error,
     notice: prev.notice,
+    stopping: prev.stopping,
   }
   const liveId = live?.invocationId
   const liveSince = liveId ? undefined : live?.startedAt
@@ -214,7 +240,7 @@ export function sendChatMessage(
   text: string,
   files: Array<File> = [],
 ): Promise<boolean> {
-  return trackSend(sessionId, () =>
+  return trackSend(queryClient, sessionId, () =>
     buildAndSend(queryClient, sessionId, text, files),
   )
 }
@@ -254,17 +280,27 @@ function beginSend(queryClient: QueryClient, sessionId: string) {
     error: null,
     notice: null,
     interrupted: false,
+    stopping: false,
   }))
 }
 
 /** Marks a send in flight until `send` has attached (or failed). */
-async function trackSend<T>(sessionId: string, send: () => Promise<T>) {
+async function trackSend<T>(
+  queryClient: QueryClient,
+  sessionId: string,
+  send: () => Promise<T>,
+) {
   pendingSends.add(sessionId)
   try {
     return await send()
   } finally {
     pendingSends.delete(sessionId)
-    pendingStops.delete(sessionId)
+    // A stop parked for a send that started nothing (409, 503, network) was
+    // never sent: the button must work again, e.g. on the other window's
+    // run that a 409 shows.
+    if (pendingStops.delete(sessionId)) {
+      setChat(queryClient, sessionId, (prev) => ({ ...prev, stopping: false }))
+    }
   }
 }
 
@@ -291,7 +327,9 @@ export function retryInterruptedTurn(
   )
   if (parts.length === 0) return
   beginSend(queryClient, sessionId)
-  void trackSend(sessionId, () => sendParts(queryClient, sessionId, parts))
+  void trackSend(queryClient, sessionId, () =>
+    sendParts(queryClient, sessionId, parts),
+  )
 }
 
 async function sendParts(
@@ -310,7 +348,10 @@ async function sendParts(
   // What the screen showed before: put back if this send starts nothing.
   let before: ChatSessionState['live'] = null
   setChat(queryClient, sessionId, (prev) => {
-    before = prev.live
+    // A run this window already shows as stopped is over: if this send
+    // starts nothing, don't put it back as running (its `end` may well have
+    // come and gone while the send was out).
+    before = stoppedRuns.has(sessionId) ? null : prev.live
     return {
       ...applyEventToState(prev, optimistic),
       live: { invocationId: null, sendId, events: [optimistic] },
@@ -376,7 +417,7 @@ async function sendParts(
   }
 
   // The run's `started` frame, then its events, come on the feed.
-  if (pendingStops.has(sessionId)) void requestCancel(sessionId)
+  if (pendingStops.delete(sessionId)) void requestCancel(queryClient, sessionId)
   return true
 }
 
@@ -551,6 +592,7 @@ function applyFrame(
     case 'synced': {
       const { running } = JSON.parse(frame.data) as SyncedPayload
       if (running) {
+        if (stoppedRuns.has(sessionId)) return
         setChat(queryClient, sessionId, (prev) => ({
           ...prev,
           isStreaming: true,
@@ -581,6 +623,12 @@ function applyFrame(
       } catch {
         // keep the defaults: still a run
       }
+      if (stoppedRuns.has(sessionId)) {
+        const stoppedAt = stoppedRuns.get(sessionId)
+        // A reconnect replays the stopped run from its `started`: still over.
+        if (stoppedAt !== undefined && stoppedAt === started.startedAt) return
+        stoppedRuns.delete(sessionId)
+      }
       setChat(queryClient, sessionId, (prev) => {
         const own =
           started.sendId !== undefined && prev.live?.sendId === started.sendId
@@ -601,8 +649,14 @@ function applyFrame(
       return
     }
     case 'end': {
+      stoppedRuns.delete(sessionId)
       setChat(queryClient, sessionId, (prev) => {
-        const next = rebuildChatState(prev, prev.historyEvents, null)
+        // A send right after a stop may be on its way, or already accepted
+        // with its `started` still to come (the stopped run's `end` can
+        // arrive after the new run's 202): keep its question, still running.
+        const ownNext = !!prev.live?.sendId && prev.live.startedAt === undefined
+        const live = ownNext ? prev.live : null
+        const next = rebuildChatState(prev, prev.historyEvents, live)
         return {
           ...next,
           // The stored history can't tell a redeploy or the time limit from
@@ -610,7 +664,8 @@ function applyFrame(
           // end's outcome can, while this window watches.
           interrupted: next.interrupted || frame.data === 'interrupted',
           // This window may already be sending the next message.
-          isStreaming: pendingSends.has(sessionId),
+          isStreaming: pendingSends.has(sessionId) || ownNext,
+          stopping: false,
         }
       })
       // Refresh session list so lastEventTime (written by agent callback) is picked up immediately.
@@ -620,6 +675,17 @@ function applyFrame(
     case 'message': {
       const event = parseEvent(frame.data)
       if (!event) return
+      if (stoppedRuns.has(sessionId)) {
+        // The stopped run's last frames, sent before the abort reached it:
+        // keep complete events for the history, show nothing new.
+        if (!event.partial) {
+          setChat(queryClient, sessionId, (prev) => ({
+            ...prev,
+            historyEvents: withEvent(prev.historyEvents, event),
+          }))
+        }
+        return
+      }
       const fresh = conn.fresh
       conn.fresh = false
       setChat(queryClient, sessionId, (prev) => {
@@ -713,7 +779,10 @@ function withEvent(history: Array<AdkEvent>, event: AdkEvent) {
 }
 
 /** The stop button: asks the server to stop the run. */
-export async function stopRun(sessionId: string) {
+export async function stopRun(queryClient: QueryClient, sessionId: string) {
+  setChat(queryClient, sessionId, (prev) =>
+    prev.isStreaming ? { ...prev, stopping: true } : prev,
+  )
   if (pendingSends.has(sessionId)) {
     // The run has no lock yet, so a cancel now would find nothing.
     pendingStops.add(sessionId)
@@ -721,13 +790,74 @@ export async function stopRun(sessionId: string) {
   }
   // The feed then shows the stopped message and the run's end. 404: it had
   // already ended.
-  await requestCancel(sessionId)
+  await requestCancel(queryClient, sessionId)
 }
 
-function requestCancel(sessionId: string) {
-  return fetch(`/api/runs/${encodeURIComponent(sessionId)}/cancel`, {
-    method: 'POST',
+/**
+ * POST .../cancel. If the stop didn't go through, the button works again.
+ * If ADK hadn't stored the question yet (the stop cancelled the run's
+ * setup), the question leaves the screen and its text goes back to the
+ * input box, to edit and send again.
+ */
+async function requestCancel(queryClient: QueryClient, sessionId: string) {
+  const asked = questionText(
+    queryClient.getQueryData<ChatSessionState>(chatCacheKey(sessionId))?.live,
+  )
+  let result: CancelResult | null = null
+  try {
+    const response = await fetch(
+      `/api/runs/${encodeURIComponent(sessionId)}/cancel`,
+      { method: 'POST' },
+    )
+    if (response.ok) result = (await response.json()) as CancelResult
+  } catch (err) {
+    console.error(`Stop failed for session ${sessionId}:`, err)
+  }
+  if (!result) {
+    setChat(queryClient, sessionId, (prev) => ({ ...prev, stopping: false }))
+    return
+  }
+  // Stopped, as far as this window is concerned: the server still waits for
+  // ADK to settle (up to a few seconds) before the run's `end`, but a send
+  // meanwhile waits for that on the server instead of failing.
+  stoppedRuns.set(
+    sessionId,
+    queryClient.getQueryData<ChatSessionState>(chatCacheKey(sessionId))?.live
+      ?.startedAt,
+  )
+  setChat(queryClient, sessionId, (prev) => {
+    const live =
+      prev.live && !result.questionStored
+        ? {
+            ...prev.live,
+            events: prev.live.events.filter((e) => e.author !== 'user'),
+          }
+        : prev.live
+    const next = rebuildChatState(prev, prev.historyEvents, live)
+    return {
+      ...next,
+      messages: next.messages.map((m) =>
+        m.isStreaming ? { ...m, isStreaming: false } : m,
+      ),
+      isStreaming: false,
+      stopping: false,
+    }
   })
+  if (!result.questionStored && asked) restoreDraft(sessionId, asked)
+}
+
+/** The text of the question at the head of `live`, as the user typed it. */
+function questionText(live: ChatSessionState['live'] | undefined) {
+  const question = live?.events.find((e) => e.author === 'user')
+  return (question?.content?.parts ?? [])
+    .map((p) => p.text)
+    .filter(
+      (t): t is string =>
+        !!t &&
+        !ARTIFACT_PLACEHOLDER.test(t.trim()) &&
+        !t.startsWith(DATE_NOTE_PREFIX),
+    )
+    .join('\n')
 }
 
 /**

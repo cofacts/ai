@@ -31,6 +31,7 @@ function SessionPage() {
     sendMessage,
     retry,
     stopGeneration,
+    isStopping,
     lastReplyDraftId,
   } = useChat({ sessionId })
 
@@ -134,6 +135,7 @@ function SessionPage() {
         <ChatArea
           messages={messages}
           isStreaming={isStreaming}
+          isStopping={isStopping}
           onSendMessage={sendMessage}
           onStop={stopGeneration}
           sessionId={sessionId}

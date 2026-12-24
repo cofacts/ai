@@ -73,7 +73,7 @@ invokes sub-agents wrapped as ADK `AgentTool`s (the writer cannot call built-in 
 | Agent                                        | Role                                                                                                                                                                     |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `ai_writer`                                  | Orchestrator. Triages, extracts claims, coordinates research + verification, drafts the reply. Runs on **Claude Haiku**; text-only.                                      |
-| `ai_investigator`                            | **Discovers** candidate sources via `google_search`.                                                                                                                     |
+| `ai_investigator`                            | **Discovers** candidate sources via `google_search`. Runs on **Gemini 4 Hydrogen**.                                                                                      |
 | `ai_verifier`                                | **Confirms** which source backs which claim, from page text pre-fetched via `url-resolver` plus `url_context`; the only agent that perceives **images / video / audio**. |
 | `ai_proofreader_{kmt,dpp,tpp,minor_parties}` | Role-play Taiwan political perspectives to test the reply's neutrality.                                                                                                  |
 
@@ -119,26 +119,30 @@ callback.
 
 ## Frontend design system
 
-The UI follows the Penpot file **Cofacts-2026** and the designer's accessibility guide. The
+The design lives in code: Storybook is the reference for components and the PR preview for
+pages, together with the designer's accessibility guide. New designs start as sketches (a Penpot
+board, a screenshot or another draft) attached to the issue or PR; the Penpot file
+**Cofacts-2026** holds the original drafts and is no longer kept in step. The
 `cofacts-frontend` skill (`.agents/skills/cofacts-frontend/`) holds the working rules: token →
-class mapping, Penpot MCP recipes, accessibility, file layout, and the data layer. This section
-is only the overview.
+class mapping, Penpot MCP recipes for reading sketches, accessibility, file layout, and the data
+layer. This section is only the overview.
 
-- **Tokens:** `design/tokens.json` (exported from Penpot) is the source. `pnpm tokens` generates
+- **Tokens:** `design/tokens.json` is the only source, edited directly. `pnpm tokens` generates
   `src/styles/tokens.css` (CSS variables + Tailwind `@theme`), `src/styles/tokens.generated.ts`
   (names for `cn()`'s tailwind-merge). Storybook's Tokens page reads `design/tokens.json` directly.
   CI runs `pnpm tokens:check`. Every color token is a Tailwind color named like the
-  Penpot token, so any color utility takes it (`bg-surface-raised`, `text-text-primary`); typography, spacing
+  token in `design/tokens.json`, so any color utility takes it (`bg-surface-raised`, `text-text-primary`); typography, spacing
   and radius keep their names too (`text-type-body-m`, `p-spacing-16`, `rounded-radius-5`);
   Tailwind's default palette, font sizes, radii and shadows are switched off.
 - **Themes:** each semantic token is `light-dark(light, dark)`; `color-scheme` follows
   `prefers-color-scheme` unless `<html data-theme>` forces one. Components never use `dark:`.
 - **Global CSS:** `src/styles/global.css` holds only site-wide rules (tokens, body base, the
   focus ring).
-- **Components:** `src/components/ui/` holds the Penpot Base components (Button, Badge,
+- **Components:** `src/components/ui/` holds the base UI components (Button, Badge,
   Toggle, Input, Checkbox, Switch, RadioGroup, Select); icons (`MaterialIcon`, `BrandIcon`,
   `StatusIcon`) are in `src/components/icons/`; shared Cofacts components such as
-  `FactCheckReplyTitle` live in `src/components/`. Each has a story with `parameters.penpot`.
+  `FactCheckReplyTitle` live in `src/components/`. Each has a story; older ones also link their
+  Penpot component with `parameters.penpot`.
 - **Data:** the browser never calls rumors-api; route files define server functions, and data
   flows through the TanStack Query cache (see the skill's `references/data-layer.md`).
   `src/routes/(lists)/articles.tsx` is the working example; `src/server/cofacts.server.ts`
@@ -152,8 +156,9 @@ is only the overview.
   → decision: [List page URL search params](decisions/20261125-list-page-url-search-params.md).
 - **UI language:** lingui, with English source text as the message id and gettext catalogs in
   `src/locales/` (en, zh-TW, ja), so rumors-site's translations carry over. The root route reads
-  the host (`en.cofacts.tw` → en, `ja.cofacts.tw` → ja, anything else → zh-TW), loads that
-  catalog before the first render, and sets `<html lang>`. Components translate with
+  the host (`en.cofacts.tw` → en, `ja.cofacts.tw` → ja, anything else → zh-TW; a staging host
+  takes a `dev-` prefix, so `dev-en.cofacts.ai` → en), loads that catalog before the first
+  render, and sets `<html lang>`. Components translate with
   `useLingui()` (see the skill's `references/i18n.md`). Why it is built this way:
   [`20261126-lingui-host-locale`](decisions/20261126-lingui-host-locale.md).
 - **Site shell:** `__root.tsx` renders the nav (`SiteNav`, and later the footer) around every
@@ -198,6 +203,13 @@ Every model turn is traced to **Langfuse**; thumbs-up/down feedback is written b
 Langfuse scores (the secret key stays server-side, proxied through the BFF). Trace-driven
 debugging is the team's standard workflow — most decisions here cite the trace that exposed
 the problem.
+
+A second Langfuse project belongs to rumors-api, which writes the AI replies shown in
+`/article/:id`'s AI 自動分析. 👍 / 👎 on those replies are `user-feedback` scores on the
+reply's trace in that project, sent through the BFF with only its public key
+(`RUMORS_LANGFUSE_BASE_URL` / `RUMORS_LANGFUSE_PUBLIC_KEY`, the values rumors-site uses);
+without them the buttons are hidden.
+→ decision: [AI reply votes to rumors-api's Langfuse](decisions/20261211-ai-reply-votes-to-rumors-langfuse.md).
 
 ## Invariant
 

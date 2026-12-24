@@ -9,6 +9,8 @@ import type { ChatMessage } from '@/lib/adk'
 interface ChatAreaProps {
   messages: Array<ChatMessage>
   isStreaming: boolean
+  /** Stop was pressed and the run hasn't ended yet. */
+  isStopping?: boolean
   onSendMessage: (text: string, files: Array<File>) => void | Promise<boolean>
   onStop?: () => void
   sessionId?: string
@@ -19,6 +21,7 @@ interface ChatAreaProps {
 export function ChatArea({
   messages,
   isStreaming,
+  isStopping,
   onSendMessage,
   onStop,
   sessionId,
@@ -94,6 +97,7 @@ export function ChatArea({
         onSend={onSendMessage}
         onStop={onStop}
         isStreaming={isStreaming}
+        isStopping={isStopping}
         key={sessionId} // Reset input when session changes
         sessionId={sessionId}
       />

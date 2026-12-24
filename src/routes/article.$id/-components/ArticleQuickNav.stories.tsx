@@ -8,7 +8,7 @@ const meta = {
   title: 'article/ArticleQuickNav',
   component: ArticleQuickNav,
   parameters: { penpot: { component: 'Layout/ActionPanel' } },
-  args: { items: getQuickNavItems({ replyCount: 3 }) },
+  args: { items: getQuickNavItems({ replyCount: 3, hasAiReply: false }) },
 } satisfies Meta<typeof ArticleQuickNav>
 
 export default meta
@@ -35,9 +35,9 @@ export const Desktop: Story = {
   },
 }
 
-/** No reply yet: AI 自動分析 takes the place after 查核回應. */
-export const NoReply: Story = {
-  args: { items: getQuickNavItems({ replyCount: 0 }) },
+/** With an AI reply: AI 自動分析 takes the place after 查核回應. */
+export const WithAiReply: Story = {
+  args: { items: getQuickNavItems({ replyCount: 0, hasAiReply: true }) },
   play: async ({ canvasElement }) => {
     const nav = within(canvasElement).getByRole('navigation', {
       name: '本頁索引',

@@ -38,7 +38,7 @@ describe('clearUserScopedCache', () => {
     ).toBeUndefined()
   })
 
-  test('resets the message lists, whose 我… filters depend on the session', () => {
+  test('resets the message lists and /search, whose results depend on the session', () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
     })
@@ -48,11 +48,49 @@ describe('clearUserScopedCache', () => {
       pageParams: [undefined],
     })
     queryClient.setQueryData(['CountArticles', search], 3)
+    queryClient.setQueryData(['ListReplies', search], {
+      pages: [{ items: ['mine'] }],
+      pageParams: [undefined],
+    })
+    queryClient.setQueryData(['CountReplies', search], 3)
+    queryClient.setQueryData(['SearchMessages', search], {
+      pages: [{ items: ['mine'] }],
+      pageParams: [undefined],
+    })
+    queryClient.setQueryData(['SearchReplies', search], {
+      pages: [{ items: ['mine'] }],
+      pageParams: [undefined],
+    })
+    queryClient.setQueryData(['CountSearch', search], 3)
 
     clearUserScopedCache(queryClient)
 
-    expect(queryClient.getQueryData(['ListArticles', search])).toBeUndefined()
-    expect(queryClient.getQueryData(['CountArticles', search])).toBeUndefined()
+    for (const key of [
+      'ListArticles',
+      'CountArticles',
+      'ListReplies',
+      'CountReplies',
+      'SearchMessages',
+      'SearchReplies',
+      'CountSearch',
+    ])
+      expect(queryClient.getQueryData([key, search])).toBeUndefined()
+  })
+
+  test("resets each reply's votes, which hold the user's own vote", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
+    })
+    const queryKey = ['ArticleReplyVote', { articleId: 'a', replyId: 'r' }]
+    queryClient.setQueryData(queryKey, {
+      positiveCount: 1,
+      negativeCount: 0,
+      ownVote: 'UPVOTE',
+    })
+
+    clearUserScopedCache(queryClient)
+
+    expect(queryClient.getQueryData(queryKey)).toBeUndefined()
   })
 
   test('leaves unrelated caches untouched', () => {

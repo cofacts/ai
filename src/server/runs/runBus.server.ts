@@ -61,7 +61,7 @@ import { StreamHub } from './streamHub.server'
 import type { RawEntry } from './stream.server'
 import type { Redis, RunEnd } from './keys.server'
 import type { AdkAccess, AdkEvent, RunSseFrame } from './adk.server'
-import type { StartRequest, StartedPayload } from '@/lib/runsApi'
+import type { CancelResult, StartRequest, StartedPayload } from '@/lib/runsApi'
 import { sseFrames } from '@/lib/sse'
 
 interface Run {
@@ -137,6 +137,7 @@ export class RunBus {
       return JSON.parse(raw) as {
         runId?: string
         owner?: string
+        startedAt?: number
         stateWrite?: string
       }
     } catch {
@@ -174,24 +175,34 @@ export class RunBus {
     if (this.closing) throw new RunBusUnavailable('shutting down')
 
     const runId = randomUUID().replaceAll('-', '')
-    const lockValue = JSON.stringify({ runId, owner: this.ownerId })
+    // In the lock so that a cancel on another process can find the run's
+    // question (see cancel()).
+    const startedAt = Date.now() / 1000
+    const lockValue = JSON.stringify({ runId, owner: this.ownerId, startedAt })
     const key = lockKey(userId, sessionId)
-    const deadline = Date.now() + LIMITS.stateWriteLockMs
+    const waitFrom = Date.now()
     while (
       (await this.redis.set(key, lockValue, {
         condition: 'NX',
         expiration: { type: 'PX', value: LIMITS.lockTtlMs },
       })) !== 'OK'
     ) {
-      // A run holds the session: the caller watches that one instead. A
-      // session-state write holds it for a moment: wait it out.
-      if (await this.readRunLock(userId, sessionId)) return { started: false }
-      if (Date.now() > deadline) return { started: false }
+      // A run holds the session: the caller watches that one instead,
+      // unless it is being stopped (it ends within seconds). A session-state
+      // write holds it for a moment. Wait those out.
+      const lock = await this.readRunLock(userId, sessionId)
+      const stopping =
+        !!lock &&
+        (await this.redis.get(cancelKey(userId, sessionId))) === lock.runId
+      if (lock && !stopping) return { started: false }
+      const limit = stopping
+        ? LIMITS.stoppingRunWaitMs
+        : LIMITS.stateWriteLockMs
+      if (Date.now() - waitFrom > limit) return { started: false }
       await new Promise((r) => setTimeout(r, 50))
     }
 
     const controller = new AbortController()
-    const startedAt = Date.now() / 1000
     let response: Response
     try {
       // shutdown() may have begun while we took the lock; it won't see us.
@@ -374,20 +385,54 @@ export class RunBus {
     }
   }
 
-  /** Stops the session's run, wherever it runs. False when there is none. */
-  async cancel(userId: string, sessionId: string) {
+  /**
+   * Stops the session's run, wherever it runs. Null when there is none;
+   * otherwise whether ADK had stored the run's question by then.
+   */
+  async cancel(
+    userId: string,
+    sessionId: string,
+  ): Promise<CancelResult | null> {
+    let startedAt: number
+    let runId: string
     const run = this.runs.get(RunBus.k(userId, sessionId))
     if (run) {
       this.stop(run, 'cancelled')
-      return true
+      startedAt = run.startedAt
+      runId = run.runId
+    } else {
+      const lock = await this.readRunLock(userId, sessionId)
+      if (!lock?.runId) return null
+      // A lock from before startedAt was in it: any question counts.
+      startedAt = lock.startedAt ?? 0
+      runId = lock.runId
     }
-    const lock = await this.readRunLock(userId, sessionId)
-    if (!lock?.runId) return false
-    // Another process owns it; it checks this key every second.
-    await this.redis.set(cancelKey(userId, sessionId), lock.runId, {
+    // Another process holding the run checks this key every second; and a
+    // start on any process sees from it that the run is ending, and waits
+    // for it instead of answering 409.
+    await this.redis.set(cancelKey(userId, sessionId), runId, {
       expiration: { type: 'EX', value: LIMITS.cancelTtlS },
     })
-    return true
+    // ADK stores the question while it sets the run up, before the first
+    // frame; a stop during setup cancels that, and the question is never
+    // stored. Tell the window so it can give the text back to the user.
+    // Read once, right after asking to stop: ADK may still store it a
+    // moment later, and the user then sees the question twice, which is
+    // better than losing it. A failed read counts as not stored, likewise.
+    const stored = await this.adk
+      .sessionEvents(userId, sessionId)
+      .catch(() => null)
+    return {
+      // With content: ADK's state PATCH (a title, "opened") also stores a
+      // user-authored event, with only a state delta, and one can land
+      // after startedAt while start() waits out a state write's lock.
+      questionStored: !!stored?.some(
+        (e) =>
+          e.author === 'user' &&
+          !!e.content?.parts?.length &&
+          (e.timestamp ?? 0) >= startedAt,
+      ),
+    }
   }
 
   /**

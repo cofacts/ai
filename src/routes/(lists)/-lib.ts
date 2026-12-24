@@ -10,14 +10,19 @@ import type {
   ArticleListSearch,
   ArticleSort,
   ArticleStatus,
+  HoaxForYouSearch,
   MediaType,
   Period,
+  ReplyListSearch,
   ReplyType,
+  SearchPageSearch,
 } from '@/lib/search-params'
 import type {
   ArticleTypeEnum,
   ListArticleFilter,
   ListArticleOrderBy,
+  ListReplyFilter,
+  ListReplyOrderBy,
   ReplyTypeEnum,
 } from '@/server/gql/graphql'
 import {
@@ -25,6 +30,8 @@ import {
   LOGIN_ONLY_STATUSES,
   resolveTimeRange,
 } from '@/lib/search-params'
+
+type ReplyListStatus = ReplyListSearch['status'][number]
 
 const REPLY_TYPE_ENUM: Record<ReplyType, ReplyTypeEnum> = {
   rumor: 'RUMOR',
@@ -50,6 +57,7 @@ const ARTICLE_ORDER: Record<ArticleSort, ListArticleOrderBy> = {
 function statusFilter(
   status: ArticleStatus,
   userId: string,
+  forFeed: boolean,
 ): ListArticleFilter {
   switch (status) {
     case 'asked-once':
@@ -69,7 +77,10 @@ function statusFilter(
     case 'not-replied-by-me':
       return { articleRepliesFrom: { userId, exists: false } }
     case 'reported-by-me':
-      return { selfOnly: true }
+      // `selfOnly` reads the session of whoever runs the query, and a feed is fetched by RSS
+      // readers that are not logged in, so a feed names the author. rumors-api's `userId` is a
+      // users-index id, and a user belongs to one app, so `appId` would filter out nothing more.
+      return forFeed ? { userId } : { selfOnly: true }
   }
 }
 
@@ -78,32 +89,135 @@ export type ArticleListVariables = {
   orderBy: Array<ListArticleOrderBy>
 }
 
+/** The filters /articles, /replies and /search share; each page adds its own time field. */
+function sharedFilter(
+  search: Pick<ArticleListSearch, 'replyType' | 'topic'> & {
+    status: ReadonlyArray<ArticleStatus>
+    media?: ArticleListSearch['media']
+  },
+  userId: string | undefined,
+  forFeed: boolean,
+): ListArticleFilter {
+  const filter: ListArticleFilter = {}
+
+  for (const status of search.status) {
+    if (!userId && LOGIN_ONLY_STATUSES.includes(status)) continue
+    Object.assign(filter, statusFilter(status, userId ?? '', forFeed))
+  }
+  if (search.replyType.length)
+    filter.articleReply = {
+      replyTypes: search.replyType.map((t) => REPLY_TYPE_ENUM[t]),
+    }
+  if (search.media?.length)
+    filter.articleTypes = search.media.map((t) => MEDIA_TYPE_ENUM[t])
+  if (search.topic.length) filter.categoryIds = search.topic
+  return filter
+}
+
 /**
  * `ListArticles` variables for /articles. `userId` is the logged-in visitor, or `undefined`:
  * statuses about the visitor (我查核過的…) are then skipped, and only those, as on rumors-site.
  */
 export function articleListVariables(
   search: ArticleListSearch,
-  { userId }: { userId: string | undefined },
+  {
+    userId,
+    forFeed = false,
+  }: { userId: string | undefined; forFeed?: boolean },
 ): ArticleListVariables {
-  const filter: ListArticleFilter = {}
-
-  for (const status of search.status) {
-    if (!userId && LOGIN_ONLY_STATUSES.includes(status)) continue
-    Object.assign(filter, statusFilter(status, userId ?? ''))
-  }
-  if (search.replyType.length)
-    filter.articleReply = {
-      replyTypes: search.replyType.map((t) => REPLY_TYPE_ENUM[t]),
-    }
-  if (search.media.length)
-    filter.articleTypes = search.media.map((t) => MEDIA_TYPE_ENUM[t])
-  if (search.topic.length) filter.categoryIds = search.topic
-
+  const filter = sharedFilter(search, userId, forFeed)
   const createdAt = resolveTimeRange(search)
   if (createdAt) filter.createdAt = createdAt
-
   return { filter, orderBy: [ARTICLE_ORDER[search.sort]] }
+}
+
+/**
+ * `ListArticles` variables for /replies: only messages with at least one reply, and 時間 filters
+ * when they were fact-checked (`repliedAt`). 多份查核 asks for three replies or more, which
+ * replaces the one-reply minimum.
+ */
+export function replyListVariables(
+  search: ReplyListSearch,
+  {
+    userId,
+    forFeed = false,
+  }: { userId: string | undefined; forFeed?: boolean },
+): ArticleListVariables {
+  const filter: ListArticleFilter = {
+    replyCount: { GTE: 1 },
+    ...sharedFilter(search, userId, forFeed),
+  }
+  const repliedAt = resolveTimeRange(search)
+  if (repliedAt) filter.repliedAt = repliedAt
+  return { filter, orderBy: [ARTICLE_ORDER[search.sort]] }
+}
+
+/**
+ * `ListArticles` variables for /hoax-for-you (等你來答), as on rumors-site: messages two or more
+ * people reported that have no reply with more helpful votes than unhelpful ones, most recently
+ * reported first. Only 主題 and 時間 (`createdAt`) can be chosen.
+ */
+export function hoaxForYouVariables(
+  search: HoaxForYouSearch,
+): ArticleListVariables {
+  const filter: ListArticleFilter = {
+    replyRequestCount: { GTE: 2 },
+    hasArticleReplyWithMorePositiveFeedback: false,
+  }
+  if (search.topic.length) filter.categoryIds = search.topic
+  const createdAt = resolveTimeRange(search)
+  if (createdAt) filter.createdAt = createdAt
+  return { filter, orderBy: [ARTICLE_ORDER['last-requested']] }
+}
+
+/**
+ * The keyword as rumors-api `moreLikeThis` takes it: the whole text (the schema caps its length),
+ * of which one term must match, as on rumors-site. People paste a message they received, so this
+ * finds similar messages, not only the exact words.
+ */
+const moreLikeThis = (q: string) => ({ like: q, minimumShouldMatch: '1' })
+
+/**
+ * `ListArticles` variables for /search with `type=messages`, best match first. The text is also
+ * searched by meaning (`embedding`, with rumors-api's default thresholds); rumors-api does that
+ * only for a logged-in visitor and falls back to words otherwise. 時間 filters `createdAt`.
+ */
+export function searchArticleVariables(
+  search: SearchPageSearch,
+  { userId }: { userId: string | undefined },
+): ArticleListVariables {
+  const filter: ListArticleFilter = {
+    moreLikeThis: moreLikeThis(search.q),
+    embedding: {},
+    ...sharedFilter(search, userId, false),
+  }
+  const createdAt = resolveTimeRange(search)
+  if (createdAt) filter.createdAt = createdAt
+  return { filter, orderBy: [{ _score: 'DESC' }] }
+}
+
+export type ReplySearchVariables = {
+  filter: ListReplyFilter
+  orderBy: Array<ListReplyOrderBy>
+}
+
+/**
+ * `ListReplies` variables for /search with `type=replies`, best match first, by words only as on
+ * rumors-site. 被認為 is the type of the reply itself, 我查核過的 lists the visitor's own replies
+ * (skipped without a login), and 時間 filters when the reply was written.
+ */
+export function searchReplyVariables(
+  search: SearchPageSearch,
+  { loggedIn }: { loggedIn: boolean },
+): ReplySearchVariables {
+  const filter: ListReplyFilter = { moreLikeThis: moreLikeThis(search.q) }
+  if (search.replyType.length)
+    filter.types = search.replyType.map((t) => REPLY_TYPE_ENUM[t])
+  if (loggedIn && search.status.includes('replied-by-me'))
+    filter.selfOnly = true
+  const createdAt = resolveTimeRange(search)
+  if (createdAt) filter.createdAt = createdAt
+  return { filter, orderBy: [{ _score: 'DESC' }] }
 }
 
 // Labels, in the order the filters show them; components translate them with `t`. The zh-TW
@@ -112,6 +226,40 @@ export function articleListVariables(
 // 最近被回報 and 最多人回報 are ours, in neither. 篩選條件's 無人查核 is rumors-site's and
 // 我送出的 is from cofacts/ai#183; neither is in Penpot yet. The msgids are rumors-site's where
 // it has the label.
+
+/**
+ * 篩選條件 on /articles: Penpot's, plus 無人查核 (`no-reply`) and 我送出的 (`reported-by-me`), which
+ * Penpot does not show yet. Order as on rumors-site, 我送出的 last.
+ */
+export const ARTICLE_LIST_STATUSES: ReadonlyArray<ArticleStatus> = [
+  'asked-once',
+  'asked-many',
+  'no-reply',
+  'replied-many',
+  'no-useful-reply',
+  'has-useful-reply',
+  'replied-by-me',
+  'not-replied-by-me',
+  'reported-by-me',
+]
+
+/**
+ * 篩選條件 on /replies: the same as /articles without 無人查核 (every message here has a reply)
+ * and 我送出的.
+ */
+export const REPLY_LIST_STATUSES: ReadonlyArray<ReplyListStatus> =
+  ARTICLE_LIST_STATUSES.filter(
+    (s): s is ReplyListStatus => s !== 'no-reply' && s !== 'reported-by-me',
+  )
+
+/** 篩選條件 on /search: /articles' when searching messages, only 我查核過的 when searching replies. */
+export const SEARCH_STATUSES: Record<
+  SearchPageSearch['type'],
+  ReadonlyArray<ArticleStatus>
+> = {
+  messages: ARTICLE_LIST_STATUSES,
+  replies: ['replied-by-me'],
+}
 
 export const MEDIA_TYPE_LABELS: Record<MediaType, MessageDescriptor> = {
   text: msg`Text`,
