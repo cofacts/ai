@@ -6,6 +6,7 @@ import lineQrcodeImg from '../-images/line-qrcode.webp'
 import { NAV_LINKS } from '@/components/SiteNav'
 import { textFieldFocusClassName } from '@/components/ui/input'
 import { useLocale } from '@/lib/i18n/useLocale'
+import { MAX_KEYWORD_LENGTH } from '@/lib/search-params'
 import { cn } from '@/lib/utils'
 
 // rumors-site constants/searchKeywords.js: the suggestions under the box, zh-TW on the zh-TW
@@ -83,6 +84,8 @@ export function SectionCanDo() {
               id="landing-search"
               name="q"
               rows={4}
+              // The search is a GET, so a longer text would make too long a URL; /search has the same limit.
+              maxLength={MAX_KEYWORD_LENGTH}
               className={cn(
                 textFieldFocusClassName,
                 'mb-spacing-4 w-full resize-none rounded-radius-5 bg-transparent text-type-heading-s font-normal text-text-primary min-[960px]:text-type-heading-m',
