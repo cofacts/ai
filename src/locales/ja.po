@@ -9,6 +9,20 @@ msgstr ""
 msgid " (opens in a new tab)"
 msgstr "（新しいタブで開きます）"
 
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "\"(Hoax) for you\" section compiles contents that have been reported over twice but yet to have validated checking responses. On the left side of each piece of content is the current count of responses and number of times it has been reported that shows how many people want to authenticate this content."
+msgstr "「リプライしてみましょう」セクションには、2回以上報告され、まだ有効な検証リプライがない情報がまとめられています。各情報の左側には、現在のリプライ数と報告回数（その情報の真偽を知りたい人数）が表示されます。"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "\"Replies\" section lists all volunteer editors' reviews to fact-checking responses, you can filter information pieces with the tags as follows:\n"
+"\"No useful reply yet\": This labels the pieces of information that may lack validated high-quality responses. We recommend this tag as a start of searching.\n"
+"\"Asked many times\": This labels the suspicious messages that are trending among requests for fact-checking.\n"
+"\"Replied many times\": This labels the suspicious messages that have been responded to and reviewed a lot."
+msgstr "「最新のリプライ」セクションには、他のボランティア編集者による検証リプライが一覧表示されます。以下のフィルターで絞り込むことができます：\n"
+"「まだ有効なリプライはありません」：まだユーザーに評価された質の高いリプライがない情報です。まずここから探すことをおすすめします。\n"
+"「人気の報告」：多くのユーザーが真偽を知りたがっている疑わしい情報です。\n"
+"「人気のリプライ」：多くの編集者がリプライ・議論している疑わしい情報です。"
+
 #: src/components/FactCheckReplyTitle.tsx
 msgid "{author} thinks it contains misinformation"
 msgstr "{author} さんは間違いの情報が含まれていると考えています"
@@ -67,10 +81,34 @@ msgstr "Cofacts について"
 msgid "Advanced"
 msgstr "詳細設定"
 
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "After reading the response, if you regard it as a substantial content, please click like on the bottom left to vote up the response. In LINE, the bot will also inquire if a response is helpful. You can choose \"Yes\" to keep a good response helping more people! If you feel the response can be done better, please help fix it and respond with a new comment of yours."
+msgstr "検証リプライを読み終えて内容がしっかりしていると思ったら、左下の「役に立った」を押してください。LINEでもボットが役に立ったかどうかを尋ねます。「はい」を選ぶと、良いリプライがより多くの人の役に立つようになります。内容が十分でないと感じたら、修正して新しいリプライを投稿してください。"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "After selecting the content you are checking, you can look for questionable points to be checked."
+msgstr "検証する情報を選んだら、まずどの部分が検証すべき点なのかを分析しましょう。"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "After tagging, write a brief note on which part in the content \"contains true information\", \"contains misinformation\", or \"contains personal perspective\". The note will be shown to users via our chatbot. We suggest clarifying false and true parts, or perspectives of the content in the first paragraph and elaborating in following paragraphs if more explanations are required."
+msgstr "分類を選んだら、情報の中のどの部分に「間違いの情報が含まれています」「個人の意見が含まれています」「正しい情報が含まれています」があるかを簡潔に書いてください。この文章はチャットボットで表示されるため、最初の段落で結論を明確に述べ、さらに説明が必要な場合は段落を分けて詳しく書くことをおすすめします。"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "After the checking process, please write down the result, presenting reader-friendly response following the suggested format."
+msgstr "検証が終わったら、推奨フォーマットに沿って読みやすい検証結果を作成してください。"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
 msgid "All"
 msgstr "全て"
+
+#: src/routes/(guide)/about.tsx
+msgid "All of the source code and fact-checking replies are open and transparent to everyone. Cofacts encourage every citizen to contribute and collaborate; there would be no limit or qualification restriction in Cofacts fact-checking platform."
+msgstr "ソースコードから検証リプライまで、すべてが公開され誰もが平等にアクセスできます。誰でも貢献でき、資格や制限もありません。"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Analyze the content"
+msgstr "転送された情報を分析する"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Anonymous user"
@@ -79,6 +117,10 @@ msgstr "匿名ユーザー"
 #: src/components/ReplyFeedback.tsx
 msgid "Anything else you'd like to add?"
 msgstr "ほかに付け加えたいことはありますか？"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Are there any examples for reference?"
+msgstr "参考にできる例はありますか？"
 
 #: src/routes/(lists)/-lib.ts
 msgid "Asked many times"
@@ -102,6 +144,14 @@ msgstr "美玉姨"
 msgid "Bust Hoaxes"
 msgstr "デマを検証します"
 
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Cast your up votes whenever you pass by. Keep up on voting up!"
+msgstr "通りかかったら気軽に「役に立った」を押して応援しましょう！"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Choose \"(Hoax) for you\". It is more blessed to give than to receive, and fact-checking is like standing on the shoulders of giants to look at the world. With your help, false information will be defeated one after another!"
+msgstr "「リプライしてみましょう」を選びましょう。与えることは受けることより幸いであり、検証は巨人の肩の上に立って世界を見ることです。あなたの協力があれば、間違いの情報は一つずつ解明されていきます！"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Choose topics"
 msgstr "トピックを選択"
@@ -112,18 +162,56 @@ msgid "Clear"
 msgstr "クリア"
 
 #: src/components/DialogCloseButton.tsx
+#: src/routes/(guide)/-components/QACard.tsx
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Close"
 msgstr "閉じる"
+
+#: src/routes/(guide)/-components/IntroHero.tsx
+msgctxt "site title"
+msgid "Cofacts"
+msgstr "Cofacts"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgctxt "TrendPlot"
 msgid "Cofacts"
 msgstr "Cofacts"
 
+#: src/routes/(guide)/-components/LineTutorial.tsx
+msgid "Cofacts chatbot would reply this automatically"
+msgstr "チャットボットが自動で返信"
+
+#: src/routes/(guide)/about.tsx
+msgid "Cofacts fact-checking chatbot, combating misinformation by yourself!"
+msgstr "Cofacts 検証チャットボット・デマの見分け方を自分の手に！"
+
+#: src/routes/(guide)/about.tsx
+msgid "Cofacts is a citizen-initiated platform that is not affiliated to any political party or politicians. It opens the results to everyone and encourage crowd collaboration that people contribute their own skills to build a chatbot fact-checking for everyone."
+msgstr "Cofactsは市民発のプラットフォームであり、特定の政党や政治家には属していません。成果はすべて公開・共有されており、誰もが自分のスキルを活かしてチャットボットによる検証の仕組みづくりに参加できます。"
+
 #: src/components/SiteFooter.tsx
 msgid "Cofacts is a collaborative system connecting instant messages and fact-check reports or different opinions together. It's a grass-root effort fighting mis/disinformation in Taiwan."
 msgstr "「Cofacts デマ探偵隊」はインターネット情報及びデマ検証・報告に関する市民協働とリンクするシステムです。デマ情報に対して、一人一人が積極的に参加するような草の根の力で対応策を作り上げるのを目指しています。"
+
+#: src/routes/(guide)/about.tsx
+msgid "Cofacts is an information checking platform operated through crowd collaboration and chatbot to have discrete messages of unknown credibility carefully reviewed and discussed through the joint efforts of the public. Cofacts can respond to users' questions and requests 24/7 via chatbot. Our website displays all the information collected, and each selfless volunteer contributor can check out on their own results."
+msgstr "Cofactsは、クラウドソーシングとチャットボットを活用して事実検証を行うプラットフォームです。真偽が不明な情報をみんなの協力で丁寧に確認・議論できるようにします。チャットボットは24時間いつでも疑問に答え、ウェブサイトでは収集されたすべての情報を公開し、ボランティアが誰でも調査結果を共有できます。"
+
+#: src/routes/(guide)/about.tsx
+msgid "Cofacts is committed to providing a simple solution to help frontline who suffering from misinformation, and news media workers, media literacy educators and journalists focus on their profession."
+msgstr "疑わしい情報の検証を行う最前線の人々や、メディア関係者・教育者が本来の専門分野に集中できるよう、使いやすいツールを提供します。"
+
+#: src/routes/(guide)/about.tsx
+msgid "Cofacts is one of the projects initiated in g0v, a Taiwanese civic technology community, which encourages open source code, collaboration and open data. In 2016, the initiator proposed to develop the main program of the chatbot. With each volunteer's active and enthusiastic contributions in copywriting, developing, fact-checking, and designing, the project has been gradually accumulating results. Further, the value of the project is to encourage citizens to actively contribute to public affairs, and keep the positive, great ideas and energy continuously influencing our society."
+msgstr "Cofactsは、オープンソースとクラウドコラボレーションを推進する台湾のシビックテックコミュニティ「g0v」から始まったプロジェクトの一つです。2016年に発起人がチャットボットの開発を提案し、文章作成、開発、検証、デザインといった各分野のボランティアの自発的な貢献によって少しずつ育ててきました。誰もが公共の領域に力を持ち寄ることを大切にしています。"
+
+#: src/routes/(guide)/about.tsx
+msgid "Cofacts leads in media literacy education and fact-checking skills training. We encourage every individual to do research on information and face misinformation with an active attitude."
+msgstr "メディアリテラシー教育と事実検証のスキル向上を推進し、誰もが自ら調べて多様な意見を議論し、間違いの情報に前向きに向き合えるようにします。"
+
+#: src/routes/(guide)/about.tsx
+msgid "Cofacts originated as an open-source project in 2016. In 2023, the core members of Cofacts established an NGO named Cofacts Association in Taiwan to sustain the Cofacts community."
+msgstr "Cofactsは2016年にオープンソースプロジェクトとして始まりました。2023年にはコアメンバーが台湾で非営利団体「台灣實科協會（Cofacts Association）」を設立し、コミュニティの継続的な運営を行っています。"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Conditions"
@@ -186,6 +274,18 @@ msgctxt "Time range dropdown"
 msgid "Custom"
 msgstr "期間を指定"
 
+#: src/routes/(guide)/-components/QACard.tsx
+msgid "Details"
+msgstr "詳細を見る"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Do you feel fact-checking is too difficult? You can start by reviewing the responses of others."
+msgstr "検証は難しそう？まずは他の人のリプライを確認することから始めましょう！"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Don't worry. Leave your progress in \"Comment\" and let the community continue your work."
+msgstr "あきらめないで。調べた途中経過を「コメントする」に残して、コミュニティのみんなに引き継ぎましょう。"
+
 #: src/components/SiteFooter.tsx
 msgid "Donate to Cofacts"
 msgstr "Cofacts に寄付する"
@@ -199,9 +299,29 @@ msgstr "Dr.Message"
 msgid "Dubious Messages"
 msgstr "怪しい情報"
 
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Each message here was reported by chatbot users and may be in various odd forms, styles with doubtful content. You can try to follow the steps below to analyze your piece."
+msgstr "ここにある情報はすべてチャットボットのユーザーが手動で報告したもので、形式も内容もさまざまです。以下の手順で情報を分解して分析してみましょう。"
+
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Email"
 msgstr "eマガを申し込む"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Enhance accuracy of your checking progress with the filter"
+msgstr "フィルターを活用して検証をさらに正確に"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Evaluating the responses"
+msgstr "リプライを評価する"
+
+#: src/routes/(guide)/-components/LineTutorial.tsx
+msgid "Every volunteer could log in to the Cofacts platform, and submit their fact-checking reports. Volunteers are asked to provide reference and explanation for the fact-checking."
+msgstr "ボランティアは誰でもプラットフォームにログインし、自分の検証結果を投稿できます。投稿時には根拠となる出典や説明を添付する必要があります。"
+
+#: src/routes/(guide)/-components/LineTutorial.tsx
+msgid "Everyone could review the suspicious messages on Cofacts platform, and discuss the fact-checking process and detail."
+msgstr "プラットフォームに登録された疑わしい情報は誰でも閲覧でき、検証の過程や詳細について議論できます。"
 
 #: src/components/SiteFooter.tsx
 msgid "Facebook forum"
@@ -210,6 +330,14 @@ msgstr "Facebook グループ"
 #: src/components/SiteFooter.tsx
 msgid "Fact Check"
 msgstr "デマを検証する"
+
+#: src/routes/(guide)/-components/LineTutorial.tsx
+msgid "Fact checkers would comment fact-checking detail on the platform."
+msgstr "編集者ボランティアがプラットフォームで検証し意見を提供"
+
+#: src/routes/(guide)/-components/LineTutorial.tsx
+msgid "Fact-checking contribution would be seen via Cofacts chatbot for everyone; if you think you could improve the content, you are encouraged to submit a new fact-checking reply."
+msgstr "検証の成果はチャットボットを通じて誰でも確認できるようになります。内容をもっと改善できると思ったら、新しい検証リプライを投稿することもできます。"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to load."
@@ -222,6 +350,16 @@ msgstr "送信できませんでした。しばらくしてからもう一度お
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Feedly"
 msgstr "Feedly を申し込む"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Feeling like fact-checking after learning through evaluating others' responses?\n"
+"First of all, you can look for suspicious contents waiting to be checked from the website; that is, messages that have not been fact-checked, or that have incomplete or inaccurate checking results. These are what the volunteer community needs you to help with!"
+msgstr "他の編集者のリプライを評価してみて、自分でも検証してみたいと思いましたか？\n"
+"まずはウェブサイト上で検証を待っている疑わしい情報、つまりまだ検証されていないものや、過去の検証が不十分・不正確な情報を探しましょう。これらこそコミュニティがあなたの協力を必要としている情報です。"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Fill in the reasons"
+msgstr "理由を記入する"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Filter"
@@ -264,31 +402,108 @@ msgstr "回答しよう"
 msgid "Format"
 msgstr "形式"
 
+#: src/routes/(guide)/about.tsx
+msgid "Free and Open"
+msgstr "自由でオープン"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Friend the chatbot and let it offer solutions to the suspicious messages, scams and fake news you received."
+msgstr "チャットボットを友だち追加して、受け取った疑わしい情報や詐欺・フェイクニュースを確認しましょう。"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Friend the Cofacts chatbot and report as much as you want!"
+msgstr "Cofactsチャットボットと友だちになって、どんどん報告しよう！"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "date range"
 msgid "From"
 msgstr "開始"
 
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Get ready to check information yourself!"
+msgstr "自分で情報を検証する準備をしよう！"
+
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Get RSS Feed Link"
 msgstr "RSS Feed のリンクを取得する"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Go to \"(Hoax) for you\" to find information to be checked."
+msgstr "「リプライしてみましょう」で検証対象の情報を見つける"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Go to <0>https://ifttt.com/create/<1> (opens in a new tab)</1></0>"
 msgstr "<0>https://ifttt.com/create/<1>（新しいタブで開く）</1></0> を開きます"
 
+#: src/routes/(guide)/-components/IntroHero.tsx
+msgid "Guide navigation"
+msgstr "使い方ガイド"
+
 #: src/routes/(lists)/-lib.ts
 msgid "Has useful replies"
 msgstr "有効なリプライあり"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Have you add Cofacts as your friend on LINE? Feel free to ask if you have any questions!"
+msgstr "LINEでCofactsを友だち追加しましたか？気になることがあればいつでも質問できます！"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Help train AI via classification"
+msgstr "分類を追加してAIの学習に協力する"
 
 #: src/components/ReactionGroup.tsx
 #: src/components/ReplyFeedback.tsx
 msgid "Helpful"
 msgstr "役に立った"
 
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Hit the \"Fact-Check\" button to enter the page and see the sources and references attached by the editors, as information source is critical to determining the validity of fact-checking response."
+msgstr "「デマを検証します」ボタンを押すと情報ページが開き、編集者が添付した出典や参考資料を確認できます。質の高いリプライには、出典の妥当性がとても重要です。"
+
 #: src/routes/(lists)/hoax-for-you.tsx
 msgid "Hoax for you"
 msgstr "リプライしてみましょう"
+
+#: src/routes/(guide)/about.tsx
+msgid "How Cofacts was born"
+msgstr "Cofactsはどのように生まれたのか"
+
+#: src/routes/(guide)/about.tsx
+msgid "How does misinformation be fact-checked?"
+msgstr "疑わしい情報はどのように検証されるのか？"
+
+#: src/routes/(guide)/tutorial.tsx
+msgid "How to use Cofacts"
+msgstr "Cofactsの使い方"
+
+#: src/routes/(guide)/-components/IntroHero.tsx
+msgctxt "Tutorial"
+msgid "How to use it?"
+msgstr "使い方は？"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "I really can't find any sources! What should I do?"
+msgstr "どうしても出典が見つかりません！どうすればいいですか？"
+
+#: src/routes/(guide)/tutorial.tsx
+msgctxt "Tutorial"
+msgid "I'd Fact-check"
+msgstr "デマを検証したい"
+
+#: src/routes/(guide)/tutorial.tsx
+msgctxt "Tutorial"
+msgid "I'd Review"
+msgstr "噂を確認したい"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "If you can't find contents you are interested in responding, try the topic filter! Click the topic filter, and the contents tagged by the topic keywords will be listed.\n"
+"Some tags have little relevance to professional realms, such as petition, crowd support, BOLO (be on the lookout), donation, commercial advertising, message scam, etc. There are tags related to public affairs, such as preferential measures, new regulations, publicity of policies, gender issues, China's influence, policy of agriculture, forestry, fishery and animal husbandry. In addition, there are topics like transnational interaction, COVID-19 pandemic and so forth that are waiting for professionals in specific areas to review."
+msgstr "興味のある情報が見つからないときは、トピックフィルターを使ってみましょう。クリックすると、そのトピックに関連する情報が表示されます。\n"
+"署名・寄付・商業広告・メッセージ詐欺など専門知識があまりいらないテーマや、優遇措置・新法規・政策広報・ジェンダー問題・農林水畜産政策などの公共課題、さらに国際関係やCOVID-19など専門家の確認を待っているテーマもあります。"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "If you don't have a clue, you can refer to the section of \"Supplementary Notes from Reporters\" to see if the reporters have shared their views on the contents, or even extra information."
+msgstr "手がかりがつかめないときは、「報告者からの補足説明」セクションを確認してみましょう。報告者が自分の見解や途中まで調べた資料を共有していることがあります。"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "IFTTT (If this then that) links a trigger (this) to an action (that). You can set it up to send what is new in Cofacts' Dubious Messages, Latest replies or Hoax for you, filtered as you like, to LINE, Slack or Telegram."
@@ -319,6 +534,26 @@ msgstr "1ヵ月以内"
 msgid "In 1 Week"
 msgstr "1週間以内"
 
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "In addition, some messages may be truncated or incomplete. These may be texts referred from other chatbots that are cut due to technical limitations on word counts."
+msgstr "また、途中で切れていたり不完全だったりする情報もあります。これは他のチャットボットから転送された際、技術的な文字数制限でカットされた可能性があります。"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "In Cofacts, a message request is considered valid if the message is actually being forwarded among chatrooms in LINE."
+msgstr "Cofactsでは、LINEのチャットルーム間で実際に転送されている情報を「検証の範囲内」とみなします。"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "In this situation, you can utilize Facebook or Google as well to find the full texts."
+msgstr "このような場合も、FacebookやGoogleを使って全文を探すことができます。"
+
+#: src/routes/(guide)/about.tsx
+msgid "In what scenarios can Cofacts help you?"
+msgstr "Cofactsはどんなときに役立つの？"
+
+#: src/routes/(guide)/about.tsx
+msgid "Instant fact-checking tool"
+msgstr "即座に使える検証ツール"
+
 #: src/components/SiteFooter.tsx
 msgid "Introduction"
 msgstr "プログラムについて"
@@ -327,6 +562,10 @@ msgstr "プログラムについて"
 #: src/routes/(lists)/-lib.ts
 msgid "invalid request"
 msgstr "検証の範囲外"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Is it a valid request?"
+msgstr "これは検証の範囲内ですか？"
 
 #: src/components/SiteFooter.tsx
 msgid "Language"
@@ -337,6 +576,10 @@ msgctxt "page heading"
 msgid "Latest replies"
 msgstr "最新のリプライ"
 
+#: src/routes/(guide)/about.tsx
+msgid "Learn how to use Cofacts"
+msgstr "Cofactsの使い方を詳しく見る"
+
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Line Inquery: {totalLineVisits}"
 msgstr "LINE での質問 {totalLineVisits} 回"
@@ -344,6 +587,10 @@ msgstr "LINE での質問 {totalLineVisits} 回"
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Line Inquiry"
 msgstr "LINE での質問"
+
+#: src/routes/(guide)/-components/LineTutorial.tsx
+msgid "LINE screen for {stepTitle}"
+msgstr "{stepTitle}のLINE画面"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Load More"
@@ -362,9 +609,25 @@ msgstr "もっと見る"
 msgid "Loading…"
 msgstr "読み込み中…"
 
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Log in to the Cofacts website. Welcome to join the largest fact-checking community! Let's contribute to civic technology."
+msgstr "Cofactsのウェブサイトにログインして、事実検証コミュニティに参加しましょう！シビックテックに一緒に貢献できます。"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Log in to the website or browse and check on LINE"
+msgstr "ウェブサイトにログイン、またはLINEで検証を閲覧"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Look for suspicious articles that may require further fact-checking"
+msgstr "検証が必要な疑わしい情報を探す"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Marked as"
 msgstr "このように認定されます"
+
+#: src/routes/(guide)/about.tsx
+msgid "Media Literacy"
+msgstr "メディアリテラシー"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
@@ -396,6 +659,10 @@ msgstr "最近報告された順"
 #: src/routes/(lists)/-lib.ts
 msgid "Most recently replied"
 msgstr "最近検証された順"
+
+#: src/routes/(guide)/-components/LineTutorial.tsx
+msgid "Next image"
+msgstr "次の画像"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
@@ -431,6 +698,14 @@ msgstr "役に立たなかった"
 msgid "Not replied by me"
 msgstr "まだリプライしていない"
 
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Now start to defeat rumors. The website of enriched information is waiting for you"
+msgstr "さあ、検証を始めましょう。ウェブサイト上の情報があなたを待っています。"
+
+#: src/routes/(guide)/about.tsx
+msgid "On the other hand, for people who are used to fact-checking online news, checking all of suspicious LINE messages they receive is very time-consuming. Collaborative fact-checking database is like a jointly edited note. You can leave a response to whatever you fact-check and review in the note, so that when others receive the same message and want to check it, they do not have to start from scratch. Therefore, for people who are accustomed to and willing to do fact-checking and embrace diverse voices, a collaborative rumor-defying database can help them avoid repeated, consuming process."
+msgstr "一方で、ネット上のニュースを普段から調べている人にとって、転送されてくるLINEの情報を毎回一から検証するのは非常に時間がかかります。協働型の検証データベースは共同編集ノートのようなものです。調べたことをリプライとして残しておけば、同じ情報を受け取った他の人がゼロから調べ直す必要がなくなります。こうして、異なる意見に触れながら検証したい人の手間を大きく減らすことができます。"
+
 #: src/components/FactCheckReplyTitle.tsx
 msgid "Opinion Sources"
 msgstr "異なる意見の情報源"
@@ -455,6 +730,46 @@ msgstr "受け取った情報を貼り付けるか、その一部を入力する
 msgid "Paste the link to a message going around to see whether someone has reported it and whether it has a fact-check reply, or ask everyone to look into it."
 msgstr "広まっている情報のリンクを貼り付けて、すでに報告されているか、検証リプライがあるかを確認できます。みんなに検証を依頼することもできます。"
 
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Paste the links of information and list your reference in the \"Reference\" or \"Opinion Sources\" column, then your response is good to go!"
+msgstr "「情報源」または「異なる意見の情報源」欄に見つけたリンクを貼り付ければ、リプライの完成です！"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Please assign tags of categories, \"contains true information\", \"contains misinformation\", or \"contains personal perspective\" to the content based on your findings.\n"
+"If your research result proves that the content includes false information, you can mark it as \"contains misinformation\".\n"
+"While your findings show personal perspectives divergent from the original, you can tag the content as \"contains personal perspective\".\n"
+"Finally, if the fact-checking result demonstrates that the content presents valid information, you can mark it as \"contains true information\"."
+msgstr "調査結果に基づいて、「正しい情報が含まれています」「間違いの情報が含まれています」「個人の意見が含まれています」のいずれかを選んでください。\n"
+"内容に誤りがあることを示す資料が見つかった場合は「間違いの情報が含まれています」を選びます。\n"
+"見つけた資料の多くが元の情報とは異なる個人の意見である場合は「個人の意見が含まれています」を選びます。\n"
+"そして、内容が正しいと確認できた場合は「正しい情報が含まれています」を選びます。"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Please click \"Comment\", put the information and materials you have found so far there, and briefly share the parts you could not find.\n"
+"The \"Response Count\" will increase after you send the supplement then attract other editors to view, so the community members can start from the supplementary materials you shared to finish remaining fact-checking process!"
+msgstr "「コメントする」を開き、これまでに見つけた資料を貼り付け、調べられなかった部分も簡単に共有してください。\n"
+"補足を送信すると「報告回数」が増え、他の編集者の目に留まりやすくなり、あなたの共有した資料から検証を引き継いでもらえます！"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Please refer to the Social Media Fact-checking tips & tricks provided by PTS News Lab Taiwan"
+msgstr "台湾公共テレビ（PTS）ニュースラボによるSNSファクトチェックのヒントを参考にしてください："
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Pointless contents found? Get to the context first!"
+msgstr "文脈がわからない？まずは背景を調べよう！"
+
+#: src/routes/(guide)/-components/LineTutorial.tsx
+msgid "Previous image"
+msgstr "前の画像"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Provide sources and reference"
+msgstr "出典・参考資料を添える"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Provide the validated points you have checked on to communicate with the public on why the message contains false information, how readers can view and evaluate it from specific angles, and attach the source of information and reference you found to show your care and respect for fact-checking. Try to converse with sincerity and honesty when faced with questions from reporters and the public."
+msgstr "検証で確認した根拠を書き、なぜその情報が間違いの情報を含んでいると考えられるのか、どのような視点で評価できるのかをわかりやすく伝えてください。また、見つけた出典や参考資料を添付して、誠実かつ丁寧に情報に向き合っていることを示しましょう。"
+
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Quick setup"
 msgstr "かんたん設定"
@@ -478,6 +793,14 @@ msgstr "役に立たなかった理由"
 #: src/components/ReplyFeedback.tsx
 msgid "Reasons people gave"
 msgstr "寄せられた理由"
+
+#: src/routes/(guide)/-components/LineTutorial.tsx
+msgid "Received doubtful messages from social platform"
+msgstr "SNSで疑わしい情報を受け取る"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Refer to the existing resources"
+msgstr "既存の補足や資料を参考にする"
 
 #: src/components/FactCheckReplyTitle.tsx
 msgid "References"
@@ -552,9 +875,17 @@ msgstr "報告"
 msgid "Retry"
 msgstr "再試行"
 
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Reviews of information on Cofacts are collaborated by contributors from all over the world and free of charge. However, the fact-checking results may not necessarily be correct or complete all the time. That is why the project requires the role of editor to review the checking results to select responses of high quality. To novice editors, they may learn how others fact-check on rumors through the review process."
+msgstr "Cofactsの検証は、世界中のボランティア編集者の無償の協力によって成り立っています。ただし、検証結果が常に正確で完全とは限りません。そのため、編集者同士でリプライを評価し、質の高い検証結果を選び出す仕組みが必要です。初心者の方にとっても、他の人の検証方法を学ぶ良い機会になります。"
+
 #: src/routes/(lists)/-components/CopyFeedDialog.tsx
 msgid "RSS feed link"
 msgstr "RSS フィードのリンク"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Scan QR code to add @cofacts to contact"
+msgstr "QRコードをスキャンして @cofacts を友だち追加"
 
 #: src/routes/(lists)/search.tsx
 msgid "Search"
@@ -564,9 +895,17 @@ msgstr "検索"
 msgid "Search in"
 msgstr "検索対象"
 
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Search keywords and graphics to prepare for responding"
+msgstr "キーワードや画像検索でリプライの材料を集める"
+
 #: src/routes/(lists)/search.tsx
 msgid "Search results"
 msgstr "検索結果"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Searching responses waiting to be reviewed"
+msgstr "確認待ちのリプライを探す"
 
 #: src/routes/terms.tsx
 msgid "See <0>GitHub</0> for other revisions of the user agreement."
@@ -576,9 +915,25 @@ msgstr "ユーザー規約の過去の版は <0>GitHub</0> で確認できます
 msgid "See Reasons"
 msgstr "理由を見る"
 
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Select response category"
+msgstr "リプライの分類を選ぶ"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Select topics of interest"
+msgstr "興味のあるトピックを選ぶ"
+
 #: src/components/FactCheckReply.tsx
 msgid "Share"
 msgstr "シェア"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Share the information you find!"
+msgstr "見つけた情報を共有しよう！"
+
+#: src/routes/(guide)/-components/LineTutorial.tsx
+msgid "Share this message to Cofacts"
+msgstr "疑わしい情報をCofactsに共有する"
 
 #: src/components/ExpandableText.tsx
 msgid "Show Less"
@@ -592,6 +947,10 @@ msgstr "全文を読む"
 msgid "Show results"
 msgstr "結果を表示"
 
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Some messages are very short and clueless yet reported by many users, indicating that the contents may not be spams out of several single users."
+msgstr "とても短くて文脈がわかりにくいのに、多くの人から報告されている情報があります。これは単なるいたずらや誤入力ではない可能性が高いことを意味します。"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Sort by"
 msgstr "並び替え"
@@ -600,9 +959,17 @@ msgstr "並び替え"
 msgid "Source Code"
 msgstr "ソースコード"
 
+#: src/routes/(guide)/-components/QACard.tsx
+msgid "Step {stepNo}"
+msgstr "ステップ {stepNo}"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Submit"
 msgstr "送信"
+
+#: src/routes/(guide)/-components/LineTutorial.tsx
+msgid "Submit to Cofacts database & fact-checking platform"
+msgstr "Cofactsのデータベース・検証プラットフォームに登録"
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Subscribe"
@@ -632,6 +999,14 @@ msgstr "Cofacts に報告された怪しい情報と、ボランティア編集�
 msgid "Suspicious messages that volunteer editors on Cofacts fact-checked recently, with their replies."
 msgstr "Cofacts のボランティア編集者が最近検証した怪しい情報と、そのリプライ。"
 
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Take a look at how many people reported the message. If there is only one person, it may be a test message the user typed in on their own, which will never be requested again by another user. If this is the case, mark this message a \"invalid request\". You can also mark commercial advertisements as \"invalid requests\" as we do not need to help in advertising businesses."
+msgstr "何人が報告したかを確認してみましょう。1人だけであれば、ユーザーが自分で入力したテスト送信で、他の人から再び検索されることはないかもしれません。その場合は「検証の範囲外」とマークできます。また、商業広告も「検証の範囲外」としてマークできます。"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Take a look at how others do fact-checking may help you write good quality responses."
+msgstr "他の人がどのように検証しているかを見てみると、質の高いリプライを書くヒントになります。"
+
 #: src/routes/(lists)/-lib.ts
 msgid "Text"
 msgstr "テキスト"
@@ -640,17 +1015,55 @@ msgstr "テキスト"
 msgid "Thanks for your feedback"
 msgstr "フィードバックありがとうございます"
 
+#: src/routes/(guide)/about.tsx
+msgid "The core idea of this project is to make diverse voices easier to be listened to. We believe that fact-checking contents corresponding to rumors on the Internet, personal opinions and following reply articles are all \"diverse voices\". A person may believe online rumors because they have not been exposed to diverse voices, or are unwilling to reach to different voices. However, even if a person is willing to reach diverse voices, the threshold for actions remains very high."
+msgstr "このプロジェクトの核となる考え方は、「多様な声」をもっと届きやすくすることです。ネット上の噂に対する検証記事や、個人の意見に対するリプライはすべて「多様な声」だと考えています。人が噂を信じてしまうのは、多様な声に触れる機会がない、あるいは触れたくないからかもしれません。しかし、たとえ知りたいと思っていても、そのためのハードルはまだ高いのが現状です。"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "The first step is to select \"Contains false information\""
+msgstr "まずは「間違いの情報が含まれています」を選ぶところから"
+
 #: src/components/ArticleMedia.tsx
 msgid "The image can't be shown right now."
 msgstr "現在、画像を表示できません。"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "The step is to compile and present the materials and findings that you have been put efforts in.\n"
+"We advise writing clear responses in the suggested format to help the chatbot and Cofacts users easily read and understand your fact-checking results."
+msgstr "一生懸命集めた資料と調査結果を整理して伝える段階です。\n"
+"チャットボットやCofactsのユーザーが検証結果を一目で理解できるよう、推奨フォーマットに沿ってわかりやすく書くことをおすすめします。"
 
 #: src/routes/terms.tsx
 msgid "The user agreement of the Cofacts website, covering copyright, disputes over content, and privacy and personal data."
 msgstr "Cofacts のウェブサイトのユーザー規約です。著作権、内容に関する異議申し立て、プライバシーと個人情報について定めています。"
 
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "There are many clues left by previous fact-checkers, or reporters who requested fact-checking) on the website. Vote up the clues you find helpful, such as image source, relevant fact-checking information, other useful reference, to applaud for the efforts! If you find information that may be helpful for fact-checking, click the report button to submit your findings."
+msgstr "ウェブサイトには、以前の検証者や情報を報告した人が残した多くの手がかりがあります。画像の出典や検証情報、役立つ参考資料などがあれば「役に立った」を押して応援しましょう。また、自分で役立つ情報を見つけたときは報告ボタンから共有できます。"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "There is a filter in the lower right corner and a small monthly calendar on the left for time setting to help you target varied categories of contents, such as \"recent\", \"within a specified time range\", \"most frequently asked\", \"latest response\", and messages related to specific topics. You can choose whichever you want."
+msgstr "右下にフィルターがあり、左には期間を指定できるカレンダーがあります。「最近」「指定期間内」「報告が多い順」「最近検証された順」や特定トピックに関連する情報など、目的に合わせて自由に絞り込めます。"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "There is a magnifying glass in the upper right corner of the website. Paste the message you received or the keywords on your mind next to the magnifying glass to find information you care about!"
+msgstr "ウェブサイトの右上に虫眼鏡アイコンがあります。その横に受け取った情報や気になるキーワードを貼り付ければ、関連する資料を検索できます。"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "These parts are usually what users of Cofacts would like to check on, or triggers for them to share online contents. Take these as a starting point to plan on what types of information you are providing to appease and assist the recipients. This approach may be helpful for you to grasp the critical points and respond to users effectively, especially when encountering long contents, or strong personal opinions."
+msgstr "こうした部分は、まさにCofactsのユーザーが確認したい点であり、情報を拡散してしまうきっかけになりやすいところです。ここを出発点として、受け取った人の不安や感情に寄り添える情報を考えてみましょう。特に長文や強い個人意見を含む情報では、要点を素早くつかむのに役立ちます。"
+
 #: src/components/ArticleMedia.tsx
 msgid "This is a video message. Open it to see the original video."
 msgstr "動画です。開いて元の動画をご覧ください。"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "This is the world's first chatbot capable of fact-checking and supports open source code. Send it any questionable messages you found. Add the bot as your friend and receive its welcoming messages. Cofacts wants to be your good friend!"
+msgstr "これは世界初の、噂を検証できるオープンソースのチャットボットです。疑わしい情報を見つけたら何でも送ってみてください。友だち追加するとウェルカムメッセージが届きます。Cofactsはあなたの良き相談相手になりたいと思っています！"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "This type of information is probably shared with videos or images in communication apps but left without other original content elements, because currently Cofacts does not support reporting images and videos. Still, you can copy and paste the text part to the Facebook or other search tools to see if any users had publicly shared relevant graphics and texts, trying to get close to the context of the reported materials."
+msgstr "このような情報は、メッセンジャーアプリ上で動画や画像と一緒に共有されている可能性が高いです（現在のCofactsは画像や動画の報告に対応していないため、本文だけが残ります）。テキスト部分をFacebookや他の検索ツールに貼り付けて、関連する画像や投稿が公開されていないか探してみましょう。"
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Through IFTTT to"
@@ -672,15 +1085,33 @@ msgstr "トピック"
 msgid "Total Visit: {totalVisits}"
 msgstr "閲覧 {totalVisits} 回"
 
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Try to raise a few points in the content that may arouse your emotions if you were to receive the message."
+msgstr "受け取ったときに感情を揺さぶられるポイントを挙げてみる"
+
 #: src/components/SiteFooter.tsx
 msgctxt "App layout"
 msgid "Tutorial"
 msgstr "利用方法"
 
+#: src/routes/(guide)/tutorial.tsx
+msgid "Tutorial categories"
+msgstr "チュートリアルの分類"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Under the suspicious messages, find and select \"Share\" on the right to share the response to help your friends.\n"
+"Choose login in the upper right corner! Will you be the next Wow-rrior contributing a sky-high volume of up votes?"
+msgstr "疑わしい情報の下の右側にある「シェア」から、検証リプライを友だちにシェアできます。\n"
+"右上からログインしましょう！あなたも次の「役に立った」達人になれるかもしれません。"
+
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgctxt "TrendPlot"
 msgid "Unknown"
 msgstr "不明な情報源"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Use \"Comment\" function"
+msgstr "「コメントする」機能を使う"
 
 #: src/components/SiteFooter.tsx
 #: src/routes/terms.tsx
@@ -708,6 +1139,22 @@ msgstr "動画：IFTTT で {name} に購読する方法"
 msgid "Views in the past 30 days"
 msgstr "過去 30 日間のグラフ"
 
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Vote, supplement, and show your curiosity"
+msgstr "評価して、補足し、好奇心を共有しよう"
+
+#: src/routes/(guide)/about.tsx
+msgid "Wanna help elders or friends who can’t fact-check information? Let the chatbot check them for you!"
+msgstr "情報の検証が難しい家族や友だちを助けたい？チャットボットに確認してもらおう！"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "We have a collaborative note \"Editor's Fantastic Journey\" that records the cases shared by editors in the past. You can refer to how these editors analyzed and wrote responses when faced with varied types of information and contents."
+msgstr "過去の編集者たちが共有した事例をまとめた共同ノート《編輯的奇幻旅程》があります。さまざまな種類の情報に対してどのように分析し、リプライを作成したかの参考にできます。"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "We need your help on the way developing our artificial intelligence. Click \"Add Category\" to have messages going through the first-round of classification processing. Also, you can take a look at the contents to see if you can check on the pieces of information."
+msgstr "AIの開発にはあなたの協力が必要です。「おススメの分類」をクリックすると、情報が最初の分類処理に進みます。あわせて本文を読んで、検証に協力できそうかも確認してみてください。"
+
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Web Visit"
 msgstr "ウェブ閲覧"
@@ -720,9 +1167,70 @@ msgstr "ウェブ閲覧 {totalWebVisits} 回"
 msgid "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
 msgstr "過去 30 日間のウェブ閲覧は {totalWebVisits} 回、LINE での質問は {totalLineVisits} 回"
 
+#: src/routes/(guide)/about.tsx
+msgid "What is Cofacts"
+msgstr "Cofactsとは"
+
+#: src/routes/(guide)/about.tsx
+msgid "What is Cofacts core value?"
+msgstr "Cofactsのコアバリューは？"
+
+#: src/routes/(guide)/-components/IntroHero.tsx
+msgctxt "Tutorial"
+msgid "What is Cofacts?"
+msgstr "Cofactsとは？"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "When receiving a suspicious message on your PC, search on the Cofacts website."
+msgstr "パソコンで疑わしい情報を受け取ったら、ウェブサイトで検索しよう"
+
+#: src/routes/(guide)/-components/LineTutorial.tsx
+msgid "While a lot of instant messages are disseminated among our friends' chatroom, you might feel confused whether the information is fake or not."
+msgstr "家族や友人のチャットルームでたくさんの情報が共有されますが、その内容が本当なのかわからず戸惑うことがあります。"
+
+#: src/routes/(guide)/about.tsx
+msgid "Who we are"
+msgstr "私たちについて"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Why do you think it is not useful?"
 msgstr "役に立たなかったと思う理由を教えてください。"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "Write a reader-friendly response with our template"
+msgstr "テンプレートに沿って読みやすいリプライを書く"
+
+#: src/routes/(guide)/-components/LineTutorial.tsx
+msgid "You are encouraged to share the suspicious message to Cofacts chatbot, Cofacts chatbot would help you submit the misinformation to Cofacts fact-checking platform for receiving similar fact-check reports."
+msgstr "疑わしい情報はCofactsチャットボットに共有しましょう。チャットボットがその情報を検証プラットフォームに報告し、似た検証リプライがないか確認します。"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "You can help others troubled by fake news by supplementing checking materials, voting good to evaluate responses and showing your support for efforts in tackling misinformation."
+msgstr "検証資料の補足や、「役に立った」の評価、間違いの情報に向き合う取り組みへの応援を通じて、困っている他の人を助けられます。"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "You can paste it in the search box and always get relevant materials."
+msgstr "検索ボックスに貼り付ければ、いつでも関連する資料を見つけられます。"
+
+#: src/routes/(guide)/-content/bustHoaxes.ts
+msgid "You can react to others' checking responses with \"Vote Up\" and \"Vote Down\". Through the collaborative evaluation, good quality responses will gradually surface and be exposed to more users. Please leave your reasons of determining a response as of good or poor quality in the evaluation process. You can click \"Read More Reasons\" to read the comments left by others."
+msgstr "他の人の検証リプライには「役に立った」「役に立たなかった」で評価できます。みんなの評価を通じて、質の高いリプライが次第に上へ表示され、より多くのユーザーに届きます。評価の際には良い・良くないと感じた理由を残してください。「理由を見る」をクリックすると他の人のコメントも読めます。"
+
+#: src/routes/(guide)/about.tsx
+msgid "You think that the messages you\n"
+"received may be fake"
+msgstr "受け取った情報が\n"
+"偽物かもしれないと思ったら"
+
+#: src/routes/(guide)/about.tsx
+msgid "You want to do research on false information."
+msgstr "間違いの情報を研究したい"
+
+#: src/routes/(guide)/about.tsx
+msgid "You would like to absorb novel knowledge\n"
+"and see what topics are popular recently"
+msgstr "新しい知識を吸収して\n"
+"最近話題のトピックを知りたい"
 
 #: src/routes/(lists)/-lib.ts
 msgid "Zero replies"
