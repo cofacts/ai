@@ -50,7 +50,7 @@ const articles: Array<TutorialArticle> = [
         content: [
           {
             type: 'text',
-            data: msg`"(Hoax) for you" section compiles contents that have been reported over twice but yet to have validated checking responses. On the left side of each piece of content is the current count of responses and number of times it has been reported that shows how many people want to authenticate this content.`,
+            data: msg`"(Hoax) for you" section compiles contents that have been reported over twice but yet to have validated checking responses. Each one shows its current count of responses and the number of times it has been reported, which is how many people want to authenticate it.`,
           },
           {
             type: 'image',
@@ -104,7 +104,7 @@ const articles: Array<TutorialArticle> = [
           },
           {
             type: 'text',
-            data: msg`This type of information is probably shared with videos or images in communication apps but left without other original content elements, because currently Cofacts does not support reporting images and videos. Still, you can copy and paste the text part to the Facebook or other search tools to see if any users had publicly shared relevant graphics and texts, trying to get close to the context of the reported materials.`,
+            data: msg`This type of information is probably shared with videos or images in communication apps but only the text was reported. You can copy and paste the text part to the Facebook or other search tools to see if any users had publicly shared relevant graphics and texts, trying to get close to the context of the reported materials.`,
           },
           {
             type: 'image',

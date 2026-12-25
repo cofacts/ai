@@ -10,8 +10,8 @@ msgid " (opens in a new tab)"
 msgstr "（另開新分頁）"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
-msgid "\"(Hoax) for you\" section compiles contents that have been reported over twice but yet to have validated checking responses. On the left side of each piece of content is the current count of responses and number of times it has been reported that shows how many people want to authenticate this content."
-msgstr "「等你來答」頁面彙整了被回報兩次以上、而且尚無有效查核的訊息。每則訊息左邊有目前的查核回應數、以及被回報了幾次（亦即有幾個人想知道這則訊息的真實性）。"
+msgid "\"(Hoax) for you\" section compiles contents that have been reported over twice but yet to have validated checking responses. Each one shows its current count of responses and the number of times it has been reported, which is how many people want to authenticate it."
+msgstr "「等你來答」頁面彙整了被回報兩次以上、而且尚無有效查核的訊息。每則訊息都會列出目前的查核回應數、以及被回報了幾次（亦即有幾個人想知道這則訊息的真實性）。"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "\"Replies\" section lists all volunteer editors' reviews to fact-checking responses, you can filter information pieces with the tags as follows:\n"
@@ -99,8 +99,8 @@ msgid "Advanced"
 msgstr "進階設定"
 
 #: src/routes/(guide)/-content/checkRumors.ts
-msgid "After reading the response, if you regard it as a substantial content, please click like on the bottom left to vote up the response. In LINE, the bot will also inquire if a response is helpful. You can choose \"Yes\" to keep a good response helping more people! If you feel the response can be done better, please help fix it and respond with a new comment of yours."
-msgstr "看完了查核回應之後，覺得訊息言之有物就幫回應在左下按個讚。在LINE中，機器人也會問你是不是有幫助到你喔，選擇「是」，讓好的回應可以繼續幫助更多人！如果他回得不好，請你幫忙修正他，自己回一個新的。"
+msgid "After reading the response, if you regard it as a substantial content, please click like to vote up the response. In LINE, the bot will also inquire if a response is helpful. You can choose \"Yes\" to keep a good response helping more people! If you feel the response can be done better, please help fix it and respond with a new comment of yours."
+msgstr "看完了查核回應之後，覺得訊息言之有物就幫回應按個讚。在LINE中，機器人也會問你是不是有幫助到你喔，選擇「是」，讓好的回應可以繼續幫助更多人！如果他回得不好，請你幫忙修正他，自己回一個新的。"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "After selecting the content you are checking, you can look for questionable points to be checked."
@@ -624,7 +624,7 @@ msgstr "如果一眼找不到有興趣回答的訊息，那麼試試主題篩選
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "If you don't have a clue, you can refer to the section of \"Supplementary Notes from Reporters\" to see if the reporters have shared their views on the contents, or even extra information."
-msgstr "如果沒有頭緒，可以參考一下「回報者的補充說明」的區塊，看看回報者是否有分享自己對這則訊息的看法、或甚至是查到一半的資料唷。"
+msgstr "如果沒有頭緒，可以參考一下「網友回報補充」的區塊，看看回報者是否有分享自己對這則訊息的看法、或甚至是查到一半的資料唷。"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "IFTTT (If this then that) links a trigger (this) to an action (that). You can set it up to send what is new in Cofacts' Dubious Messages, Latest replies or Hoax for you, filtered as you like, to LINE, Slack or Telegram."
@@ -809,6 +809,10 @@ msgstr "最近被回報"
 #: src/routes/(lists)/-lib.ts
 msgid "Most recently replied"
 msgstr "最近被查核"
+
+#: src/routes/(guide)/-content/checkRumors.ts
+msgid "Narrow the search results by time and topic. You can also go to \"Dubious Messages\" to filter by format, or to sort by \"Most asked\" or \"Most recently replied\"."
+msgstr "搜尋結果可以再用時間和主題縮小範圍。你也可以到「可疑訊息」頁面，依格式篩選，或改成依「最多人回報」、「最近被查核」排序。"
 
 #: src/routes/(guide)/-components/LineTutorial.tsx
 msgid "Next image"
@@ -1232,12 +1236,8 @@ msgid "The user agreement of the Cofacts website, covering copyright, disputes o
 msgstr "Cofacts 真的假的網站的使用者條款，包含著作權、資料爭議申訴、隱私及個人資料等規範。"
 
 #: src/routes/(guide)/-content/checkRumors.ts
-msgid "There are many clues left by previous fact-checkers, or reporters who requested fact-checking) on the website. Vote up the clues you find helpful, such as image source, relevant fact-checking information, other useful reference, to applaud for the efforts! If you find information that may be helpful for fact-checking, click the report button to submit your findings."
-msgstr "網站內有許多前人（或收到訊息提報出來的人）留下的線索，如果這則線索很有幫助（附上圖片來源、提供查證資訊、提供其他有用的情報），給他一個讚！或是你自己找到了可以幫助大家的情報，按下回報，提供更多有用的資料。"
-
-#: src/routes/(guide)/-content/checkRumors.ts
-msgid "There is a filter in the lower right corner and a small monthly calendar on the left for time setting to help you target varied categories of contents, such as \"recent\", \"within a specified time range\", \"most frequently asked\", \"latest response\", and messages related to specific topics. You can choose whichever you want."
-msgstr "右下角有篩選器、左邊也有小月曆可以設定時間，幫助你找到「最近」的、「指定時間範圍內」的、「最多人回報」、「最近被查核」，跟特定主題相關的可疑訊息，各種分類任你選擇。"
+msgid "There are many clues left by previous fact-checkers, or reporters who requested fact-checking on the website. Vote up the clues you find helpful, such as image source, relevant fact-checking information, other useful reference, to applaud for the efforts! If you find information that may be helpful for fact-checking, share your findings in \"Comment\"."
+msgstr "網站內有許多前人（或收到訊息提報出來的人）留下的線索，如果這則線索很有幫助（附上圖片來源、提供查證資訊、提供其他有用的情報），給他一個讚！或是你自己找到了可以幫助大家的情報，在「補充想法」提供更多有用的資料。"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "There is a magnifying glass in the upper right corner of the website. Paste the message you received or the keywords on your mind next to the magnifying glass to find information you care about!"
@@ -1256,8 +1256,8 @@ msgid "This is the world's first chatbot capable of fact-checking and supports o
 msgstr "這是世界上第一個具備查證謠言能力又支持開放原始碼的聊天機器人，遇到任何可疑的訊息都可以直接發給他。把它當成你最好的朋友加入好友後會有歡迎通知，機器人想要跟你當超級好朋友！"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
-msgid "This type of information is probably shared with videos or images in communication apps but left without other original content elements, because currently Cofacts does not support reporting images and videos. Still, you can copy and paste the text part to the Facebook or other search tools to see if any users had publicly shared relevant graphics and texts, trying to get close to the context of the reported materials."
-msgstr "這類訊息在通訊軟體裡，很可能是跟著影片、圖片一起分享的，只是 Cofacts 目前還不支援回報圖片與影片。此時，我們可以把文字貼去 Facebook 的搜尋，看看是不是有人公開分享相關圖文，試著把脈絡找回來。"
+msgid "This type of information is probably shared with videos or images in communication apps but only the text was reported. You can copy and paste the text part to the Facebook or other search tools to see if any users had publicly shared relevant graphics and texts, trying to get close to the context of the reported materials."
+msgstr "這類訊息在通訊軟體裡，很可能是跟著影片、圖片一起分享的，只是回報的人只傳了文字。此時，我們可以把文字貼去 Facebook 的搜尋，看看是不是有人公開分享相關圖文，試著把脈絡找回來。"
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Through IFTTT to"

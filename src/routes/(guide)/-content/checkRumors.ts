@@ -39,7 +39,7 @@ const articles: Array<TutorialArticle> = [
         content: [
           {
             type: 'text',
-            data: msg`There is a filter in the lower right corner and a small monthly calendar on the left for time setting to help you target varied categories of contents, such as "recent", "within a specified time range", "most frequently asked", "latest response", and messages related to specific topics. You can choose whichever you want.`,
+            data: msg`Narrow the search results by time and topic. You can also go to "Dubious Messages" to filter by format, or to sort by "Most asked" or "Most recently replied".`,
           },
           {
             type: 'image',
@@ -52,7 +52,7 @@ const articles: Array<TutorialArticle> = [
   {
     title: msg`Vote, supplement, and show your curiosity`,
     subTitle: msg`You can help others troubled by fake news by supplementing checking materials, voting good to evaluate responses and showing your support for efforts in tackling misinformation.`,
-    content: msg`There are many clues left by previous fact-checkers, or reporters who requested fact-checking) on the website. Vote up the clues you find helpful, such as image source, relevant fact-checking information, other useful reference, to applaud for the efforts! If you find information that may be helpful for fact-checking, click the report button to submit your findings.`,
+    content: msg`There are many clues left by previous fact-checkers, or reporters who requested fact-checking on the website. Vote up the clues you find helpful, such as image source, relevant fact-checking information, other useful reference, to applaud for the efforts! If you find information that may be helpful for fact-checking, share your findings in "Comment".`,
     subContent: [
       {
         title: msg`Help train AI via classification`,
@@ -79,7 +79,7 @@ const articles: Array<TutorialArticle> = [
         content: [
           {
             type: 'text',
-            data: msg`After reading the response, if you regard it as a substantial content, please click like on the bottom left to vote up the response. In LINE, the bot will also inquire if a response is helpful. You can choose "Yes" to keep a good response helping more people! If you feel the response can be done better, please help fix it and respond with a new comment of yours.`,
+            data: msg`After reading the response, if you regard it as a substantial content, please click like to vote up the response. In LINE, the bot will also inquire if a response is helpful. You can choose "Yes" to keep a good response helping more people! If you feel the response can be done better, please help fix it and respond with a new comment of yours.`,
           },
           {
             type: 'image',
