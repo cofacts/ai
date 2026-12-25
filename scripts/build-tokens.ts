@@ -209,8 +209,8 @@ const colorLine = (name: string) => {
     : `  --color-${name}: light-dark(${light}, ${dark});`
 }
 
-/** For browsers without light-dark(): the light or dark value of each token that flips. */
-const fallbackLines = (theme: TokenSet, indent: string) =>
+/** The light or dark value of each token that flips. */
+const flippingLines = (theme: TokenSet, indent: string) =>
   semanticNames
     .filter((name) => !isFixed(name))
     .map(
@@ -228,39 +228,42 @@ ${primitives.map(([n, t]) => `  --${n}: ${String(t.$value)};`).join('\n')}
 
 /*
  * Each semantic color in @theme holds both its Light and Dark value; light-dark() picks one from
- * color-scheme, which follows the OS setting (prefers-color-scheme) unless <html data-theme>
- * forces it. Components never pick light or dark themselves.
+ * color-scheme, which follows the OS setting (prefers-color-scheme) unless data-theme forces it
+ * (below). Components never pick light or dark themselves.
  */
 :root {
   color-scheme: light dark;
 }
 
+/*
+ * Fallback for browsers without light-dark() (Safari / iOS before 17.5, including LINE's in-app
+ * browser there): the same values, picked by media query instead.
+ */
+@supports not (color: light-dark(#000, #fff)) {
+  :root {
+${flippingLines(Light, '    ')}
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+${flippingLines(Dark, '      ')}
+    }
+  }
+}
+
+/*
+ * data-theme forces a theme on <html> or on one part of a page. It sets the values themselves:
+ * the build compiles light-dark() into variables that are resolved once, on :root, so a
+ * color-scheme further down the page would not change them. After the fallback, to win over it.
+ */
 [data-theme='light'] {
   color-scheme: light;
+${flippingLines(Light, '  ')}
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-}
-
-/*
- * Fallback for browsers without light-dark() (Safari / iOS before 17.5, including LINE's in-app
- * browser there): the same values, picked by media query and data-theme instead.
- */
-@supports not (color: light-dark(#000, #fff)) {
-  :root {
-${fallbackLines(Light, '    ')}
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) {
-${fallbackLines(Dark, '      ')}
-    }
-  }
-
-  [data-theme='dark'] {
-${fallbackLines(Dark, '    ')}
-  }
+${flippingLines(Dark, '  ')}
 }
 
 /* static: emit every variable, including those read only from JS (var(--color-…) in a style prop). */

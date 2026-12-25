@@ -26,7 +26,7 @@ export const NAV_LINKS = {
   articles: { label: '可疑訊息', href: '/articles' },
   replies: { label: '最新查核', href: '/replies' },
   hoaxForYou: { label: '等你來答', href: '/hoax-for-you' },
-  ai: { label: '問問 AI', href: '/' },
+  ai: { label: '問問 AI', href: '/ai' },
   tutorial: { label: '使用教學', href: 'https://cofacts.tw/tutorial' },
   about: { label: '關於', href: 'https://cofacts.tw/about' },
   contact: { label: '聯絡我們', href: 'mailto:cofacts@googlegroups.com' },

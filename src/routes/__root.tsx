@@ -73,7 +73,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         },
         {
           rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap',
+          href: 'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap',
         },
         {
           rel: 'stylesheet',
@@ -176,14 +176,11 @@ function RootNav() {
  * /articles/:id still mark their section as current.
  */
 function currentNavKey(pathname: string): SiteNavProps['current'] {
-  // Cofacts AI still lives at / and /session/* until Track 5 moves it to /ai.
-  if (pathname === '/' || pathname.startsWith('/session/')) return 'ai'
   return (Object.keys(NAV_LINKS) as Array<keyof typeof NAV_LINKS>).find(
     (key) => {
       const { href } = NAV_LINKS[key]
       return (
         href.startsWith('/') &&
-        href !== '/' &&
         (pathname === href || pathname.startsWith(`${href}/`))
       )
     },
