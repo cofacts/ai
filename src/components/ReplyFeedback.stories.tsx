@@ -431,6 +431,12 @@ export const ReasonsLoadMore: Story = {
     const body = await reasonsOpen(canvasElement)
     const list = await body.findByRole('region', { name: '有幫助的理由' })
 
+    // Opening the popover moves the focus to its first tab, sometimes after the list is drawn.
+    // Wait for that, or it takes the focus back after the press below.
+    await waitFor(() =>
+      expect(body.getByRole('tab', { name: '有幫助 100' })).toHaveFocus(),
+    )
+
     await expect(within(list).getAllByRole('listitem')).toHaveLength(10)
     await userEvent.click(body.getByRole('button', { name: '載入更多' }))
     await expect(within(list).getAllByRole('listitem')).toHaveLength(12)
