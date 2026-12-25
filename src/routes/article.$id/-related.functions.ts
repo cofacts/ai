@@ -180,7 +180,9 @@ export const voteAiReply = createServerFn({ method: 'POST' })
     const response = await fetch(new URL('/api/public/ingestion', baseUrl), {
       method: 'POST',
       headers: {
-        Authorization: `Basic ${Buffer.from(`${publicKey}:`).toString('base64')}`,
+        // `Bearer` is Langfuse's scheme for a public key alone, as its web SDK
+        // sends it; `Basic` needs the secret key too and gets a 401 without it.
+        Authorization: `Bearer ${publicKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({

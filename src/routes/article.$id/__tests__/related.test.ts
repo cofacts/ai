@@ -97,7 +97,7 @@ describe('voteAiReply', () => {
     const [url, init] = fetchMock.mock.calls[0] as [URL, RequestInit]
     expect(String(url)).toBe('https://langfuse.example/api/public/ingestion')
     expect((init.headers as Record<string, string>).Authorization).toBe(
-      `Basic ${Buffer.from('pk-lf-test:').toString('base64')}`,
+      'Bearer pk-lf-test',
     )
     const { batch } = JSON.parse(init.body as string)
     expect(batch[0]).toMatchObject({
