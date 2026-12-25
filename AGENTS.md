@@ -41,3 +41,9 @@ If the user agrees it's worth recording, follow
 
 For any UI, styling, design-token, Storybook or route-data work, use the `cofacts-frontend`
 skill (`.agents/skills/cofacts-frontend/SKILL.md`).
+
+## After opening a PR
+
+If it changes how the app behaves, use the `verify-preview` skill
+(`.agents/skills/verify-preview/SKILL.md`) without waiting to be asked: try it on the preview, post
+the results on the PR, then get it reviewed.
