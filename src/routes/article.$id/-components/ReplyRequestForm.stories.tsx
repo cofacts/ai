@@ -94,6 +94,18 @@ export const Update: Story = {
   },
 }
 
+/** Back from logging in again: the text that wasn't sent, not the saved 補充. */
+export const Draft: Story = {
+  args: { ownReason: LONG_REASON, draft: `${LONG_REASON}補上一句。` },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.getByRole('textbox', { name: '修改你的補充' }),
+    ).toHaveValue(`${LONG_REASON}補上一句。`)
+    await expect(canvas.getByRole('button', { name: '更新' })).toBeEnabled()
+  },
+}
+
 /** Logged out: the hint and a login button instead of the field. */
 export const LoggedOut: Story = {
   args: { user: null },

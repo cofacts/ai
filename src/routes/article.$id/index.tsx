@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import {
   CatchBoundary,
   createFileRoute,
@@ -37,6 +37,11 @@ import {
   articleRelatedQuery,
   voteAiReply,
 } from './-related.functions'
+import {
+  clearReplyRequestDraft,
+  loadReplyRequestDraft,
+  saveReplyRequestDraft,
+} from './-replyRequestDraft'
 import { saveReplyRequest, voteReplyRequest } from './-replyRequests.functions'
 import {
   ARTICLE_SECTION_IDS,
@@ -76,6 +81,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { DialogCloseButton } from '@/components/DialogCloseButton'
 import { LicenseNotice } from '@/components/LicenseNotice'
 import { useAuth } from '@/lib/auth'
+import { isAuthExpiredError } from '@/lib/authExpired'
 import { countCitations } from '@/lib/citations'
 import { getPageOrigin } from '@/lib/pageOrigin'
 import { replyShareText, shareOrCopy } from '@/lib/replyShare'
@@ -1098,6 +1104,23 @@ function ReplyRequestsPanel({
     onError: () => setStatusMessage('沒有成功，請稍後再試。'),
   })
 
+  const [draft, setDraft] = useState<string | null>(null)
+  useEffect(() => setDraft(loadReplyRequestDraft(articleId)), [articleId])
+  // A mutation, so an expired session reaches the router's handler, which opens the login dialog.
+  const save = useMutation({
+    mutationFn: (reason: string) =>
+      saveReplyRequest({ data: { articleId, reason } }),
+    onSuccess: async () => {
+      clearReplyRequestDraft(articleId)
+      // First the saved 補充, then drop the draft, so the form never goes back to the old text.
+      await refresh()
+      setDraft(null)
+    },
+    onError: (error, reason) => {
+      if (isAuthExpiredError(error)) saveReplyRequestDraft(articleId, reason)
+    },
+  })
+
   const visible = visibleReplyRequests(replyRequests, { loggedIn: !!user })
   const own = findOwnReplyRequest(visible, user?.id)
 
@@ -1145,9 +1168,9 @@ function ReplyRequestsPanel({
         <ReplyRequestForm
           user={user}
           ownReason={own?.reason}
+          draft={draft}
           onSubmit={async (reason) => {
-            await saveReplyRequest({ data: { articleId, reason } })
-            await refresh()
+            await save.mutateAsync(reason)
           }}
           onLogin={() => login(location.pathname)}
         />
