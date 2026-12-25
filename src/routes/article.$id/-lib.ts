@@ -260,7 +260,7 @@ export type OgCardData = {
  * Bump when the card's layout changes, so every og.png URL changes and share
  * previews fetch the new look instead of their cached copy.
  */
-const OG_CARD_LAYOUT = 3
+const OG_CARD_LAYOUT = 4
 
 export type OgReplyTypeCount = { type: OgReplyType; count: number }
 
@@ -288,7 +288,15 @@ export function ogReplyTypeCounts(
     .sort((a, b) => b.count - a.count) // stable: ties keep REPLY_TYPE_ORDER
 }
 
-/** One reply type's count as the card writes it: 「2 人認為含有不實訊息」. */
+/** A reply type beside its count on the card: short, to be read at LINE's size. */
+export const OG_REPLY_TYPE_LABEL: Record<OgReplyType, string> = {
+  RUMOR: '不實訊息',
+  NOT_RUMOR: '正確訊息',
+  OPINIONATED: '個人意見',
+  NOT_ARTICLE: '不在查證範圍',
+}
+
+/** One reply type's count in og:image:alt: 「2 人認為含有不實訊息」. */
 export function replyTypeCountText({ type, count }: OgReplyTypeCount) {
   return `${count} 人認為${replyTypeText[type]}`
 }
