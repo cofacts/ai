@@ -22,10 +22,8 @@ export type ArticleCardProps = {
   text: string
   /**
    * IMAGE and VIDEO: the thumbnail (rumors-api `attachmentUrl(variant: THUMBNAIL)`), a JPEG for
-   * both. Until rumors-api#326, don't pass one for VIDEO: rumors-api answers THUMBNAIL for a
-   * video with the original file, so a logged-in user gets the whole mp4, which the browser
-   * would download before giving up on it as an image. When there is none, or it fails to load, a
-   * placeholder says 無法預覽. Ignored for AUDIO, which never has a thumbnail and always
+   * both. A video has none until rumors-api has generated it. When there is none, or it fails to
+   * load, a placeholder says 無法預覽. Ignored for AUDIO, which never has a thumbnail and always
    * shows the placeholder, without 無法預覽.
    */
   thumbnailUrl?: string | null
