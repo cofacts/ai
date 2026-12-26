@@ -19,6 +19,7 @@ import { Route as listsHoaxForYouRouteImport } from './routes/(lists)/hoax-for-y
 import { Route as listsRepliesRouteImport } from './routes/(lists)/replies'
 import { Route as listsSearchRouteImport } from './routes/(lists)/search'
 import { Route as AiIndexRouteImport } from './routes/ai/index'
+import { Route as ImpactIndexRouteImport } from './routes/impact/index'
 import { Route as ReportIndexRouteImport } from './routes/report/index'
 import { Route as ReportArticleIdRouteImport } from './routes/report/$articleId'
 import { Route as ReportCheckRouteImport } from './routes/report/check'
@@ -83,6 +84,11 @@ const AiIndexRoute = AiIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AiRoute,
+} as any)
+const ImpactIndexRoute = ImpactIndexRouteImport.update({
+  id: '/impact/',
+  path: '/impact/',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ReportIndexRoute = ReportIndexRouteImport.update({
   id: '/report/',
@@ -170,6 +176,7 @@ export interface FileRoutesByFullPath {
   '/session/$': typeof SessionSplatRoute
   '/': typeof homeIndexRoute
   '/ai/': typeof AiIndexRoute
+  '/impact/': typeof ImpactIndexRoute
   '/report/': typeof ReportIndexRoute
   '/ai/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
@@ -195,6 +202,7 @@ export interface FileRoutesByTo {
   '/session/$': typeof SessionSplatRoute
   '/': typeof homeIndexRoute
   '/ai': typeof AiIndexRoute
+  '/impact': typeof ImpactIndexRoute
   '/report': typeof ReportIndexRoute
   '/ai/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
@@ -222,6 +230,7 @@ export interface FileRoutesById {
   '/session/$': typeof SessionSplatRoute
   '/(home)/': typeof homeIndexRoute
   '/ai/': typeof AiIndexRoute
+  '/impact/': typeof ImpactIndexRoute
   '/report/': typeof ReportIndexRoute
   '/ai/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
@@ -250,6 +259,7 @@ export interface FileRouteTypes {
     | '/session/$'
     | '/'
     | '/ai/'
+    | '/impact/'
     | '/report/'
     | '/ai/session/$sessionId'
     | '/api/auth/callback'
@@ -275,6 +285,7 @@ export interface FileRouteTypes {
     | '/session/$'
     | '/'
     | '/ai'
+    | '/impact'
     | '/report'
     | '/ai/session/$sessionId'
     | '/api/auth/callback'
@@ -301,6 +312,7 @@ export interface FileRouteTypes {
     | '/session/$'
     | '/(home)/'
     | '/ai/'
+    | '/impact/'
     | '/report/'
     | '/ai/session/$sessionId'
     | '/api/auth/callback'
@@ -327,6 +339,7 @@ export interface RootRouteChildren {
   ReportCheckRoute: typeof ReportCheckRoute
   SessionSplatRoute: typeof SessionSplatRoute
   homeIndexRoute: typeof homeIndexRoute
+  ImpactIndexRoute: typeof ImpactIndexRoute
   ReportIndexRoute: typeof ReportIndexRoute
   ApiAuthCallbackRoute: typeof ApiAuthCallbackRoute
   ArticleIdOgDotpngRoute: typeof ArticleIdOgDotpngRoute
@@ -409,6 +422,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/ai/'
       preLoaderRoute: typeof AiIndexRouteImport
       parentRoute: typeof AiRoute
+    }
+    '/impact/': {
+      id: '/impact/'
+      path: '/impact'
+      fullPath: '/impact/'
+      preLoaderRoute: typeof ImpactIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/report/': {
       id: '/report/'
@@ -547,6 +567,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReportCheckRoute: ReportCheckRoute,
   SessionSplatRoute: SessionSplatRoute,
   homeIndexRoute: homeIndexRoute,
+  ImpactIndexRoute: ImpactIndexRoute,
   ReportIndexRoute: ReportIndexRoute,
   ApiAuthCallbackRoute: ApiAuthCallbackRoute,
   ArticleIdOgDotpngRoute: ArticleIdOgDotpngRoute,

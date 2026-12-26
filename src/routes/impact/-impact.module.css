@@ -1,0 +1,163 @@
+/*
+ * /impact is rumors-site's social impact report, an infographic with no design in the Cofacts
+ * design system, kept as on rumors-site. Its pictures are drawn on its own
+ * purple, orange and cream backgrounds, so the sections keep the report's colours rather than
+ * the semantic tokens, which have no purple or orange. The palette lives here, once; the page
+ * also sets data-theme="light", since the pictures have no dark version.
+ */
+.palette {
+  --impact-purple: #6d28aa;
+  --impact-purple-light: #8d1eaa;
+  --impact-purple-shadow: #67227e;
+  --impact-ink: #3d2e56;
+  --impact-ink-muted: #615870;
+  --impact-orange: #ff9900;
+  --impact-yellow: #ffb500;
+  --impact-yellow-card: #ffcb00;
+  --impact-cream: #faf9f6;
+  --impact-paper: #fffefa;
+  --impact-white: #ffffff;
+  /*
+   * rumors-site's page background. A primitive rather than surface-raised, which turns dark on
+   * browsers without light-dark() even under data-theme="light".
+   */
+  --impact-grey: var(--neutral-100);
+}
+
+/*
+ * The dialog is portalled out of the page, and data-theme on an element does not switch the
+ * colour tokens (the build resolves light-dark() on :root), so the ones it uses are set to
+ * their light values here.
+ */
+.lightDialog {
+  color-scheme: light;
+  color: var(--neutral-900);
+  --color-surface-base: var(--white);
+  --color-surface-raised: var(--neutral-100);
+  --color-surface-selected: var(--neutral-200);
+  --color-text-primary: var(--neutral-900);
+  --color-text-link: var(--blue-600);
+  --color-border-subtle: var(--neutral-300);
+  --color-border-control: var(--neutral-500);
+  --color-border-strong: var(--neutral-900);
+  --color-border-focus: var(--neutral-900);
+}
+
+/* A gradient can't be a Tailwind token class. */
+.ecosystemBackground {
+  background: linear-gradient(
+    181.58deg,
+    var(--impact-purple-light) 2.25%,
+    var(--impact-purple) 91.21%
+  );
+}
+
+.originalFeaturesBackground {
+  background: linear-gradient(
+    181.63deg,
+    var(--impact-purple-light) 2.33%,
+    var(--impact-purple) 57.02%,
+    var(--impact-ink) 99.56%
+  );
+}
+
+.ecosystemShadow {
+  filter: drop-shadow(0 0 57px var(--impact-purple-shadow));
+}
+
+/* A full-width section whose bottom edge is a triangle pointing down into the next section. */
+.progression {
+  margin-bottom: -12.5vw;
+  min-height: 12.5vw;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 12.5vw),
+    50% 100%,
+    0 calc(100% - 12.5vw)
+  );
+}
+
+/*
+ * The banner is a 2042×829 px scene on rumors-site, scaled to the window (width / 1440, and 1.1×
+ * that below 960 px) and centred, its edges cut off. rumors-site set the scale from JavaScript on
+ * resize; here every length is a multiple of --u, one scene pixel, so CSS alone scales it.
+ */
+.bannerScene {
+  --u: calc(100vw / 1440);
+  position: relative;
+  flex-shrink: 0;
+  width: calc(2042 * var(--u));
+  height: calc(829 * var(--u));
+
+  @media (max-width: 959px) {
+    --u: calc(110vw / 1440);
+    /* rumors-site also moved the scene right by scale² × 100 px; this is close to it. */
+    translate: calc(50 * var(--u)) 0;
+  }
+}
+
+/* Place a picture in the scene: top/left/right are scene pixels, as are --w (its width). */
+.scene {
+  position: absolute;
+  width: calc(var(--w) * var(--u));
+  max-width: none;
+}
+
+@keyframes flashing {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes floatingRight {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(10px, 10px);
+  }
+}
+
+@keyframes floatingLeft {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-10px, 10px);
+  }
+}
+
+@keyframes breath {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The report's looping animations stop for people who ask for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .flashing {
+    animation: flashing 1.5s ease-in-out infinite;
+  }
+
+  .floatingRight {
+    animation: floatingRight 1.5s ease-in-out infinite;
+  }
+
+  .floatingLeft {
+    animation: floatingLeft 1.5s ease-in-out infinite;
+  }
+
+  .breath {
+    animation: breath 1.7s ease-in-out infinite alternate;
+  }
+}

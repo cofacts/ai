@@ -10,6 +10,10 @@ msgstr ""
 msgid " (opens in a new tab)"
 msgstr " (opens in a new tab)"
 
+#: src/routes/impact/-components/SectionHowToUse.tsx
+msgid "...And it will automatically read it, helping you get the fact-checking report."
+msgstr "...And it will automatically read it, helping you get the fact-checking report."
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "\"(Hoax) for you\" section compiles contents that have been reported over twice but yet to have validated checking responses. Each one shows its current count of responses and the number of times it has been reported, which is how many people want to authenticate it."
 msgstr "\"Hoax for you\" section compiles contents that have been reported over twice but yet to have validated checking responses. Each one shows its current count of responses and the number of times it has been reported, which is how many people want to authenticate it."
@@ -129,6 +133,14 @@ msgstr "After tagging, write a brief note on which part in the content \"contain
 msgid "After the checking process, please write down the result, presenting reader-friendly response following the suggested format."
 msgstr "After the checking process, please write down the result, presenting reader-friendly response following the suggested format."
 
+#: src/routes/impact/-content.ts
+msgid "AI automatic categorisation"
+msgstr "AI automatic categorisation"
+
+#: src/routes/impact/-content.ts
+msgid "AI tagging"
+msgstr "AI tagging"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgctxt "Time range dropdown"
 msgid "All"
@@ -137,6 +149,14 @@ msgstr "All"
 #: src/routes/(guide)/about.tsx
 msgid "All of the source code and fact-checking replies are open and transparent to everyone. Cofacts encourage every citizen to contribute and collaborate; there would be no limit or qualification restriction in Cofacts fact-checking platform."
 msgstr "All of the source code and fact-checking replies are open and transparent to everyone. Cofacts encourage every citizen to contribute and collaborate; there would be no limit or qualification restriction in Cofacts fact-checking platform."
+
+#: src/routes/impact/-content.ts
+msgid "An exclusive service keeps users from repeating requests and provides immediate information about false messages in the previous queries."
+msgstr "An exclusive service keeps users from repeating requests and provides immediate information about false messages in the previous queries."
+
+#: src/routes/impact/-components/SectionTower.tsx
+msgid "Analytics"
+msgstr "Analytics"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Analyze the content"
@@ -173,6 +193,10 @@ msgstr "Asked many times"
 #: src/routes/(lists)/-lib.ts
 msgid "Asked only once"
 msgstr "Asked only once"
+
+#: src/routes/impact/index.tsx
+msgid "At present, there have been more than 45,000 verified pieces of content in our database. Through investing human and other resources, the project is to reverse harms to democracy and society caused by misinformation."
+msgstr "At present, there have been more than 45,000 verified pieces of content in our database. Through investing human and other resources, the project is to reverse harms to democracy and society caused by misinformation."
 
 #: src/components/ArticleMedia.tsx
 #: src/routes/(lists)/-lib.ts
@@ -248,6 +272,10 @@ msgstr "Close this hint"
 msgid "Codes of different patches, meeting records and database statistics are all opened to public. We encourage more open source data; work and share with others in a transparent environment, create different possibilities."
 msgstr "Codes of different patches, meeting records and database statistics are all opened to public. We encourage more open source data; work and share with others in a transparent environment, create different possibilities."
 
+#: src/routes/impact/-components/SectionEcosystem.tsx
+msgid "Cofacts"
+msgstr "Cofacts"
+
 #: src/routes/(home)/-components/Hero.tsx
 #: src/routes/(home)/index.tsx
 msgctxt "home page title"
@@ -264,13 +292,45 @@ msgctxt "TrendPlot"
 msgid "Cofacts"
 msgstr "Cofacts"
 
+#: src/routes/impact/-content.ts
+msgid "Cofacts API"
+msgstr "Cofacts API"
+
 #: src/routes/(guide)/-components/LineTutorial.tsx
 msgid "Cofacts chatbot would reply this automatically"
 msgstr "Cofacts chatbot would reply this automatically"
 
+#: src/routes/impact/-content.ts
+msgid "Cofacts clone - Cofact by OpenDream, Thailand"
+msgstr "Cofacts clone - Cofact by OpenDream, Thailand"
+
+#: src/routes/impact/-content.ts
+msgid "Cofacts Design @ Chulalongkorn University, 2019"
+msgstr "Cofacts Design @ Chulalongkorn University, 2019"
+
+#: src/routes/impact/-content.ts
+msgid "Cofacts Design @ LINE DEVELOPER DAY 2020"
+msgstr "Cofacts Design @ LINE DEVELOPER DAY 2020"
+
+#: src/routes/impact/-content.ts
+msgid "Cofacts developer entry page and system diagram"
+msgstr "Cofacts developer entry page and system diagram"
+
 #: src/routes/(guide)/about.tsx
 msgid "Cofacts fact-checking chatbot, combating misinformation by yourself!"
 msgstr "Cofacts fact-checking chatbot, combating misinformation by yourself!"
+
+#: src/routes/impact/-content.ts
+msgid "Cofacts has categorized misinformation via topics automatically, making different expertise focus on their professional fields. Such as COVID-19, Vaccine related, propaganda, public policy, or fraud, these could be categorized by Artificial Intelligence."
+msgstr "Cofacts has categorized misinformation via topics automatically, making different expertise focus on their professional fields. Such as COVID-19, Vaccine related, propaganda, public policy, or fraud, these could be categorized by Artificial Intelligence."
+
+#: src/routes/impact/-content.ts
+msgid "Cofacts has provided API connecting instruction, fact-checking system since 2016. This achievement leads the combating misinformation ecosystem. There were third party chatbots connecting to Cofacts open API and IFCN member started to conduct own chatbots."
+msgstr "Cofacts has provided API connecting instruction, fact-checking system since 2016. This achievement leads the combating misinformation ecosystem. There were third party chatbots connecting to Cofacts open API and IFCN member started to conduct own chatbots."
+
+#: src/routes/impact/-content.ts
+msgid "Cofacts helps educators the ability to create their own chatbots with search capabilities. We provide free consultancy and assistance to our international collaborators to help the open source community grow. Thailand has already successfully replicated Cofacts' experience to create their own search chatbot based on Cofacts."
+msgstr "Cofacts helps educators the ability to create their own chatbots with search capabilities. We provide free consultancy and assistance to our international collaborators to help the open source community grow. Thailand has already successfully replicated Cofacts' experience to create their own search chatbot based on Cofacts."
 
 #: src/routes/(guide)/about.tsx
 msgid "Cofacts is a citizen-initiated platform that is not affiliated to any political party or politicians. It opens the results to everyone and encourage crowd collaboration that people contribute their own skills to build a chatbot fact-checking for everyone."
@@ -298,6 +358,20 @@ msgstr "Cofacts is committed to providing a simple solution to help frontline wh
 msgid "Cofacts is one of the projects initiated in g0v, a Taiwanese civic technology community, which encourages open source code, collaboration and open data. In 2016, the initiator proposed to develop the main program of the chatbot. With each volunteer's active and enthusiastic contributions in copywriting, developing, fact-checking, and designing, the project has been gradually accumulating results. Further, the value of the project is to encourage citizens to actively contribute to public affairs, and keep the positive, great ideas and energy continuously influencing our society."
 msgstr "Cofacts is one of the projects initiated in g0v, a Taiwanese civic technology community, which encourages open source code, collaboration and open data. In 2016, the initiator proposed to develop the main program of the chatbot. With each volunteer's active and enthusiastic contributions in copywriting, developing, fact-checking, and designing, the project has been gradually accumulating results. Further, the value of the project is to encourage citizens to actively contribute to public affairs, and keep the positive, great ideas and energy continuously influencing our society."
 
+#: src/routes/impact/-components/SectionEcosystem.tsx
+msgid "Cofacts is our original chatbot for checking messages. It is the only open source code and the largest Chinese false information checking platform. It encourages volunteers to participate through crowd collaboration and rewards different types of volunteers to motivate their participation."
+msgstr "Cofacts is our original chatbot for checking messages.\n"
+"It is the only open source code and the largest Chinese false information checking platform.\n"
+"It encourages volunteers to participate through crowd collaboration and rewards different types of volunteers to motivate their participation."
+
+#: src/routes/impact/index.tsx
+msgid "Cofacts is the earliest-developed fact-checking chatbot."
+msgstr "Cofacts is the earliest-developed fact-checking chatbot."
+
+#: src/routes/impact/index.tsx
+msgid "Cofacts is the earliest-developed fact-checking chatbot. The project was launched in 2016 by the engineers, proposed to the civic tech community, and accomplished by a group of volunteers. The team members meet up weekly to maintain the project's dynamic."
+msgstr "Cofacts is the earliest-developed fact-checking chatbot. The project was launched in 2016 by the engineers, proposed to the civic tech community, and accomplished by a group of volunteers. The team members meet up weekly to maintain the project's dynamic."
+
 #: src/routes/(guide)/about.tsx
 msgid "Cofacts leads in media literacy education and fact-checking skills training. We encourage every individual to do research on information and face misinformation with an active attitude."
 msgstr "Cofacts leads in media literacy education and fact-checking skills training. We encourage every individual to do research on information and face misinformation with an active attitude."
@@ -310,13 +384,41 @@ msgstr "Cofacts message reporting chatbot and crowd-sourced fact-checking commun
 msgid "Cofacts needs all of you to help our current program to be more efficient and complete. This collaborate program cannot be completed by a small community, we need everyone to contribute, write codes, bust hoaxes and research. Self-motivated researching and responding is the way to transcend this program into something great."
 msgstr "Cofacts needs all of you to help our current program to be more efficient and complete. This collaborate program cannot be completed by a small community, we need everyone to contribute, write codes, bust hoaxes and research. Self-motivated researching and responding is the way to transcend this program into something great."
 
+#: src/routes/impact/-content.ts
+msgid "Cofacts open dataset"
+msgstr "Cofacts open dataset"
+
+#: src/routes/impact/-components/SectionOriginalFeatures.tsx
+msgid "Cofacts original features"
+msgstr "Cofacts original features"
+
 #: src/routes/(guide)/about.tsx
 msgid "Cofacts originated as an open-source project in 2016. In 2023, the core members of Cofacts established an NGO named Cofacts Association in Taiwan to sustain the Cofacts community."
 msgstr "Cofacts originated as an open-source project in 2016. In 2023, the core members of Cofacts established an NGO named Cofacts Association in Taiwan to sustain the Cofacts community."
 
+#: src/routes/impact/-content.ts
+msgid "Cofacts provides a chart that explains how to link the chatbot to a website as a way to help researchers and journalists to follow important topics and write impactful reports. There have already been many academics from Taiwan and other countries who have quoted this data, and many have directly accessed material Cofacts' open database."
+msgstr "Cofacts provides a chart that explains how to link the chatbot to a website as a way to help researchers and journalists to follow important topics and write impactful reports. There have already been many academics from Taiwan and other countries who have quoted this data, and many have directly accessed material Cofacts' open database."
+
+#: src/routes/impact/index.tsx
+msgid "Cofacts social impact report"
+msgstr "Cofacts social impact report"
+
+#: src/routes/impact/-content.ts
+msgid "Cofacts usage analytics"
+msgstr "Cofacts usage analytics"
+
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Commercial promotion"
 msgstr "Commercial promotion"
+
+#: src/routes/impact/-content.ts
+msgid "Community Builder"
+msgstr "Community Builder"
+
+#: src/routes/impact/-components/SectionInfluence.tsx
+msgid "Community Influence"
+msgstr "Community Influence"
 
 #: src/routes/article.$id/-components/EditorTabs.tsx
 #: src/routes/article.$id/reply.new.tsx
@@ -411,6 +513,14 @@ msgctxt "Time range dropdown"
 msgid "Custom"
 msgstr "Custom"
 
+#: src/routes/impact/-content.ts
+msgid "Data"
+msgstr "Data"
+
+#: src/routes/impact/-components/SectionSponsor.tsx
+msgid "Dcard"
+msgstr "Dcard"
+
 #: src/routes/reply.$id/index.tsx
 msgid "Delete this reply"
 msgstr "Delete this reply"
@@ -422,6 +532,10 @@ msgstr "Deleted by its author"
 #: src/routes/(guide)/-components/QACard.tsx
 msgid "Details"
 msgstr "Details"
+
+#: src/routes/impact/-content.ts
+msgid "Developers"
+msgstr "Developers"
 
 #: src/routes/(home)/-components/SectionFeature.tsx
 msgid "Different Views"
@@ -441,6 +555,7 @@ msgid "Don't worry. Leave your progress in \"Comment\" and let the community con
 msgstr "Don't worry. Leave your progress in \"Comment\" and let the community continue your work."
 
 #: src/components/SiteFooter.tsx
+#: src/routes/impact/-components/SectionSponsor.tsx
 msgid "Donate to Cofacts"
 msgstr "Donate to Cofacts"
 
@@ -457,6 +572,10 @@ msgstr "Dubious Messages"
 msgid "Each message here was reported by chatbot users and may be in various odd forms, styles with doubtful content. You can try to follow the steps below to analyze your piece."
 msgstr "Each message here was reported by chatbot users and may be in various odd forms, styles with doubtful content. You can try to follow the steps below to analyze your piece."
 
+#: src/routes/impact/-content.ts
+msgid "Editor meetups' opening slides"
+msgstr "Editor meetups' opening slides"
+
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Email"
 msgstr "Email"
@@ -464,6 +583,10 @@ msgstr "Email"
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Enhance accuracy of your checking progress with the filter"
 msgstr "Enhance accuracy of your checking progress with the filter"
+
+#: src/routes/impact/-content.ts
+msgid "Establish the fact-checking platform, develop chatbots, and create technological tools to solve problems."
+msgstr "Establish the fact-checking platform, develop chatbots, and create technological tools to solve problems."
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Evaluating the responses"
@@ -491,9 +614,20 @@ msgctxt "landing page"
 msgid "Everyone wants to know..."
 msgstr "Everyone wants to know..."
 
+#: src/routes/impact/-components/SectionInfluence.tsx
+msgid "External and internal propaganda have caused the people to lose their trust in media and information. Cofacts took the lead in making a change, establishing a platform and creating a chatbot with fact-checking capabilities. We automated the process of combating false information through artificial intelligence and machine learning, in order to avoid exhausting professional reviewers and provide review resources."
+msgstr "External and internal propaganda have caused the people to lose their trust in media and information.\n"
+"Cofacts took the lead in making a change, establishing a platform and creating a chatbot with fact-checking capabilities.\n"
+"We automated the process of combating false information through artificial intelligence and machine learning,\n"
+"in order to avoid exhausting professional reviewers and provide review resources."
+
 #: src/components/SiteFooter.tsx
 msgid "Facebook forum"
 msgstr "Facebook forum"
+
+#: src/routes/impact/-content.ts
+msgid "Facebook group for Cofacts editors"
+msgstr "Facebook group for Cofacts editors"
 
 #: src/components/SiteFooter.tsx
 msgid "Fact Check"
@@ -508,9 +642,17 @@ msgstr "Fact Checker Daily Statistics"
 msgid "Fact checkers would comment fact-checking detail on the platform."
 msgstr "Fact checkers would comment fact-checking detail on the platform."
 
+#: src/routes/impact/-content.ts
+msgid "Fact-check community"
+msgstr "Fact-check community"
+
 #: src/routes/(guide)/-components/LineTutorial.tsx
 msgid "Fact-checking contribution would be seen via Cofacts chatbot for everyone; if you think you could improve the content, you are encouraged to submit a new fact-checking reply."
 msgstr "Fact-checking contribution would be seen via Cofacts chatbot for everyone; if you think you could improve the content, you are encouraged to submit a new fact-checking reply."
+
+#: src/routes/impact/-components/SectionEcosystem.tsx
+msgid "Fact-checking ecosystem"
+msgstr "Fact-checking ecosystem"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to load."
@@ -519,6 +661,10 @@ msgstr "Failed to load."
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to send. Please try again later."
 msgstr "Failed to send. Please try again later."
+
+#: src/routes/impact/-components/SectionFeatures.tsx
+msgid "Features of Cofacts"
+msgstr "Features of Cofacts"
 
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Feedback"
@@ -600,6 +746,10 @@ msgctxt "date range"
 msgid "From"
 msgstr "From"
 
+#: src/routes/impact/-components/SectionSponsor.tsx
+msgid "g0v"
+msgstr "g0v"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Get ready to check information yourself!"
 msgstr "Get ready to check information yourself!"
@@ -666,6 +816,10 @@ msgstr "How is misinformation fact-checked?"
 #: src/routes/article.$id/-components/EditorTabs.tsx
 msgid "How to reply"
 msgstr "How to reply"
+
+#: src/routes/impact/-content.ts
+msgid "How to run Cofacts on your laptop workshop @ g0v summit 2018"
+msgstr "How to run Cofacts on your laptop workshop @ g0v summit 2018"
 
 #: src/routes/(guide)/tutorial.tsx
 msgid "How to use Cofacts"
@@ -773,6 +927,10 @@ msgstr "In this situation, you can utilize Facebook or Google as well to find th
 msgid "In what scenarios can Cofacts help you?"
 msgstr "In what scenarios can Cofacts help you?"
 
+#: src/routes/impact/index.tsx
+msgid "Individual strengths converge to exert the greatest power"
+msgstr "Individual strengths converge to exert the greatest power"
+
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Inserting blank lines between reference items can improve readability in LINE."
 msgstr "Inserting blank lines between reference items can improve readability in LINE."
@@ -781,14 +939,26 @@ msgstr "Inserting blank lines between reference items can improve readability in
 msgid "Instant fact-checking tool"
 msgstr "Instant fact-checking tool"
 
+#: src/routes/impact/-content.ts
+msgid "International sharing"
+msgstr "International sharing"
+
 #: src/components/SiteFooter.tsx
 msgid "Introduction"
 msgstr "Introduction"
+
+#: src/routes/impact/-content.ts
+msgid "Introduction to Cofacts @ Google News Lab APAC summit 2017"
+msgstr "Introduction to Cofacts @ Google News Lab APAC summit 2017"
 
 #: src/components/FactCheckReplyTitle.tsx
 #: src/routes/(lists)/-lib.ts
 msgid "invalid request"
 msgstr "Outside the scope of fact-checking"
+
+#: src/routes/impact/-content.ts
+msgid "Involves in physical gatherings, independent contributions, daily audit reports as the frontline organizational community."
+msgstr "Involves in physical gatherings, independent contributions, daily audit reports as the frontline organizational community."
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Is it a valid request?"
@@ -829,6 +999,10 @@ msgstr "LINE inquiries: {totalLineVisits}"
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Line Inquiry"
 msgstr "LINE inquiries"
+
+#: src/routes/impact/-content.ts
+msgid "LINE notifications"
+msgstr "LINE notifications"
 
 #: src/routes/(home)/-components/SectionCanDo.tsx
 msgid "LINE QR code of Cofacts"
@@ -895,6 +1069,10 @@ msgstr "Meaningless test"
 msgid "Media Literacy"
 msgstr "Media Literacy"
 
+#: src/routes/impact/-content.ts
+msgid "Meet Cofacts editors: the need to keep fighting disinformation"
+msgstr "Meet Cofacts editors: the need to keep fighting disinformation"
+
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Message list"
@@ -918,6 +1096,11 @@ msgctxt "search type"
 msgid "Messages"
 msgstr "Messages"
 
+#: src/routes/impact/-components/SectionHowToUse.tsx
+msgctxt "impact"
+msgid "More"
+msgstr "More"
+
 #: src/routes/reply.$id/index.tsx
 msgid "More messages may use this reply: only some of them are listed."
 msgstr "More messages may use this reply: only some of them are listed."
@@ -937,6 +1120,10 @@ msgstr "Most recently replied"
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Narrow the search results by time and topic. You can also go to \"Dubious Messages\" to filter by format, or to sort by \"Most asked\" or \"Most recently replied\"."
 msgstr "Narrow the search results by time and topic. You can also go to \"Dubious Messages\" to filter by format, or to sort by \"Most asked\" or \"Most recently replied\"."
+
+#: src/routes/impact/-components/SectionOriginalFeatures.tsx
+msgid "Next"
+msgstr "Next"
 
 #: src/routes/(guide)/-components/LineTutorial.tsx
 msgid "Next image"
@@ -996,6 +1183,10 @@ msgstr "Note: This is not a comment section! Please write your reply in response
 msgid "Nothing to verify"
 msgstr "Nothing to verify"
 
+#: src/routes/impact/-content.ts
+msgid "Notification"
+msgstr "Notification"
+
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Now start to defeat rumors. The website of enriched information is waiting for you"
 msgstr "Now start to defeat rumors. The website of enriched information is waiting for you"
@@ -1018,6 +1209,14 @@ msgid "One line summary\n"
 msgstr "One line summary\n"
 "» Source URL"
 
+#: src/routes/impact/-components/SectionSponsor.tsx
+msgid "Open Culture Foundation"
+msgstr "Open Culture Foundation"
+
+#: src/routes/impact/-components/SectionTower.tsx
+msgid "Open data"
+msgstr "Open data"
+
 #: src/routes/(home)/-components/SectionFeature.tsx
 msgid "Open Source Authorization"
 msgstr "Open Source Authorization"
@@ -1035,6 +1234,14 @@ msgstr "or"
 #: src/components/ArticleCard.tsx
 msgid "Original message"
 msgstr "Original message"
+
+#: src/routes/impact/-content.ts
+msgid "Our database has a large quantity of material, so we use a subscription system to help link up to IFTTT, find popular topics, and to link to LINE, telegram, Slack and mail to send reminders that verification is underway."
+msgstr "Our database has a large quantity of material, so we use a subscription system to help link up to IFTTT, find popular topics, and to link to LINE, telegram, Slack and mail to send reminders that verification is underway."
+
+#: src/routes/impact/-content.ts
+msgid "Past editor's meetups"
+msgstr "Past editor's meetups"
 
 #: src/routes/(lists)/search.tsx
 msgid "Paste a message or type some words"
@@ -1060,6 +1267,10 @@ msgstr "Paste the link to a message going around to see whether someone has repo
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Paste the links of information and list your reference in the \"Reference\" or \"Opinion Sources\" column, then your response is good to go!"
 msgstr "Paste the links of information and list your reference in the \"References\" or \"Opinion Sources\" column, then your response is good to go!"
+
+#: src/routes/impact/-content.ts
+msgid "Personal fact-check contribution"
+msgstr "Personal fact-check contribution"
 
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Personal values"
@@ -1113,6 +1324,10 @@ msgstr "Please refer to the Social Media Fact-checking tips & tricks provided by
 msgid "Pointless contents found? Get to the context first!"
 msgstr "Pointless contents found? Get to the context first!"
 
+#: src/routes/impact/-components/SectionOriginalFeatures.tsx
+msgid "Previous"
+msgstr "Previous"
+
 #: src/routes/(guide)/-components/LineTutorial.tsx
 msgid "Previous image"
 msgstr "Previous image"
@@ -1124,6 +1339,14 @@ msgstr "Provide sources and reference"
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Provide the validated points you have checked on to communicate with the public on why the message contains false information, how readers can view and evaluate it from specific angles, and attach the source of information and reference you found to show your care and respect for fact-checking. Try to converse with sincerity and honesty when faced with questions from reporters and the public."
 msgstr "Provide the validated points you have checked on to communicate with the public on why the message contains false information, how readers can view and evaluate it from specific angles, and attach the source of information and reference you found to show your care and respect for fact-checking. Try to converse with sincerity and honesty when faced with questions from reporters and the public."
+
+#: src/routes/impact/-content.ts
+msgid "Provides open data for investigative journalists and scholars to conduct research and analysis, and keep data analysis materials public."
+msgstr "Provides open data for investigative journalists and scholars to conduct research and analysis, and keep data analysis materials public."
+
+#: src/routes/impact/-content.ts
+msgid "Provides teaching resources of development, focuses on open source sharing, assists in the development of chatbots, interacts with international communities and helps with technical support."
+msgstr "Provides teaching resources of development, focuses on open source sharing, assists in the development of chatbots, interacts with international communities and helps with technical support."
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Quick setup"
@@ -1252,6 +1475,10 @@ msgstr "Reported by me"
 msgid "reports"
 msgstr "Reports"
 
+#: src/routes/impact/-content.ts
+msgid "Research"
+msgstr "Research"
+
 #: src/routes/reply.$id/index.tsx
 msgid "Restore this reply"
 msgstr "Restore this reply"
@@ -1269,6 +1496,10 @@ msgstr "Reviews of information on Cofacts are collaborated by contributors from 
 #: src/routes/(lists)/-components/CopyFeedDialog.tsx
 msgid "RSS feed link"
 msgstr "RSS feed link"
+
+#: src/routes/impact/-content.ts
+msgid "RSS Reading ability"
+msgstr "RSS Reading ability"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Scan QR code to add @cofacts to contact"
@@ -1324,6 +1555,10 @@ msgctxt "landing page"
 msgid "Send hoax message to Cofacts via the LINE app"
 msgstr "Send hoax message to Cofacts via the LINE app"
 
+#: src/routes/impact/-components/SectionHowToUse.tsx
+msgid "Send it to the chatbot"
+msgstr "Send it to the chatbot"
+
 #: src/components/FactCheckReply.tsx
 msgid "Share"
 msgstr "Share"
@@ -1335,6 +1570,10 @@ msgstr "Share the information you find!"
 #: src/routes/(guide)/-components/LineTutorial.tsx
 msgid "Share this message to Cofacts"
 msgstr "Share this message to Cofacts"
+
+#: src/routes/impact/-components/SectionSponsor.tsx
+msgid "Share to Facebook"
+msgstr "Share to Facebook"
 
 #: src/routes/reply.$id/index.tsx
 msgid "Shared!"
@@ -1360,6 +1599,10 @@ msgstr "Similar replies"
 msgid "Slippery slope"
 msgstr "Slippery slope"
 
+#: src/routes/impact/-components/Banner.tsx
+msgid "Social Impact Report"
+msgstr "Social Impact Report"
+
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Society has not reached a consensus on the part about …."
 msgstr "Society has not reached a consensus on the part about …."
@@ -1377,6 +1620,7 @@ msgid "Sort by"
 msgstr "Sort by"
 
 #: src/components/SiteFooter.tsx
+#: src/routes/impact/-components/SectionTower.tsx
 msgid "Source Code"
 msgstr "Source Code"
 
@@ -1412,6 +1656,10 @@ msgstr "Subscribe to Hoax for you"
 msgid "Subscribe to Hoax for you on {name}"
 msgstr "Subscribe to Hoax for you on {name}"
 
+#: src/routes/impact/-components/SectionHowToUse.tsx
+msgid "Super EASY"
+msgstr "Super EASY"
+
 #: src/routes/(lists)/hoax-for-you.tsx
 msgid "Suspicious messages on Cofacts that several people reported and that have no good reply yet. Pick one to fact-check."
 msgstr "Suspicious messages on Cofacts that several people reported and that have no good reply yet. Pick one to fact-check."
@@ -1431,6 +1679,10 @@ msgstr "Take a look at how many people reported the message. If there is only on
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Take a look at how others do fact-checking may help you write good quality responses."
 msgstr "Take a look at how others do fact-checking may help you write good quality responses."
+
+#: src/routes/impact/-content.ts
+msgid "Teaching tools"
+msgstr "Teaching tools"
 
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Templates"
@@ -1459,6 +1711,10 @@ msgstr "The content above by <0>{author}</0> is licensed under <1>{license} ({TE
 #: src/routes/(guide)/about.tsx
 msgid "The core idea of this project is to make diverse voices easier to be listened to. We believe that fact-checking contents corresponding to rumors on the Internet, personal opinions and following reply articles are all \"diverse voices\". A person may believe online rumors because they have not been exposed to diverse voices, or are unwilling to reach to different voices. However, even if a person is willing to reach diverse voices, the threshold for actions remains very high."
 msgstr "The core idea of this project is to make diverse voices easier to be listened to. We believe that fact-checking contents corresponding to rumors on the Internet, personal opinions and following reply articles are all \"diverse voices\". A person may believe online rumors because they have not been exposed to diverse voices, or are unwilling to reach to different voices. However, even if a person is willing to reach diverse voices, the threshold for actions remains very high."
+
+#: src/routes/impact/-content.ts
+msgid "The ecology of fact checking"
+msgstr "The ecology of fact checking"
 
 #: src/routes/(home)/-components/SectionHow.tsx
 msgctxt "landing page"
@@ -1509,6 +1765,10 @@ msgstr "The person who sent this message was trying to chat with the bot."
 msgid "The reply is used in the following messages"
 msgstr "The reply is used in the following messages"
 
+#: src/routes/impact/-content.ts
+msgid "The site now has gamified features and it is nohow easier to see the contribution of each collaborator. We also now have data visualisation and the tools to see what material has been accessed by journalists and the process of verification for each article."
+msgstr "The site now has gamified features and it is nohow easier to see the contribution of each collaborator. We also now have data visualisation and the tools to see what material has been accessed by journalists and the process of verification for each article."
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "The step is to compile and present the materials and findings that you have been put efforts in.\n"
 "We advise writing clear responses in the suggested format to help the chatbot and Cofacts users easily read and understand your fact-checking results."
@@ -1518,6 +1778,10 @@ msgstr "The step is to compile and present the materials and findings that you h
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "The text is too short. It looks like a query typed in by a user, not a forwarded message."
 msgstr "The text is too short. It looks like a query typed in by a user, not a forwarded message."
+
+#: src/routes/impact/-content.ts
+msgid "The UI of the new website"
+msgstr "The UI of the new website"
 
 #: src/routes/terms.tsx
 msgid "The user agreement of the Cofacts website, covering copyright, disputes over content, and privacy and personal data."
@@ -1599,6 +1863,10 @@ msgstr "Topic"
 msgid "Total Visit: {totalVisits}"
 msgstr "Total views: {totalVisits}"
 
+#: src/routes/impact/-content.ts
+msgid "Traditional chatbots can only report information that has already been verified, but now when one tries to check a non-yet verified piece of information, the system can send a notification when the information has been verified. If a better response has since been provided, the system can also send a notification to ensure that information provided is always the most up-to-date."
+msgstr "Traditional chatbots can only report information that has already been verified, but now when one tries to check a non-yet verified piece of information, the system can send a notification when the information has been verified. If a better response has since been provided, the system can also send a notification to ensure that information provided is always the most up-to-date."
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Try to raise a few points in the content that may arouse your emotions if you were to receive the message."
 msgstr "Try to raise a few points in the content that may arouse your emotions if you were to receive the message."
@@ -1640,6 +1908,14 @@ msgstr "Use existing replies"
 msgid "User Agreement"
 msgstr "User Agreement"
 
+#: src/routes/impact/-content.ts
+msgid "User Feedback"
+msgstr "User Feedback"
+
+#: src/routes/impact/-content.ts
+msgid "Users can easily check infromation that has already been asked about"
+msgstr "Users can easily check infromation that has already been asked about"
+
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Via Feedrabbit"
 msgstr "Via Feedrabbit"
@@ -1661,6 +1937,10 @@ msgstr "Video: subscribe to {name} through IFTTT"
 msgid "Views in the past 30 days"
 msgstr "Past 30 days"
 
+#: src/routes/impact/-content.ts
+msgid "Volunteers would login Cofacts and fact-check the suspicious messages. What fact-checkers have replied and commented would be transparent and reviewed, the achievement was opened and shareable."
+msgstr "Volunteers would login Cofacts and fact-check the suspicious messages. What fact-checkers have replied and commented would be transparent and reviewed, the achievement was opened and shareable."
+
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Vote, supplement, and show your curiosity"
 msgstr "Vote, supplement, and show your curiosity"
@@ -1679,9 +1959,21 @@ msgctxt "landing page"
 msgid "We believe there is no omniscient judge. We feel that only through individuals working together can we determine truth. You can review the others' viewpoints and share your perspective on the Cofacts platform."
 msgstr "We believe there is no omniscient judge. We feel that only through individuals working together can we determine truth. You can review the others' viewpoints and share your perspective on the Cofacts platform."
 
+#: src/routes/impact/-content.ts
+msgid "We collaborate with all fact checking organizations and help them enter the fact checking community by setting aside their competition and rivalry, and encourage them to work together to help create the largest datasets possible."
+msgstr "We collaborate with all fact checking organizations and help them enter the fact checking community by setting aside their competition and rivalry, and encourage them to work together to help create the largest datasets possible."
+
+#: src/routes/impact/-content.ts
+msgid "We collected user feedback and encourage users to cooperate with us to create a better open source environment in which many can use our resources. In addition, by encouraging user feedback and collaboration, our collaborators can use this feedback to help improve their user experience."
+msgstr "We collected user feedback and encourage users to cooperate with us to create a better open source environment in which many can use our resources. In addition, by encouraging user feedback and collaboration, our collaborators can use this feedback to help improve their user experience."
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "We have a collaborative note \"Editor's Fantastic Journey\" that records the cases shared by editors in the past. You can refer to how these editors analyzed and wrote responses when faced with varied types of information and contents."
 msgstr "We have a collaborative note \"Editor's Fantastic Journey\" that records the cases shared by editors in the past. You can refer to how these editors analyzed and wrote responses when faced with varied types of information and contents."
+
+#: src/routes/impact/-content.ts
+msgid "We help community organisers to efficiently check up on current work progress, the quantity of messages, the positive reviews under the review mechanism, the list of contributors who helped with the output, and the review of response and user feedback from a particular period."
+msgstr "We help community organisers to efficiently check up on current work progress, the quantity of messages, the positive reviews under the review mechanism, the list of contributors who helped with the output, and the review of response and user feedback from a particular period."
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "We need your help on the way developing our artificial intelligence. Click \"Add Category\" to have messages going through the first-round of classification processing. Also, you can take a look at the contents to see if you can check on the pieces of information."
@@ -1692,6 +1984,10 @@ msgctxt "landing page"
 msgid "We need your help! Join us today!"
 msgstr "We need your help!\n"
 "Join us today!"
+
+#: src/routes/impact/-content.ts
+msgid "We use machine learning technology to help categorise our data. The technology is capable of correctly labeling messages as being about politics, scams, the environment, energy, amongst others. This helps doctors or journalists quickly find messages relating to their areas of expertise to help with message verification."
+msgstr "We use machine learning technology to help categorise our data. The technology is capable of correctly labeling messages as being about politics, scams, the environment, energy, amongst others. This helps doctors or journalists quickly find messages relating to their areas of expertise to help with message verification."
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Web Visit"
@@ -1722,6 +2018,10 @@ msgstr "What is Cofacts?"
 msgid "When receiving a suspicious message on your PC, search on the Cofacts website."
 msgstr "When receiving a suspicious message on your PC, search on the Cofacts website."
 
+#: src/routes/impact/-components/SectionHowToUse.tsx
+msgid "When you receive a suspicious message..."
+msgstr "When you receive a suspicious message..."
+
 #: src/routes/(guide)/-components/LineTutorial.tsx
 msgid "While a lot of instant messages are disseminated among our friends' chatroom, you might feel confused whether the information is fake or not."
 msgstr "While a lot of instant messages are disseminated among our friends' chatroom, you might feel confused whether the information is fake or not."
@@ -1741,6 +2041,10 @@ msgstr "Write a reader-friendly response with our template"
 #: src/routes/(guide)/-components/LineTutorial.tsx
 msgid "You are encouraged to share the suspicious message to Cofacts chatbot, Cofacts chatbot would help you submit the misinformation to Cofacts fact-checking platform for receiving similar fact-check reports."
 msgstr "You are encouraged to share the suspicious message to Cofacts chatbot, Cofacts chatbot would help you submit the misinformation to Cofacts fact-checking platform for receiving similar fact-check reports."
+
+#: src/routes/impact/-content.ts
+msgid "You can access the list of rumours that have already been checked, and the chatbot can help you organise your own table of information and help produce personalised information"
+msgstr "You can access the list of rumours that have already been checked, and the chatbot can help you organise your own table of information and help produce personalised information"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "You can help others troubled by fake news by supplementing checking materials, voting good to evaluate responses and showing your support for efforts in tackling misinformation."
