@@ -17,7 +17,6 @@ import {
 import { ArticleListFilters } from './-components/ArticleListFilters'
 import { CommentList } from './-components/CommentList'
 import { ReplyList } from './-components/ReplyList'
-import { ReplyVotes } from './-components/ReplyVotes'
 import { USER_REPLY_SORT_LABELS } from './-lib'
 import { topicsQuery } from './-topics.functions'
 import {
@@ -37,6 +36,7 @@ import type {
 import type { UserPageUser } from './-user.functions'
 import type { UserPageSearch, UserTab } from '@/lib/search-params'
 import type { Locale } from '@/lib/i18n/locale'
+import { ReplyVotes } from '@/components/ReplyVotes'
 import { UserAvatar } from '@/components/UserAvatar'
 import { getI18n } from '@/lib/i18n/i18n'
 import { getPageTitle } from '@/lib/i18n/pageMeta'

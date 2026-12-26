@@ -31,7 +31,7 @@ const reply = {
 }
 
 const meta = {
-  title: 'lists/ReplyVotes',
+  title: 'components/ReplyVotes',
   component: ReplyVotes,
   parameters: {
     docs: {
