@@ -92,6 +92,42 @@ describe('searchMessages', () => {
   })
 })
 
+describe('thumbnails', () => {
+  const VIDEO_THUMBNAIL = 'https://example.com/a.jpg'
+  const video = (id: string, attachmentUrl: string | null) => ({
+    ...article(id),
+    articleType: 'VIDEO',
+    attachmentUrl,
+  })
+
+  it('searchMessages passes on the thumbnail of a video, or null before it has one', async () => {
+    exec.mockResolvedValue({
+      ListArticles: {
+        totalCount: 2,
+        edges: [
+          { cursor: 'c-a', node: video('a', VIDEO_THUMBNAIL) },
+          { cursor: 'c-b', node: video('b', null) },
+        ],
+      },
+    })
+    const page = await searchMessages({ data: { search: { q: 'x' } } })
+    expect(page.items.map((i) => i.thumbnailUrl)).toEqual([
+      VIDEO_THUMBNAIL,
+      null,
+    ])
+  })
+
+  it('searchReplies passes on the thumbnail of the video a reply answers', async () => {
+    const edge = replyEdge('r1', ['a1'])
+    edge.node.articleReplies[0]!.article = video('a1', VIDEO_THUMBNAIL) as never
+    exec.mockResolvedValue({ ListReplies: { totalCount: 1, edges: [edge] } })
+    const page = await searchReplies({
+      data: { search: { q: 'x', type: 'replies' } },
+    })
+    expect(page.items[0]?.thumbnailUrl).toBe(VIDEO_THUMBNAIL)
+  })
+})
+
 describe('searchReplies', () => {
   it('lists each reply under the first message it answers, keyed by the reply', async () => {
     exec.mockResolvedValue({

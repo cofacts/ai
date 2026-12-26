@@ -54,9 +54,8 @@ export const listLandingArticles = createServerFn({ method: 'GET' }).handler(
         createdAt: node.createdAt ?? '',
         replyCount: node.replyCount,
         replyRequestCount: node.replyRequestCount ?? 0,
-        // Only IMAGE, as on /articles: VIDEO's thumbnail is the whole video until rumors-api#326.
-        thumbnailUrl:
-          node.articleType === 'IMAGE' ? (node.attachmentUrl ?? null) : null,
+        // A JPEG for IMAGE and VIDEO. Null for AUDIO, and for a VIDEO without one yet.
+        thumbnailUrl: node.attachmentUrl ?? null,
       })),
     }
   },
