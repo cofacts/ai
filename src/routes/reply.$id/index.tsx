@@ -201,6 +201,9 @@ export const Route = createFileRoute('/reply/$id/')({
     }
   },
   head: ({ loaderData }) => (loaderData ? getReplyHead(loaderData) : {}),
+  // Start afresh on another reply opened from 相似回應: the router keeps the component mounted,
+  // and an unsent vote reason would carry over to it.
+  remountDeps: ({ params }) => params,
   component: ReplyPage,
 })
 
