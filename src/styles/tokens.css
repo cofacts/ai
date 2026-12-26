@@ -42,24 +42,16 @@
 
 /*
  * Each semantic color in @theme holds both its Light and Dark value; light-dark() picks one from
- * color-scheme, which follows the OS setting (prefers-color-scheme) unless <html data-theme>
- * forces it. Components never pick light or dark themselves.
+ * color-scheme, which follows the OS setting (prefers-color-scheme) unless data-theme forces it
+ * (below). Components never pick light or dark themselves.
  */
 :root {
   color-scheme: light dark;
 }
 
-[data-theme='light'] {
-  color-scheme: light;
-}
-
-[data-theme='dark'] {
-  color-scheme: dark;
-}
-
 /*
  * Fallback for browsers without light-dark() (Safari / iOS before 17.5, including LINE's in-app
- * browser there): the same values, picked by media query and data-theme instead.
+ * browser there): the same values, picked by media query instead.
  */
 @supports not (color: light-dark(#000, #fff)) {
   :root {
@@ -95,7 +87,7 @@
   }
 
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) {
+    :root {
       --color-text-primary: var(--neutral-100);
       --color-text-secondary: var(--neutral-300);
       --color-text-tertiary: var(--neutral-400);
@@ -127,38 +119,77 @@
       --color-surface-secondary-pressed: var(--neutral-800);
     }
   }
+}
 
-  [data-theme='dark'] {
-    --color-text-primary: var(--neutral-100);
-    --color-text-secondary: var(--neutral-300);
-    --color-text-tertiary: var(--neutral-400);
-    --color-text-disabled: var(--neutral-600);
-    --color-text-inverse: var(--neutral-900);
-    --color-text-link: var(--blue-300);
-    --color-text-on-secondary: var(--neutral-100);
-    --color-text-on-status: var(--neutral-900);
-    --color-surface-base: var(--neutral-900);
-    --color-surface-raised: var(--neutral-800);
-    --color-surface-selected: var(--neutral-700);
-    --color-surface-inverse: var(--neutral-100);
-    --color-surface-secondary: var(--neutral-700);
-    --color-surface-accent-subtle: var(--brand-600);
-    --color-border-subtle: var(--neutral-700);
-    --color-border-control: var(--neutral-400);
-    --color-border-strong: var(--neutral-100);
-    --color-border-inverse: var(--neutral-900);
-    --color-border-focus: var(--neutral-100);
-    --color-icon-default: var(--neutral-100);
-    --color-icon-muted: var(--neutral-400);
-    --color-icon-inverse: var(--neutral-900);
-    --color-icon-on-secondary: var(--neutral-100);
-    --color-status-incorrect: var(--red-300);
-    --color-status-correct: var(--green-300);
-    --color-status-opinion: var(--blue-300);
-    --color-status-outofscope: var(--purple-300);
-    --color-surface-secondary-hover: var(--neutral-600);
-    --color-surface-secondary-pressed: var(--neutral-800);
-  }
+/*
+ * data-theme forces a theme on <html> or on one part of a page. It sets the values themselves:
+ * the build compiles light-dark() into variables that are resolved once, on :root, so a
+ * color-scheme further down the page would not change them. After the fallback, to win over it.
+ */
+[data-theme='light'] {
+  color-scheme: light;
+  --color-text-primary: var(--neutral-900);
+  --color-text-secondary: var(--neutral-700);
+  --color-text-tertiary: var(--neutral-600);
+  --color-text-disabled: var(--neutral-400);
+  --color-text-inverse: var(--white);
+  --color-text-link: var(--blue-600);
+  --color-text-on-secondary: var(--white);
+  --color-text-on-status: var(--white);
+  --color-surface-base: var(--white);
+  --color-surface-raised: var(--neutral-100);
+  --color-surface-selected: var(--neutral-200);
+  --color-surface-inverse: var(--neutral-800);
+  --color-surface-secondary: var(--neutral-800);
+  --color-surface-accent-subtle: var(--brand-200);
+  --color-border-subtle: var(--neutral-300);
+  --color-border-control: var(--neutral-500);
+  --color-border-strong: var(--neutral-900);
+  --color-border-inverse: var(--white);
+  --color-border-focus: var(--neutral-900);
+  --color-icon-default: var(--neutral-900);
+  --color-icon-muted: var(--neutral-500);
+  --color-icon-inverse: var(--white);
+  --color-icon-on-secondary: var(--white);
+  --color-status-incorrect: var(--red-700);
+  --color-status-correct: var(--green-700);
+  --color-status-opinion: var(--blue-600);
+  --color-status-outofscope: var(--purple-600);
+  --color-surface-secondary-hover: var(--neutral-700);
+  --color-surface-secondary-pressed: var(--neutral-900);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-text-primary: var(--neutral-100);
+  --color-text-secondary: var(--neutral-300);
+  --color-text-tertiary: var(--neutral-400);
+  --color-text-disabled: var(--neutral-600);
+  --color-text-inverse: var(--neutral-900);
+  --color-text-link: var(--blue-300);
+  --color-text-on-secondary: var(--neutral-100);
+  --color-text-on-status: var(--neutral-900);
+  --color-surface-base: var(--neutral-900);
+  --color-surface-raised: var(--neutral-800);
+  --color-surface-selected: var(--neutral-700);
+  --color-surface-inverse: var(--neutral-100);
+  --color-surface-secondary: var(--neutral-700);
+  --color-surface-accent-subtle: var(--brand-600);
+  --color-border-subtle: var(--neutral-700);
+  --color-border-control: var(--neutral-400);
+  --color-border-strong: var(--neutral-100);
+  --color-border-inverse: var(--neutral-900);
+  --color-border-focus: var(--neutral-100);
+  --color-icon-default: var(--neutral-100);
+  --color-icon-muted: var(--neutral-400);
+  --color-icon-inverse: var(--neutral-900);
+  --color-icon-on-secondary: var(--neutral-100);
+  --color-status-incorrect: var(--red-300);
+  --color-status-correct: var(--green-300);
+  --color-status-opinion: var(--blue-300);
+  --color-status-outofscope: var(--purple-300);
+  --color-surface-secondary-hover: var(--neutral-600);
+  --color-surface-secondary-pressed: var(--neutral-800);
 }
 
 /* static: emit every variable, including those read only from JS (var(--color-…) in a style prop). */

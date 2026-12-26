@@ -27,6 +27,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { ReportShell } from './-components/ReportShell'
+import { loadReportMeta } from './-lib'
 import type { HistoryState } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
@@ -103,7 +104,8 @@ export const Route = createFileRoute('/report/$articleId')({
     }
   },
   component: ReportOutcomePage,
-  head: () => ({ meta: [{ title: '回報可疑訊息 — Cofacts.ai' }] }),
+  loader: loadReportMeta,
+  head: ({ loaderData }) => ({ meta: loaderData?.meta }),
 })
 
 function ReportOutcomePage() {
@@ -130,7 +132,7 @@ function ReportOutcomePage() {
     onSuccess: ({ sessionId, articleUrl }) => {
       void queryClient.invalidateQueries({ queryKey: ['sessions'] })
       sendChatMessage(queryClient, sessionId, articleUrl, [])
-      void navigate({ to: '/session/$sessionId', params: { sessionId } })
+      void navigate({ to: '/ai/session/$sessionId', params: { sessionId } })
     },
   })
 

@@ -234,3 +234,23 @@ export const OlderThanTwoDays: Story = {
     )
   },
 }
+
+/** With `info`, a line under the counts, as /reply/:id says who added the reply to the message. */
+export const WithInfo: Story = {
+  args: { info: 'Jack5566 加的｜另有 2 則回應' },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText('Jack5566 加的｜另有 2 則回應'),
+    ).toBeVisible()
+  },
+}
+
+/** On a user page's 回報補充 tab: how many replies the message has, after the date. */
+export const WithReplyCount: Story = {
+  args: { replyCount: 3, createdAt: new Date(NOW - 10 * DAY).toISOString() },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText(/被回報 6 次/),
+    ).toHaveTextContent('被回報 6 次｜最初回報於 10月27日｜3 則回應')
+  },
+}

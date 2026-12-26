@@ -7,6 +7,7 @@ import {
   useArticleThumbnail,
 } from './ArticleMedia'
 import { ExpandableText } from './ExpandableText'
+import type { ReactNode } from 'react'
 import type { ArticleTypeEnum } from '@/server/gql/graphql'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { buttonVariants } from '@/components/ui/button'
@@ -29,6 +30,11 @@ export type ArticleCardProps = {
   /** How many times the message was reported (rumors-api `replyRequestCount`). 「被回報 N 次」. */
   replyRequestCount: number
   /**
+   * How many replies the message has (rumors-api `replyCount`). 「N 則回應」 after the date; nothing
+   * for 0. Leave it out where the replies are listed under the card.
+   */
+  replyCount?: number
+  /**
    * When the message was first reported (rumors-api `createdAt`, ISO string). 「最初回報於 3 小時前」
    * within 48 hours, the date after that, and the full time on hover.
    */
@@ -40,6 +46,11 @@ export type ArticleCardProps = {
   now: string | Date
   /** Where 查核闢謠 goes: the message's page, `/article/:id`. */
   href: string
+  /**
+   * A line under the counts about this message in the page's context, e.g. on /reply/:id who
+   * added the reply to it and when.
+   */
+  info?: ReactNode
   className?: string
 }
 
@@ -60,9 +71,11 @@ export function ArticleCard({
   text,
   thumbnailUrl,
   replyRequestCount,
+  replyCount = 0,
   createdAt,
   now,
   href,
+  info,
   className,
 }: ArticleCardProps) {
   const { t } = useLingui()
@@ -118,27 +131,42 @@ export function ArticleCard({
       </div>
 
       <div className="flex flex-col gap-spacing-4 md:flex-row md:items-center md:justify-between">
-        <p className="text-type-body-s text-text-secondary md:text-type-body-m">
-          <Plural
-            value={replyRequestCount}
-            one="Reported # time"
-            other="Reported # times"
-          />
-          {hasCreatedAt && (
-            <>
-              ｜
-              <Trans>
-                First reported{' '}
-                <time
-                  dateTime={created.toISOString()}
-                  title={formatDateTime(created, locale)}
-                >
-                  {formatDate(created, new Date(now), locale)}
-                </time>
-              </Trans>
-            </>
+        <div className="flex flex-col gap-spacing-4">
+          <p className="text-type-body-s text-text-secondary md:text-type-body-m">
+            <Plural
+              value={replyRequestCount}
+              one="Reported # time"
+              other="Reported # times"
+            />
+            {hasCreatedAt && (
+              <>
+                ｜
+                <Trans>
+                  First reported{' '}
+                  <time
+                    dateTime={created.toISOString()}
+                    title={formatDateTime(created, locale)}
+                  >
+                    {formatDate(created, new Date(now), locale)}
+                  </time>
+                </Trans>
+              </>
+            )}
+            {replyCount > 0 && (
+              <>
+                ｜
+                <span className="whitespace-nowrap">
+                  <Plural value={replyCount} one="# reply" other="# replies" />
+                </span>
+              </>
+            )}
+          </p>
+          {info && (
+            <p className="text-type-body-s text-text-secondary md:text-type-body-m">
+              {info}
+            </p>
           )}
-        </p>
+        </div>
         {/*
           Penpot Base/Button, Size = Large with an icon, but it goes to another page, so it is a
           link styled as the button. Base UI's Button would give the <a> role="button".

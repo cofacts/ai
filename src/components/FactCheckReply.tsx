@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { Link } from '@tanstack/react-router'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 
 import { ExpandableText } from './ExpandableText'
@@ -51,6 +52,11 @@ export type FactCheckReplyProps = {
    * differ between them.
    */
   now: string | Date
+  /**
+   * The reply's own page, `/reply/:id`. When given, 「回應於 …」 links to it, as rumors-site's
+   * ReplyInfo does. Leave it out on that page itself.
+   */
+  replyHref?: string
   /** How many messages use this reply. 「被引用 N 次」. */
   citationCount: number
   /**
@@ -119,6 +125,7 @@ export function FactCheckReply({
   text,
   createdAt,
   now,
+  replyHref,
   citationCount,
   citationCountCapped = false,
   reference,
@@ -147,21 +154,30 @@ export function FactCheckReply({
   // An unparseable date drops the date line instead of throwing while rendering.
   const created = new Date(createdAt)
   const hasCreatedAt = !Number.isNaN(created.getTime())
+  const replied = hasCreatedAt && (
+    <Trans>
+      Replied{' '}
+      <time
+        dateTime={created.toISOString()}
+        title={formatDateTime(created, locale)}
+      >
+        {formatDate(created, new Date(now), locale)}
+      </time>
+    </Trans>
+  )
 
   const footer = (
     <div className="flex flex-col gap-spacing-16 md:flex-row md:items-center md:justify-between">
       <p className="text-type-body-s text-text-secondary md:text-type-body-m">
         {hasCreatedAt && (
           <>
-            <Trans>
-              Replied{' '}
-              <time
-                dateTime={created.toISOString()}
-                title={formatDateTime(created, locale)}
-              >
-                {formatDate(created, new Date(now), locale)}
-              </time>
-            </Trans>
+            {replyHref ? (
+              <Link to={replyHref} className="underline">
+                {replied}
+              </Link>
+            ) : (
+              replied
+            )}
             ｜
           </>
         )}

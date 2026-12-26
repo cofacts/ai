@@ -31,6 +31,11 @@ export type ReplyListItem = Pick<
   'articleType' | 'text' | 'thumbnailUrl' | 'replyRequestCount' | 'createdAt'
 > & {
   id: string
+  /**
+   * Unique in the list; the message's `id` when left out. /search lists one reply each, and two
+   * of the replies found can answer the same message.
+   */
+  listKey?: string
   replies: ReadonlyArray<ReplyListReply>
 }
 
@@ -43,32 +48,43 @@ export type ReplyListItem = Pick<
  * wired to rumors-api.
  */
 export function ReplyList({
+  unit = 'message',
   items,
   totalCount,
   now,
   hasMore,
   loadingMore,
   onLoadMore,
+  emptyText,
   renderFeedback,
 }: {
+  /**
+   * What the list counts: messages (/replies), or replies, one per item (/search). Screen readers
+   * hear the count in it, and the empty list says it.
+   */
+  unit?: 'message' | 'reply'
   items: ReadonlyArray<ReplyListItem>
-  /** All the messages that match, not only the loaded ones. */
+  /** All the messages (or replies) that match, not only the loaded ones. */
   totalCount: number
   /** The time the first page was loaded (see ArticleCard `now`). */
   now: string
   hasMore: boolean
   loadingMore: boolean
   onLoadMore: () => void
+  /** Shown when there are no items, in place of 沒有符合條件的訊息. */
+  emptyText?: string
   /** The votes under one reply of the message `articleId`. */
   renderFeedback: (articleId: string, reply: ReplyListReply) => ReactNode
 }) {
   const { t } = useLingui()
   const shown = items.length
-  const empty = !shown
+  // /search can drop every reply of a page (see searchReplies); with more to load, the list is
+  // not empty yet and keeps 查看更多.
+  const empty = !shown && !hasMore
 
   return (
     <section
-      aria-label={t`Message list`}
+      aria-label={unit === 'reply' ? t`Reply list` : t`Message list`}
       className={
         empty
           ? 'py-spacing-48'
@@ -86,7 +102,16 @@ export function ReplyList({
         }
       >
         {empty ? (
-          t`No messages match these filters.`
+          (emptyText ??
+          (unit === 'reply'
+            ? t`No replies match these filters.`
+            : t`No messages match these filters.`))
+        ) : unit === 'reply' ? (
+          <Plural
+            value={totalCount}
+            one={`# reply, ${shown} shown`}
+            other={`# replies, ${shown} shown`}
+          />
         ) : (
           <Plural
             value={totalCount}
@@ -97,28 +122,37 @@ export function ReplyList({
       </p>
       {!empty && (
         <>
-          <ul className="flex flex-col">
-            {items.map((item) => (
-              <li key={item.id} className="py-spacing-16 md:py-spacing-32">
-                <ArticleCard {...item} now={now} href={`/article/${item.id}`} />
-                {item.replies.map((reply, i) => (
-                  <FactCheckReply
-                    key={reply.id}
-                    {...reply}
+          {shown > 0 && (
+            <ul className="flex flex-col">
+              {items.map((item) => (
+                <li
+                  key={item.listKey ?? item.id}
+                  className="py-spacing-16 md:py-spacing-32"
+                >
+                  <ArticleCard
+                    {...item}
                     now={now}
-                    feedback={{
-                      positiveCount: reply.positiveCount,
-                      negativeCount: reply.negativeCount,
-                      ownVote: reply.ownVote,
-                    }}
-                    feedbackSlot={renderFeedback(item.id, reply)}
-                    // One line between two replies, not two.
-                    className={cn(i > 0 && 'border-t-0')}
+                    href={`/article/${item.id}`}
                   />
-                ))}
-              </li>
-            ))}
-          </ul>
+                  {item.replies.map((reply, i) => (
+                    <FactCheckReply
+                      key={reply.id}
+                      {...reply}
+                      now={now}
+                      feedback={{
+                        positiveCount: reply.positiveCount,
+                        negativeCount: reply.negativeCount,
+                        ownVote: reply.ownVote,
+                      }}
+                      feedbackSlot={renderFeedback(item.id, reply)}
+                      // One line between two replies, not two.
+                      className={cn(i > 0 && 'border-t-0')}
+                    />
+                  ))}
+                </li>
+              ))}
+            </ul>
+          )}
           {hasMore && (
             <Button
               variant="outline"

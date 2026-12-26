@@ -1,0 +1,92 @@
+/*
+ * Animations of rumors-site's landing page, without react-spring: the hero's three-frame sprite
+ * and its background drifting as the page scrolls (a scroll-driven animation), the flashing
+ * picture in 要怎麼判斷真假, and pictures that slide in once in view (useInView adds .inView).
+ * All of them stop for people who ask for less motion.
+ */
+
+@keyframes sprite {
+  0%,
+  32.99% {
+    background-position: center top;
+  }
+  33%,
+  65.99% {
+    background-position: center center;
+  }
+  66%,
+  100% {
+    background-position: center bottom;
+  }
+}
+
+@keyframes flashing {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes drift {
+  from {
+    background-position-x: 50%;
+  }
+  to {
+    background-position-x: calc(50% + 5vh);
+  }
+}
+
+/* The hero: the scene (one picture per language) over a yellow pattern. */
+.heroScene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--sprite) center top / auto 300% no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .heroScene::before {
+    animation: sprite 1.5s step-start infinite;
+  }
+
+  .flashing {
+    animation: flashing 1s ease-in-out infinite;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .drift {
+      animation: drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+  }
+
+  .slideFromLeft,
+  .slideFromRight,
+  .rise {
+    transition:
+      opacity 0.5s ease-out,
+      transform 0.5s ease-out;
+  }
+
+  .slideFromLeft:not(.inView) {
+    opacity: 0;
+    transform: translateX(-200px);
+  }
+
+  .slideFromRight:not(.inView) {
+    opacity: 0;
+    transform: translateX(200px);
+  }
+
+  .slideFromLeft.short:not(.inView) {
+    transform: translateX(-100px);
+  }
+
+  .rise:not(.inView) {
+    transform: translateY(12.5vw);
+  }
+}

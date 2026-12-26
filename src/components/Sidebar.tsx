@@ -124,7 +124,7 @@ function SessionItem({ session, isActive, onClose }: SessionItemProps) {
         </div>
       ) : (
         <Link
-          to="/session/$sessionId"
+          to="/ai/session/$sessionId"
           params={{ sessionId: session.id }}
           onClick={onClose}
           className={`
@@ -194,7 +194,7 @@ export function Sidebar({ id, isOpen, onClose }: SidebarProps) {
         {/* New session button */}
         <div className="p-spacing-16">
           <Link
-            to="/"
+            to="/ai"
             onClick={onClose}
             className="w-full flex items-center justify-center gap-spacing-8 bg-surface-base hover:bg-surface-accent-subtle text-text-primary hover:text-text-on-accent py-[10px] px-spacing-16 rounded-radius-10 transition-colors border border-border-accent"
           >

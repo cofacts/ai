@@ -1,3 +1,6 @@
+import { Link } from '@tanstack/react-router'
+import { useLingui } from '@lingui/react/macro'
+
 import type { QuickNavItem } from '../-lib'
 
 import { buttonVariants } from '@/components/ui/button'
@@ -6,20 +9,23 @@ import { cn } from '@/lib/utils'
 /**
  * Penpot Layout/ActionPanel (快速索引). One `<nav aria-label="本頁索引">` of
  * anchor links: a column under a visible 「快速索引」 heading on desktop, a row
- * that scrolls sideways under the site nav on mobile. 「我要查核闢謠」 sits
+ * that scrolls sideways under the site nav on mobile. 「我要回應此訊息」 sits
  * outside the row: in the panel on desktop, floating at the bottom left on mobile
- * (Penpot 開發 Note: 手機版的查核按鈕維持在左下).
+ * (Penpot 開發 Note: 手機版的查核按鈕維持在左下). ArticleActions has the same button
+ * above the replies; both say the same, as they go to the same page (the designer,
+ * cofacts/ai#241).
  */
 export function ArticleQuickNav({
   items,
-  checkHref,
+  replyHref,
   className,
 }: {
   items: ReadonlyArray<QuickNavItem>
-  /** Where 「我要查核闢謠」 goes; the button is left out until there is one. */
-  checkHref?: string
+  /** The editor for a new reply. A link for everyone: the editor asks for the login. */
+  replyHref: string
   className?: string
 }) {
+  const { t } = useLingui()
   return (
     <div
       className={cn(
@@ -51,17 +57,15 @@ export function ArticleQuickNav({
           ))}
         </ul>
       </nav>
-      {checkHref && (
-        <a
-          href={checkHref}
-          className={cn(
-            buttonVariants({ variant: 'primary', size: 'lg' }),
-            'fixed bottom-spacing-20 left-spacing-20 z-20 lg:static lg:mt-spacing-16 lg:w-full',
-          )}
-        >
-          我要查核闢謠
-        </a>
-      )}
+      <Link
+        to={replyHref}
+        className={cn(
+          buttonVariants({ variant: 'primary', size: 'lg' }),
+          'fixed bottom-spacing-20 left-spacing-20 z-20 lg:static lg:mt-spacing-16 lg:w-full',
+        )}
+      >
+        {t`Reply to this message`}
+      </Link>
     </div>
   )
 }

@@ -14,6 +14,7 @@ import appCss from '../styles/global.css?url'
 import type { QueryClient } from '@tanstack/react-query'
 import type { SiteNavProps } from '@/components/SiteNav'
 import { NAV_LINKS, SiteNav } from '@/components/SiteNav'
+import { SiteFooter } from '@/components/SiteFooter'
 import { AuthProvider, useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import { getCurrentUserServerFn } from '@/server/me.functions'
@@ -72,7 +73,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         },
         {
           rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap',
+          href: 'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap',
         },
         {
           rel: 'stylesheet',
@@ -128,9 +129,10 @@ declare module '@tanstack/react-router' {
  * A route opts out with staticData; a flag set on a parent route also covers its children.
  */
 function RootComponent() {
-  const { hideGlobalNav, fillViewport } = useMatches({
+  const { hideGlobalNav, hideGlobalFooter, fillViewport } = useMatches({
     select: (matches) => ({
       hideGlobalNav: matches.some((m) => m.staticData.hideGlobalNav),
+      hideGlobalFooter: matches.some((m) => m.staticData.hideGlobalFooter),
       fillViewport: matches.some((m) => m.staticData.fillViewport),
     }),
     structuralSharing: true,
@@ -138,8 +140,6 @@ function RootComponent() {
   // Pages normally scroll the document: back/forward scroll restoration, #anchors, printing and
   // the collapsing mobile URL bar all depend on it. fillViewport screens are exactly the viewport
   // height instead; min-h-0 on their content lets the inner panels shrink and scroll.
-  // The footer (Penpot Layout/Footer) is not built yet; when it is, select hideGlobalFooter
-  // here and render it after <Outlet /> unless that flag is set.
   return (
     <div className={cn('flex flex-col', fillViewport ? 'h-dvh' : 'min-h-dvh')}>
       {!hideGlobalNav && (
@@ -148,6 +148,7 @@ function RootComponent() {
         </div>
       )}
       <Outlet />
+      {!hideGlobalFooter && <SiteFooter />}
     </div>
   )
 }
@@ -175,14 +176,11 @@ function RootNav() {
  * /articles/:id still mark their section as current.
  */
 function currentNavKey(pathname: string): SiteNavProps['current'] {
-  // Cofacts AI still lives at / and /session/* until Track 5 moves it to /ai.
-  if (pathname === '/' || pathname.startsWith('/session/')) return 'ai'
   return (Object.keys(NAV_LINKS) as Array<keyof typeof NAV_LINKS>).find(
     (key) => {
       const { href } = NAV_LINKS[key]
       return (
         href.startsWith('/') &&
-        href !== '/' &&
         (pathname === href || pathname.startsWith(`${href}/`))
       )
     },

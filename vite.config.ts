@@ -10,6 +10,11 @@ import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { lingui } from '@lingui/vite-plugin'
 import { nitro } from 'nitro/vite'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import Markdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import type { ReactNode } from 'react'
 import type { Plugin } from 'vite'
 
 // Vitest runs without the Start plugins. Start's compiler replaces every
@@ -49,10 +54,65 @@ function base64Import(): Plugin {
   }
 }
 
+/**
+ * `import html from './file.md?html'` gives a Markdown file as HTML, converted at build time,
+ * so a page made from a Markdown file (/terms from LEGAL.md) ships no Markdown parser and
+ * reads nothing from disk at runtime. GitHub Flavored Markdown, as GitHub shows the file.
+ * Headings get the ids rumors-site gave them, so links to a section (/terms#二、著作權) keep working.
+ */
+function markdownHtmlImport(): Plugin {
+  const SUFFIX = '.md?html'
+  const headingId = (text: string) =>
+    text
+      .toLowerCase()
+      .trim()
+      .replace(
+        /[\u2000-\u206F\u2E00-\u2E7F\\'!"#$%&()*+,./:;<=>?@[\]^`{|}~]/g,
+        '',
+      )
+      .replace(/\s/g, '-')
+  const heading =
+    (tag: 'h1' | 'h2') =>
+    ({ children }: { children?: ReactNode }) =>
+      createElement(tag, { id: headingId(String(children)) }, children)
+  return {
+    name: 'cofacts:markdown-html-import',
+    enforce: 'pre',
+    async resolveId(source, importer) {
+      if (!source.endsWith(SUFFIX)) return null
+      const resolved = await this.resolve(
+        source.slice(0, -'?html'.length),
+        importer,
+        {
+          skipSelf: true,
+        },
+      )
+      return resolved && `${resolved.id}?html`
+    },
+    load(id) {
+      if (!id.endsWith(SUFFIX)) return null
+      const file = id.slice(0, -'?html'.length)
+      this.addWatchFile(file)
+      const html = renderToStaticMarkup(
+        createElement(
+          Markdown,
+          {
+            remarkPlugins: [remarkGfm],
+            components: { h1: heading('h1'), h2: heading('h2') },
+          },
+          fs.readFileSync(file, 'utf8'),
+        ),
+      )
+      return `export default ${JSON.stringify(html)}`
+    },
+  }
+}
+
 const config = defineConfig({
   resolve: { tsconfigPaths: true },
   plugins: [
     base64Import(),
+    markdownHtmlImport(),
     !isVitest && devtools(),
     !isVitest && nitro(),
     tailwindcss(),

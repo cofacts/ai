@@ -72,7 +72,7 @@ export function ArticleOriginal({
   )
 }
 
-function ArticleBody({
+export function ArticleBody({
   text,
   articleType,
   attachmentUrl,

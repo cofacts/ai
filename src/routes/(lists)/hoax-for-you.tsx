@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
@@ -15,8 +16,9 @@ import { ArticleListFilters } from './-components/ArticleListFilters'
 import { SubscribeMenu } from './-components/SubscribeMenu'
 import { topicsQuery } from './-topics.functions'
 import { hoaxForYouVariables } from './-lib'
-import type { BadgeGroup } from './-components/ArticleListFilters'
+import type { BadgeGroup, FilterSearch } from './-components/ArticleListFilters'
 import type { ArticleListSearch, HoaxForYouSearch } from '@/lib/search-params'
+import { getPageMeta } from '@/lib/i18n/pageMeta'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'
 import { getFeedUrl } from '@/server/feed.server'
@@ -178,17 +180,14 @@ export const Route = createFileRoute('/(lists)/hoax-for-you')({
   // the HTML has it disabled, and React does not fix attributes that differ at hydration.
   loader: async ({ context, deps }) => {
     await context.queryClient.ensureInfiniteQueryData(hoaxForYouQuery(deps))
+    return {
+      meta: await getPageMeta(context.locale, {
+        title: msg`Hoax for you`,
+        description: msg`Suspicious messages on Cofacts that several people reported and that have no good reply yet. Pick one to fact-check.`,
+      }),
+    }
   },
-  head: () => ({
-    meta: [
-      { title: '等你來答 | Cofacts 真的假的' },
-      {
-        name: 'description',
-        content:
-          'Cofacts 真的假的：多人回報、還沒有好的查核回應的可疑訊息，等你來查證回應。',
-      },
-    ],
-  }),
+  head: ({ loaderData }) => ({ meta: loaderData?.meta }),
   component: HoaxForYouPage,
 })
 
@@ -202,7 +201,7 @@ function HoaxForYouPage() {
   // Filling the filter only: a failure leaves 主題 disabled instead of failing the page.
   const topics = useQuery(topicsQuery).data ?? []
   // The mobile panel's choices, counted for 顯示 N 則結果 while it is open.
-  const [draft, setDraft] = useState<ArticleListSearch | null>(null)
+  const [draft, setDraft] = useState<FilterSearch | null>(null)
   const draftCount = useQuery({
     // The panel only offers 主題; parsing makes the type say so.
     ...hoaxForYouCountQuery(

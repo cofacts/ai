@@ -1,5 +1,4 @@
-import type { ReplyType } from '@/components/FactCheckReplyTitle'
-import { termsText } from '@/lib/terms'
+import { replyTypeText } from '@/lib/replyShare'
 
 // Shared by the article page and its -components: the section anchors of
 // /article/:id (Phase 3 design doc §2.4), so links into the page keep working.
@@ -69,21 +68,6 @@ export function isCategoryDisputed({
   return (negativeFeedbackCount ?? 0) > (positiveFeedbackCount ?? 0)
 }
 
-/** Agree / disagree shares in whole percent, or null when nobody has voted. */
-export function categoryVoteShares({
-  positiveFeedbackCount,
-  negativeFeedbackCount,
-}: CategoryVotes): { agree: number; disagree: number } | null {
-  const agree = positiveFeedbackCount ?? 0
-  const disagree = negativeFeedbackCount ?? 0
-  const total = agree + disagree
-  if (total === 0) return null
-  return {
-    agree: Math.floor((agree / total) * 100),
-    disagree: Math.floor((disagree / total) * 100),
-  }
-}
-
 /**
  * The replies the 查核回應 section lists, and those their authors deleted, which
  * rumors-site keeps behind 「有 N 則回應被作者自行刪除」. A reply in neither
@@ -96,55 +80,6 @@ export function splitArticleReplies<T extends { status?: string | null }>(
     normal: articleReplies.filter((reply) => reply.status === 'NORMAL'),
     deleted: articleReplies.filter((reply) => reply.status === 'DELETED'),
   }
-}
-
-/**
- * The og:image card and what 分享 sends are in zh-TW whatever the reader's language, so
- * their wording stays here instead of going through lingui. Wording from the a11y guide:
- * always 含有不實訊息, never 含有錯誤訊息.
- */
-const replyTypeText: Record<ReplyType, string> = {
-  RUMOR: '含有不實訊息',
-  NOT_RUMOR: '含有正確訊息',
-  OPINIONATED: '含有個人意見',
-  NOT_ARTICLE: '不在查證範圍',
-}
-
-/** REFERENCE_TITLE (FactCheckReplyTitle) in zh-TW; keep the two in step. */
-const referenceTitleText: Partial<Record<ReplyType, string>> = {
-  RUMOR: '資料佐證',
-  NOT_RUMOR: '資料佐證',
-  OPINIONATED: '不同意見出處',
-}
-
-/**
- * What 分享 sends or copies for one reply, as rumors-site's ReplyShare: the
- * result, the reason, the page link, the references, and the license.
- */
-export function replyShareText({
-  type,
-  text,
-  reference,
-  articleUrl,
-}: {
-  type: ReplyType
-  text: string | null | undefined
-  reference: string | null | undefined
-  /** The article page, without its query or hash. */
-  articleUrl: string
-}) {
-  const referenceTitle = referenceTitleText[type]
-  return (
-    `${replyTypeText[type]}\n` +
-    `【理由】${(text ?? '').trim()}\n` +
-    `↓詳細解釋↓\n` +
-    `${articleUrl}\n` +
-    (referenceTitle
-      ? `↓${referenceTitle}↓\n${(reference ?? '').trim()}\n`
-      : '') +
-    `--\n` +
-    `ℹ️ ${termsText('此資訊')}\n`
-  )
 }
 
 /**
@@ -251,16 +186,7 @@ export function getArticleHead({
   }
 }
 
-/**
- * The start of a message as one line, for <title> and descriptions: runs of
- * whitespace (an OCR'd image is many short lines) become one space, and it is
- * cut by character, so an emoji isn't split in half.
- */
-export function summarizeText(text: string | null | undefined, length: number) {
-  return Array.from((text ?? '').replace(/\s+/g, ' ').trim())
-    .slice(0, length)
-    .join('')
-}
+export { summarizeText } from '@/lib/summarizeText'
 
 export type OgReplyType = 'RUMOR' | 'NOT_RUMOR' | 'OPINIONATED' | 'NOT_ARTICLE'
 
@@ -345,9 +271,14 @@ export function ogImageVersion({
   return (hash >>> 0).toString(36)
 }
 
+/** The full-page editor for a new reply to this message (reply.new.tsx). */
+export function newReplyHref(articleId: string) {
+  return `/article/${encodeURIComponent(articleId)}/reply/new`
+}
+
 /**
- * Where 「我要查核闢謠」 and 「與 Cofacts AI 討論」 go: the AI fact-check page with
- * this message (Track 5 of cofacts/ai#184 reads `?article=`).
+ * Where 「與 Cofacts AI 討論」 goes: the AI fact-check page with this message
+ * (Track 5 of cofacts/ai#184 reads `?article=`).
  */
 export function aiCheckHref(articleId: string) {
   return `/ai?article=${encodeURIComponent(articleId)}`

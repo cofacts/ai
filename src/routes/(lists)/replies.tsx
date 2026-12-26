@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
@@ -6,46 +7,30 @@ import {
   infiniteQueryOptions,
   keepPreviousData,
   queryOptions,
-  useMutation,
   useQuery,
-  useQueryClient,
   useSuspenseInfiniteQuery,
 } from '@tanstack/react-query'
 import { ArticleListFilters } from './-components/ArticleListFilters'
 import { ReplyList } from './-components/ReplyList'
+import { ReplyVotes } from './-components/ReplyVotes'
 import { SubscribeMenu } from './-components/SubscribeMenu'
 import { REPLY_LIST_STATUSES, needsVisitor, replyListVariables } from './-lib'
 import { topicsQuery } from './-topics.functions'
-
-import type { ReplyListReply } from './-components/ReplyList'
-import type { ArticleListSearch, ReplyListSearch } from '@/lib/search-params'
-import type { ReplyFeedbackVote } from '@/components/ReplyFeedback'
-import type {
-  ArticleReplyKey,
-  listReplyFeedbacks,
-} from '@/server/replyFeedback.functions'
+import type { FilterSearch } from './-components/ArticleListFilters'
+import type { ReplyListSearch } from '@/lib/search-params'
+import { getPageMeta } from '@/lib/i18n/pageMeta'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'
 import { getVisitorId } from '@/server/visitor.server'
 import { getFeedUrl } from '@/server/feed.server'
-import { ReplyFeedback } from '@/components/ReplyFeedback'
 import { useAuth } from '@/lib/auth'
 import { countCitations } from '@/lib/citations'
-import { canReportAbuse, getSpamReportUrl } from '@/lib/spamReport'
-import {
-  replyFeedbacksQuery,
-  voteOnReply,
-} from '@/server/replyFeedback.functions'
 import {
   REPLY_LIST_SORTS,
   replyListSearch,
   replyListSearchSchema,
 } from '@/lib/search-params'
-import {
-  seedArticleReplyVote,
-  useArticleReplyVote,
-  writeArticleReplyVote,
-} from '@/lib/articleReplyVote'
+import { seedListVotes } from '@/lib/articleReplyVote'
 
 /**
  * /replies — 最新查核 (Penpot `Latest replies` / `Latest replies / Mobile`): the messages that have
@@ -215,17 +200,7 @@ export const repliesQuery = (search: ReplyListSearch) =>
     queryFn: async ({ pageParam, client }) => {
       const startedAt = Date.now()
       const page = await listReplies({ data: { search, after: pageParam } })
-      // Only in the browser. The server's cache is serialized into the HTML, where a copy per
-      // reply would carry each vote twice; until a list seeds them, the page reads the list's.
-      if (typeof window !== 'undefined')
-        for (const item of page.items)
-          for (const reply of item.replies)
-            seedArticleReplyVote(
-              client,
-              { articleId: item.id, replyId: reply.id },
-              reply,
-              startedAt,
-            )
+      seedListVotes(client, page.items, startedAt)
       return page
     },
     initialPageParam: undefined as string | undefined,
@@ -261,16 +236,14 @@ export const Route = createFileRoute('/(lists)/replies')({
   // the HTML has it disabled, and React does not fix attributes that differ at hydration.
   loader: async ({ context, deps }) => {
     await context.queryClient.ensureInfiniteQueryData(repliesQuery(deps))
+    return {
+      meta: await getPageMeta(context.locale, {
+        title: msg({ message: 'Latest replies', context: 'page heading' }),
+        description: msg`Suspicious messages that volunteer editors on Cofacts fact-checked recently, with their replies.`,
+      }),
+    }
   },
-  head: () => ({
-    meta: [
-      { title: '最新查核訊息 | Cofacts 真的假的' },
-      {
-        name: 'description',
-        content: 'Cofacts 真的假的：志工編輯最近查核的可疑訊息與查核回應。',
-      },
-    ],
-  }),
+  head: ({ loaderData }) => ({ meta: loaderData?.meta }),
   component: RepliesPage,
 })
 
@@ -285,7 +258,7 @@ function RepliesPage() {
   // Filling the filter only: a failure leaves 主題 disabled instead of failing the page.
   const topics = useQuery(topicsQuery).data ?? []
   // The mobile panel's choices, counted for 顯示 N 則結果 while it is open.
-  const [draft, setDraft] = useState<ArticleListSearch | null>(null)
+  const [draft, setDraft] = useState<FilterSearch | null>(null)
   const draftCount = useQuery({
     // The panel only offers this page's choices; parsing makes the type say so.
     ...replyCountQuery(draft ? replyListSearchSchema.parse(draft) : search),
@@ -351,107 +324,5 @@ function RepliesPage() {
         />
       </div>
     </main>
-  )
-}
-
-type ReplyReason = Awaited<ReturnType<typeof listReplyFeedbacks>>[number]
-
-/**
- * Gives each reason a 檢舉 link, as rumors-site does: only for a logged-in viewer, and never on
- * the viewer's own reason or one whose author is unknown. ReplyFeedback shows it only on a reason with a comment.
- */
-export function withReportLinks(
-  feedbacks: ReadonlyArray<ReplyReason>,
-  {
-    viewerId,
-    articleId,
-    replyId,
-    url,
-  }: ArticleReplyKey & { viewerId: string | undefined; url: string },
-): Array<ReplyReason & { reportHref?: string }> {
-  return feedbacks.map((feedback) =>
-    feedback.userId && canReportAbuse(viewerId, feedback.userId)
-      ? {
-          ...feedback,
-          reportHref: getSpamReportUrl({
-            userId: feedback.userId,
-            itemType: 'articleReplyFeedback',
-            itemId: `${articleId},${replyId}`,
-            pageUrl: url,
-          }),
-        }
-      : feedback,
-  )
-}
-
-/**
- * The votes under one reply: ReplyFeedback, saving votes to rumors-api and loading the reasons
- * when 看理由 opens. Nobody logged in: a vote opens the login, which comes back to this page.
- * You can't vote on a reply you added yourself, as on rumors-site.
- */
-function ReplyVotes({
-  articleId,
-  reply,
-}: {
-  articleId: string
-  reply: ReplyListReply
-}) {
-  const { user, login } = useAuth()
-  const queryClient = useQueryClient()
-  const key = { articleId, replyId: reply.id }
-  const vote = useMutation({
-    mutationFn: (input: ReplyFeedbackVote) =>
-      voteOnReply({ data: { ...key, ...input } }),
-    onSuccess: (saved) => {
-      writeArticleReplyVote(queryClient, key, saved)
-      void queryClient.invalidateQueries({
-        queryKey: replyFeedbacksQuery(key).queryKey,
-      })
-    },
-  })
-  // Every list showing this reply shares these, and a vote changes only them.
-  const votes = useArticleReplyVote(key, reply)
-  const [reasonsWanted, setReasonsWanted] = useState(false)
-  const reasons = useQuery({
-    ...replyFeedbacksQuery(key),
-    enabled: reasonsWanted,
-  })
-
-  return (
-    <ReplyFeedback
-      className="w-full md:w-auto"
-      positiveCount={votes.positiveCount}
-      negativeCount={votes.negativeCount}
-      ownVote={votes.ownVote}
-      voteDisabled={!!user && user.id === reply.authorId}
-      onSubmitVote={async (input) => {
-        await vote.mutateAsync(input)
-      }}
-      onLoginRequired={user ? undefined : () => login()}
-      reasons={{
-        status: !reasonsWanted
-          ? 'idle'
-          : // 重試 after a failure: still an error until the new answer comes.
-            reasons.isPending || (reasons.isError && reasons.isFetching)
-            ? 'loading'
-            : reasons.isError
-              ? 'error'
-              : 'success',
-        // Reasons load only in the browser, after 看理由 opens, so location is there.
-        feedbacks: reasons.data
-          ? withReportLinks(reasons.data, {
-              ...key,
-              viewerId: user?.id,
-              url: location.href,
-            })
-          : [],
-      }}
-      onLoadReasons={() => {
-        // Reopened (or 重試): loads again only if the reasons are stale or the last load failed.
-        if (reasonsWanted) {
-          if (reasons.isStale || reasons.isError) void reasons.refetch()
-        } else setReasonsWanted(true)
-      }}
-    />
   )
 }

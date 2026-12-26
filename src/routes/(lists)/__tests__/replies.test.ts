@@ -10,10 +10,10 @@ const {
   listReplies,
   countReplies,
   repliesQuery,
-  withReportLinks,
   PAGE_SIZE,
   REPLIES_PER_MESSAGE,
 } = await import('../replies')
+const { withReportLinks } = await import('../-components/ReplyVotes')
 const { QueryClient } = await import('@tanstack/react-query')
 const { articleReplyVoteQuery, writeArticleReplyVote } =
   await import('@/lib/articleReplyVote')
