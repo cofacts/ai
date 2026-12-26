@@ -303,6 +303,9 @@ export const Route = createFileRoute('/article/$id/')({
     }
   },
   head: ({ loaderData }) => (loaderData ? getArticleHead(loaderData) : {}),
+  // Start afresh on another message opened from the page: the router keeps the component
+  // mounted, and an unsent 補充 or vote reason would carry over to it.
+  remountDeps: ({ params }) => params,
   component: ArticlePage,
 })
 
@@ -399,10 +402,7 @@ function ArticlePage() {
           />
         </ArticleSection>
 
-        {/* Keyed: a vote must not carry over to the next message opened from
-            the right column (the route doesn't remount). */}
         <AiAnalysisSection
-          key={article.id}
           articleId={article.id}
           defaultExpanded={replies.length === 0}
         />
