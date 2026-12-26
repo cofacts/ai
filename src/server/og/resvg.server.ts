@@ -12,5 +12,19 @@ export async function svgToPng(svg: string) {
   ready ??= initWasm(Buffer.from(wasm.slice(wasm.indexOf(',') + 1), 'base64'))
   await ready
   // Every glyph is already a path in satori's SVG, so resvg needs no fonts.
-  return new Resvg(svg, { font: { loadSystemFonts: false } }).render().asPng()
+  const resvg = new Resvg(svg, { font: { loadSystemFonts: false } })
+  let image: ReturnType<InstanceType<typeof Resvg>['render']> | undefined
+  try {
+    image = resvg.render()
+    // asPng() copies the bytes into a JS-owned Uint8Array, so it stays valid
+    // after the wasm objects are freed.
+    return image.asPng()
+  } finally {
+    // wasm-bindgen only frees these when the JS wrapper is garbage-collected,
+    // and wasm memory puts no pressure on the JS heap, so under steady og.png
+    // traffic the wasm heap grows until it runs out. Free them explicitly,
+    // also when render() or asPng() throws.
+    image?.free()
+    resvg.free()
+  }
 }
