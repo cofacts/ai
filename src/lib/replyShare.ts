@@ -3,8 +3,10 @@ import { termsText } from '@/lib/terms'
 
 /**
  * The og:image card and what 分享 sends are in zh-TW whatever the reader's language, so
- * their wording stays here instead of going through lingui. Wording from the a11y guide:
- * always 含有不實訊息, never 含有錯誤訊息.
+ * their wording stays here instead of going through lingui.
+ *
+ * This full wording is for og:image:alt and the shared text; the card itself uses the short
+ * OG_REPLY_TYPE_LABEL. Wording from the a11y guide: always 含有不實訊息, never 含有錯誤訊息.
  */
 export const replyTypeText: Record<ReplyType, string> = {
   RUMOR: '含有不實訊息',
