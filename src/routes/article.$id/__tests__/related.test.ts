@@ -1,11 +1,17 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { aiCheckHref, groupCooccurrences } from '../-lib'
+import { aiCheckHref, groupCooccurrences, newReplyHref } from '../-lib'
 import { voteAiReply } from '../-related.functions'
 
 vi.mock('@tanstack/react-start', () => import('@/test/createServerFnMock'))
 vi.mock('@tanstack/react-start/server', () => ({ getCookie: vi.fn() }))
 vi.mock('@/server/cofacts.server', () => ({ cofactsExec: vi.fn() }))
+
+describe('newReplyHref', () => {
+  test('opens the editor of the message', () => {
+    expect(newReplyHref('a/b')).toBe('/article/a%2Fb/reply/new')
+  })
+})
 
 describe('aiCheckHref', () => {
   test('hands the message to the AI page', () => {

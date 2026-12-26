@@ -26,6 +26,10 @@ import { ReplyRequests } from './-components/ReplyRequests'
 import { ViewChart, ViewChartPlaceholder } from './-components/ViewChart'
 import { RelatedArticles } from './-components/RelatedArticles'
 import {
+  ReplySubmittedNotice,
+  useReplySubmittedNotice,
+} from './-components/ReplySubmittedNotice'
+import {
   addArticleCategory,
   categoriesQuery,
   categoryDisagreementsQuery,
@@ -45,6 +49,7 @@ import {
   getArticleHead,
   getQuickNavItems,
   groupCooccurrences,
+  newReplyHref,
   ogImageVersion,
   ogReplyTypeCounts,
   replyAnchorId,
@@ -317,19 +322,21 @@ function ArticlePage() {
   })
   const { user, login } = useAuth()
   const location = useLocation()
+  const replySubmitted = useReplySubmittedNotice(article.id)
 
   return (
     // Penpot MessagePage-1440: 快速索引 on the left, the message in the middle and
     // 訊息組合 / 相似可疑訊息 on the right. Below xl the right column moves under
-    // the middle one; on mobile everything is one column.
-    <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-spacing-32 px-spacing-20 py-spacing-32 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-x-spacing-20 lg:px-spacing-48 xl:grid-cols-[238px_minmax(0,1fr)_298px] xl:px-spacing-64">
+    // the middle one; on mobile everything is one column. Its bottom padding
+    // there keeps the end of the page clear of the floating reply button.
+    <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-spacing-32 px-spacing-20 pt-spacing-32 pb-[96px] lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-x-spacing-20 lg:px-spacing-48 lg:pb-spacing-32 xl:grid-cols-[238px_minmax(0,1fr)_298px] xl:px-spacing-64">
       {/* The design shows no page title; the h1 is for screen readers and outlines. */}
       <h1 className="sr-only">可疑訊息</h1>
 
       {/* First in the DOM so the mobile row sits at the top; the left column on desktop. */}
       <ArticleQuickNav
         items={quickNavItems}
-        checkHref={aiCheckHref(article.id)}
+        replyHref={newReplyHref(article.id)}
         className="lg:row-span-2"
       />
 
@@ -361,15 +368,20 @@ function ArticlePage() {
               <ArticleViewTrend articleId={id} />
             </Suspense>
           </CatchBoundary>
-          <ArticleActionsPanel
-            articleId={article.id}
-            authorId={article.user?.id}
-          />
           <ReplyRequestsPanel
             articleId={article.id}
             replyRequests={article.replyRequests}
           />
+          {/* Under the 補充, right above the replies, where a new reply shows up
+              (rumors-site's 我要查核闢謠 sits there too). */}
+          <ArticleActionsPanel
+            articleId={article.id}
+            authorId={article.user?.id}
+          />
         </ArticleSection>
+
+        {/* Above the banner, not under it: the replies hang from the banner with no gap. */}
+        {replySubmitted && <ReplySubmittedNotice />}
 
         <ArticleSection
           id={ARTICLE_SECTION_IDS.replies}
@@ -1020,7 +1032,7 @@ function openSpamReport(item: Parameters<typeof getSpamReportUrl>[0]) {
   window.open(getSpamReportUrl(item), '_blank', 'noopener,noreferrer')
 }
 
-/** 分享 and 檢舉 for the message (rumors-site; not in Penpot). */
+/** 我要回應此訊息, 分享 and 檢舉 for the message (rumors-site; not in Penpot). */
 function ArticleActionsPanel({
   articleId,
   authorId,
@@ -1050,6 +1062,7 @@ function ArticleActionsPanel({
 
   return (
     <ArticleActions
+      replyHref={newReplyHref(articleId)}
       onShare={() => void share()}
       onReport={
         authorId && canReportAbuse(user?.id, authorId)

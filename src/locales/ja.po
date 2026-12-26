@@ -6,6 +6,7 @@ msgstr ""
 #: src/components/HyperlinkPreview.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
+#: src/routes/article.$id/-components/ReplyForm.tsx
 msgid " (opens in a new tab)"
 msgstr "（新しいタブで開きます）"
 
@@ -100,6 +101,10 @@ msgstr "每週 {userForwardingCount} 人による新規投稿がデータベー�
 msgid "About Cofacts"
 msgstr "Cofacts について"
 
+#: src/routes/article.$id/-components/EmojiButton.tsx
+msgid "Add an emoji"
+msgstr "絵文字を追加"
+
 #: src/routes/reply.$id/index.tsx
 msgid "Added by {editor}"
 msgstr "{editor} さんによる編集"
@@ -153,6 +158,14 @@ msgstr "ほかに付け加えたいことはありますか？"
 msgid "Are there any examples for reference?"
 msgstr "参考にできる例はありますか？"
 
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "As a brief intro for the references, please point out which part of the message is correct."
+msgstr "「情報源」の導入として、どの部分が正しいのかを簡単に説明してください"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "As a brief intro for the references, please point out which part of the message is incorrect."
+msgstr "「情報源」の導入として、どの部分が間違っているのかを簡単に説明してください"
+
 #: src/routes/(lists)/-lib.ts
 msgid "Asked many times"
 msgstr "人気の報告"
@@ -171,6 +184,14 @@ msgctxt "TrendPlot"
 msgid "Auntie Meiyu"
 msgstr "美玉姨"
 
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Broken link"
+msgstr "リンク切れ"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Bulleted list"
+msgstr "箇条書き"
+
 #: src/components/ArticleCard.tsx
 msgid "Bust Hoaxes"
 msgstr "デマを検証します"
@@ -179,9 +200,17 @@ msgstr "デマを検証します"
 msgid "But less than {editorCount} active editors can help us respond each week."
 msgstr "每週 {editorCount} 名の編集者のみデマの検証をしています"
 
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Cancel editing"
+msgstr "編集をやめる"
+
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Cast your up votes whenever you pass by. Keep up on voting up!"
 msgstr "通りかかったら気軽に「役に立った」を押して応援しましょう！"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Chat"
+msgstr "雑談"
 
 #: src/routes/(home)/-components/Stats.tsx
 msgctxt "landing page"
@@ -206,6 +235,14 @@ msgstr "クリア"
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Close"
 msgstr "閉じる"
+
+#: src/routes/article.$id/-components/OriginalMessage.tsx
+msgid "Close the original message"
+msgstr "元の情報を閉じる"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Close this hint"
+msgstr "このヒントを閉じる"
 
 #: src/routes/(home)/-components/SectionFeature.tsx
 msgid "Codes of different patches, meeting records and database statistics are all opened to public. We encourage more open source data; work and share with others in a transparent environment, create different possibilities."
@@ -280,9 +317,22 @@ msgstr "Cofacts はプログラムをより良いものにするためにみん�
 msgid "Cofacts originated as an open-source project in 2016. In 2023, the core members of Cofacts established an NGO named Cofacts Association in Taiwan to sustain the Cofacts community."
 msgstr "Cofactsは2016年にオープンソースプロジェクトとして始まりました。2023年にはコアメンバーが台湾で非営利団体「台灣實科協會（Cofacts Association）」を設立し、コミュニティの継続的な運営を行っています。"
 
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Commercial promotion"
+msgstr "商業宣伝"
+
+#: src/routes/article.$id/-components/EditorTabs.tsx
+#: src/routes/article.$id/reply.new.tsx
+msgid "Compose a new reply"
+msgstr "新規のリプライをする"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Conditions"
 msgstr "条件"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Conspiracy theory"
+msgstr "陰謀論"
 
 #: src/components/SiteFooter.tsx
 msgid "Contact"
@@ -473,6 +523,10 @@ msgstr "読み込めませんでした。"
 msgid "Failed to send. Please try again later."
 msgstr "送信できませんでした。しばらくしてからもう一度お試しください。"
 
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Feedback"
+msgstr "ご意見"
+
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Feedly"
 msgstr "Feedly を申し込む"
@@ -518,6 +572,10 @@ msgstr "「If this」で RSS Feed を選び、Feed URL を求められたらコ�
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "For \"Then that\", choose where the news should go. IFTTT will walk you through signing in and setting it up."
 msgstr "「Then that」で送り先を選びます。ログインと設定は IFTTT が案内します。"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "For the scope of fact-checking, please see the <0>Cofacts editing rules</0>."
+msgstr "検証の範囲は<0>Cofacts 編集ルール</0>をご覧ください。"
 
 #: src/components/SiteFooter.tsx
 msgctxt "App layout"
@@ -608,6 +666,10 @@ msgstr "真実かどうかどうやって見分けるか？"
 msgid "How does misinformation be fact-checked?"
 msgstr "疑わしい情報はどのように検証されるのか？"
 
+#: src/routes/article.$id/-components/EditorTabs.tsx
+msgid "How to reply"
+msgstr "リプライの方法"
+
 #: src/routes/(guide)/tutorial.tsx
 msgid "How to use Cofacts"
 msgstr "Cofactsの使い方"
@@ -628,6 +690,22 @@ msgstr "コーディングできる"
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "I really can't find any sources! What should I do?"
 msgstr "どうしても出典が見つかりません！どうすればいいですか？"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "I think it contains misinformation"
+msgstr "間違いの情報が含まれていると思う"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "I think it contains personal perspective"
+msgstr "個人の意見が含まれていると思う"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "I think it contains true information"
+msgstr "正しい情報が含まれていると思う"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "I think it is outside the scope of fact-checking"
+msgstr "検証の範囲外だと思う"
 
 #: src/routes/(home)/-components/SectionContribute.tsx
 msgid "I want to learn how to use Cofacts"
@@ -697,6 +775,10 @@ msgstr "このような場合も、FacebookやGoogleを使って全文を探す�
 #: src/routes/(guide)/about.tsx
 msgid "In what scenarios can Cofacts help you?"
 msgstr "Cofactsはどんなときに役立つの？"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Inserting blank lines between reference items can improve readability in LINE."
+msgstr "複数の情報に空行を挿入することで、LINE の利用者にとって読みやすくなります"
 
 #: src/routes/(guide)/about.tsx
 msgid "Instant fact-checking tool"
@@ -789,6 +871,7 @@ msgstr "ウェブサイトにログイン、またはLINEで検証を閲覧"
 msgid "Log in to view content"
 msgstr "ログインすると内容が表示されます"
 
+#: src/routes/article.$id/reply.new.tsx
 #: src/routes/reply.$id/index.tsx
 msgid "Login"
 msgstr "ログイン"
@@ -805,6 +888,10 @@ msgstr "お母さん！私はここだよ！"
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Marked as"
 msgstr "このように認定されます"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Meaningless test"
+msgstr "意味のないテスト"
 
 #: src/routes/(guide)/about.tsx
 msgid "Media Literacy"
@@ -857,6 +944,10 @@ msgstr "検索結果は、期間やトピックで絞り込めます。「怪し
 msgid "Next image"
 msgstr "次の画像"
 
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "No consensus yet"
+msgstr "合意なし"
+
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "No messages match these filters."
@@ -895,9 +986,25 @@ msgstr "役に立たなかった"
 msgid "Not replied by me"
 msgstr "まだリプライしていない"
 
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Not sure where to start? The <0>Cofacts editing rules</0> and the <1>Facebook editors' help group</1> are here for you :)"
+msgstr "何から始めればよいか分からないときは、<0>Cofacts 編集ルール</0>や <1>Facebook の編集者相談コーナー</1>をご利用ください :)"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Note: This is not a comment section! Please write your reply in response to the reported message above, NOT to other editors' replies below. Please use the thumb-down button below each reply if you find it not good enough."
+msgstr "注意：ここはコメント欄ではありません！上の報告された情報に対してリプライを書いてください。下にある他の編集者のリプライに返信しないでください。既存のリプライが不十分だと思うときは、そのリプライの下にある「役に立たなかった」ボタンを使ってください。"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Nothing to verify"
+msgstr "検証の必要なし"
+
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Now start to defeat rumors. The website of enriched information is waiting for you"
 msgstr "さあ、検証を始めましょう。ウェブサイト上の情報があなたを待っています。"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Numbered list"
+msgstr "番号付きリスト"
 
 #: src/routes/(guide)/about.tsx
 msgid "On the other hand, for people who are used to fact-checking online news, checking all of suspicious LINE messages they receive is very time-consuming. Collaborative fact-checking database is like a jointly edited note. You can leave a response to whatever you fact-check and review in the note, so that when others receive the same message and want to check it, they do not have to start from scratch. Therefore, for people who are accustomed to and willing to do fact-checking and embrace diverse voices, a collaborative rumor-defying database can help them avoid repeated, consuming process."
@@ -907,11 +1014,18 @@ msgstr "一方で、ネット上のニュースを普段から調べている人
 msgid "Once someone respond to your pending request, the chatbot will answer you through LINE. It's fast and immediate, you don't even have to wait. Better yet, you don't even need to say ‘thank you'. Ask the bot to verify for you, no need to feel uncomfortable asking it for favors."
 msgstr "データベースにリプライがあれば、チャットボットが質問に対する回答を見つけてくれます。待つ時間がかかりませんので便利です。またチャットボットにはご挨拶やお礼なども必須じゃないため、いつでも気軽にデマの検証ができます。"
 
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "One line summary\n"
+"» Source URL"
+msgstr "情報源の説明\n"
+"» リンクの URL"
+
 #: src/routes/(home)/-components/SectionFeature.tsx
 msgid "Open Source Authorization"
 msgstr "オープンソースの認証"
 
 #: src/components/FactCheckReplyTitle.tsx
+#: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Opinion Sources"
 msgstr "異なる意見の情報源"
 
@@ -949,6 +1063,10 @@ msgstr "広まっている情報のリンクを貼り付けて、すでに報告
 msgid "Paste the links of information and list your reference in the \"Reference\" or \"Opinion Sources\" column, then your response is good to go!"
 msgstr "「情報源」または「異なる意見の情報源」欄に見つけたリンクを貼り付ければ、リプライの完成です！"
 
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Personal values"
+msgstr "個人の価値観"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Please assign tags of categories, \"contains true information\", \"contains misinformation\", or \"contains personal perspective\" to the content based on your findings.\n"
 "If your research result proves that the content includes false information, you can mark it as \"contains misinformation\".\n"
@@ -959,11 +1077,35 @@ msgstr "調査結果に基づいて、「正しい情報が含まれています
 "見つけた資料の多くが元の情報とは異なる個人の意見である場合は「個人の意見が含まれています」を選びます。\n"
 "そして、内容が正しいと確認できた場合は「正しい情報が含まれています」を選びます。"
 
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Please briefly\n"
+"1. explain which part of the message contains personal opinion\n"
+"2. remind the audience that this is not factual"
+msgstr "簡単に説明してください：\n"
+"1. どの部分に個人の意見が含まれているか\n"
+"2. 客観的な事実ではないことを読者に伝える"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Please briefly explain why this message should not be processed in Cofacts."
+msgstr "この情報を Cofacts で扱うべきでない理由を簡単に説明してください"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Please click \"Comment\", put the information and materials you have found so far there, and briefly share the parts you could not find.\n"
 "The \"Response Count\" will increase after you send the supplement then attract other editors to view, so the community members can start from the supplementary materials you shared to finish remaining fact-checking process!"
 msgstr "「コメントする」を開き、これまでに見つけた資料を貼り付け、調べられなかった部分も簡単に共有してください。\n"
 "補足を送信すると「報告回数」が増え、他の編集者の目に留まりやすくなり、あなたの共有した資料から検証を引き継いでもらえます！"
+
+#: src/routes/article.$id/reply.new.tsx
+msgid "Please login first."
+msgstr "ログインをお願いします。"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Please provide reply text."
+msgstr "リプライの本文を入力してください。"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Please provide your sources."
+msgstr "情報源を入力してください。"
 
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Please refer to the Social Media Fact-checking tips & tricks provided by PTS News Lab Taiwan"
@@ -1022,6 +1164,7 @@ msgid "Refer to the existing resources"
 msgstr "既存の補足や資料を参考にする"
 
 #: src/components/FactCheckReplyTitle.tsx
+#: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "References"
 msgstr "情報源"
 
@@ -1068,6 +1211,19 @@ msgstr "リプライ一覧"
 #: src/routes/reply.$id/index.tsx
 msgid "Reply restored."
 msgstr "リプライを復元しました。"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Reply text"
+msgstr "リプライの本文"
+
+#: src/routes/article.$id/-components/ArticleActions.tsx
+#: src/routes/article.$id/-components/ArticleQuickNav.tsx
+msgid "Reply to this message"
+msgstr "この情報にリプライする"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Reply type"
+msgstr "リプライの種類"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Report"
@@ -1204,6 +1360,14 @@ msgstr "結果を表示"
 msgid "Similar replies"
 msgstr "類似するリプライ"
 
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Slippery slope"
+msgstr "滑りやすい坂論法"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Society has not reached a consensus on the part about …."
+msgstr "……の部分は、社会的な合意がまだありません。"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Some messages are very short and clueless yet reported by many users, indicating that the contents may not be spams out of several single users."
 msgstr "とても短くて文脈がわかりにくいのに、多くの人から報告されている情報があります。これは単なるいたずらや誤入力ではない可能性が高いことを意味します。"
@@ -1227,6 +1391,10 @@ msgstr "ステップ {stepNo}"
 #: src/components/ReplyFeedback.tsx
 msgid "Submit"
 msgstr "送信"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Submit the fact-check"
+msgstr "検証を送信"
 
 #: src/routes/(guide)/-components/LineTutorial.tsx
 msgid "Submit to Cofacts database & fact-checking platform"
@@ -1268,9 +1436,17 @@ msgstr "何人が報告したかを確認してみましょう。1人だけで�
 msgid "Take a look at how others do fact-checking may help you write good quality responses."
 msgstr "他の人がどのように検証しているかを見てみると、質の高いリプライを書くヒントになります。"
 
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Templates"
+msgstr "テンプレート"
+
 #: src/routes/(lists)/-lib.ts
 msgid "Text"
 msgstr "テキスト"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Text tools"
+msgstr "文字ツール"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Thanks for your feedback"
@@ -1301,6 +1477,38 @@ msgstr "まずは「間違いの情報が含まれています」を選ぶとこ
 msgid "The image can't be shown right now."
 msgstr "現在、画像を表示できません。"
 
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "The link is broken."
+msgstr "リンクが切れています。"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "The message contains personal opinion, unproven hypotheses, conspiracy theories, studies that has not reached concensus, inferences of political policies, etc."
+msgstr "この情報またはネットの内容は、個人の感想、仮説による推測、陰謀論、未検証の研究、政策に対する推論などが含まれています"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "The message has some of its content proved to be true."
+msgstr "この情報またはネットの内容は、一部が信頼できます。"
+
+#: src/routes/article.$id/-components/OriginalMessage.tsx
+msgid "The original message"
+msgstr "元の情報"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "The part about … contains a conspiracy theory that cannot be verified, because …"
+msgstr "……の部分には検証できない陰謀論が含まれています。なぜなら……"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "The part about … is a slippery slope argument, because …"
+msgstr "……の部分は滑りやすい坂論法です。なぜなら……"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "The part about … is purely a matter of personal values, not an objective fact."
+msgstr "……の部分は個人の価値観であり、客観的な事実ではありません。"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "The person who sent this message was trying to chat with the bot."
+msgstr "この情報を送った人は、チャットボットと雑談しようとしていました。"
+
 #: src/routes/reply.$id/index.tsx
 msgid "The reply is used in the following messages"
 msgstr "このリプライは以下の情報検証にも使われています"
@@ -1310,6 +1518,10 @@ msgid "The step is to compile and present the materials and findings that you ha
 "We advise writing clear responses in the suggested format to help the chatbot and Cofacts users easily read and understand your fact-checking results."
 msgstr "一生懸命集めた資料と調査結果を整理して伝える段階です。\n"
 "チャットボットやCofactsのユーザーが検証結果を一目で理解できるよう、推奨フォーマットに沿ってわかりやすく書くことをおすすめします。"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "The text is too short. It looks like a query typed in by a user, not a forwarded message."
+msgstr "文章が短すぎます。転送された情報ではなく、利用者が入力した検索文のようです。"
 
 #: src/routes/terms.tsx
 msgid "The user agreement of the Cofacts website, covering copyright, disputes over content, and privacy and personal data."
@@ -1327,13 +1539,37 @@ msgstr "ウェブサイトの右上に虫眼鏡アイコンがあります。そ
 msgid "These parts are usually what users of Cofacts would like to check on, or triggers for them to share online contents. Take these as a starting point to plan on what types of information you are providing to appease and assist the recipients. This approach may be helpful for you to grasp the critical points and respond to users effectively, especially when encountering long contents, or strong personal opinions."
 msgstr "こうした部分は、まさにCofactsのユーザーが確認したい点であり、情報を拡散してしまうきっかけになりやすいところです。ここを出発点として、受け取った人の不安や感情に寄り添える情報を考えてみましょう。特に長文や強い個人意見を含む情報では、要点を素早くつかむのに役立ちます。"
 
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "This is a meaningless message sent as a test."
+msgstr "テスト用の意味のない情報です。"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "This is a suggestion for Cofacts."
+msgstr "Cofacts へのご意見です。"
+
 #: src/components/ArticleMedia.tsx
 msgid "This is a video message. Open it to see the original video."
 msgstr "動画です。開いて元の動画をご覧ください。"
 
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "This is an advertisement for a commercial promotion, which runs until …"
+msgstr "これは商業イベントの広告です。期間は……まで"
+
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "This is the world's first chatbot capable of fact-checking and supports open source code. Send it any questionable messages you found. Add the bot as your friend and receive its welcoming messages. Cofacts wants to be your good friend!"
 msgstr "これは世界初の、噂を検証できるオープンソースのチャットボットです。疑わしい情報を見つけたら何でも送ってみてください。友だち追加するとウェルカムメッセージが届きます。Cofactsはあなたの良き相談相手になりたいと思っています！"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "This message cannot or should not be processed by Cofacts editors."
+msgstr "この情報は Cofacts の対応対象外になります。"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "This message has nothing to do with fact-checking rumors."
+msgstr "この情報はデマの検証とは関係ありません。"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "This message has some of its content proved to be false."
+msgstr "この情報またはネットの内容は、一部がデマ情報の疑いがあります"
 
 #: src/routes/reply.$id/index.tsx
 msgid "This reply"
@@ -1354,6 +1590,10 @@ msgstr "期間"
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "to"
 msgstr "～"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Too short"
+msgstr "短すぎる"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Topic"
@@ -1394,6 +1634,10 @@ msgstr "不明な情報源"
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Use \"Comment\" function"
 msgstr "「コメントする」機能を使う"
+
+#: src/routes/article.$id/-components/EditorTabs.tsx
+msgid "Use existing replies"
+msgstr "既存のリプライを利用する"
 
 #: src/components/SiteFooter.tsx
 #: src/routes/terms.tsx
@@ -1529,11 +1773,23 @@ msgstr "受け取った情報が\n"
 msgid "You want to do research on false information."
 msgstr "間違いの情報を研究したい"
 
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "You will gain 1 point by submitting the reply"
+msgstr "この投稿にリプライすると1ポイントがもらえます"
+
 #: src/routes/(guide)/about.tsx
 msgid "You would like to absorb novel knowledge\n"
 "and see what topics are popular recently"
 msgstr "新しい知識を吸収して\n"
 "最近話題のトピックを知りたい"
+
+#: src/routes/article.$id/-components/ReplySubmittedNotice.tsx
+msgid "Your reply has been submitted."
+msgstr "リプライが送信されました"
+
+#: src/routes/article.$id/-components/ReplyForm.tsx
+msgid "Your reply was not submitted. Please try again later."
+msgstr "リプライを送信できませんでした。しばらくしてからもう一度お試しください。"
 
 #: src/routes/(lists)/-lib.ts
 msgid "Zero replies"

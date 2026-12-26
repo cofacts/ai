@@ -271,9 +271,14 @@ export function ogImageVersion({
   return (hash >>> 0).toString(36)
 }
 
+/** The full-page editor for a new reply to this message (reply.new.tsx). */
+export function newReplyHref(articleId: string) {
+  return `/article/${encodeURIComponent(articleId)}/reply/new`
+}
+
 /**
- * Where 「我要查核闢謠」 and 「與 Cofacts AI 討論」 go: the AI fact-check page with
- * this message (Track 5 of cofacts/ai#184 reads `?article=`).
+ * Where 「與 Cofacts AI 討論」 goes: the AI fact-check page with this message
+ * (Track 5 of cofacts/ai#184 reads `?article=`).
  */
 export function aiCheckHref(articleId: string) {
   return `/ai?article=${encodeURIComponent(articleId)}`
