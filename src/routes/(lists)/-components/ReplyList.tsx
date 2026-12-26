@@ -55,6 +55,7 @@ export function ReplyList({
   hasMore,
   loadingMore,
   onLoadMore,
+  emptyText,
   renderFeedback,
 }: {
   /**
@@ -70,6 +71,8 @@ export function ReplyList({
   hasMore: boolean
   loadingMore: boolean
   onLoadMore: () => void
+  /** Shown when there are no items, in place of 沒有符合條件的訊息. */
+  emptyText?: string
   /** The votes under one reply of the message `articleId`. */
   renderFeedback: (articleId: string, reply: ReplyListReply) => ReactNode
 }) {
@@ -99,11 +102,10 @@ export function ReplyList({
         }
       >
         {empty ? (
-          unit === 'reply' ? (
-            t`No replies match these filters.`
-          ) : (
-            t`No messages match these filters.`
-          )
+          (emptyText ??
+          (unit === 'reply'
+            ? t`No replies match these filters.`
+            : t`No messages match these filters.`))
         ) : unit === 'reply' ? (
           <Plural
             value={totalCount}

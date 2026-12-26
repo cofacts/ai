@@ -23,6 +23,8 @@ import { Route as ReportIndexRouteImport } from './routes/report/index'
 import { Route as ReportArticleIdRouteImport } from './routes/report/$articleId'
 import { Route as ReportCheckRouteImport } from './routes/report/check'
 import { Route as SessionSplatRouteImport } from './routes/session.$'
+import { Route as listsUserIndexRouteImport } from './routes/(lists)/user.index'
+import { Route as listsUserSlugRouteImport } from './routes/(lists)/user.$slug'
 import { Route as AiSessionSessionIdRouteImport } from './routes/ai/session.$sessionId'
 import { Route as ApiAuthCallbackRouteImport } from './routes/api/auth/callback'
 import { Route as ArticleIdIndexRouteImport } from './routes/article.$id/index'
@@ -104,6 +106,16 @@ const SessionSplatRoute = SessionSplatRouteImport.update({
   path: '/session/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const listsUserIndexRoute = listsUserIndexRouteImport.update({
+  id: '/(lists)/user/',
+  path: '/user/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const listsUserSlugRoute = listsUserSlugRouteImport.update({
+  id: '/(lists)/user/$slug',
+  path: '/user/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AiSessionSessionIdRoute = AiSessionSessionIdRouteImport.update({
   id: '/session/$sessionId',
   path: '/session/$sessionId',
@@ -171,9 +183,11 @@ export interface FileRoutesByFullPath {
   '/': typeof homeIndexRoute
   '/ai/': typeof AiIndexRoute
   '/report/': typeof ReportIndexRoute
+  '/user/$slug': typeof listsUserSlugRoute
   '/ai/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/article/$id/og.png': typeof ArticleIdOgDotpngRoute
+  '/user/': typeof listsUserIndexRoute
   '/article/$id/': typeof ArticleIdIndexRoute
   '/reply/$id/': typeof ReplyIdIndexRoute
   '/api/runs/$sessionId/cancel': typeof ApiRunsSessionIdCancelRoute
@@ -196,9 +210,11 @@ export interface FileRoutesByTo {
   '/': typeof homeIndexRoute
   '/ai': typeof AiIndexRoute
   '/report': typeof ReportIndexRoute
+  '/user/$slug': typeof listsUserSlugRoute
   '/ai/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/article/$id/og.png': typeof ArticleIdOgDotpngRoute
+  '/user': typeof listsUserIndexRoute
   '/article/$id': typeof ArticleIdIndexRoute
   '/reply/$id': typeof ReplyIdIndexRoute
   '/api/runs/$sessionId/cancel': typeof ApiRunsSessionIdCancelRoute
@@ -223,9 +239,11 @@ export interface FileRoutesById {
   '/(home)/': typeof homeIndexRoute
   '/ai/': typeof AiIndexRoute
   '/report/': typeof ReportIndexRoute
+  '/(lists)/user/$slug': typeof listsUserSlugRoute
   '/ai/session/$sessionId': typeof AiSessionSessionIdRouteWithChildren
   '/api/auth/callback': typeof ApiAuthCallbackRoute
   '/article/$id/og.png': typeof ArticleIdOgDotpngRoute
+  '/(lists)/user/': typeof listsUserIndexRoute
   '/article/$id/': typeof ArticleIdIndexRoute
   '/reply/$id/': typeof ReplyIdIndexRoute
   '/api/runs/$sessionId/cancel': typeof ApiRunsSessionIdCancelRoute
@@ -251,9 +269,11 @@ export interface FileRouteTypes {
     | '/'
     | '/ai/'
     | '/report/'
+    | '/user/$slug'
     | '/ai/session/$sessionId'
     | '/api/auth/callback'
     | '/article/$id/og.png'
+    | '/user/'
     | '/article/$id/'
     | '/reply/$id/'
     | '/api/runs/$sessionId/cancel'
@@ -276,9 +296,11 @@ export interface FileRouteTypes {
     | '/'
     | '/ai'
     | '/report'
+    | '/user/$slug'
     | '/ai/session/$sessionId'
     | '/api/auth/callback'
     | '/article/$id/og.png'
+    | '/user'
     | '/article/$id'
     | '/reply/$id'
     | '/api/runs/$sessionId/cancel'
@@ -302,9 +324,11 @@ export interface FileRouteTypes {
     | '/(home)/'
     | '/ai/'
     | '/report/'
+    | '/(lists)/user/$slug'
     | '/ai/session/$sessionId'
     | '/api/auth/callback'
     | '/article/$id/og.png'
+    | '/(lists)/user/'
     | '/article/$id/'
     | '/reply/$id/'
     | '/api/runs/$sessionId/cancel'
@@ -328,8 +352,10 @@ export interface RootRouteChildren {
   SessionSplatRoute: typeof SessionSplatRoute
   homeIndexRoute: typeof homeIndexRoute
   ReportIndexRoute: typeof ReportIndexRoute
+  listsUserSlugRoute: typeof listsUserSlugRoute
   ApiAuthCallbackRoute: typeof ApiAuthCallbackRoute
   ArticleIdOgDotpngRoute: typeof ArticleIdOgDotpngRoute
+  listsUserIndexRoute: typeof listsUserIndexRoute
   ArticleIdIndexRoute: typeof ArticleIdIndexRoute
   ReplyIdIndexRoute: typeof ReplyIdIndexRoute
   ApiRunsSessionIdCancelRoute: typeof ApiRunsSessionIdCancelRoute
@@ -436,6 +462,20 @@ declare module '@tanstack/react-router' {
       path: '/session/$'
       fullPath: '/session/$'
       preLoaderRoute: typeof SessionSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(lists)/user/': {
+      id: '/(lists)/user/'
+      path: '/user'
+      fullPath: '/user/'
+      preLoaderRoute: typeof listsUserIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(lists)/user/$slug': {
+      id: '/(lists)/user/$slug'
+      path: '/user/$slug'
+      fullPath: '/user/$slug'
+      preLoaderRoute: typeof listsUserSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ai/session/$sessionId': {
@@ -548,8 +588,10 @@ const rootRouteChildren: RootRouteChildren = {
   SessionSplatRoute: SessionSplatRoute,
   homeIndexRoute: homeIndexRoute,
   ReportIndexRoute: ReportIndexRoute,
+  listsUserSlugRoute: listsUserSlugRoute,
   ApiAuthCallbackRoute: ApiAuthCallbackRoute,
   ArticleIdOgDotpngRoute: ArticleIdOgDotpngRoute,
+  listsUserIndexRoute: listsUserIndexRoute,
   ArticleIdIndexRoute: ArticleIdIndexRoute,
   ReplyIdIndexRoute: ReplyIdIndexRoute,
   ApiRunsSessionIdCancelRoute: ApiRunsSessionIdCancelRoute,

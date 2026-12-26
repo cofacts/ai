@@ -22,7 +22,7 @@ import {
   searchReplyVariables,
 } from './-lib'
 import { topicsQuery } from './-topics.functions'
-import type { BadgeGroup } from './-components/ArticleListFilters'
+import type { BadgeGroup, FilterSearch } from './-components/ArticleListFilters'
 import type {
   ArticleListSearch,
   SearchPageSearch,
@@ -517,7 +517,7 @@ function SearchFilters({ search }: { search: SearchPageSearch }) {
     enabled: search.type === 'messages',
   }).data
   // The mobile panel's choices, counted for 顯示 N 則結果 while it is open.
-  const [draft, setDraft] = useState<ArticleListSearch | null>(null)
+  const [draft, setDraft] = useState<FilterSearch | null>(null)
   const draftCount = useQuery({
     ...searchCountQuery(
       draft ? searchPageSearchSchema.parse({ ...search, ...draft }) : search,

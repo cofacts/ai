@@ -59,8 +59,16 @@ msgid "{otherReplyCount, plural, one {# other reply} other {# other replies}}"
 msgstr "{otherReplyCount, plural, other {另有 # 則回應}}"
 
 #: src/components/ArticleCard.tsx
+msgid "{replyCount, plural, one {# reply} other {# replies}}"
+msgstr "{replyCount, plural, other {# 則回應}}"
+
+#: src/components/ArticleCard.tsx
 msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
 msgstr "{replyRequestCount, plural, other {被回報 # 次}}"
+
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "{totalCount, plural, one {# comment, {shown} shown} other {# comments, {shown} shown}}"
+msgstr "{totalCount, plural, other {共 # 則補充，已顯示 {shown} 則}}"
 
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
@@ -143,6 +151,7 @@ msgid "Analyze the content"
 msgstr "分析轉傳進來的訊息"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(lists)/user.$slug.tsx
 msgid "Anonymous user"
 msgstr "匿名使用者"
 
@@ -316,6 +325,18 @@ msgstr "Cofacts 需要大家一起來幫忙讓目前的專案做得更好更完�
 #: src/routes/(guide)/about.tsx
 msgid "Cofacts originated as an open-source project in 2016. In 2023, the core members of Cofacts established an NGO named Cofacts Association in Taiwan to sustain the Cofacts community."
 msgstr "Cofacts 開源專案開始於 2016 年。2023 年，Cofacts 工作小組成立社團法人台灣實科協會，持續營運 Cofacts 社群。"
+
+#: src/components/ReplyRequestItem.tsx
+msgid "Comment by {name}"
+msgstr "{name}的補充"
+
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "Comment list"
+msgstr "回報補充列表"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Comments"
+msgstr "回報補充"
 
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Commercial promotion"
@@ -846,6 +867,7 @@ msgstr "載入更多"
 
 #: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/CommentList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgctxt "message list"
 msgid "Load More"
@@ -854,6 +876,7 @@ msgstr "查看更多"
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/CommentList.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Loading…"
@@ -936,6 +959,10 @@ msgstr "最近被回報"
 msgid "Most recently replied"
 msgstr "最近被查核"
 
+#: src/routes/(lists)/-lib.ts
+msgid "Most recently replied by any user"
+msgstr "最近有人回應"
+
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Narrow the search results by time and topic. You can also go to \"Dubious Messages\" to filter by format, or to sort by \"Most asked\" or \"Most recently replied\"."
 msgstr "搜尋結果可以再用時間和主題縮小範圍。你也可以到「可疑訊息」頁面，依格式篩選，或改成依「最多人回報」、「最近被查核」排序。"
@@ -943,6 +970,14 @@ msgstr "搜尋結果可以再用時間和主題縮小範圍。你也可以到「
 #: src/routes/(guide)/-components/LineTutorial.tsx
 msgid "Next image"
 msgstr "下一張"
+
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "No comments in this time range."
+msgstr "這段時間沒有回報補充。"
+
+#: src/routes/(lists)/-components/CommentList.tsx
+msgid "No comments yet."
+msgstr "還沒有回報補充。"
 
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "No consensus yet"
@@ -964,6 +999,10 @@ msgstr "還沒有人留下沒幫助的理由。"
 #: src/components/ArticleMedia.tsx
 msgid "No preview"
 msgstr "無法預覽"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "No replied messages."
+msgstr "還沒有查核回應。"
 
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "No replies match these filters."
@@ -1186,6 +1225,10 @@ msgstr "我查核過的"
 msgid "Replied many times"
 msgstr "多份查核"
 
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Replied messages"
+msgstr "查核回應"
+
 #: src/components/ArticleStats.tsx
 msgid "replies"
 msgstr "回應"
@@ -1376,6 +1419,10 @@ msgstr "有些訊息特別短、沒頭沒尾的，卻有很多人回報，代表
 msgid "someone"
 msgstr "有人"
 
+#: src/components/ReplyRequestItem.tsx
+msgid "Someone"
+msgstr "某位網友"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Sort by"
 msgstr "排序"
@@ -1547,6 +1594,10 @@ msgstr "測試用之無意義訊息。"
 msgid "This is a suggestion for Cofacts."
 msgstr "對 Cofacts 真的假的的建言。"
 
+#: src/routes/(lists)/user.$slug.tsx
+msgid "This is a user of <0>Cofacts chatbot</0>. The profile picture and the pseudonym are randomly generated."
+msgstr "這是 <0>Cofacts 真的假的聊天機器人</0>的使用者。頭像與假名是隨機生成的。"
+
 #: src/components/ArticleMedia.tsx
 msgid "This is a video message. Open it to see the original video."
 msgstr "這則是影片訊息，點開查看原始影片"
@@ -1642,6 +1693,14 @@ msgstr "使用既有回應"
 #: src/routes/terms.tsx
 msgid "User Agreement"
 msgstr "使用者條款"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "User not found"
+msgstr "找不到使用者"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "User page sections"
+msgstr "個人頁分頁"
 
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Via Feedrabbit"
@@ -1781,6 +1840,10 @@ msgid "You would like to absorb novel knowledge\n"
 "and see what topics are popular recently"
 msgstr "想看看最近大家都在\n"
 "討論什麼話題？"
+
+#: src/components/ReplyRequestItem.tsx
+msgid "Your comment"
+msgstr "你的補充"
 
 #: src/routes/article.$id/-components/ReplySubmittedNotice.tsx
 msgid "Your reply has been submitted."

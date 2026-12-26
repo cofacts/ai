@@ -244,3 +244,13 @@ export const WithInfo: Story = {
     ).toBeVisible()
   },
 }
+
+/** On a user page's 回報補充 tab: how many replies the message has, after the date. */
+export const WithReplyCount: Story = {
+  args: { replyCount: 3, createdAt: new Date(NOW - 10 * DAY).toISOString() },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText(/被回報 6 次/),
+    ).toHaveTextContent('被回報 6 次｜最初回報於 10月27日｜3 則回應')
+  },
+}

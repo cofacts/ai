@@ -1,5 +1,5 @@
-// Used by /replies and /search. An exception to "only route components call query hooks": each
-// reply loads its own reasons and saves its own vote, the same way on both routes.
+// Used by /replies, /search and the user page. An exception to "only route components call query
+// hooks": each reply loads its own reasons and saves its own vote, the same way on every route.
 
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'

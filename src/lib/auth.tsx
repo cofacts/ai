@@ -55,6 +55,8 @@ export function clearUserScopedCache(queryClient: QueryClient) {
     ['SearchReplies'],
     ['CountSearch'],
     ['GetReply'],
+    // A user page: each reply carries the previous user's own vote.
+    ['ListUserReplies'],
   ])
     void queryClient.resetQueries({ queryKey })
   // Each reply's votes hold the previous user's own vote. Reset them, so each reply shows the

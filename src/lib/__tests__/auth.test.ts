@@ -104,6 +104,21 @@ describe('clearUserScopedCache', () => {
     expect(queryClient.getQueryData(queryKey)).toBeUndefined()
   })
 
+  test("resets a user page's replies, which hold the user's own votes", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
+    })
+    const queryKey = ['ListUserReplies', 'u1', { tab: 'replies' }]
+    queryClient.setQueryData(queryKey, {
+      pages: [{ items: [{ replies: [{ ownVote: 'UPVOTE' }] }] }],
+      pageParams: [undefined],
+    })
+
+    clearUserScopedCache(queryClient)
+
+    expect(queryClient.getQueryData(queryKey)).toBeUndefined()
+  })
+
   test('leaves unrelated caches untouched', () => {
     const queryClient = new QueryClient()
     queryClient.setQueryData(['something-else'], { keep: true })

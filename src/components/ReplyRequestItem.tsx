@@ -1,8 +1,11 @@
+import { useLingui } from '@lingui/react/macro'
+
 import type { ReplyVote } from '@/components/ReactionGroup'
 import type { CofactsUser } from '@/lib/auth'
 
 import { ReactionGroup } from '@/components/ReactionGroup'
 import { UserAvatar } from '@/components/UserAvatar'
+import { useLocale } from '@/lib/i18n/useLocale'
 import { splitLinks } from '@/lib/linkify'
 import { formatDate, formatDateTime } from '@/lib/timeAgo'
 
@@ -44,9 +47,11 @@ export function ReplyRequestItem({
   voteDisabled,
   onReport,
 }: ReplyRequestItemProps) {
-  const name = user?.name || '某位網友'
+  const { t } = useLingui()
+  const locale = useLocale()
+  const name = user?.name || t`Someone`
   return (
-    <article aria-label={`${name}的補充`} className="flex gap-spacing-16">
+    <article aria-label={t`Comment by ${name}`} className="flex gap-spacing-16">
       <UserAvatar
         user={
           user ?? { name, avatarUrl: null, avatarType: null, avatarData: null }
@@ -57,18 +62,18 @@ export function ReplyRequestItem({
         <p className="flex flex-wrap items-baseline gap-x-spacing-12 gap-y-spacing-4">
           <span className="text-type-heading-xs text-text-primary">{name}</span>
           {isOwn && (
-            <span className="text-type-ui-s text-text-secondary">你的補充</span>
+            <span className="text-type-ui-s text-text-secondary">{t`Your comment`}</span>
           )}
           {date && (
             // Penpot binds text-disabled; text-tertiary is the date color elsewhere on the page
             // and passes 4.5:1, which text that must be read needs.
             <time
               dateTime={date}
-              title={formatDateTime(date)}
+              title={formatDateTime(date, locale)}
               suppressHydrationWarning
               className="text-type-ui-m text-text-tertiary"
             >
-              {formatDate(date)}
+              {formatDate(date, undefined, locale)}
             </time>
           )}
         </p>

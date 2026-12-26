@@ -16,8 +16,8 @@ import { ReplyVotes } from './-components/ReplyVotes'
 import { SubscribeMenu } from './-components/SubscribeMenu'
 import { REPLY_LIST_STATUSES, needsVisitor, replyListVariables } from './-lib'
 import { topicsQuery } from './-topics.functions'
-
-import type { ArticleListSearch, ReplyListSearch } from '@/lib/search-params'
+import type { FilterSearch } from './-components/ArticleListFilters'
+import type { ReplyListSearch } from '@/lib/search-params'
 import { getPageMeta } from '@/lib/i18n/pageMeta'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'
@@ -260,7 +260,7 @@ function RepliesPage() {
   // Filling the filter only: a failure leaves 主題 disabled instead of failing the page.
   const topics = useQuery(topicsQuery).data ?? []
   // The mobile panel's choices, counted for 顯示 N 則結果 while it is open.
-  const [draft, setDraft] = useState<ArticleListSearch | null>(null)
+  const [draft, setDraft] = useState<FilterSearch | null>(null)
   const draftCount = useQuery({
     // The panel only offers this page's choices; parsing makes the type say so.
     ...replyCountQuery(draft ? replyListSearchSchema.parse(draft) : search),
