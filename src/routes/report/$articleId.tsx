@@ -132,7 +132,7 @@ function ReportOutcomePage() {
     onSuccess: ({ sessionId, articleUrl }) => {
       void queryClient.invalidateQueries({ queryKey: ['sessions'] })
       sendChatMessage(queryClient, sessionId, articleUrl, [])
-      void navigate({ to: '/session/$sessionId', params: { sessionId } })
+      void navigate({ to: '/ai/session/$sessionId', params: { sessionId } })
     },
   })
 

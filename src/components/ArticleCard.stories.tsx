@@ -234,3 +234,13 @@ export const OlderThanTwoDays: Story = {
     )
   },
 }
+
+/** With `info`, a line under the counts, as /reply/:id says who added the reply to the message. */
+export const WithInfo: Story = {
+  args: { info: 'Jack5566 加的｜另有 2 則回應' },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText('Jack5566 加的｜另有 2 則回應'),
+    ).toBeVisible()
+  },
+}

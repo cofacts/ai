@@ -107,7 +107,7 @@ export function AiAnalysisPanel({
         <div className="flex flex-wrap items-center gap-spacing-8">
           {/* Goes to another page, so a link styled as Penpot's Medium button. Penpot
               gives this one the light accent (surface-accent-subtle), lighter
-              than 我要查核闢謠's primary. */}
+              than 我要回應此訊息's primary. */}
           <a
             href={discussHref}
             className={cn(

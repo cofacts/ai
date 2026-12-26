@@ -4,7 +4,7 @@ import {
   listArticleReplyFeedbacks,
   updateArticleReplyStatus,
   voteArticleReply,
-} from '../-replies.functions'
+} from '../articleReplies.functions'
 import { cofactsExec } from '@/server/cofacts.server'
 
 vi.mock('@tanstack/react-start', () => import('@/test/createServerFnMock'))

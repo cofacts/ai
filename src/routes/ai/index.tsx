@@ -6,7 +6,7 @@ import { ChatInput } from '@/components/ChatInput'
 import { WelcomeHero } from '@/components/WelcomeHero'
 import { isAuthExpiredError } from '@/lib/authExpired'
 
-export const Route = createFileRoute('/_ai/')({
+export const Route = createFileRoute('/ai/')({
   component: LandingPage,
 })
 
@@ -32,7 +32,7 @@ function LandingPage() {
     onSuccess: ({ sessionId, text, files }) => {
       queryClient.invalidateQueries({ queryKey: ['sessions'] })
       sendChatMessage(queryClient, sessionId, text, files)
-      navigate({ to: '/session/$sessionId', params: { sessionId } })
+      navigate({ to: '/ai/session/$sessionId', params: { sessionId } })
     },
   })
 

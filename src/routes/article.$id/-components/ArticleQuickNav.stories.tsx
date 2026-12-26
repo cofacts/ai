@@ -8,7 +8,10 @@ const meta = {
   title: 'article/ArticleQuickNav',
   component: ArticleQuickNav,
   parameters: { penpot: { component: 'Layout/ActionPanel' } },
-  args: { items: getQuickNavItems({ replyCount: 3, hasAiReply: false }) },
+  args: {
+    items: getQuickNavItems({ replyCount: 3, hasAiReply: false }),
+    replyHref: '/article/example/reply/new',
+  },
 } satisfies Meta<typeof ArticleQuickNav>
 
 export default meta
@@ -48,13 +51,12 @@ export const WithAiReply: Story = {
   },
 }
 
-/** 「我要查核闢謠」 is outside the link row, so it isn't one of the 本頁索引 entries. */
-export const WithCheckButton: Story = {
-  args: { checkHref: '/article/example/reply/new' },
+/** 「我要回應此訊息」 is outside the link row, so it isn't one of the 本頁索引 entries. */
+export const WithReplyButton: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const nav = canvas.getByRole('navigation', { name: '本頁索引' })
-    const button = canvas.getByRole('link', { name: '我要查核闢謠' })
+    const button = canvas.getByRole('link', { name: '我要回應此訊息' })
     await expect(nav).not.toContainElement(button)
     await expect(button).toHaveAttribute('href', '/article/example/reply/new')
   },
@@ -62,13 +64,13 @@ export const WithCheckButton: Story = {
 
 /**
  * Penpot Device = Mobile: the row scrolls sideways, with no heading and with
- * 相似可疑訊息與組合; 我要查核闢謠 floats at the bottom.
+ * 相似可疑訊息與組合; 我要回應此訊息 floats at the bottom.
  */
 export const Mobile: Story = {
-  ...WithCheckButton,
+  ...WithReplyButton,
   globals: { viewport: { value: 'mobile1', isRotated: false } },
   play: async (context) => {
-    await WithCheckButton.play?.(context)
+    await WithReplyButton.play?.(context)
     const canvas = within(context.canvasElement)
     await expect(
       canvas.queryByRole('heading', { name: '快速索引' }),

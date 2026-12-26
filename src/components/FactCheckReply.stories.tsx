@@ -373,3 +373,16 @@ export const CitationCountCapped: Story = {
     ).toBeVisible()
   },
 }
+
+/**
+ * With `replyHref`, 「回應於 …」 links to the reply's own page, as rumors-site's
+ * ReplyInfo does. /article/:id passes it; /reply/:id, the page itself, does not.
+ */
+export const WithReplyHref: Story = {
+  args: { ...WithLink.args, replyHref: '/reply/reply-1' },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('link', { name: '回應於 1 天前' }),
+    ).toHaveAttribute('href', '/reply/reply-1')
+  },
+}
