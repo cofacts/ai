@@ -5,7 +5,6 @@ import { createServerFn } from '@tanstack/react-start'
 import {
   queryOptions,
   useMutation,
-  useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from '@tanstack/react-query'
@@ -18,12 +17,13 @@ import {
   splitReplyUsages,
 } from './-lib'
 import type { ReplyType } from '@/components/FactCheckReplyTitle'
-import type { ReplyFeedbackReason } from '@/components/ReplyFeedback'
 
 import { ArticleCard } from '@/components/ArticleCard'
 import { FactCheckReply } from '@/components/FactCheckReply'
 import { LicenseNotice } from '@/components/LicenseNotice'
+import { ReplyVotes } from '@/components/ReplyVotes'
 import { Button } from '@/components/ui/button'
+import { seedListVotes, toArticleReplyVote } from '@/lib/articleReplyVote'
 import { useAuth } from '@/lib/auth'
 import { countCitations } from '@/lib/citations'
 import { getSiteName } from '@/lib/i18n/pageMeta'
@@ -33,11 +33,7 @@ import { replyShareText, shareOrCopy } from '@/lib/replyShare'
 import { canReportAbuse, getSpamReportUrl } from '@/lib/spamReport'
 import { formatDate, formatDateTime } from '@/lib/timeAgo'
 import { cn } from '@/lib/utils'
-import {
-  articleReplyFeedbacksQuery,
-  updateArticleReplyStatus,
-  voteArticleReply,
-} from '@/server/articleReplies.functions'
+import { updateArticleReplyStatus } from '@/server/articleReplies.functions'
 import { cofactsExec } from '@/server/cofacts.server'
 import { graphql } from '@/server/gql'
 
@@ -178,7 +174,20 @@ export const getReply = createServerFn({ method: 'GET' })
 export const replyQuery = (id: string) =>
   queryOptions({
     queryKey: ['GetReply', id],
-    queryFn: () => getReply({ data: id }),
+    queryFn: async ({ client }) => {
+      const startedAt = Date.now()
+      const reply = await getReply({ data: id })
+      const usages = reply?.original ? [reply.original, ...reply.others] : []
+      seedListVotes(
+        client,
+        usages.map((usage) => ({
+          id: usage.articleId,
+          replies: [{ id, ...toArticleReplyVote(usage) }],
+        })),
+        startedAt,
+      )
+      return reply
+    },
     staleTime: 60_000,
   })
 
@@ -333,28 +342,22 @@ function ReplyPanel({
   now: string
 }) {
   const { t } = useLingui()
-  const { user, login } = useAuth()
-  const location = useLocation()
+  const { user } = useAuth()
   const queryClient = useQueryClient()
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
-  const [reasonsWanted, setReasonsWanted] = useState(false)
   const { articleId, replyId } = original
   const ids = { articleId, replyId }
   const deleted = original.status === 'DELETED'
   const { author } = reply
   const failed = t`That didn't work. Please try again later.`
 
-  const feedbacks = useQuery({
-    ...articleReplyFeedbacksQuery(ids),
-    enabled: reasonsWanted,
-  })
-
   // The reply shows on its message's page too.
-  const refresh = (...more: Array<ReadonlyArray<unknown>>) =>
+  const refresh = () =>
     Promise.all(
-      [['GetReply', reply.id], ['GetArticle', articleId], ...more].map(
-        (queryKey) => queryClient.invalidateQueries({ queryKey }),
-      ),
+      [
+        ['GetReply', reply.id],
+        ['GetArticle', articleId],
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     )
 
   const updateStatus = useMutation({
@@ -373,27 +376,6 @@ function ReplyPanel({
 
   if (!isReplyType(original.replyType)) return null
   const replyType = original.replyType
-  // A cached GetReply may still hold the previous user's vote after logout.
-  const ownVote = user ? original.ownVote : null
-
-  const reasons: Array<ReplyFeedbackReason> | undefined = feedbacks.data?.map(
-    (feedback) => ({
-      id: feedback.id,
-      vote: feedback.vote,
-      comment: feedback.comment,
-      createdAt: feedback.createdAt ?? '',
-      user: feedback.user,
-      reportHref:
-        feedback.user && canReportAbuse(user?.id, feedback.user.id)
-          ? getSpamReportUrl({
-              itemType: 'articleReplyFeedback',
-              itemId: `${articleId},${replyId}`,
-              userId: feedback.user.id,
-              pageUrl: pageUrl(),
-            })
-          : undefined,
-    }),
-  )
 
   const share = async () => {
     setStatusMessage(null)
@@ -435,28 +417,17 @@ function ReplyPanel({
           citationCountCapped={reply.citationCountCapped}
           reference={reply.reference}
           hyperlinks={reply.hyperlinks}
-          feedback={{
-            positiveCount: original.positiveFeedbackCount,
-            negativeCount: original.negativeFeedbackCount,
-            ownVote:
-              ownVote === 'UPVOTE' || ownVote === 'DOWNVOTE' ? ownVote : null,
-            voteDisabled: deleted,
-          }}
-          onSubmitVote={async (input) => {
-            await voteArticleReply({ data: { ...ids, ...input } })
-            // Resolve once the page shows the new vote: FactCheckReply shows ownVote.
-            await refresh(articleReplyFeedbacksQuery(ids).queryKey)
-          }}
-          reasons={{
-            status:
-              feedbacks.status === 'pending' ? 'loading' : feedbacks.status,
-            feedbacks: reasons ?? [],
-          }}
-          onLoadReasons={() => {
-            if (reasonsWanted) void feedbacks.refetch()
-            else setReasonsWanted(true)
-          }}
-          onLoginRequired={user ? undefined : () => login(location.pathname)}
+          feedbackSlot={
+            <ReplyVotes
+              articleId={articleId}
+              reply={{
+                id: replyId,
+                authorId: original.user?.id,
+                ...toArticleReplyVote(original),
+              }}
+              disabled={deleted}
+            />
+          }
           onShare={deleted ? undefined : () => void share()}
           onReport={
             author && canReportAbuse(user?.id, author.id)

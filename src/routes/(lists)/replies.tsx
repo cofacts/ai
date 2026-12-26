@@ -12,12 +12,12 @@ import {
 } from '@tanstack/react-query'
 import { ArticleListFilters } from './-components/ArticleListFilters'
 import { ReplyList } from './-components/ReplyList'
-import { ReplyVotes } from './-components/ReplyVotes'
 import { SubscribeMenu } from './-components/SubscribeMenu'
 import { REPLY_LIST_STATUSES, needsVisitor, replyListVariables } from './-lib'
 import { topicsQuery } from './-topics.functions'
 
 import type { ArticleListSearch, ReplyListSearch } from '@/lib/search-params'
+import { ReplyVotes } from '@/components/ReplyVotes'
 import { getPageMeta } from '@/lib/i18n/pageMeta'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'
