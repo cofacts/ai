@@ -1,11 +1,12 @@
-// Used by /replies and /search. An exception to "only route components call query hooks": each
-// reply loads its own reasons and saves its own vote, the same way on both routes.
+// Used by /replies, /search, /article/:id and /reply/:id. An exception to "only route components
+// call query hooks": each reply loads its own reasons and saves its own vote, the same way on every
+// route.
 
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import type { ReplyListReply } from './ReplyList'
 import type { ReplyFeedbackVote } from '@/components/ReplyFeedback'
+import type { ArticleReplyVote } from '@/lib/articleReplyVote'
 import type {
   ArticleReplyKey,
   listReplyFeedbacks,
@@ -60,9 +61,17 @@ export function withReportLinks(
 export function ReplyVotes({
   articleId,
   reply,
+  disabled = false,
 }: {
   articleId: string
-  reply: ReplyListReply
+  /** `id` is the reply's; the votes are those the page loaded, shown until the cache has them. */
+  reply: ArticleReplyVote & {
+    id: string
+    /** The user who added the reply to this message. */
+    authorId: string | null | undefined
+  }
+  /** No voting, as on a deleted reply. 看理由 still works. */
+  disabled?: boolean
 }) {
   const { user, login } = useAuth()
   const queryClient = useQueryClient()
@@ -90,8 +99,9 @@ export function ReplyVotes({
       className="w-full md:w-auto"
       positiveCount={votes.positiveCount}
       negativeCount={votes.negativeCount}
-      ownVote={votes.ownVote}
-      voteDisabled={!!user && user.id === reply.authorId}
+      // Data the page loaded before a logout may still hold the previous user's vote.
+      ownVote={user ? votes.ownVote : null}
+      voteDisabled={disabled || (!!user && user.id === reply.authorId)}
       onSubmitVote={async (input) => {
         await vote.mutateAsync(input)
       }}

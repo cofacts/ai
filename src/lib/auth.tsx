@@ -57,6 +57,9 @@ export function clearUserScopedCache(queryClient: QueryClient) {
     ['GetReply'],
   ])
     void queryClient.resetQueries({ queryKey })
+  // /article/:id hides the previous user's own data itself, so it stays on screen. It loads again
+  // to seed the votes that the reset below drops: its own are as old as its last load.
+  void queryClient.invalidateQueries({ queryKey: ['GetArticle'] })
   // Each reply's votes hold the previous user's own vote. Reset them, so each reply shows the
   // votes in its list until the lists, loading as the anonymous viewer, seed them again.
   void queryClient.resetQueries({ queryKey: ['ArticleReplyVote'] })

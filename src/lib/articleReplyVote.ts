@@ -14,6 +14,20 @@ export type ArticleReplyVote = {
   ownVote: 'UPVOTE' | 'DOWNVOTE' | null
 }
 
+/** The votes of an ArticleReply as rumors-api returns it. */
+export const toArticleReplyVote = (articleReply: {
+  positiveFeedbackCount: number
+  negativeFeedbackCount: number
+  ownVote?: string | null
+}): ArticleReplyVote => ({
+  positiveCount: articleReply.positiveFeedbackCount,
+  negativeCount: articleReply.negativeFeedbackCount,
+  ownVote:
+    articleReply.ownVote === 'UPVOTE' || articleReply.ownVote === 'DOWNVOTE'
+      ? articleReply.ownVote
+      : null,
+})
+
 /**
  * One article reply's votes, shared by every page with feedback buttons. Not a GraphQL
  * operation, so its key is not one either: queries that load replies seed it in the browser,
