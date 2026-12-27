@@ -6,6 +6,9 @@ import { ChatInput } from './ChatInput'
 import styles from './ChatArea.module.css'
 import type { ChatMessage } from '@/lib/adk'
 
+/** How close to the end still counts as being there. */
+const NEAR_BOTTOM_PX = 48
+
 interface ChatAreaProps {
   messages: Array<ChatMessage>
   isStreaming: boolean
@@ -30,18 +33,44 @@ export function ChatArea({
 }: ChatAreaProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  // Auto-scroll to bottom on new messages
+  // Follow new output, unless the reader scrolled up to read something.
+  const following = useRef(true)
+  const lastScrollTop = useRef(0)
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const { scrollTop, scrollHeight, clientHeight } = e.currentTarget
+    if (scrollHeight - scrollTop - clientHeight < NEAR_BOTTOM_PX) {
+      following.current = true
+    } else if (scrollTop < lastScrollTop.current) {
+      // Only moving up counts: output that arrives between our own scroll and
+      // this event also leaves the bottom out of reach.
+      following.current = false
+    }
+    lastScrollTop.current = scrollTop
+  }
+
+  // Before the effect below, so that another session opens at its end.
   useEffect(() => {
-    if (scrollRef.current) {
+    following.current = true
+  }, [sessionId])
+
+  useEffect(() => {
+    if (scrollRef.current && following.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight
     }
-  }, [messages])
+  }, [messages, sessionId])
+
+  const handleSend = (text: string, files: Array<File>) => {
+    following.current = true
+    return onSendMessage(text, files)
+  }
 
   return (
     <>
       {/* Messages area */}
       <div
         ref={scrollRef}
+        onScroll={handleScroll}
         className="flex-1 overflow-y-auto p-spacing-16 md:p-spacing-24 [scrollbar-gutter:stable] pb-0"
       >
         {messages.map((msg, index) => {
@@ -94,7 +123,7 @@ export function ChatArea({
 
       {/* Input area */}
       <ChatInput
-        onSend={onSendMessage}
+        onSend={handleSend}
         onStop={onStop}
         isStreaming={isStreaming}
         isStopping={isStopping}
