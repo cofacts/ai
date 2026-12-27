@@ -181,7 +181,7 @@ export const VideoPortraitLoggedOut: Story = {
       getComputedStyle(grid).gridTemplateColumns.split(' '),
     ).toHaveLength(4)
     await expect(
-      grid.children[0].getBoundingClientRect().height,
+      grid.children[0]?.getBoundingClientRect().height,
     ).toBeLessThanOrEqual(181)
   },
 }
