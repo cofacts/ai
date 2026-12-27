@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
-import type { ReactNode, SyntheticEvent } from 'react'
+import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -29,6 +29,8 @@ function framePosition(index: number) {
 export type VideoPreviewGridProps = {
   /** The PREVIEW variant of a video: the sprite sheet. */
   previewUrl: string
+  /** The video's size from rumors-api. Without one, the grid has 4 columns at every width. */
+  videoSize?: { width: number | null; height: number | null } | null
   /** The sheet can't be shown as an image; the caller shows something else. */
   onError: () => void
   /** Logged out: pressing the grid says that playing the video needs a login. */
@@ -41,35 +43,25 @@ export type VideoPreviewGridProps = {
  * frames would be too small there. From `sm` up, a portrait video has 6: its frames are narrow, so
  * they fit in 2 rows.
  *
- * CSS does the layout, so the server's HTML is a grid already. Hidden copies of the sheet give it
- * its sizes: one in each cell for the frame's height, and a row of them for the grid's widest size.
- * CSS can't tell a landscape sheet from a portrait one, so only that is read from the loaded image.
- *
- * Give it `key={previewUrl}`: a new sheet can have another shape.
+ * CSS does the layout, so the server's HTML is the final one. Hidden copies of the sheet give the
+ * grid its sizes: one in each cell for the frame's height, and a row of them for the widest the
+ * grid gets, where a frame has the size it has in the sheet.
  */
 export function VideoPreviewGrid({
   previewUrl,
+  videoSize,
   onError,
   loginHint = false,
 }: VideoPreviewGridProps) {
   const { t } = useLingui()
-  const [orientation, setOrientation] = useState<
-    'landscape' | 'portrait' | 'square' | null
-  >(null)
   const label = t`Overview of the video in 12 frames`
 
-  const readSheet = (img: HTMLImageElement) => {
-    const width = img.naturalWidth / COLUMNS
-    const height = img.naturalHeight / ROWS
-    if (width === 0) onError()
-    else if (width === height) setOrientation('square')
-    else setOrientation(width > height ? 'landscape' : 'portrait')
-  }
-
+  const width = videoSize?.width ?? 0
+  const height = videoSize?.height ?? 0
   const gridClass = cn(
     'grid grid-cols-4 gap-spacing-8 md:gap-spacing-12',
-    orientation === 'landscape' && 'max-sm:grid-cols-2',
-    orientation === 'portrait' && 'sm:grid-cols-6',
+    height > 0 && width > height && 'max-sm:grid-cols-2',
+    width > 0 && height > width && 'sm:grid-cols-6',
   )
   // No part in the width of the box around it, which it then fills.
   const framesClass = cn(gridClass, 'w-0 min-w-full')
@@ -89,15 +81,11 @@ export function VideoPreviewGrid({
         src={previewUrl}
         alt=""
         className="invisible block h-auto w-4/3 max-w-none"
-        {...(index === 0 && {
-          // The server renders the image, so it can finish before React attaches the handlers.
-          ref: (img: HTMLImageElement | null) => {
-            if (img?.complete) readSheet(img)
-          },
-          onLoad: (e: SyntheticEvent<HTMLImageElement>) =>
-            readSheet(e.currentTarget),
-          onError,
-        })}
+        onError={onError}
+        // The server renders the image, so it can fail before React attaches onError.
+        ref={(img) => {
+          if (img?.complete && img.naturalWidth === 0) onError()
+        }}
       />
     </span>
   ))
@@ -105,17 +93,16 @@ export function VideoPreviewGrid({
   return (
     <div className="w-fit max-w-full">
       {/*
-       * Keeps a frame at most 180px high, so a portrait sheet doesn't fill the page: a sheet 135px
-       * high is as wide as one of its frames is at 180px (135 = 180 × ROWS / COLUMNS). Copies past
-       * the last column wrap to a row that doesn't show either.
+       * `4x` makes each copy a quarter of the sheet wide (COLUMNS), so as wide as one frame. Copies
+       * past the last column wrap to a row that doesn't show either.
        */}
       <div aria-hidden className={cn(gridClass, 'h-0 overflow-hidden')}>
         {Array.from({ length: MAX_COLUMNS }, (_, index) => (
           <img
             key={index}
-            src={previewUrl}
+            srcSet={`${previewUrl} ${COLUMNS}x`}
             alt=""
-            className="block h-[135px] w-auto max-w-none"
+            className="block max-w-none"
           />
         ))}
       </div>

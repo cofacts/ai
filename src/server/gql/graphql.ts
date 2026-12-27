@@ -751,6 +751,7 @@ export type GetArticleQuery = {
     replyRequestCount: number | null
     attachmentUrl: string | null
     thumbnailUrl: string | null
+    attachmentMetadata: { width: number | null; height: number | null } | null
     originalAttachmentUrl: string | null
     hyperlinks: Array<{
       url: string | null
@@ -858,6 +859,7 @@ export type GetArticleToReplyQuery = {
     articleType: ArticleTypeEnum
     attachmentUrl: string | null
     thumbnailUrl: string | null
+    attachmentMetadata: { width: number | null; height: number | null } | null
     originalAttachmentUrl: string | null
     hyperlinks: Array<{
       url: string | null
@@ -4196,6 +4198,20 @@ export const GetArticleDocument = {
                 },
                 {
                   kind: 'Field',
+                  name: { kind: 'Name', value: 'attachmentMetadata' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'width' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'height' },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
                   alias: { kind: 'Name', value: 'originalAttachmentUrl' },
                   name: { kind: 'Name', value: 'attachmentUrl' },
                   arguments: [
@@ -4774,6 +4790,20 @@ export const GetArticleToReplyDocument = {
                       value: { kind: 'EnumValue', value: 'THUMBNAIL' },
                     },
                   ],
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'attachmentMetadata' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'width' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'height' },
+                      },
+                    ],
+                  },
                 },
                 {
                   kind: 'Field',

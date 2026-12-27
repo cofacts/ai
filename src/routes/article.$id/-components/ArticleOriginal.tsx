@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { VideoPreviewGrid } from './VideoPreviewGrid'
+import type { VideoPreviewGridProps } from './VideoPreviewGrid'
 import type { Hyperlink } from '@/components/HyperlinkPreview'
 import type { ArticleTypeEnum } from '@/server/gql/graphql'
 
@@ -22,6 +23,8 @@ export type ArticleOriginalProps = {
   thumbnailUrl?: string | null
   /** The original file. rumors-api gives it to logged-in website users only. */
   originalAttachmentUrl?: string | null
+  /** The size of the image or video; a video's frames are laid out by it. */
+  attachmentMetadata?: VideoPreviewGridProps['videoSize']
   /** rumors-api's previews of the URLs in a text message. */
   hyperlinks?: ReadonlyArray<Hyperlink> | null
   replyRequestCount?: number | null
@@ -44,6 +47,7 @@ export function ArticleOriginal({
   attachmentUrl,
   thumbnailUrl,
   originalAttachmentUrl,
+  attachmentMetadata,
   hyperlinks,
   replyRequestCount,
   createdAt,
@@ -75,6 +79,7 @@ export function ArticleOriginal({
         attachmentUrl={attachmentUrl}
         thumbnailUrl={thumbnailUrl}
         originalAttachmentUrl={originalAttachmentUrl}
+        attachmentMetadata={attachmentMetadata}
         hyperlinks={hyperlinks}
         onLogin={onLogin}
       />
@@ -88,6 +93,7 @@ export function ArticleBody({
   attachmentUrl,
   thumbnailUrl,
   originalAttachmentUrl,
+  attachmentMetadata,
   hyperlinks,
   onLogin,
 }: Pick<
@@ -97,6 +103,7 @@ export function ArticleBody({
   | 'attachmentUrl'
   | 'thumbnailUrl'
   | 'originalAttachmentUrl'
+  | 'attachmentMetadata'
   | 'hyperlinks'
   | 'onLogin'
 >) {
@@ -129,6 +136,7 @@ export function ArticleBody({
         <VideoBody
           {...videoVariants(attachmentUrl, thumbnailUrl)}
           originalAttachmentUrl={originalAttachmentUrl}
+          videoSize={attachmentMetadata}
           onLogin={onLogin}
         />
       )
@@ -202,11 +210,13 @@ function VideoBody({
   previewUrl,
   thumbnailUrl,
   originalAttachmentUrl,
+  videoSize,
   onLogin,
 }: {
   previewUrl: string | null
   thumbnailUrl: string | null
   originalAttachmentUrl: string | null | undefined
+  videoSize: VideoPreviewGridProps['videoSize']
   onLogin: () => void
 }) {
   // The URL that failed to load, so a new URL gets its own try.
@@ -230,8 +240,8 @@ function VideoBody({
       )}
       {shownPreview && (
         <VideoPreviewGrid
-          key={shownPreview}
           previewUrl={shownPreview}
+          videoSize={videoSize}
           onError={() => setFailedUrl(shownPreview)}
           loginHint={!originalAttachmentUrl}
         />

@@ -24,7 +24,9 @@ const columnCount = (grid: HTMLElement) =>
   getComputedStyle(grid).gridTemplateColumns.split(' ').length
 
 const LANDSCAPE_SHEET = spriteSheet(1280, 540)
+const LANDSCAPE = { width: 1920, height: 1080 }
 const PORTRAIT_SHEET = spriteSheet(652, 870)
+const PORTRAIT = { width: 1080, height: 1920 }
 const POSTER = spriteSheet(426, 240)
 
 const HYPERLINKS = [
@@ -157,7 +159,11 @@ export const ImageLoggedOut: Story = {
  * two seconds that playing needs a login.
  */
 export const VideoLoggedOut: Story = {
-  args: { articleType: 'VIDEO', attachmentUrl: LANDSCAPE_SHEET },
+  args: {
+    articleType: 'VIDEO',
+    attachmentUrl: LANDSCAPE_SHEET,
+    attachmentMetadata: LANDSCAPE,
+  },
   play: async ({ canvasElement, userEvent }) => {
     const canvas = within(canvasElement)
     const grid = await canvas.findByRole('button', {
@@ -179,20 +185,27 @@ export const VideoLoggedOut: Story = {
 
 /** On a phone, a landscape video has 2 columns. */
 export const VideoLoggedOutMobile: Story = {
-  args: { articleType: 'VIDEO', attachmentUrl: LANDSCAPE_SHEET },
+  args: {
+    articleType: 'VIDEO',
+    attachmentUrl: LANDSCAPE_SHEET,
+    attachmentMetadata: LANDSCAPE,
+  },
   globals: { viewport: { value: 'penpotMobile', isRotated: false } },
   play: async ({ canvasElement }) => {
     const grid = await within(canvasElement).findByRole('button', {
       name: '影片畫面總覽，共 12 格',
     })
-    // The grid is there with 4 columns until the sheet's shape is known.
-    await waitFor(() => expect(columnCount(grid)).toBe(2))
+    await expect(columnCount(grid)).toBe(2)
   },
 }
 
 /** On a phone, a portrait video keeps 4 columns. */
 export const VideoPortraitLoggedOutMobile: Story = {
-  args: { articleType: 'VIDEO', attachmentUrl: PORTRAIT_SHEET },
+  args: {
+    articleType: 'VIDEO',
+    attachmentUrl: PORTRAIT_SHEET,
+    attachmentMetadata: PORTRAIT,
+  },
   globals: { viewport: { value: 'penpotMobile', isRotated: false } },
   play: async ({ canvasElement }) => {
     const grid = await within(canvasElement).findByRole('button', {
@@ -202,19 +215,40 @@ export const VideoPortraitLoggedOutMobile: Story = {
   },
 }
 
-/** On desktop, a portrait video has 6 columns, and its frames are 180px high. */
+/** On desktop, a portrait video has 6 columns. Its frames get no larger than in the sheet. */
 export const VideoPortraitLoggedOut: Story = {
-  args: { articleType: 'VIDEO', attachmentUrl: PORTRAIT_SHEET },
+  args: {
+    articleType: 'VIDEO',
+    attachmentUrl: PORTRAIT_SHEET,
+    attachmentMetadata: PORTRAIT,
+  },
   globals: { viewport: { value: 'penpotDesktop', isRotated: false } },
   play: async ({ canvasElement }) => {
     const grid = await within(canvasElement).findByRole('button', {
       name: '影片畫面總覽，共 12 格',
     })
-    await waitFor(() => expect(columnCount(grid)).toBe(6))
-    await expect(grid.children[0]?.getBoundingClientRect().height).toBeCloseTo(
-      180,
-      0,
-    )
+    await expect(columnCount(grid)).toBe(6)
+    await waitFor(() => {
+      const frame = grid.children[0]?.getBoundingClientRect()
+      expect(frame?.width).toBeCloseTo(163, 0)
+      expect(frame?.height).toBeCloseTo(290, 0)
+    })
+  },
+}
+
+/** rumors-api has not read the video's size: 4 columns, on a phone too. */
+export const VideoSizeUnknownMobile: Story = {
+  args: {
+    articleType: 'VIDEO',
+    attachmentUrl: LANDSCAPE_SHEET,
+    attachmentMetadata: null,
+  },
+  globals: { viewport: { value: 'penpotMobile', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const grid = await within(canvasElement).findByRole('button', {
+      name: '影片畫面總覽，共 12 格',
+    })
+    await expect(columnCount(grid)).toBe(4)
   },
 }
 
@@ -224,6 +258,7 @@ export const Video: Story = {
     articleType: 'VIDEO',
     attachmentUrl: LANDSCAPE_SHEET,
     thumbnailUrl: POSTER,
+    attachmentMetadata: LANDSCAPE,
     originalAttachmentUrl: 'https://example.com/video/original?signature=1',
   },
   play: async ({ canvasElement }) => {
