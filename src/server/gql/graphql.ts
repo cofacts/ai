@@ -751,8 +751,8 @@ export type GetArticleQuery = {
     replyRequestCount: number | null
     attachmentUrl: string | null
     thumbnailUrl: string | null
-    attachmentMetadata: { width: number | null; height: number | null } | null
     originalAttachmentUrl: string | null
+    attachmentMetadata: { width: number | null; height: number | null } | null
     hyperlinks: Array<{
       url: string | null
       title: string | null
@@ -859,8 +859,8 @@ export type GetArticleToReplyQuery = {
     articleType: ArticleTypeEnum
     attachmentUrl: string | null
     thumbnailUrl: string | null
-    attachmentMetadata: { width: number | null; height: number | null } | null
     originalAttachmentUrl: string | null
+    attachmentMetadata: { width: number | null; height: number | null } | null
     hyperlinks: Array<{
       url: string | null
       title: string | null
