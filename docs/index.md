@@ -94,6 +94,9 @@ verifier, and `adk/cofacts_ai/writer_request.py` turns any media part left in it
 (e.g. a user upload) into a text placeholder, since the Claude adapter cannot carry `FileData`;
 it also serializes each tool result whole, since the adapter would otherwise forward only a
 result's `content` and drop its `sources` / `cite_as`.
+Large Cofacts results are cut to size at that point (`adk/cofacts_ai/cofacts_results.py`), while
+the stored event stays whole; see
+[`20261227-trim-cofacts-results-when-sent`](decisions/20261227-trim-cofacts-results-when-sent.md).
 The placeholder keeps an upload's `gs://` URI, which the writer forwards to the verifier like an
 `attachmentUrl`. The verifier attaches it only if the URI appears verbatim as the canonical URI
 of one of the chat session's own `user-upload-*` artifacts (any version), with that artifact's
@@ -106,7 +109,7 @@ state. The verifier's instruction forbids describing media that was not actually
 Each `AgentTool` call is a **fresh, stateless, single-message session** — a sub-agent sees only
 that call's `request` string. So every tool result is stamped with a footnote id (`cite_as`, e.g.
 `[^verifier-ygxikp2o]`), and writing that id in a sub-agent's `request` hoists the result's full
-text to the top of the request as a block tagged with the same id — both halves in
+text (a large search result shortened) to the top of the request as a block tagged with the same id — both halves in
 `adk/cofacts_ai/writer_citations.py`, one in an after-tool callback and one in a before-tool
 callback.
 → decisions:

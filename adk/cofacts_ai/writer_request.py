@@ -24,7 +24,8 @@ carry three kinds of part that a session can still hold as they are:
   serialized with ``json.dumps``' default ASCII escaping, which turns every
   Chinese character into a ``\\uXXXX`` sequence. So every response is
   serialized here, whole and unescaped, into the one shape the adapter passes
-  through verbatim: ``{"content": "<JSON>"}``.
+  through verbatim: ``{"content": "<JSON>"}``. Cofacts articles are cut to size
+  on the way (see ``cofacts_results``); the stored event keeps the whole result.
 
 The rewrite is deterministic and only depends on the stored history, so every
 request sends the same prefix — Claude invalidates its own thinking blocks when
@@ -46,6 +47,8 @@ from google.adk.agents.callback_context import CallbackContext
 from google.adk.agents.context_cache_config import ContextCacheConfig
 from google.adk.models.llm_request import LlmRequest
 from google.genai import types as genai_types
+
+from .cofacts_results import trim_cofacts_result
 
 
 def _media_placeholder(part: genai_types.Part) -> Optional[genai_types.Part]:
@@ -73,10 +76,11 @@ def _media_placeholder(part: genai_types.Part) -> Optional[genai_types.Part]:
 
 
 def _serialized_function_response(part: genai_types.Part) -> genai_types.Part:
-    """Returns the function response part with its dict serialized whole."""
+    """Returns the function response part with its dict serialized as JSON."""
     fr = part.function_response
     assert fr is not None
-    content = json.dumps(fr.response or {}, ensure_ascii=False, default=str)
+    response = trim_cofacts_result(fr.name, fr.response or {})
+    content = json.dumps(response, ensure_ascii=False, default=str)
     return part.model_copy(
         update={
             "function_response": fr.model_copy(

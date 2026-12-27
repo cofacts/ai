@@ -93,6 +93,21 @@ COMMON_ARTICLE_FIELDS = """
         attachmentUrl(variant: PREVIEW)
       }
     }
+    stats(dateRange: { GTE: "now-90d/d" }) {
+      date
+      lineUser
+      lineVisit
+      webUser
+      webVisit
+      downstreamBotUsers: liffUser
+      downstreamBotVisits: liffVisit
+    }
+  }
+"""
+
+# Only for a single article. In a search it was about half of the result: ten
+# similar messages, with all their replies, for every match (cofacts/ai#212).
+RELATED_ARTICLES_FIELD = """
     relatedArticles(first: 10) {
       totalCount
       edges {
@@ -115,17 +130,10 @@ COMMON_ARTICLE_FIELDS = """
         score
       }
     }
-    stats(dateRange: { GTE: "now-90d/d" }) {
-      date
-      lineUser
-      lineVisit
-      webUser
-      webVisit
-      downstreamBotUsers: liffUser
-      downstreamBotVisits: liffVisit
-    }
-  }
 """
+
+# Most articles one search may return.
+MAX_SEARCH_RESULTS = 20
 
 
 async def _execute_cofacts_graphql(
@@ -210,13 +218,13 @@ async def search_cofacts_database(
       `fetchedAt` (`status`/`error` say whether that crawl succeeded). Treat a summary
       as evidence of what the page said *then*, not now
     - bundledMessages: Messages reported together, indicating they were shared as a set
-    - relatedArticles: Similar messages that may have existing fact-checks
     - stats: Actual traffic/popularity data (views, visits) - use this for current hotness metrics
 
     Args:
         query: The suspicious message or claim to search for (for similarity search)
         article_ids: List of specific article IDs to retrieve (alternative to query)
-        limit: Maximum number of results to return (default: 10)
+        limit: Maximum number of results to return (default: 10, at most 20).
+            Use `after` to get more
         after: Cursor for pagination - returns results after this cursor
         reply_count_max: Maximum number of replies (useful for finding articles that need more fact-checks)
         days_back: Only include articles created within this many days (useful for trending articles)
@@ -230,7 +238,8 @@ async def search_cofacts_database(
       * Downstream bot stats (downstreamBotUsers/downstreamBotVisits) indicate usage by third-party fact-checking services
 
     Returns:
-        Search results from Cofacts database with pagination info
+        Search results from Cofacts database with pagination info. Long texts are cut
+        when the results are large; use get_single_cofacts_article to read one in full
     """
     try:
         # Build filter object based on parameters
@@ -292,7 +301,7 @@ async def search_cofacts_database(
         variables = {
             "filter": filter_obj,
             "orderBy": order_by_obj,
-            "first": limit,
+            "first": min(limit, MAX_SEARCH_RESULTS),
             "after": after,
         }
 
@@ -327,7 +336,8 @@ async def get_single_cofacts_article(
     """
     Get a single article from Cofacts database by ID.
 
-    Returns the same detailed article information as search_cofacts_database, but for a single specific article.
+    Returns the same detailed article information as search_cofacts_database, but for a single specific article,
+    plus `relatedArticles`: similar messages that may have existing fact-checks.
     For detailed field descriptions, see search_cofacts_database function documentation.
 
     The article ID can be used to construct Cofacts URLs: https://cofacts.tw/article/{article_id}
@@ -339,7 +349,8 @@ async def get_single_cofacts_article(
         article_id: The Cofacts article ID to retrieve
 
     Returns:
-        Detailed article information from Cofacts (same structure as search_cofacts_database results)
+        Detailed article information from Cofacts (same structure as search_cofacts_database results,
+        plus relatedArticles)
     """
     try:
         graphql_query = f"""
@@ -348,6 +359,7 @@ async def get_single_cofacts_article(
         query GetArticle($id: String!) {{
           GetArticle(id: $id) {{
             ...CommonArticleFields
+            {RELATED_ARTICLES_FIELD}
           }}
         }}
         """
