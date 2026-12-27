@@ -9,12 +9,7 @@ import {
   loadReplyDraft,
   saveReplyDraft,
 } from '../-replyDraft'
-import {
-  continueList,
-  isInputMethodKey,
-  listStyleAt,
-  toggleList,
-} from '../-replyText'
+import { continueList, listStyleAt, toggleList } from '../-replyText'
 import { EmojiButton } from './EmojiButton'
 import type { MessageDescriptor } from '@lingui/core'
 import type { ReactNode } from 'react'
@@ -23,6 +18,7 @@ import type { ListStyle, TextEdit } from '../-replyText'
 import type { MaterialSymbol } from '@/components/icons/material-symbols'
 import type { CofactsUser } from '@/lib/auth'
 import type { ReplyType } from '@/components/FactCheckReplyTitle'
+import { isInputMethodKey } from '@/lib/inputMethod'
 
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { UserAvatar } from '@/components/UserAvatar'
