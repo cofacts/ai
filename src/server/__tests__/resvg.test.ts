@@ -25,7 +25,7 @@ function spyOnImageFree() {
   const imageFree = vi.fn()
   const render = Resvg.prototype.render
   vi.spyOn(Resvg.prototype, 'render').mockImplementation(function (
-    this: Resvg,
+    this: InstanceType<typeof Resvg>,
   ) {
     const image = render.call(this)
     const free = image.free.bind(image)
