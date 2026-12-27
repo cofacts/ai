@@ -35,7 +35,11 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
   that the report links.
 - [Retries on an ignored range — `585ec6f7`](https://langfuse.cofacts.tw/project/cmm0emerr0001qi07eugd0760/sessions/585ec6f7-773f-4c9c-a7c1-73d98ac09d7e) —
   OpenFun's aggregation ignores a condition such as 資本額 ≥ 1 億. The check after the call caught
-  it, but the model kept retrying. Led to refusing ranges before the call.
+  it, but the model kept retrying: five of its six aggregations failed. Led to counting such
+  groups with one lookup each, and to one tool for lookups and counts instead of two.
+- [A company that seemed not to exist — `a56da6e4`](https://langfuse.cofacts.tw/project/cmm0emerr0001qi07eugd0760/sessions/a56da6e4-e660-4bd1-a11b-fddb8335b581) —
+  on 營業人名稱, OpenFun's search within one field finds only the complete name, so 台灣積體電路製造
+  returned zero records. Led to a second, wider search whose larger total is reported in a note.
 
 ## Decision Drivers
 
@@ -58,7 +62,7 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
 **How it reaches OpenFun**
 
 - OpenFun's MCP server, through ADK's `McpToolset` or the `mcp` SDK.
-- OpenFun's REST API, through five tools of our own. _Chosen._
+- OpenFun's REST API, through four tools of our own. _Chosen._
 
 **How the token is contained**
 
@@ -77,8 +81,8 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
 
 ## Decision Outcome
 
-Chosen: `ai_open_data`, a separate agent on Claude Haiku 5.5 with five REST tools (search, read a
-guide, query, aggregate, call a dataset's own API) that check what they can of a query before they
+Chosen: `ai_open_data`, a separate agent on Claude Haiku 5.5 with four REST tools (search, read a
+guide, query or count records, call a dataset's own API) that check what they can of a query before they
 trust the answer. [`../index.md`](../index.md) describes how it works now.
 
 - **Separate agent.** `google_search` cannot share an agent with function tools, the
@@ -140,8 +144,9 @@ input token than Gemini 3 Flash.
   fix it.
 - Good, because the investigator and its prompt are unchanged.
 - Bad, because the checks encode how OpenFun behaves today. If it changes, they need to follow.
-- Bad, because datasets with an API of their own, other than the Legislative Yuan's, do not say
-  which conditions they applied, so a wrong one there can still go unnoticed.
+- Bad, because not every dataset with an API of its own says which conditions it applied, as the
+  Legislative Yuan's does, or refuses the ones it does not know, as the judgments' does. A wrong
+  one elsewhere can still go unnoticed.
 - Bad, because many sources can only link to the dataset's page, not to the exact record.
 - Bad, because cross-checking a record against other sources can still take minutes.
 - Bad, because `OPENFUN_TOKEN` is set in two places: a GitHub secret for Cloud Run, and the

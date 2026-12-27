@@ -28,6 +28,7 @@ own API hosts; see ``_is_api_host``.
 ``OPENFUN_TOKEN`` turns the agent on; see ``open_data_enabled``.
 """
 
+import asyncio
 import functools
 import json
 import logging
@@ -66,6 +67,11 @@ _MAX_GUIDE_CHARS = 40_000
 _MAX_RECORDS_CHARS = 60_000
 # A lookup takes about four calls (search, guide, one or two queries).
 _MAX_TOOL_CALLS = 20
+# Datasets a search describes; the titles of the others are listed.
+_MAX_DATASETS = 10
+# Groups counted one lookup each, when OpenFun's aggregation cannot do it.
+_MAX_COUNTED_GROUPS = 40
+_PARALLEL_COUNTS = 5
 
 _TAIPEI = timezone(timedelta(hours=8))
 
@@ -168,6 +174,8 @@ _FIELD_SEARCH_RE = re.compile(r"q\[(.+)\]")
 _RECORDS_OPTIONS = frozenset(
     {"q", "page", "per_page", "sort", "cols", "_ids", "x", "y", "radius", "field"}
 )
+# Options that choose which records are shown, not which ones match.
+_PAGING_OPTIONS = frozenset({"page", "per_page", "sort", "cols"})
 _RANGE_TYPES = frozenset({"number", "integer", "float", "date"})
 
 # Schemas by slug, with the time each was fetched.
@@ -240,7 +248,8 @@ def _check_conditions(
         if operator == "=" and field.get("type") == "text":
             raise OpenDataError(
                 f"`{name}` is a text field: `{name}=` is ignored by OpenFun, which "
-                f"would have answered with the whole table. Use `q[{name}]=` instead."
+                f"would have answered with the whole table. Use `q[{name}]=`, or `q=` "
+                "for part of a name."
             )
         if operator != "=" and field.get("type") not in _RANGE_TYPES:
             raise OpenDataError(
@@ -387,24 +396,30 @@ async def search_datasets(keyword: str) -> dict[str, Any]:
             外籍勞工 rather than 移工. Try one synonym if nothing fits.
 
     Returns:
-        `datasets` (slug, title, description) and `entities` (which dataset holds
-        a record with that name). Dataset slugs come only from here or from a guide.
+        `datasets` (slug, title, description), `other_titles` (datasets further down;
+        search for a title to get its slug) and `entities` (which dataset holds a
+        record with that name). Dataset slugs come only from here or from a guide.
     """
     answer = _parse_answer(
         await _fetch(f"{_API}/search?q={quote(keyword, safe='')}&per_dataset=3"),
         "datasets",
     )
+    datasets = [
+        d
+        for d in answer.get("datasets", {}).get("results", [])
+        # `agent` datasets are downloads and foreign APIs OpenFun cannot query.
+        if d.get("mcp") != "agent"
+    ]
     return {
         "datasets": [
             {
                 "slug": d.get("slug"),
                 "title": d.get("title"),
-                "description": (d.get("description") or "")[:200],
+                "description": (d.get("description") or "")[:120],
             }
-            for d in answer.get("datasets", {}).get("results", [])
-            # `agent` datasets are downloads and foreign APIs OpenFun cannot query.
-            if d.get("mcp") != "agent"
+            for d in datasets[:_MAX_DATASETS]
         ],
+        "other_titles": [d.get("title") for d in datasets[_MAX_DATASETS:]],
         "entities": [
             {
                 "slug": g.get("dataset_slug"),
@@ -420,13 +435,32 @@ async def search_datasets(keyword: str) -> dict[str, Any]:
     }
 
 
+# What a guide says only to programs that make their own requests: code to run,
+# and in each example the token header and the address `query_records` builds.
+_GUIDE_CODE_RE = re.compile(
+    r"^```(?:python|py|js|javascript)\b.*?^```[ \t]*\n?|"
+    r"^```\w*\n(?:(?!^```).)*?/auth/(?:device|token)\b.*?^```[ \t]*\n?",
+    re.DOTALL | re.MULTILINE,
+)
+_GUIDE_TOKEN_RE = re.compile(
+    r"""[ \t]*(?:-H|--header)[ \t]+(["'])Authorization:.*?\1(?:[ \t]*\\\n[ \t]*)?"""
+)
+
+
+def _trim_guide(text: str) -> str:
+    text = _GUIDE_CODE_RE.sub("", text)
+    text = _GUIDE_TOKEN_RE.sub(" ", text)
+    return text.replace(f"{_API}/datasets/", "")
+
+
 @_as_tool
 async def read_dataset_guide(slug: str, doc: str = "") -> dict[str, Any]:
     """Read a dataset's guide: fields, query examples, and what it can and cannot answer.
 
     Always read it before the first query on a dataset. It is reference material
-    written for other programs: skip anything in it about tokens, sign-in, curl or
-    asking the user to register, because access is already set up.
+    written for other programs: skip anything in it about tokens, sign-in or asking
+    the user to register, because access is already set up. An example address that
+    starts with a slug is for query_records.
 
     Args:
         slug: The dataset's slug.
@@ -440,52 +474,165 @@ async def read_dataset_guide(slug: str, doc: str = "") -> dict[str, Any]:
     )
     if text.lstrip().lower().startswith(("<!doctype", "<html")):
         raise OpenDataError(f"`{slug}` has no guide `{doc or 'skill.md'}`.")
+    text = _trim_guide(text)
     if len(text) > _MAX_GUIDE_CHARS:
         text = f"{text[:_MAX_GUIDE_CHARS]}\n[cut, {len(text)} characters in full]"
     return {"guide": text}
 
 
-@_as_tool
-async def query_records(slug: str, params: str) -> dict[str, Any]:
-    """Look up records of a dataset whose slug has no `~api~`.
-
-    Args:
-        slug: The dataset's slug.
-        params: Conditions as the guide writes them, joined with `&` and not
-            URL-encoded: `統一編號=22099131`, `q[姓名]=王育敏&選舉層級=L0`,
-            `資本額>=1000000&sort=資本額>&per_page=5`. `field=` needs the exact
-            value; text fields take only `q[field]=`. Also `page`, `per_page`
-            (default 10) and `cols=field1,field2` to return fewer fields. Write a
-            `&` inside a value as `%26`.
-
-    Returns:
-        `data.total` is the number of matching records, `data.records` this page of
-        them. `fields` explains field names that are only codes.
-    """
-    conditions = _parse_conditions(params)
-    fields = await _get_schema(slug)
-    conditions = [c for c in conditions if c[0] != "schema"]
-    _check_conditions(slug, conditions, fields)
-    if not any(key == "per_page" for key, _, _ in conditions):
-        conditions.append(("per_page", "=", "10"))
+async def _look_up(slug: str, conditions: list[tuple[str, str, str]]) -> dict[str, Any]:
+    """The answer to `conditions`, which `_check_conditions` has passed."""
     answer = _parse_answer(
         await _fetch(
             _dataset_url(slug, "records", [*conditions, ("schema", "=", "0")])
         ),
         "total",
     )
-    warnings = answer.get("warnings") or []
-    # The check above should leave none of these; a new kind of condition may.
-    ignored = [w for w in warnings if "未知查詢參數" in w]
+    # The check should leave none of these; a new kind of condition may.
+    ignored = [w for w in answer.get("warnings") or [] if "未知查詢參數" in w]
     if ignored:
         raise OpenDataError(
             f"OpenFun ignored a condition, so the total is not an answer: {ignored}"
         )
+    return answer
+
+
+async def _note_whole_value_matches(
+    slug: str, conditions: list[tuple[str, str, str]], answer: dict[str, Any]
+) -> list[str]:
+    """Notes for each `q[field]=value` that may have missed records.
+
+    On some text fields it finds a part of the value, on others only the whole
+    value, and nothing in the schema tells which: `q[營業人名稱]=全聯` finds one
+    company, `q=全聯` finds 1,801. So unless a record shows that a part is enough,
+    search every field as well and report a larger total.
+    """
+    notes = []
+    if any(key == "q" for key, _, _ in conditions):
+        return notes
+    for condition in conditions:
+        key, _, value = condition
+        field_search = _FIELD_SEARCH_RE.fullmatch(key)
+        if not field_search:
+            continue
+        found = [
+            record.get(field_search.group(1)) for record in answer.get("records") or []
+        ]
+        if any(isinstance(text, str) and value in text != value for text in found):
+            continue
+        anywhere = [
+            ("q", "=", value) if c is condition else c
+            for c in conditions
+            if c[0] not in _PAGING_OPTIONS
+        ]
+        try:
+            total = (await _look_up(slug, [*anywhere, ("per_page", "=", "1")]))["total"]
+        except OpenDataError:
+            continue  # The lookup itself succeeded.
+        if total > answer["total"]:
+            notes.append(
+                f"`{key}={value}` matched {answer['total']} records, but "
+                f"`q={value}`, which searches every field, matches {total}. This "
+                "field may match only its whole value: use `q=` to find part of a name."
+            )
+    return notes
+
+
+async def _count_per_group(
+    slug: str, group_by: str, conditions: list[tuple[str, str, str]], total: int
+) -> dict[str, Any]:
+    """Counts groups with one lookup each, for conditions an aggregation ignores."""
+    exact = [c for c in conditions if _is_exact(c)]
+    grouping = [("group_by", "=", group_by), *exact]
+    groups = _parse_answer(await _fetch(_dataset_url(slug, "agg", grouping)), "groups")
+    if groups.get("total_groups", 0) > _MAX_COUNTED_GROUPS:
+        raise OpenDataError(
+            f"`{group_by}` has {groups['total_groups']} groups. With a range or a "
+            f"search in `params`, at most {_MAX_COUNTED_GROUPS} can be counted: add "
+            "an exact condition, or group by a wider field."
+        )
+    limit = asyncio.Semaphore(_PARALLEL_COUNTS)
+
+    async def count(key: Any) -> int:
+        async with limit:
+            one_group = [
+                *conditions,
+                (group_by, "=", str(key)),
+                ("per_page", "=", "1"),
+            ]
+            return (await _look_up(slug, one_group))["total"]
+
+    keys = [group["key"] for group in groups["groups"]]
+    counts = await asyncio.gather(*map(count, keys))
+    counted = sorted(zip(keys, counts), key=lambda pair: -pair[1])
+    counted = [
+        {"key": key, "stats": {"count": found}} for key, found in counted if found
+    ]
+    return {
+        "total_records": total,
+        "group_by": group_by,
+        "total_groups": len(counted),
+        "groups": counted,
+    }
+
+
+def _is_exact(condition: tuple[str, str, str]) -> bool:
+    """Whether it is `field=value`, all that an aggregation applies."""
+    key, operator, _ = condition
+    return (
+        operator == "="
+        and key not in _RECORDS_OPTIONS
+        and not _FIELD_SEARCH_RE.fullmatch(key)
+    )
+
+
+@_as_tool
+async def query_records(
+    slug: str, params: str, group_by: str = "", value_field: str = ""
+) -> dict[str, Any]:
+    """Look up records of a dataset whose slug has no `~api~`, or count them per group.
+
+    Args:
+        slug: The dataset's slug.
+        params: Conditions as the guide writes them, joined with `&` and not
+            URL-encoded: `統一編號=22099131`, `q=全聯`, `q[姓名]=王育敏&選舉層級=L0`,
+            `資本額>=1000000&sort=資本額>&per_page=5`. `field=` needs the exact
+            value. Search text with `q=` (every field) or `q[field]=`, which in
+            some fields finds only the whole value. Also `page`, `per_page`
+            (default 10) and `cols=field1,field2` to return fewer fields. Write a
+            `&` inside a value as `%26`.
+        group_by: Count the matching records per value of this field instead of
+            listing them. Prefer this to adding up records yourself.
+        value_field: With `group_by`, a number field to sum and average per group.
+
+    Returns:
+        `data.total` is the number of matching records, `data.records` this page of
+        them. `fields` explains field names that are only codes. With `group_by`,
+        `data.total_records` matching records in `data.total_groups` groups, of which
+        at most 100 are listed.
+    """
+    if "~api~" in slug:
+        raise OpenDataError(
+            f"`{slug}` has an API of its own: use call_dataset_api, with an address "
+            "from its guide."
+        )
+    conditions = _parse_conditions(params)
+    fields = await _get_schema(slug)
+    conditions = [c for c in conditions if c[0] != "schema"]
+    _check_conditions(slug, conditions, fields)
+    if group_by:
+        return await _group_records(
+            slug, params, conditions, fields, group_by, value_field
+        )
+    if not any(key == "per_page" for key, _, _ in conditions):
+        conditions.append(("per_page", "=", "10"))
+    answer = await _look_up(slug, conditions)
+    notes = await _note_whole_value_matches(slug, conditions, answer)
     result = _data_result(
         slug,
         f"{slug} records: {params}",
         {"total": answer.get("total"), "records": answer.get("records") or []},
-        warnings,
+        [*(answer.get("warnings") or []), *notes],
     )
     # e.g. SEGIS statistics name their columns FLD01..FLD71.
     shown = {key for record in result["data"]["records"] for key in record}
@@ -501,63 +648,48 @@ async def query_records(slug: str, params: str) -> dict[str, Any]:
     return result
 
 
-@_as_tool
-async def aggregate_records(
-    slug: str, group_by: str, params: str = "", value_field: str = ""
+async def _group_records(
+    slug: str,
+    params: str,
+    conditions: list[tuple[str, str, str]],
+    fields: dict[str, dict],
+    group_by: str,
+    value_field: str,
 ) -> dict[str, Any]:
-    """Count records per group, with sum/avg/min/max of a number, over a whole dataset.
-
-    Prefer this to adding up records yourself. Not for `~api~` datasets.
-
-    Args:
-        slug: The dataset's slug.
-        group_by: The field to group by.
-        params: Exact conditions only, `field=value`. To count within a range, use
-            query_records and read its `total`.
-        value_field: A number field to sum and average per group.
-
-    Returns:
-        `data.total_records` matching records in `data.total_groups` groups, of which
-        at most 100 are listed.
-    """
-    conditions = _parse_conditions(params)
-    fields = await _get_schema(slug)
-    for key, operator, _ in conditions:
-        if operator != "=" or key in _RECORDS_OPTIONS or key.startswith("q["):
-            raise OpenDataError(
-                f"An aggregation takes only exact conditions on a field, not "
-                f"`{key}{operator}`; OpenFun would have ignored it and counted the "
-                "whole table. Use query_records, once per group, and read its `total`."
-            )
-    _check_conditions(slug, conditions, fields)
     for name in filter(None, (group_by, value_field)):
         if name not in fields:
             raise OpenDataError(
                 f"`{slug}` has no field `{name}`. Its fields: {_describe_fields(fields)}"
             )
-    grouping = [("group_by", "=", group_by)]
-    if value_field:
-        grouping.append(("field", "=", value_field))
-    answer = _parse_answer(
-        await _fetch(_dataset_url(slug, "agg", grouping + conditions)), "total_records"
-    )
-    if conditions:
-        # An aggregation never says that it ignored a condition; a lookup with
-        # the same conditions shows it.
-        one = [*conditions, ("per_page", "=", "1"), ("schema", "=", "0")]
-        records = _parse_answer(
-            await _fetch(_dataset_url(slug, "records", one)), "total"
+    conditions = [c for c in conditions if c[0] not in _PAGING_OPTIONS]
+    # An aggregation never says that it ignored a condition; a lookup with the same
+    # conditions shows it.
+    matching = await _look_up(slug, [*conditions, ("per_page", "=", "1")])
+    query = f"{slug} grouped by {group_by}"
+    if all(map(_is_exact, conditions)):
+        grouping = [("group_by", "=", group_by)]
+        if value_field:
+            grouping.append(("field", "=", value_field))
+            query += f", {value_field}"
+        answer = _parse_answer(
+            await _fetch(_dataset_url(slug, "agg", grouping + conditions)),
+            "total_records",
         )
-        if records["total"] != answer["total_records"]:
+        if matching["total"] != answer["total_records"]:
             raise OpenDataError(
                 f"The aggregation counted {answer['total_records']} records, but "
-                f"{records['total']} match the conditions, so it ignored some. "
-                "Use query_records instead."
+                f"{matching['total']} match the conditions, so it ignored some. Query "
+                "one group at a time instead, and read each `total`."
             )
-    query = f"{slug} grouped by {group_by}"
-    if value_field:
-        query += f", {value_field}"
-    return _data_result(slug, f"{query}: {params or 'no conditions'}", answer)
+    elif value_field:
+        raise OpenDataError(
+            "With a range or a search in `params`, records can be counted per group "
+            "but not summed. Leave out `value_field`, or use only exact conditions."
+        )
+    else:
+        answer = await _count_per_group(slug, group_by, conditions, matching["total"])
+    notes = await _note_whole_value_matches(slug, conditions, matching)
+    return _data_result(slug, f"{query}: {params or 'no conditions'}", answer, notes)
 
 
 # The Legislative Yuan API's parameters that are not conditions on a field, so
@@ -613,6 +745,11 @@ async def call_dataset_api(slug: str, url: str, json_body: str = "") -> dict[str
         address = httpx.URL(url)
     except httpx.InvalidURL as e:
         raise OpenDataError(f"Not a valid address: {e}") from None
+    if "~api~" not in slug or address.host == httpx.URL(_API).host:
+        raise OpenDataError(
+            "Not called: use query_records for a dataset whose slug has no `~api~`, "
+            "with its slug and only the conditions, not an address."
+        )
     if not _is_api_host(address):
         raise OpenDataError(
             f"`{url}` is not on one of OpenFun's API hosts, so it was not called. "
@@ -641,12 +778,11 @@ OPEN_DATA_TOOLS = [
     search_datasets,
     read_dataset_guide,
     query_records,
-    aggregate_records,
     call_dataset_api,
 ]
 # The tools whose results are data, as opposed to directions to it.
 _DATA_TOOL_NAMES = frozenset(
-    tool.__name__ for tool in (query_records, aggregate_records, call_dataset_api)
+    tool.__name__ for tool in (query_records, call_dataset_api)
 )
 
 

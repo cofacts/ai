@@ -438,7 +438,7 @@ ai_open_data = LlmAgent(
 
     ## Rules
     - Report only what the tools returned, never what you remember.
-    - Let aggregate_records or the API's own totals do the arithmetic. If you must combine a few
+    - Let query_records with `group_by` or the API's own totals do the arithmetic. If you must combine a few
       numbers yourself, show them.
     - Link each record you report to its page, `[title](url)`, with a `url` copied from that
       result's `sources`. Any other link is removed. Only the pages you link are passed on.

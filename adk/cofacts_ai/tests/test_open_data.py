@@ -7,6 +7,7 @@ The answers here are OpenFun's own, recorded on 2026-12-23 and shortened.
 
 import functools
 import json
+from typing import Any
 from urllib.parse import unquote
 
 import httpx
@@ -32,6 +33,7 @@ SCHEMAS = {
         {"name": "營業人名稱", "type": "text"},
         {"name": "資本額", "type": "number"},
         {"name": "營業地址.縣市", "type": "keyword"},
+        {"name": "組織別名稱", "type": "keyword"},
         {
             "name": "營業地址.geo",
             "type": "point",
@@ -53,10 +55,11 @@ SCHEMAS = {
 @pytest.fixture
 def openfun(monkeypatch):
     """Stands in for OpenFun's servers. Returns the requests it got, schema lookups
-    aside; set `.answers` to the bodies it sends, the last one again and again."""
+    aside; set `.answers` to the bodies it sends, the last one again and again, or
+    to a function from the request's URL to the body."""
 
     class Fake:
-        answers: list = []
+        answers: Any = []
         status = 200
         headers: dict = {}
 
@@ -72,7 +75,10 @@ def openfun(monkeypatch):
                 slug = request.url.path.split("/")[-2]
                 return httpx.Response(200, json={"schema": SCHEMAS[slug]})
             self.requests.append(request)
-            answer = self.answers[min(len(self.requests), len(self.answers)) - 1]
+            if callable(self.answers):
+                answer = self.answers(self.urls[-1])
+            else:
+                answer = self.answers[min(len(self.requests), len(self.answers)) - 1]
             if isinstance(answer, str):
                 return httpx.Response(self.status, text=answer, headers=self.headers)
             return httpx.Response(self.status, json=answer)
@@ -169,41 +175,130 @@ class TestQueryRecords:
         result = await open_data.query_records(COMPANIES, "統一編號=1")
         assert "no `total`" in result["error"]
 
-
-class TestAggregateRecords:
-    async def test_unknown_group_is_not_sent(self, openfun):
-        result = await open_data.aggregate_records(COMPANIES, "縣市")
-        assert "no field `縣市`" in result["error"]
+    async def test_api_dataset_is_sent_to_its_own_tool(self, openfun):
+        result = await open_data.query_records(LEGISLATION, "屆=11")
+        assert "use call_dataset_api" in result["error"]
         assert openfun.requests == []
 
-    async def test_sends_conditions(self, openfun):
-        openfun.answers = [{"total_records": 7, "groups": []}, {"total": 7}]
-        result = await open_data.aggregate_records(
-            COMPANIES, "營業地址.縣市", "統一編號=1", "資本額"
+
+class TestFieldThatMatchesOnlyItsWholeValue:
+    """`q[營業人名稱]=全聯` finds one company of the 1,801 that `q=全聯` finds."""
+
+    @staticmethod
+    def answer(url):
+        if "&q=全聯&" in url or "?q=全聯&" in url:
+            return {"total": 1801, "records": [COMPANY]}
+        return {"total": 1, "records": [{"營業人名稱": "全聯"}]}
+
+    async def test_larger_total_is_noted(self, openfun):
+        openfun.answers = self.answer
+        result = await open_data.query_records(
+            COMPANIES, "營業地址.縣市=65000&q[營業人名稱]=全聯&sort=資本額>"
+        )
+        assert openfun.urls[1].endswith(
+            "/records?營業地址.縣市=65000&q=全聯&per_page=1&schema=0"
+        )
+        assert result["data"]["total"] == 1
+        assert "matches 1801" in result["notes"][0]
+
+    async def test_zero_records_too(self, openfun):
+        openfun.answers = [{"total": 0, "records": []}, {"total": 1, "records": []}]
+        result = await open_data.query_records(COMPANIES, "q[營業人名稱]=台灣積體電路")
+        assert "matched 0 records" in result["notes"][0]
+
+    async def test_no_second_lookup_when_a_part_was_enough(self, openfun):
+        """`q[姓名]=王育` finds 王育敏."""
+        openfun.answers = [{"total": 15, "records": [COMPANY]}]
+        result = await open_data.query_records(COMPANIES, "q[營業人名稱]=宏發")
+        assert result["notes"] == []
+        assert len(openfun.requests) == 1
+
+    async def test_failed_second_lookup_does_not_lose_the_answer(self, openfun):
+        openfun.answers = [{"total": 0, "records": []}, "<html>busy"]
+        result = await open_data.query_records(COMPANIES, "q[營業人名稱]=宏發")
+        assert result["data"]["total"] == 0
+
+
+class TestGroupedRecords:
+    @pytest.mark.parametrize(
+        "group_by, params",
+        [("縣市", ""), ("組織別名稱", "不存在=x"), ("組織別名稱", "營業人名稱=宏發")],
+    )
+    async def test_what_openfun_would_ignore_is_not_sent(
+        self, openfun, group_by, params
+    ):
+        result = await open_data.query_records(COMPANIES, params, group_by)
+        assert "error" in result
+        assert openfun.requests == []
+
+    async def test_exact_conditions_are_aggregated(self, openfun):
+        openfun.answers = [{"total": 7}, {"total_records": 7, "groups": []}]
+        result = await open_data.query_records(
+            COMPANIES, "統一編號=1&per_page=5", "營業地址.縣市", "資本額"
         )
         dataset = f"https://data.openfun.tw/api/v1/datasets/{COMPANIES}"
         assert openfun.urls == [
-            f"{dataset}/agg?group_by=營業地址.縣市&field=資本額&統一編號=1",
             f"{dataset}/records?統一編號=1&per_page=1&schema=0",
+            f"{dataset}/agg?group_by=營業地址.縣市&field=資本額&統一編號=1",
         ]
         assert result["data"]["total_records"] == 7
 
     async def test_condition_the_aggregation_ignored_is_an_error(self, openfun):
-        openfun.answers = [{"total_records": 1732208, "groups": []}, {"total": 7}]
-        result = await open_data.aggregate_records(
-            COMPANIES, "營業地址.縣市", "統一編號=1"
-        )
+        openfun.answers = [{"total": 7}, {"total_records": 1732208, "groups": []}]
+        result = await open_data.query_records(COMPANIES, "統一編號=1", "營業地址.縣市")
         assert "it ignored some" in result["error"]
 
-    # Counted over the whole table for all of these, without a warning.
-    @pytest.mark.parametrize(
-        "params",
-        ["不存在=x", "營業人名稱=宏發", "q=宏發", "q[營業人名稱]=宏發", "資本額>=100"],
-    )
-    async def test_condition_openfun_would_ignore_is_not_sent(self, openfun, params):
-        result = await open_data.aggregate_records(COMPANIES, "營業地址.縣市", params)
-        assert "error" in result
-        assert openfun.requests == []
+    async def test_range_is_counted_group_by_group(self, openfun):
+        """OpenFun's aggregation would have counted 258,222 companies, not 8,390."""
+
+        def answer(url):
+            if "/agg?" in url:
+                groups = [{"key": key} for key in ("獨資", "有限公司", "股份有限公司")]
+                return {
+                    "total_records": 258222,
+                    "total_groups": 3,
+                    "groups": groups,
+                }
+            counts = {"=獨資": 0, "=有限公司": 252, "=股份有限公司": 8138}
+            return {
+                "total": next((n for k, n in counts.items() if k in url), 8390),
+                "records": [],
+            }
+
+        openfun.answers = answer
+        result = await open_data.query_records(
+            COMPANIES, "營業地址.縣市=63000&資本額>=100000000", "組織別名稱"
+        )
+
+        assert "/agg?group_by=組織別名稱&營業地址.縣市=63000" in openfun.urls[1]
+        assert "資本額" not in openfun.urls[1]
+        assert all("資本額>=100000000" in url for url in openfun.urls[2:])
+        assert result["data"] == {
+            "total_records": 8390,
+            "group_by": "組織別名稱",
+            "total_groups": 2,
+            "groups": [
+                {"key": "股份有限公司", "stats": {"count": 8138}},
+                {"key": "有限公司", "stats": {"count": 252}},
+            ],
+        }
+
+    async def test_too_many_groups_for_a_range_is_an_error(self, openfun):
+        openfun.answers = [
+            {"total": 9},
+            {"total_records": 9, "total_groups": 368, "groups": []},
+        ]
+        result = await open_data.query_records(
+            COMPANIES, "資本額>=100", "營業地址.縣市"
+        )
+        assert "368 groups" in result["error"]
+
+    async def test_range_is_not_summed(self, openfun):
+        openfun.answers = [{"total": 9}]
+        result = await open_data.query_records(
+            COMPANIES, "資本額>=100", "營業地址.縣市", "資本額"
+        )
+        assert "not summed" in result["error"]
 
 
 class TestCallDatasetApi:
@@ -341,6 +436,21 @@ class TestCallDatasetApi:
         result = await open_data.call_dataset_api("tw.openfun~api~tw.ccapi", url)
         assert "error" not in result
 
+    @pytest.mark.parametrize(
+        "slug, url",
+        [
+            (COMPANIES, "https://ly.govapi.tw/v2/bills"),
+            (
+                LEGISLATION,
+                f"https://data.openfun.tw/api/v1/datasets/{COMPANIES}/records?q=全聯",
+            ),
+        ],
+    )
+    async def test_records_are_sent_to_their_own_tool(self, openfun, slug, url):
+        result = await open_data.call_dataset_api(slug, url)
+        assert "use query_records" in result["error"]
+        assert openfun.requests == []
+
     async def test_redirect_is_not_followed(self, openfun):
         openfun.status = 302
         openfun.headers = {"Location": "https://evil.example/"}
@@ -361,6 +471,52 @@ class TestReadDatasetGuide:
             f"/datasets/{COMPANIES}/skill.md".encode(),
             f"/datasets/{COMPANIES}/a%2F..%2F..%2F..%2Fx".encode(),
         ]
+
+    async def test_leaves_out_what_only_other_programs_need(self, openfun):
+        """The examples as in the guides of business-tax and procurement."""
+        openfun.answers = [
+            """\
+| `營業人名稱` | text | 支援 `?q=關鍵字` |
+```bash
+# 夾娃娃機店
+curl -H "Authorization: Bearer YOUR_TOKEN" \\
+  "https://data.openfun.tw/api/v1/datasets/tw.gov.fia.eip~ref~business-tax/records?行業代號=932414"
+```
+```python
+TOKEN = "YOUR_TOKEN"
+```
+**取得 Token 方式：**
+```bash
+curl -s -X POST https://data.openfun.tw/api/v1/auth/device
+```
+```bash
+curl -G -H "Authorization: Bearer YOUR_TOKEN" \\
+  --data-urlencode "query=前瞻基礎建設" \\
+  "https://pcc-api.openfun.app/api/searchbyspecialbudget"
+```
+```json
+{"total_records": 304}
+```
+"""
+        ]
+        assert (
+            (await open_data.read_dataset_guide(COMPANIES))["guide"]
+            == """\
+| `營業人名稱` | text | 支援 `?q=關鍵字` |
+```bash
+# 夾娃娃機店
+curl "tw.gov.fia.eip~ref~business-tax/records?行業代號=932414"
+```
+**取得 Token 方式：**
+```bash
+curl -G --data-urlencode "query=前瞻基礎建設" \\
+  "https://pcc-api.openfun.app/api/searchbyspecialbudget"
+```
+```json
+{"total_records": 304}
+```
+"""
+        )
 
     async def test_token_does_not_leave_the_datasets(self, openfun):
         """`/datasets/../user` is the account page."""
@@ -397,7 +553,16 @@ async def test_search_leaves_out_datasets_openfun_cannot_query(openfun):
         }
     ]
     result = await open_data.search_datasets("判決書")
-    assert result["datasets"] == [{"slug": "a", "title": "A", "description": "x" * 200}]
+    assert result["datasets"] == [{"slug": "a", "title": "A", "description": "x" * 120}]
+    assert result["other_titles"] == []
+
+
+async def test_search_describes_only_the_first_datasets(openfun):
+    datasets = [{"slug": f"s{i}", "title": f"T{i}"} for i in range(12)]
+    openfun.answers = [{"datasets": {"results": datasets}, "entities": {}}]
+    result = await open_data.search_datasets("公司登記")
+    assert [d["slug"] for d in result["datasets"]] == [f"s{i}" for i in range(10)]
+    assert result["other_titles"] == ["T10", "T11"]
 
 
 P = "https://a.gov.tw/x?id=1"
