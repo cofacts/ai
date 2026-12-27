@@ -287,7 +287,7 @@ export function CategoryDialog({
                               </span>
                             )}
                             <a
-                              href={`/articles?categoryIds=${encodeURIComponent(category.id)}`}
+                              href={`/articles?topic=${encodeURIComponent(category.id)}`}
                               className="text-text-link underline"
                             >
                               看範例
@@ -366,7 +366,7 @@ function CategoryCard({
             <span className="whitespace-pre-wrap">{category.description} </span>
           )}
           <a
-            href={`/articles?categoryIds=${encodeURIComponent(category.id)}`}
+            href={`/articles?topic=${encodeURIComponent(category.id)}`}
             className="text-text-link underline"
           >
             看範例
