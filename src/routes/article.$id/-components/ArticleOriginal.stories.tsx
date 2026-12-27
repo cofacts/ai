@@ -1,5 +1,6 @@
 import { expect, fn, waitFor, within } from 'storybook/test'
 
+import { viewportOptions } from '../../../../.storybook/viewports'
 import { ArticleOriginal } from './ArticleOriginal'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
@@ -18,6 +19,10 @@ function spriteSheet(width: number, height: number) {
   }).join('')
   return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${frames}</svg>`)}`
 }
+
+const columnCount = (grid: HTMLElement) =>
+  getComputedStyle(grid).gridTemplateColumns.split(' ').length
+
 const LANDSCAPE_SHEET = spriteSheet(1280, 540)
 const PORTRAIT_SHEET = spriteSheet(652, 870)
 
@@ -36,6 +41,7 @@ const meta = {
   component: ArticleOriginal,
   parameters: {
     penpot: { board: 'MessagePage-1440 / MessagePage-原始訊息' },
+    viewport: { options: viewportOptions },
     docs: {
       description: {
         component:
@@ -170,19 +176,43 @@ export const VideoLoggedOut: Story = {
   },
 }
 
-/** A portrait video keeps 4 columns on a phone, and its frames are at most 180px high. */
-export const VideoPortraitLoggedOut: Story = {
-  args: { articleType: 'VIDEO', attachmentUrl: PORTRAIT_SHEET },
+/** On a phone, a landscape video has 2 columns. */
+export const VideoLoggedOutMobile: Story = {
+  args: { articleType: 'VIDEO', attachmentUrl: LANDSCAPE_SHEET },
+  globals: { viewport: { value: 'penpotMobile', isRotated: false } },
   play: async ({ canvasElement }) => {
     const grid = await within(canvasElement).findByRole('button', {
       name: '影片畫面總覽，共 12 格',
     })
-    await expect(
-      getComputedStyle(grid).gridTemplateColumns.split(' '),
-    ).toHaveLength(4)
-    await expect(
-      grid.children[0]?.getBoundingClientRect().height,
-    ).toBeLessThanOrEqual(181)
+    await expect(columnCount(grid)).toBe(2)
+  },
+}
+
+/** On a phone, a portrait video keeps 4 columns. */
+export const VideoPortraitLoggedOutMobile: Story = {
+  args: { articleType: 'VIDEO', attachmentUrl: PORTRAIT_SHEET },
+  globals: { viewport: { value: 'penpotMobile', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const grid = await within(canvasElement).findByRole('button', {
+      name: '影片畫面總覽，共 12 格',
+    })
+    await expect(columnCount(grid)).toBe(4)
+  },
+}
+
+/** On desktop, a portrait video's frames are 180px high, not as wide as the column allows. */
+export const VideoPortraitLoggedOut: Story = {
+  args: { articleType: 'VIDEO', attachmentUrl: PORTRAIT_SHEET },
+  globals: { viewport: { value: 'penpotDesktop', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const grid = await within(canvasElement).findByRole('button', {
+      name: '影片畫面總覽，共 12 格',
+    })
+    await expect(columnCount(grid)).toBe(4)
+    await expect(grid.children[0]?.getBoundingClientRect().height).toBeCloseTo(
+      180,
+      0,
+    )
   },
 }
 
@@ -200,9 +230,12 @@ export const Video: Story = {
       'preload',
       'none',
     )
-    await expect(
-      await canvas.findByRole('img', { name: '影片畫面總覽，共 12 格' }),
-    ).toBeVisible()
+    // Before the sheet is measured, it is an <img> with the same name and no children.
+    await waitFor(() =>
+      expect(
+        canvas.getByRole('img', { name: '影片畫面總覽，共 12 格' }).children,
+      ).toHaveLength(12),
+    )
     await expect(canvas.queryByRole('button')).toBeNull()
   },
 }
@@ -220,6 +253,23 @@ export const VideoVariantsOff: Story = {
     const player = canvas.getByLabelText('訊息中的影片')
     await expect(player).toHaveAttribute('preload', 'metadata')
     await expect(player).not.toHaveAttribute('poster')
+    await expect(canvas.queryByRole('img')).toBeNull()
+  },
+}
+
+/**
+ * Variants switched off, right after a logout: the cached PREVIEW is still the original file,
+ * which must not load.
+ */
+export const VideoVariantsOffLoggedOut: Story = {
+  args: {
+    articleType: 'VIDEO',
+    attachmentUrl: 'https://example.com/video/original?signature=1',
+    thumbnailUrl: 'https://example.com/video/original?signature=2',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText('登入後查看影片內容')).toBeInTheDocument()
     await expect(canvas.queryByRole('img')).toBeNull()
   },
 }

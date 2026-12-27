@@ -15,7 +15,7 @@ export type ArticleOriginalProps = {
   articleType: ArticleTypeEnum
   /**
    * PREVIEW: the downsized image, or a video's sprite sheet of 12 frames. Null for audio and for a
-   * video without one yet.
+   * video without one yet. See `videoVariants` for a video whose variants are switched off.
    */
   attachmentUrl?: string | null
   /** THUMBNAIL: one frame of a video, the player's poster. */
@@ -35,8 +35,8 @@ export type ArticleOriginalProps = {
  * message shows its text with links, and a preview card of each link (Penpot
  * Content/LinkCard); an image shows the preview, linked to the
  * original for logged-in users; a video or audio plays the original, which only
- * logged-in users get. A video's 12 frames show to everyone, under the player. The transcript of a media message is the Transcript's job
- * (#184 PR 9), as on rumors-site.
+ * logged-in users get. A video's 12 frames show to everyone. The transcript of a
+ * media message is the Transcript's job (#184 PR 9), as on rumors-site.
  */
 export function ArticleOriginal({
   text,
@@ -127,8 +127,7 @@ export function ArticleBody({
     case 'VIDEO':
       return (
         <VideoBody
-          previewUrl={videoVariantUrl(attachmentUrl, originalAttachmentUrl)}
-          thumbnailUrl={videoVariantUrl(thumbnailUrl, originalAttachmentUrl)}
+          {...videoVariants(attachmentUrl, thumbnailUrl)}
           originalAttachmentUrl={originalAttachmentUrl}
           onLogin={onLogin}
         />
@@ -183,21 +182,22 @@ export function ArticleBody({
 }
 
 /**
- * While rumors-api's VIDEO_VARIANTS_ENABLED is off, a video's PREVIEW and THUMBNAIL are its
- * original file, which is no image. The path tells them apart: a signed URL's query can differ.
+ * While rumors-api's VIDEO_VARIANTS_ENABLED is off, a video's PREVIEW and THUMBNAIL are both its
+ * original file, which is no image. So two URLs with the same path (a signed URL's query can
+ * differ) are no variants. Don't compare with the original's URL instead: after a logout the page
+ * drops that one, while the cached PREVIEW is still the original file.
  */
-function videoVariantUrl(
-  variantUrl: string | null | undefined,
-  originalUrl: string | null | undefined,
+function videoVariants(
+  previewUrl: string | null | undefined,
+  thumbnailUrl: string | null | undefined,
 ) {
-  if (!variantUrl) return null
   const path = (url: string) => url.split('?')[0]
-  return originalUrl && path(variantUrl) === path(originalUrl)
-    ? null
-    : variantUrl
+  if (previewUrl && thumbnailUrl && path(previewUrl) === path(thumbnailUrl))
+    return { previewUrl: null, thumbnailUrl: null }
+  return { previewUrl: previewUrl ?? null, thumbnailUrl: thumbnailUrl ?? null }
 }
 
-/** The player on top for logged-in users, and the video's 12 frames under it for everyone. */
+/** The player for logged-in users, and under it the video's 12 frames, which everyone gets. */
 function VideoBody({
   previewUrl,
   thumbnailUrl,
