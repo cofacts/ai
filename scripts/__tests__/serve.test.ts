@@ -107,14 +107,25 @@ describe('scripts/serve.mjs', () => {
     expect(output).toContain(`worker ${before[0]} exited (SIGKILL)`)
   }, 20_000)
 
-  it('passes SIGTERM to every worker, then exits', async () => {
+  it('exits when the server cannot start', async () => {
+    await writeFile(join(dir, 'worker.mjs'), `throw new Error('bad build')`)
     start('2')
-    const pids = await answeringPids(2)
-
-    server.kill('SIGTERM')
     const [code] = await once(server, 'exit')
-    expect(code).toBe(0)
-    for (const pid of pids) expect(output).toContain(`SIGTERM ${pid}`)
-    expect(output).not.toContain('starting another')
+    expect(code).toBe(1)
   }, 20_000)
+
+  it.each(['SIGTERM', 'SIGINT'] as const)(
+    'stops every worker on %s, then exits',
+    async (signal) => {
+      start('2')
+      const pids = await answeringPids(2)
+
+      server.kill(signal)
+      const [code] = await once(server, 'exit')
+      expect(code).toBe(0)
+      for (const pid of pids) expect(output).toContain(`SIGTERM ${pid}`)
+      expect(output).not.toContain('starting another')
+    },
+    20_000,
+  )
 })

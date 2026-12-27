@@ -23,10 +23,14 @@ if (workerCount <= 1) {
   await import(pathToFileURL(workerEntry).href)
 } else {
   let stopping = false
+  const listening = new Set()
 
   cluster.setupPrimary({ exec: workerEntry })
+  cluster.on('listening', (worker) => listening.add(worker.id))
   cluster.on('exit', (worker, code, signal) => {
     if (stopping) return
+    // The server can't start: exit too, so that the container restarts or its deploy fails.
+    if (!listening.delete(worker.id) && listening.size === 0) process.exit(1)
     console.error(
       `[serve] worker ${worker.process.pid} exited (${signal ?? code}), starting another`,
     )
@@ -37,14 +41,12 @@ if (workerCount <= 1) {
   for (let i = 0; i < workerCount; i++) cluster.fork()
 
   // The primary exits by itself once every worker has.
-  process.on('SIGTERM', () => {
-    stopping = true
-    for (const worker of Object.values(cluster.workers ?? {})) {
-      worker?.process.kill('SIGTERM')
-    }
-  })
-  // Ctrl+C reaches the workers directly: they are in the terminal's process group.
-  process.on('SIGINT', () => {
-    stopping = true
-  })
+  for (const signal of ['SIGTERM', 'SIGINT']) {
+    process.on(signal, () => {
+      stopping = true
+      for (const worker of Object.values(cluster.workers ?? {})) {
+        worker?.process.kill('SIGTERM')
+      }
+    })
+  }
 }
