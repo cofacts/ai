@@ -18,6 +18,10 @@ test.each([
     '請看 www.cdc.gov.tw（疾管署）',
     '<p>請看 <a href="http://www.cdc.gov.tw">www.cdc.gov.tw</a>（疾管署）</p>',
   ],
+  [
+    '請看：www.cdc.gov.tw，謝謝',
+    '<p>請看：<a href="http://www.cdc.gov.tw">www.cdc.gov.tw</a>，謝謝</p>',
+  ],
 ])('a bare URL ends before full-width punctuation: %s', (text, expected) => {
   expect(html(text)).toBe(expected)
 })

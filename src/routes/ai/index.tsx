@@ -24,7 +24,7 @@ function LandingPage() {
     }) => {
       const sessionId = crypto.randomUUID()
       const titleSource = text || files[0]?.name || '附件'
-      // By character, not UTF-16 unit: ADK answers 500 to half an emoji.
+      // By code point: ADK answers 500 to half a surrogate pair.
       const chars = Array.from(titleSource)
       const title =
         chars.length > 40 ? chars.slice(0, 40).join('') + '...' : titleSource

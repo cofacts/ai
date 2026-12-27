@@ -17,6 +17,8 @@ interface ChatAreaProps {
   onSendMessage: (text: string, files: Array<File>) => void | Promise<boolean>
   onStop?: () => void
   sessionId?: string
+  /** Goes up each time the last question is asked again, to scroll to it. */
+  retryCount?: number
   focusedToolCallId?: string | null
   onToolBadgeClick?: (id: string) => void
 }
@@ -28,6 +30,7 @@ export function ChatArea({
   onSendMessage,
   onStop,
   sessionId,
+  retryCount,
   focusedToolCallId,
   onToolBadgeClick,
 }: ChatAreaProps) {
@@ -39,20 +42,25 @@ export function ChatArea({
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const { scrollTop, scrollHeight, clientHeight } = e.currentTarget
-    if (scrollHeight - scrollTop - clientHeight < NEAR_BOTTOM_PX) {
-      following.current = true
-    } else if (scrollTop < lastScrollTop.current) {
-      // Only moving up counts: output that arrives between our own scroll and
-      // this event also leaves the bottom out of reach.
+    const toEnd = scrollHeight - scrollTop - clientHeight
+    if (scrollTop < lastScrollTop.current && toEnd > 1) {
+      // Even a few pixels up, or the next update would undo a slow scroll.
+      // Content that gets shorter also lowers scrollTop, but stays at the end.
       following.current = false
+    } else if (toEnd < NEAR_BOTTOM_PX) {
+      following.current = true
     }
+    // Otherwise unchanged: output that arrives between our own scroll and this
+    // event also leaves the end out of reach.
     lastScrollTop.current = scrollTop
   }
 
-  // Before the effect below, so that another session opens at its end.
+  // Before the effect below, so that another session opens at its end and a
+  // question asked again is in view.
   useEffect(() => {
     following.current = true
-  }, [sessionId])
+    lastScrollTop.current = 0
+  }, [sessionId, retryCount])
 
   useEffect(() => {
     if (scrollRef.current && following.current) {

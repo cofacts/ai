@@ -20,9 +20,10 @@ function splitAutolink(node: MdastNode): Array<MdastNode> | null {
   if (!/^https?:/.test(node.url) || !node.url.endsWith(text)) return null
   // `[https://x.org](https://x.org)` and `<https://x.org>` are longer in the source than the
   // text they show. Whoever wrote those has already said where the URL ends.
+  // remark-gfm gives no position to a `www.` link it finds after punctuation such as 「：」.
   const start = node.position?.start.offset
   const end = node.position?.end.offset
-  if (start === undefined || end === undefined || end - start !== text.length) {
+  if (start !== undefined && end !== undefined && end - start !== text.length) {
     return null
   }
 

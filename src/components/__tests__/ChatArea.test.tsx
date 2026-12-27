@@ -16,24 +16,25 @@ function setup() {
       author: 'user',
       parts: [{ text: `訊息 ${i}` }],
     })) as unknown as Array<ChatMessage>
-  const area = (count: number, sessionId: string) => (
+  const area = (count: number, sessionId: string, retryCount: number) => (
     <ChatArea
       messages={messages(count)}
       isStreaming={false}
       onSendMessage={() => {}}
       sessionId={sessionId}
+      retryCount={retryCount}
     />
   )
-  const { container, rerender } = render(area(1, 's1'))
+  const { container, rerender } = render(area(1, 's1', 0))
   const scroller = container.querySelector<HTMLElement>('.overflow-y-auto')!
   let height = 200
   Object.defineProperty(scroller, 'scrollHeight', { get: () => height })
   Object.defineProperty(scroller, 'clientHeight', { get: () => 100 })
   return {
     scroller,
-    show: (count: number, sessionId = 's1') => {
+    show: (count: number, sessionId = 's1', retryCount = 0) => {
       height = count * 200
-      rerender(area(count, sessionId))
+      rerender(area(count, sessionId, retryCount))
     },
     scrollTo: (top: number) => {
       scroller.scrollTop = top
@@ -55,6 +56,24 @@ test('new output is followed until the reader scrolls up, and again at the botto
   scrollTo(1100)
   show(7)
   expect(scroller.scrollTop).toBe(1400)
+})
+
+test('scrolling up a few pixels is enough to stop the following', () => {
+  const { scroller, show, scrollTo } = setup()
+  show(5)
+  scrollTo(900)
+  scrollTo(890)
+  show(6)
+  expect(scroller.scrollTop).toBe(890)
+})
+
+test('asking the last question again goes to the end', () => {
+  const { scroller, show, scrollTo } = setup()
+  show(5)
+  scrollTo(900)
+  scrollTo(300)
+  show(6, 's1', 1)
+  expect(scroller.scrollTop).toBe(1200)
 })
 
 test('output that arrives before the scroll event does not stop the following', () => {

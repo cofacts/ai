@@ -4,7 +4,7 @@ import {
   useNavigate,
   useParams,
 } from '@tanstack/react-router'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ChatArea } from '@/components/ChatArea'
 import { useChat } from '@/hooks/useChat'
@@ -35,6 +35,7 @@ function SessionPage() {
     lastReplyDraftId,
   } = useChat({ sessionId })
 
+  const [retryCount, setRetryCount] = useState(0)
   const openedCallIds = useRef<Set<string>>(new Set())
 
   const handleToolBadgeClick = useCallback(
@@ -131,7 +132,10 @@ function SessionPage() {
               size="sm"
               iconStart="send"
               className="ml-auto"
-              onClick={retry}
+              onClick={() => {
+                setRetryCount((count) => count + 1)
+                retry()
+              }}
             >
               重新提問
             </Button>
@@ -144,6 +148,7 @@ function SessionPage() {
           onSendMessage={sendMessage}
           onStop={stopGeneration}
           sessionId={sessionId}
+          retryCount={retryCount}
           focusedToolCallId={toolCallId ?? null}
           onToolBadgeClick={handleToolBadgeClick}
         />
