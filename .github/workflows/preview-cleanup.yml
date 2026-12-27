@@ -9,6 +9,13 @@ permissions:
   id-token: write
   deployments: write
 
+# In deploy.yml's queue, so that it doesn't change the Cloud Run service during a
+# deploy, and runs after this PR's own deploy if one is in progress.
+concurrency:
+  group: cloud-run-deploy
+  cancel-in-progress: false
+  queue: max
+
 jobs:
   cleanup:
     # Forks have no preview to clean up (see deploy.yml).

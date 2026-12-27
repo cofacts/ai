@@ -26,9 +26,31 @@ concurrency:
   queue: max
 
 jobs:
-  deploy:
+  # A PR can be closed or get newer commits while its deploy waits. Deploying it
+  # then would bring back a preview that preview-cleanup.yml has removed, or
+  # hold up the queue for an outdated one.
+  check:
     # A PR from a fork gets no secrets, so its deploy could only fail.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    outputs:
+      current: ${{ steps.current.outputs.result }}
+    steps:
+      - uses: actions/github-script@v7
+        id: current
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (!pr) return true;
+            const { data } = await github.rest.pulls.get({
+              ...context.repo,
+              pull_number: pr.number,
+            });
+            return data.state === 'open' && data.head.sha === pr.head.sha;
+
+  deploy:
+    needs: check
+    if: needs.check.outputs.current == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
