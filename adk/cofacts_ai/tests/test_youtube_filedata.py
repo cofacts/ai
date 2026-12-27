@@ -10,6 +10,7 @@ that were not loaded.
 
 from typing import cast
 
+import pytest
 from google.adk.agents.callback_context import CallbackContext
 from google.adk.models.llm_request import LlmRequest
 from google.genai import types as genai_types
@@ -110,3 +111,76 @@ class TestInjectYoutubeFiledata:
         parts = request.contents[0].parts
         assert parts is not None
         assert len(parts) == 1
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "請觀看 {}。請列出影片的主張",
+            "請觀看{}，並描述內容",
+            "請觀看{}並描述內容",
+            "影片(see {})",
+            "影片（{}）的內容",
+            "watch `{}`",
+            "watch **{}**.",
+            "[影片]({})",
+            "[{0}]({0})",
+        ],
+    )
+    def test_text_around_the_url_is_not_part_of_it(self, text):
+        url = "https://youtu.be/abc-1_3?si=lWk1Q"
+        request = make_request(user_text(text.format(url)))
+
+        inject_youtube_filedata(cast(CallbackContext, None), request)
+
+        [file_data] = file_data_parts(request.contents[0])
+        assert file_data.file_uri == url
+        assert system_notices(request.contents[0]) == []
+
+    @pytest.mark.parametrize("host", ["m.youtube.com", "music.youtube.com"])
+    def test_mobile_and_music_links_are_watched(self, host):
+        request = make_request(user_text(f"https://{host}/watch?app=x&v=abc123"))
+
+        inject_youtube_filedata(cast(CallbackContext, None), request)
+
+        [file_data] = file_data_parts(request.contents[0])
+        assert file_data.file_uri == "https://www.youtube.com/watch?app=x&v=abc123"
+
+    def test_url_the_writer_wrote_beats_one_in_a_cited_block(self):
+        request = make_request(
+            user_text(
+                "<adk-1>\n看 https://youtu.be/cited\n</adk-1>\n\n"
+                "依據 [^adk-1]，請觀看 https://youtu.be/asked"
+            )
+        )
+
+        inject_youtube_filedata(cast(CallbackContext, None), request)
+
+        [file_data] = file_data_parts(request.contents[0])
+        assert file_data.file_uri == "https://youtu.be/asked"
+        [notice] = system_notices(request.contents[0])
+        assert "NOT loaded: https://youtu.be/cited." in notice
+
+    def test_cited_video_is_watched_when_the_writer_wrote_no_url(self):
+        request = make_request(
+            user_text(
+                "<adk-1>\n看 https://youtu.be/cited\n</adk-1>\n\n"
+                "請查核 [^adk-1] 裡的影片"
+            )
+        )
+
+        inject_youtube_filedata(cast(CallbackContext, None), request)
+
+        [file_data] = file_data_parts(request.contents[0])
+        assert file_data.file_uri == "https://youtu.be/cited"
+
+    def test_another_link_to_the_same_video_is_not_listed_as_not_loaded(self):
+        request = make_request(
+            user_text(
+                "https://youtu.be/abc123?si=x https://www.youtube.com/watch?v=abc123"
+            )
+        )
+
+        inject_youtube_filedata(cast(CallbackContext, None), request)
+
+        assert len(file_data_parts(request.contents[0])) == 1
+        assert system_notices(request.contents[0]) == []
