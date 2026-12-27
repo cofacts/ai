@@ -24,8 +24,10 @@ function LandingPage() {
     }) => {
       const sessionId = crypto.randomUUID()
       const titleSource = text || files[0]?.name || '附件'
+      // By character, not UTF-16 unit: ADK answers 500 to half an emoji.
+      const chars = Array.from(titleSource)
       const title =
-        titleSource.length > 40 ? titleSource.slice(0, 40) + '...' : titleSource
+        chars.length > 40 ? chars.slice(0, 40).join('') + '...' : titleSource
       await createSession({ data: { sessionId, name: title } })
       return { sessionId, text, files }
     },
