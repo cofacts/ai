@@ -39,18 +39,20 @@ export function VideoPreviewGrid({
   const label = t`Overview of the video in 12 frames`
 
   const { width, height } = videoSize ?? {}
-  const grid = width &&
-    height && {
-      className: cn(
-        styles.grid,
-        width > height ? styles.landscape : styles.portrait,
-      ),
-      style: {
-        '--sheet': `url(${JSON.stringify(previewUrl)})`,
-        '--ratio': `${width} / ${height}`,
-      } as CSSProperties,
-    }
-  const props = grid || { className: 'block w-fit max-w-full' }
+  const grid =
+    width && height
+      ? {
+          className: cn(
+            styles.grid,
+            width > height ? styles.landscape : styles.portrait,
+          ),
+          style: {
+            '--sheet': `url(${JSON.stringify(previewUrl)})`,
+            '--ratio': `${width} / ${height}`,
+          } as CSSProperties,
+        }
+      : null
+  const props = grid ?? { className: 'block w-fit max-w-full' }
   const children = (
     <>
       {grid &&
@@ -61,7 +63,7 @@ export function VideoPreviewGrid({
       <img
         src={previewUrl}
         alt=""
-        hidden={Boolean(grid)}
+        hidden={grid !== null}
         className="rounded-radius-5"
         onError={onError}
         // The server renders the image, so it can fail before React attaches onError.
