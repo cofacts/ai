@@ -93,11 +93,10 @@ export function SectionEcosystem() {
           }}
         >
           {open && (
+            // Portalled out of the page, so it needs the light theme of its own.
             <DialogContent
-              className={cn(
-                styles.lightDialog,
-                'flex max-h-[calc(100dvh-2rem)] max-w-[960px] flex-col gap-spacing-16 overflow-hidden',
-              )}
+              data-theme="light"
+              className="flex max-h-[calc(100dvh-2rem)] max-w-[960px] flex-col gap-spacing-16 overflow-hidden text-text-primary"
             >
               <div className="flex items-start justify-between gap-spacing-12">
                 <DialogTitle className="text-type-heading-m text-text-primary">
