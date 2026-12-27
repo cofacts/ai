@@ -87,6 +87,12 @@ _RECITATION_RETRY_TEXT = (
     "Retry once, asking what the pages say instead of for verbatim quotes."
 )
 
+# Put after what the verifier did finish: those claims are still good.
+_TRUNCATED_REPORT_TEXT = (
+    "[SYSTEM] This report was cut off at the output limit, so its last claim may be "
+    "incomplete and later claims are missing. Call this tool again with only those."
+)
+
 _GROUNDING_RETRY_TEXT = (
     "[SYSTEM] Google Search returned no grounding metadata this time — "
     "source URLs cannot be verified. This is intermittent. "
@@ -195,7 +201,13 @@ async def append_verifier_sources(
     skipped calling it) — a lazy or misbehaving model should not also lose
     the deterministically-fetched resolver sources. It only skips a response
     with no text, so the writer's empty-response retry still fires.
+
+    A report the copyright filter blocked (RECITATION) is replaced by a retry
+    instruction, as in append_grounding_sources; one cut off at the output limit
+    is kept and says so.
     """
+    if "RECITATION" in (llm_response.error_code, llm_response.finish_reason):
+        return _set_text_content(llm_response, _RECITATION_RETRY_TEXT)
     if not llm_response.content or not llm_response.content.parts:
         return None
 
@@ -235,6 +247,8 @@ async def append_verifier_sources(
     content = "".join(p.text or "" for p in llm_response.content.parts)
     if not content.strip():
         return None
+    if llm_response.finish_reason == "MAX_TOKENS":
+        content = f"{content}\n\n{_TRUNCATED_REPORT_TEXT}"
 
     serialized = json.dumps(
         {"content": content, "sources": sources_list},
@@ -466,7 +480,8 @@ ai_verifier = LlmAgent(
     ## Key Principles
     - Identify each source by its article title, not by domain name — the same domain may have multiple articles
     - A source supports a claim only if its content contains direct, specific evidence — not merely related topic
-    - Quote the supporting passage verbatim
+    - Quote the supporting passage verbatim, unless the request asks what the pages say instead of
+      for quotes: then paraphrase it
     - Do not add analysis or verdicts beyond what the sources say
 
     ## Hard Rules — No Exceptions
