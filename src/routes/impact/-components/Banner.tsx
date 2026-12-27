@@ -74,7 +74,7 @@ export function Banner() {
       {/* Below 960px: the logo and the title above the scene, between two planes. */}
       <div className="pt-[87px] pr-spacing-20 min-[960px]:hidden">
         <img src={yellowLogoImg} alt="Cofacts" width={209} height={51} />
-        <h1 className="mt-0 ml-[76px] text-type-heading-s tracking-[4px] text-(--impact-yellow) [:lang(en)_&]:tracking-[2px]">
+        <h1 className="mt-[5px] ml-[76px] text-type-heading-s tracking-[4px] text-(--impact-yellow) [:lang(en)_&]:tracking-[2px]">
           {title}
         </h1>
       </div>

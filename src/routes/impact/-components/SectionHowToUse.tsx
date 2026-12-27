@@ -11,7 +11,7 @@ import type { Picture } from '../-content'
 
 function HowToUseItem({ image, text }: { image: Picture; text: string }) {
   return (
-    <li className="relative flex h-[70px] w-full flex-row-reverse items-center justify-between rounded-[10px] bg-(--impact-yellow-card) max-[600px]:[:lang(en)_&]:h-[140px] min-[960px]:h-[280px] min-[960px]:w-[290px] min-[960px]:flex-col">
+    <li className="relative flex h-[70px] w-full flex-row-reverse items-center justify-between rounded-[10px] bg-(--impact-yellow-card) max-[600px]:[:lang(en)_&]:h-[140px] max-[600px]:[:lang(ja)_&]:h-[140px] min-[960px]:h-[280px] min-[960px]:w-[290px] min-[960px]:flex-col">
       <p className="-ml-spacing-20 mr-spacing-8 flex w-full items-center justify-center px-spacing-12 text-center text-type-heading-s whitespace-pre-line text-(--impact-ink) min-[600px]:-ml-[30px] min-[960px]:m-0 min-[960px]:mt-spacing-20 min-[960px]:h-[70px] min-[960px]:w-auto min-[960px]:text-type-heading-m [:lang(en)_&]:min-[960px]:text-type-heading-s">
         {text}
       </p>
