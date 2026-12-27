@@ -1805,6 +1805,10 @@ msgstr "テンプレートに沿って読みやすいリプライを書く"
 msgid "You are encouraged to share the suspicious message to Cofacts chatbot, Cofacts chatbot would help you submit the misinformation to Cofacts fact-checking platform for receiving similar fact-check reports."
 msgstr "疑わしい情報はCofactsチャットボットに共有しましょう。チャットボットがその情報を検証プラットフォームに報告し、似た検証リプライがないか確認します。"
 
+#: src/routes/__root.tsx
+msgid "You are still logged in. Please try logging out again."
+msgstr "まだログインしたままです。もう一度ログアウトしてください。"
+
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "You can help others troubled by fake news by supplementing checking materials, voting good to evaluate responses and showing your support for efforts in tackling misinformation."
 msgstr "検証資料の補足や、「役に立った」の評価、間違いの情報に向き合う取り組みへの応援を通じて、困っている他の人を助けられます。"
