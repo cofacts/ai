@@ -57,6 +57,7 @@
     "react-markdown": "^10.1.0",
     "react-peeps": "0.1.10",
     "redis": "^5.12.4",
+    "remark-cjk-friendly": "^2.3.6",
     "remark-gfm": "^4.0.1",
     "satori": "^0.63.2",
     "shadcn": "^3.8.5",

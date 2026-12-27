@@ -1,7 +1,6 @@
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
 import type { AdkPart, ChatMessage } from '@/lib/adk'
 import { stripUploadPrefix } from '@/lib/adk'
+import { splitLinks } from '@/lib/linkify'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 
 interface UserMessageProps {
@@ -81,11 +80,27 @@ export function UserMessage({ message }: UserMessageProps) {
         {message.parts?.map((part, i) => {
           if (part.text) {
             return (
-              <div key={i} className="prose prose-sm max-w-none prose-p:my-0">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                  {part.text}
-                </ReactMarkdown>
-              </div>
+              // As typed, not Markdown: a pasted message must read like the original.
+              <p
+                key={i}
+                className="text-type-body-s whitespace-pre-wrap wrap-anywhere"
+              >
+                {splitLinks(part.text).map((piece, j) =>
+                  piece.type === 'link' ? (
+                    <a
+                      key={j}
+                      href={piece.value}
+                      target="_blank"
+                      rel="nofollow noopener noreferrer"
+                      className="text-text-link underline"
+                    >
+                      {piece.value}
+                    </a>
+                  ) : (
+                    piece.value
+                  ),
+                )}
+              </p>
             )
           }
           if (part.inlineData || part.fileData) {

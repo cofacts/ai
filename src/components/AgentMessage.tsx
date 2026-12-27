@@ -1,5 +1,4 @@
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
+import { ChatMarkdown } from './ChatMarkdown'
 import { SearchSuggestions } from './SearchSuggestions'
 import type { ChatMessage } from '@/lib/adk'
 import { cn } from '@/lib/utils'
@@ -49,9 +48,7 @@ export function AgentMessage({
                 key={i}
                 className="prose prose-sm max-w-none prose-p:my-spacing-8"
               >
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                  {part.text}
-                </ReactMarkdown>
+                <ChatMarkdown>{part.text}</ChatMarkdown>
               </div>
             )
           }
