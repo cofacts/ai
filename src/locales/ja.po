@@ -882,6 +882,10 @@ msgstr "もっと見る"
 msgid "Loading…"
 msgstr "読み込み中…"
 
+#: src/routes/article.$id/-components/VideoPreviewGrid.tsx
+msgid "Log in to play the full video"
+msgstr "ログインすると動画全体を再生できます"
+
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Log in to the Cofacts website. Welcome to join the largest fact-checking community! Let's contribute to civic technology."
 msgstr "Cofactsのウェブサイトにログインして、事実検証コミュニティに参加しましょう！シビックテックに一緒に貢献できます。"
@@ -1076,6 +1080,10 @@ msgstr "か"
 #: src/components/ArticleCard.tsx
 msgid "Original message"
 msgstr "元の情報"
+
+#: src/routes/article.$id/-components/VideoPreviewGrid.tsx
+msgid "Overview of the video in 12 frames"
+msgstr "動画の場面一覧、全12コマ"
 
 #: src/routes/(lists)/search.tsx
 msgid "Paste a message or type some words"

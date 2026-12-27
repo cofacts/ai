@@ -1,4 +1,4 @@
-import { expect, fn, within } from 'storybook/test'
+import { expect, fn, waitFor, within } from 'storybook/test'
 
 import { ArticleOriginal } from './ArticleOriginal'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
@@ -6,6 +6,20 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 // A 1×1 PNG, so the stories don't depend on a signed rumors-api URL.
 const IMAGE =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAwMB/0tP3VEAAAAASUVORK5CYII='
+
+/** A 4 × 3 sheet of numbered frames, in the size rumors-api makes. */
+function spriteSheet(width: number, height: number) {
+  const w = width / 4
+  const h = height / 3
+  const frames = Array.from({ length: 12 }, (_, i) => {
+    const x = (i % 4) * w
+    const y = Math.floor(i / 4) * h
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="hsl(${i * 30} 40% 40%)"/><text x="${x + w / 2}" y="${y + h / 2}" fill="white" font-size="60" text-anchor="middle" dominant-baseline="central">${i + 1}</text>`
+  }).join('')
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${frames}</svg>`)}`
+}
+const LANDSCAPE_SHEET = spriteSheet(1280, 540)
+const PORTRAIT_SHEET = spriteSheet(652, 870)
 
 const HYPERLINKS = [
   {
@@ -25,7 +39,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '原始訊息 on /article/:id (Penpot MessagePage-1440, MessagePage-原始訊息): the Base/Flag with the report count, 首次回報 (right of the Flag on desktop, under it on mobile), the reported message and its attachment. Not in Penpot: the login prompt for the video or audio a logged-out visitor cannot open.',
+          '原始訊息 on /article/:id (Penpot MessagePage-1440, MessagePage-原始訊息): the Base/Flag with the report count, 首次回報 (right of the Flag on desktop, under it on mobile), the reported message and its attachment. Not in Penpot: a video’s 12 frames, and the login prompt for the video or audio a logged-out visitor cannot open.',
       },
     },
   },
@@ -131,8 +145,98 @@ export const ImageLoggedOut: Story = {
   },
 }
 
-/** Logged out: rumors-api gives no video file, so the visitor is asked to log in. */
+/**
+ * Logged out: the video's 12 frames. Pressing them, with the mouse or the keyboard, says for about
+ * two seconds that playing needs a login.
+ */
 export const VideoLoggedOut: Story = {
+  args: { articleType: 'VIDEO', attachmentUrl: LANDSCAPE_SHEET },
+  play: async ({ canvasElement, userEvent }) => {
+    const canvas = within(canvasElement)
+    const grid = await canvas.findByRole('button', {
+      name: '影片畫面總覽，共 12 格',
+    })
+    await expect(grid.children).toHaveLength(12)
+    await expect(canvas.queryByText('登入後查看影片內容')).toBeNull()
+
+    await userEvent.click(grid)
+    const hint = canvas.getByText('登入後即可播放完整影片')
+    await expect(hint.closest('[aria-live="polite"]')).not.toBeNull()
+    await waitFor(() => expect(hint).not.toBeInTheDocument(), { timeout: 4000 })
+
+    grid.focus()
+    await userEvent.keyboard('{Enter}')
+    await expect(canvas.getByText('登入後即可播放完整影片')).toBeVisible()
+  },
+}
+
+/** A portrait video keeps 4 columns on a phone, and its frames are at most 180px high. */
+export const VideoPortraitLoggedOut: Story = {
+  args: { articleType: 'VIDEO', attachmentUrl: PORTRAIT_SHEET },
+  play: async ({ canvasElement }) => {
+    const grid = await within(canvasElement).findByRole('button', {
+      name: '影片畫面總覽，共 12 格',
+    })
+    await expect(
+      getComputedStyle(grid).gridTemplateColumns.split(' '),
+    ).toHaveLength(4)
+    await expect(
+      grid.children[0].getBoundingClientRect().height,
+    ).toBeLessThanOrEqual(181)
+  },
+}
+
+/** Logged in: the player on its own row, which loads nothing until played, and the frames under it. */
+export const Video: Story = {
+  args: {
+    articleType: 'VIDEO',
+    attachmentUrl: LANDSCAPE_SHEET,
+    thumbnailUrl: spriteSheet(426, 240),
+    originalAttachmentUrl: 'https://example.com/video/original?signature=1',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByLabelText('訊息中的影片')).toHaveAttribute(
+      'preload',
+      'none',
+    )
+    await expect(
+      await canvas.findByRole('img', { name: '影片畫面總覽，共 12 格' }),
+    ).toBeVisible()
+    await expect(canvas.queryByRole('button')).toBeNull()
+  },
+}
+
+/** rumors-api has its video variants switched off: PREVIEW and THUMBNAIL are the original file. */
+export const VideoVariantsOff: Story = {
+  args: {
+    articleType: 'VIDEO',
+    attachmentUrl: 'https://example.com/video/original?signature=1',
+    thumbnailUrl: 'https://example.com/video/original?signature=2',
+    originalAttachmentUrl: 'https://example.com/video/original?signature=3',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const player = canvas.getByLabelText('訊息中的影片')
+    await expect(player).toHaveAttribute('preload', 'metadata')
+    await expect(player).not.toHaveAttribute('poster')
+    await expect(canvas.queryByRole('img')).toBeNull()
+  },
+}
+
+/** The sheet fails to load: the same login prompt as without one. */
+export const VideoPreviewFailed: Story = {
+  args: { articleType: 'VIDEO', attachmentUrl: 'data:image/png;base64,broken' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      await canvas.findByText('登入後查看影片內容'),
+    ).toBeInTheDocument()
+  },
+}
+
+/** Logged out, no frames yet: rumors-api gives no file, so the visitor is asked to log in. */
+export const VideoLoggedOutNoPreview: Story = {
   args: { articleType: 'VIDEO' },
   play: async ({ canvasElement, args, userEvent }) => {
     const canvas = within(canvasElement)

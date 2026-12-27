@@ -880,6 +880,10 @@ msgstr "Load More"
 msgid "Loading…"
 msgstr "Loading…"
 
+#: src/routes/article.$id/-components/VideoPreviewGrid.tsx
+msgid "Log in to play the full video"
+msgstr "Log in to play the full video"
+
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Log in to the Cofacts website. Welcome to join the largest fact-checking community! Let's contribute to civic technology."
 msgstr "Log in to the Cofacts website. Welcome to join the largest fact-checking community! Let's contribute to civic technology."
@@ -1074,6 +1078,10 @@ msgstr "or"
 #: src/components/ArticleCard.tsx
 msgid "Original message"
 msgstr "Original message"
+
+#: src/routes/article.$id/-components/VideoPreviewGrid.tsx
+msgid "Overview of the video in 12 frames"
+msgstr "Overview of the video in 12 frames"
 
 #: src/routes/(lists)/search.tsx
 msgid "Paste a message or type some words"

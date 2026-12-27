@@ -114,6 +114,7 @@ const getArticle = createServerFn({ method: 'GET' })
             createdAt
             replyRequestCount
             attachmentUrl(variant: PREVIEW)
+            thumbnailUrl: attachmentUrl(variant: THUMBNAIL)
             # Only for logged-in website users; null otherwise.
             originalAttachmentUrl: attachmentUrl(variant: ORIGINAL)
             hyperlinks {
@@ -349,6 +350,7 @@ function ArticlePage() {
             text={article.text}
             articleType={article.articleType}
             attachmentUrl={article.attachmentUrl}
+            thumbnailUrl={article.thumbnailUrl}
             // GetArticle stays cached for a while after logout, so the original
             // file's URL counts only while someone is logged in.
             originalAttachmentUrl={user ? article.originalAttachmentUrl : null}

@@ -750,6 +750,7 @@ export type GetArticleQuery = {
     createdAt: string | null
     replyRequestCount: number | null
     attachmentUrl: string | null
+    thumbnailUrl: string | null
     originalAttachmentUrl: string | null
     hyperlinks: Array<{
       url: string | null
@@ -856,6 +857,7 @@ export type GetArticleToReplyQuery = {
     text: string | null
     articleType: ArticleTypeEnum
     attachmentUrl: string | null
+    thumbnailUrl: string | null
     originalAttachmentUrl: string | null
     hyperlinks: Array<{
       url: string | null
@@ -4182,6 +4184,18 @@ export const GetArticleDocument = {
                 },
                 {
                   kind: 'Field',
+                  alias: { kind: 'Name', value: 'thumbnailUrl' },
+                  name: { kind: 'Name', value: 'attachmentUrl' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'variant' },
+                      value: { kind: 'EnumValue', value: 'THUMBNAIL' },
+                    },
+                  ],
+                },
+                {
+                  kind: 'Field',
                   alias: { kind: 'Name', value: 'originalAttachmentUrl' },
                   name: { kind: 'Name', value: 'attachmentUrl' },
                   arguments: [
@@ -4746,6 +4760,18 @@ export const GetArticleToReplyDocument = {
                       kind: 'Argument',
                       name: { kind: 'Name', value: 'variant' },
                       value: { kind: 'EnumValue', value: 'PREVIEW' },
+                    },
+                  ],
+                },
+                {
+                  kind: 'Field',
+                  alias: { kind: 'Name', value: 'thumbnailUrl' },
+                  name: { kind: 'Name', value: 'attachmentUrl' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'variant' },
+                      value: { kind: 'EnumValue', value: 'THUMBNAIL' },
                     },
                   ],
                 },
