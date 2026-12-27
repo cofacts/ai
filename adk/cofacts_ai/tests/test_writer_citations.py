@@ -15,6 +15,7 @@ import json
 from types import SimpleNamespace
 from typing import Optional, cast
 
+import pytest
 from google.adk.agents.callback_context import CallbackContext
 from google.adk.tools.base_tool import BaseTool
 
@@ -346,6 +347,28 @@ class TestResolveCitations:
         )
         assert result is not None
         assert "factCheckCount" not in json.dumps(result, ensure_ascii=False)
+
+    @pytest.mark.parametrize("text", ["", None])
+    def test_a_media_article_without_text_can_still_be_cited(self, text):
+        # Fetching it again returns the same blank text, so cancelling the call
+        # would leave the writer stuck.
+        article = {
+            "text": text,
+            "articleType": "IMAGE",
+            "attachmentUrl": "gs://bucket/photo",
+            "factCheckCount": 3,
+        }
+        events = [
+            make_fn_response_event(ARTICLE_TOOL, ARTICLE_CALL, {"article": article})
+        ]
+        args = {"request": f"[^{ARTICLE_TOOL}-{ARTICLE_CALL}] 請審稿"}
+        result = resolve_citations(
+            make_tool(AI_PROOFREADER_KMT_NAME), args, make_tool_context(events)
+        )
+        assert result is None
+        assert "[This IMAGE message has no text.]" in args["request"]
+        assert "gs://" not in args["request"]
+        assert "factCheckCount" not in args["request"]
 
     def test_the_json_fallback_leaves_out_our_own_citation_fields(self):
         events = [

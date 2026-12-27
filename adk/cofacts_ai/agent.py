@@ -818,14 +818,20 @@ async def _normalized_response(
             return None
         html = parsed.pop("_search_widget_html", None)
         if html and tool_context.function_call_id:
-            await tool_context.save_artifact(
-                filename=f"search-widget-{tool_context.function_call_id}.html",
-                artifact=genai_types.Part(
-                    inline_data=genai_types.Blob(
-                        mime_type="text/html", data=html.encode("utf-8")
-                    )
-                ),
-            )
+            # ADK does not route an exception raised here to
+            # on_tool_error_callback, so it would end the writer's run and lose
+            # the research over a few search-suggestion pills.
+            try:
+                await tool_context.save_artifact(
+                    filename=f"search-widget-{tool_context.function_call_id}.html",
+                    artifact=genai_types.Part(
+                        inline_data=genai_types.Blob(
+                            mime_type="text/html", data=html.encode("utf-8")
+                        )
+                    ),
+                )
+            except Exception:
+                logger.exception("Failed to save the search-suggestion widget")
         return parsed
 
     if tool.name == AI_VERIFIER_NAME:

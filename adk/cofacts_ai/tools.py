@@ -218,7 +218,7 @@ async def search_cofacts_database(
         article_ids: List of specific article IDs to retrieve (alternative to query)
         limit: Maximum number of results to return (default: 10)
         after: Cursor for pagination - returns results after this cursor
-        reply_count_max: Maximum number of replies (useful for finding articles that need more fact-checks)
+        reply_count_max: Maximum number of replies, inclusive. 0 finds articles nobody has replied to yet
         days_back: Only include articles created within this many days (useful for trending articles)
         order_by: Sort order - "_score" (relevance), "replyRequestCount" (demand for fact-checks), "createdAt"
 
@@ -243,7 +243,7 @@ async def search_cofacts_database(
             filter_obj["ids"] = article_ids
 
         if reply_count_max is not None:
-            filter_obj["replyCount"] = {"LT": reply_count_max}
+            filter_obj["replyCount"] = {"LTE": reply_count_max}
 
         if days_back is not None:
             from datetime import datetime, timedelta
