@@ -232,6 +232,14 @@ export const VideoPortraitLoggedOut: Story = {
     const frame = frames(grid)[0]?.getBoundingClientRect()
     await expect(frame?.width).toBeCloseTo(163, 0)
     await expect(frame?.height).toBeCloseTo(290, 0)
+    // Each frame shows its own part of the sheet.
+    const parts = [...frames(grid)].map((span) => getComputedStyle(span))
+    await expect(
+      parts.every((part) => part.backgroundImage.includes('image/svg+xml')),
+    ).toBe(true)
+    await expect(
+      new Set(parts.map((part) => part.backgroundPosition)).size,
+    ).toBe(12)
   },
 }
 
@@ -325,7 +333,11 @@ export const VideoVariantsOffLoggedOut: Story = {
 
 /** The sheet fails to load: the same login prompt as without one. */
 export const VideoPreviewFailed: Story = {
-  args: { articleType: 'VIDEO', attachmentUrl: 'data:image/png;base64,broken' },
+  args: {
+    articleType: 'VIDEO',
+    attachmentUrl: 'data:image/png;base64,broken',
+    attachmentMetadata: LANDSCAPE,
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(

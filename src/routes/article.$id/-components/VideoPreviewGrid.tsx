@@ -27,7 +27,8 @@ export type VideoPreviewGridProps = {
 /**
  * The 12 frames of a video as a grid (the designer's decision of 2026-12-02, kb design doc
  * video-audio-thumbnail-preview §5.5). A landscape video has 4 columns, or 2 on a phone, where its
- * frames would be too small. Any other has 6, or 4 on a phone: its frames are narrower.
+ * frames would be too small. Any other has 4 on a phone, and 6 on a wide screen instead of the
+ * design doc's 4 (decided in the review of #285): its frames are narrower, so they fit in 2 rows.
  */
 export function VideoPreviewGrid({
   previewUrl,
