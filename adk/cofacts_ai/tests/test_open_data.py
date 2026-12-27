@@ -217,12 +217,21 @@ class TestFieldThatMatchesOnlyItsWholeValue:
         openfun.answers = [{"total": 0, "records": []}, "<html>busy"]
         result = await open_data.query_records(COMPANIES, "q[營業人名稱]=宏發")
         assert result["data"]["total"] == 0
+        assert "failed" in result["notes"][0]
 
 
 class TestGroupedRecords:
     @pytest.mark.parametrize(
         "group_by, params",
-        [("縣市", ""), ("組織別名稱", "不存在=x"), ("組織別名稱", "營業人名稱=宏發")],
+        [
+            ("縣市", ""),
+            ("營業人名稱", "資本額>=100"),
+            ("組織別名稱", "不存在=x"),
+            ("組織別名稱", "營業人名稱=宏發"),
+            # As a guide writes an aggregation's address.
+            ("", "group_by=組織別名稱"),
+            ("組織別名稱", "field=資本額"),
+        ],
     )
     async def test_what_openfun_would_ignore_is_not_sent(
         self, openfun, group_by, params
@@ -232,19 +241,19 @@ class TestGroupedRecords:
         assert openfun.requests == []
 
     async def test_exact_conditions_are_aggregated(self, openfun):
-        openfun.answers = [{"total": 7}, {"total_records": 7, "groups": []}]
+        openfun.answers = [{"total_records": 7, "groups": []}, {"total": 7}]
         result = await open_data.query_records(
             COMPANIES, "統一編號=1&per_page=5", "營業地址.縣市", "資本額"
         )
         dataset = f"https://data.openfun.tw/api/v1/datasets/{COMPANIES}"
         assert openfun.urls == [
-            f"{dataset}/records?統一編號=1&per_page=1&schema=0",
             f"{dataset}/agg?group_by=營業地址.縣市&field=資本額&統一編號=1",
+            f"{dataset}/records?統一編號=1&per_page=1&schema=0",
         ]
         assert result["data"]["total_records"] == 7
 
     async def test_condition_the_aggregation_ignored_is_an_error(self, openfun):
-        openfun.answers = [{"total": 7}, {"total_records": 1732208, "groups": []}]
+        openfun.answers = [{"total_records": 1732208, "groups": []}, {"total": 7}]
         result = await open_data.query_records(COMPANIES, "統一編號=1", "營業地址.縣市")
         assert "it ignored some" in result["error"]
 
@@ -282,6 +291,18 @@ class TestGroupedRecords:
                 {"key": "有限公司", "stats": {"count": 252}},
             ],
         }
+        assert result["notes"] == []
+
+    async def test_groups_that_do_not_add_up_are_noted(self, openfun):
+        openfun.answers = [
+            {"total": 100},
+            {"total_records": 100, "total_groups": 1, "groups": [{"key": "65000"}]},
+            {"total": 3},
+        ]
+        result = await open_data.query_records(
+            COMPANIES, "資本額>=100", "營業地址.縣市"
+        )
+        assert "add up to 3, not 100" in result["notes"][0]
 
     async def test_too_many_groups_for_a_range_is_an_error(self, openfun):
         openfun.answers = [
@@ -294,11 +315,11 @@ class TestGroupedRecords:
         assert "368 groups" in result["error"]
 
     async def test_range_is_not_summed(self, openfun):
-        openfun.answers = [{"total": 9}]
         result = await open_data.query_records(
             COMPANIES, "資本額>=100", "營業地址.縣市", "資本額"
         )
         assert "not summed" in result["error"]
+        assert openfun.requests == []
 
 
 class TestCallDatasetApi:
@@ -482,8 +503,9 @@ class TestReadDatasetGuide:
 curl -H "Authorization: Bearer YOUR_TOKEN" \\
   "https://data.openfun.tw/api/v1/datasets/tw.gov.fia.eip~ref~business-tax/records?行業代號=932414"
 ```
+Token 由 https://data.openfun.tw/api/v1/auth/device 取得。
 ```python
-TOKEN = "YOUR_TOKEN"
+BASE = "https://data.openfun.tw/api/v1/datasets/tw.gov.fia.eip~ref~business-tax/records"
 ```
 **取得 Token 方式：**
 ```bash
@@ -507,6 +529,7 @@ curl -G -H "Authorization: Bearer YOUR_TOKEN" \\
 # 夾娃娃機店
 curl "tw.gov.fia.eip~ref~business-tax/records?行業代號=932414"
 ```
+Token 由 https://data.openfun.tw/api/v1/auth/device 取得。
 **取得 Token 方式：**
 ```bash
 curl -G --data-urlencode "query=前瞻基礎建設" \\

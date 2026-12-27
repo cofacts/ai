@@ -71,7 +71,7 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
 
 **Which model**
 
-- Gemini 3 Flash, like the investigator and the verifier (the first version of #261).
+- Gemini 3 Flash, like the verifier (the first version of #261).
 - Claude Haiku 5.5, like the writer. _Chosen._
 
 **Calculations on the records**
@@ -145,8 +145,8 @@ input token than Gemini 3 Flash.
 - Good, because the investigator and its prompt are unchanged.
 - Bad, because the checks encode how OpenFun behaves today. If it changes, they need to follow.
 - Bad, because not every dataset with an API of its own says which conditions it applied, as the
-  Legislative Yuan's does, or refuses the ones it does not know, as the judgments' does. A wrong
-  one elsewhere can still go unnoticed.
+  Legislative Yuan's does, or refuses the ones it does not know, as the judgments' does
+  ([trace][h-judgment]). A wrong one elsewhere can still go unnoticed.
 - Bad, because many sources can only link to the dataset's page, not to the exact record.
 - Bad, because cross-checking a record against other sources can still take minutes.
 - Bad, because `OPENFUN_TOKEN` is set in two places: a GitHub secret for Cloud Run, and the
