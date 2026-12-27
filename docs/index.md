@@ -58,6 +58,9 @@ flowchart LR
   The `ingress` image also serves the built Storybook at `/storybook/`.
   It also draws each article's share-preview image at `/article/:id/og.png` (satori +
   resvg-wasm, with Noto Sans TC/SC bundled into the server).
+  The image starts with `scripts/serve.mjs`: one process by default, `NITRO_CLUSTER_WORKERS=n`
+  for n processes sharing the port. Runs work across processes because they go through Redis
+  ([background runs](decisions/20261114-background-runs-redis-streams.md)).
   → decisions: [Cloud Run multi-container deploy](decisions/20260303-cloud-run-multi-container-deploy.md),
   [url-resolver Cloud Run sidecar](decisions/20260828-url-resolver-sidecar-browser-backend.md),
   [Postgres session persistence](decisions/20260506-postgres-session-persistence.md),
