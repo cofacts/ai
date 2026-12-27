@@ -48,7 +48,13 @@ function LandingPage() {
   return (
     <WelcomeHero>
       <ChatInput
-        onSend={(text, files) => sendMutation.mutate({ text, files })}
+        onSend={(text, files) =>
+          // false gives the text and files back; the banner shows the error.
+          sendMutation.mutateAsync({ text, files }).then(
+            () => true,
+            () => false,
+          )
+        }
         disabled={sendMutation.isPending}
         placeholder="貼上想查核的訊息，或輸入 Cofacts 文章連結 (https://cofacts.tw/article/...)..."
       />
