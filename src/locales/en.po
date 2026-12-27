@@ -537,6 +537,7 @@ msgstr "Fact-checking contribution would be seen via Cofacts chatbot for everyon
 msgid "Failed to load."
 msgstr "Failed to load."
 
+#: src/components/FeedbackButtons.tsx
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to send. Please try again later."
 msgstr "Failed to send. Please try again later."
