@@ -961,6 +961,10 @@ msgstr "Most recently replied"
 msgid "Most recently replied by any user"
 msgstr "Most recently replied by any user"
 
+#: src/components/SiteNav.tsx
+msgid "My Profile"
+msgstr "My Profile"
+
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Narrow the search results by time and topic. You can also go to \"Dubious Messages\" to filter by format, or to sort by \"Most asked\" or \"Most recently replied\"."
 msgstr "Narrow the search results by time and topic. You can also go to \"Dubious Messages\" to filter by format, or to sort by \"Most asked\" or \"Most recently replied\"."

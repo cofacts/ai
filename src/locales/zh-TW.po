@@ -963,6 +963,10 @@ msgstr "最近被查核"
 msgid "Most recently replied by any user"
 msgstr "最近有人回應"
 
+#: src/components/SiteNav.tsx
+msgid "My Profile"
+msgstr "我的主頁"
+
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Narrow the search results by time and topic. You can also go to \"Dubious Messages\" to filter by format, or to sort by \"Most asked\" or \"Most recently replied\"."
 msgstr "搜尋結果可以再用時間和主題縮小範圍。你也可以到「可疑訊息」頁面，依格式篩選，或改成依「最多人回報」、「最近被查核」排序。"

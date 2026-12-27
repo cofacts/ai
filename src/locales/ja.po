@@ -963,6 +963,10 @@ msgstr "最近検証された順"
 msgid "Most recently replied by any user"
 msgstr "全ユーザーの最新のリプライ"
 
+#: src/components/SiteNav.tsx
+msgid "My Profile"
+msgstr "マイページ"
+
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Narrow the search results by time and topic. You can also go to \"Dubious Messages\" to filter by format, or to sort by \"Most asked\" or \"Most recently replied\"."
 msgstr "検索結果は、期間やトピックで絞り込めます。「怪しい情報」ページでは、形式で絞り込んだり、「報告が多い順」や「最近検証された順」に並べ替えたりすることもできます。"

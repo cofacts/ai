@@ -82,6 +82,9 @@ function DropdownMenuLabel({
   )
 }
 
+const menuItemClassName =
+  "data-highlighted:bg-surface-accent-subtle data-highlighted:text-text-on-accent focus-visible:[box-shadow:none] data-[variant=destructive]:text-status-incorrect data-[variant=destructive]:data-highlighted:text-status-incorrect data-[variant=destructive]:*:[svg]:text-status-incorrect not-data-[variant=destructive]:data-highlighted:**:text-text-on-accent gap-spacing-8 rounded-radius-5 px-spacing-8 py-spacing-4 text-type-ui-m data-inset:pl-[32px] [&_svg:not([class*='size-'])]:size-spacing-16 group/dropdown-menu-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0"
+
 function DropdownMenuItem({
   className,
   inset,
@@ -96,10 +99,24 @@ function DropdownMenuItem({
       data-slot="dropdown-menu-item"
       data-inset={inset}
       data-variant={variant}
-      className={cn(
-        "data-highlighted:bg-surface-accent-subtle data-highlighted:text-text-on-accent focus-visible:[box-shadow:none] data-[variant=destructive]:text-status-incorrect data-[variant=destructive]:data-highlighted:text-status-incorrect data-[variant=destructive]:*:[svg]:text-status-incorrect not-data-[variant=destructive]:data-highlighted:**:text-text-on-accent gap-spacing-8 rounded-radius-5 px-spacing-8 py-spacing-4 text-type-ui-m data-inset:pl-[32px] [&_svg:not([class*='size-'])]:size-spacing-16 group/dropdown-menu-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-        className,
-      )}
+      className={cn(menuItemClassName, className)}
+      {...props}
+    />
+  )
+}
+
+/**
+ * A menu item that is a link. Use it rather than `DropdownMenuItem` with a link rendered inside,
+ * where Space closes the menu without following the link.
+ */
+function DropdownMenuLinkItem({
+  className,
+  ...props
+}: MenuPrimitive.LinkItem.Props) {
+  return (
+    <MenuPrimitive.LinkItem
+      data-slot="dropdown-menu-link-item"
+      className={cn(menuItemClassName, className)}
       {...props}
     />
   )
@@ -270,6 +287,7 @@ export {
   DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuItem,
+  DropdownMenuLinkItem,
   DropdownMenuCheckboxItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
