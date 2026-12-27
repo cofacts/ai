@@ -537,6 +537,7 @@ msgid "Fact-checking contribution would be seen via Cofacts chatbot for everyone
 msgstr "検証の成果はチャットボットを通じて誰でも確認できるようになります。内容をもっと改善できると思ったら、新しい検証リプライを投稿することもできます。"
 
 #: src/components/ReplyFeedback.tsx
+#: src/components/Sidebar.tsx
 msgid "Failed to load."
 msgstr "読み込めませんでした。"
 
@@ -1211,6 +1212,10 @@ msgstr "情報源"
 msgid "Remove the topic {title}"
 msgstr "トピック「{title}」を外す"
 
+#: src/components/Sidebar.tsx
+msgid "Rename"
+msgstr "名前を変更"
+
 #. placeholder {0}: formatDate(created, new Date(now), locale)
 #: src/components/FactCheckReply.tsx
 #: src/routes/reply.$id/index.tsx
@@ -1302,6 +1307,7 @@ msgid "Restore this reply"
 msgstr "このリプライを復元する"
 
 #: src/components/ReplyFeedback.tsx
+#: src/components/Sidebar.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"

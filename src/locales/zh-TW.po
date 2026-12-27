@@ -537,6 +537,7 @@ msgid "Fact-checking contribution would be seen via Cofacts chatbot for everyone
 msgstr "被查核的結果就可以在聊天機器人中出現，讓廣大網友查詢使用了，如果你覺得查核回應不夠好，可以自己也新增一個查核回應。"
 
 #: src/components/ReplyFeedback.tsx
+#: src/components/Sidebar.tsx
 msgid "Failed to load."
 msgstr "載入失敗。"
 
@@ -1211,6 +1212,10 @@ msgstr "資料佐證"
 msgid "Remove the topic {title}"
 msgstr "取消主題「{title}」"
 
+#: src/components/Sidebar.tsx
+msgid "Rename"
+msgstr "重新命名"
+
 #. placeholder {0}: formatDate(created, new Date(now), locale)
 #: src/components/FactCheckReply.tsx
 #: src/routes/reply.$id/index.tsx
@@ -1302,6 +1307,7 @@ msgid "Restore this reply"
 msgstr "恢復這則回應"
 
 #: src/components/ReplyFeedback.tsx
+#: src/components/Sidebar.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"

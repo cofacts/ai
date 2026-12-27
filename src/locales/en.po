@@ -534,6 +534,7 @@ msgid "Fact-checking contribution would be seen via Cofacts chatbot for everyone
 msgstr "Fact-checking contribution would be seen via Cofacts chatbot for everyone; if you think you could improve the content, you are encouraged to submit a new fact-checking reply."
 
 #: src/components/ReplyFeedback.tsx
+#: src/components/Sidebar.tsx
 msgid "Failed to load."
 msgstr "Failed to load."
 
@@ -1209,6 +1210,10 @@ msgstr "References"
 msgid "Remove the topic {title}"
 msgstr "Remove the topic {title}"
 
+#: src/components/Sidebar.tsx
+msgid "Rename"
+msgstr "Rename"
+
 #. placeholder {0}: formatDate(created, new Date(now), locale)
 #: src/components/FactCheckReply.tsx
 #: src/routes/reply.$id/index.tsx
@@ -1300,6 +1305,7 @@ msgid "Restore this reply"
 msgstr "Restore this reply"
 
 #: src/components/ReplyFeedback.tsx
+#: src/components/Sidebar.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"

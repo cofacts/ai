@@ -1,4 +1,5 @@
 import { Link, useParams } from '@tanstack/react-router'
+import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ChatSessionState } from '@/lib/chatCache'
@@ -8,6 +9,7 @@ import { useSessions } from '@/hooks/useSessions'
 import { updateSessionTitle } from '@/lib/chatSessions.functions'
 import { handleAuthExpired, isAuthExpiredError } from '@/lib/authExpired'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
+import { Button } from '@/components/ui/button'
 
 interface SidebarProps {
   /** On the `<aside>`, so the mobile toggle button can point `aria-controls` at it. */
@@ -23,6 +25,7 @@ interface SessionItemProps {
 }
 
 function SessionItem({ session, isActive, onClose }: SessionItemProps) {
+  const { t } = useLingui()
   const queryClient = useQueryClient()
   const [isEditing, setIsEditing] = useState(false)
   const [editTitle, setEditTitle] = useState('')
@@ -155,7 +158,9 @@ function SessionItem({ session, isActive, onClose }: SessionItemProps) {
       {!isEditing && !isStreaming && (
         <button
           onClick={handleStartEdit}
-          className="absolute right-spacing-8 top-spacing-12 p-spacing-4 opacity-0 group-hover:opacity-100 text-text-tertiary hover:text-text-primary transition-opacity"
+          aria-label={t`Rename`}
+          // Touch screens have no hover, so there it always shows.
+          className="absolute right-spacing-8 top-spacing-12 p-spacing-4 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 text-text-tertiary hover:text-text-primary transition-opacity"
         >
           <MaterialIcon name="edit" size={24} />
         </button>
@@ -169,7 +174,8 @@ export function Sidebar({ id, isOpen, onClose }: SidebarProps) {
   const currentSessionId = (params as Record<string, string | undefined>)
     .sessionId
 
-  const { data: sessions, isLoading } = useSessions()
+  const { t } = useLingui()
+  const { data: sessions, isLoading, isFetching, refetch } = useSessions()
 
   return (
     <>
@@ -220,7 +226,24 @@ export function Sidebar({ id, isOpen, onClose }: SidebarProps) {
             </div>
           )}
 
-          {!isLoading && (!sessions || sessions.length === 0) && (
+          {!isLoading && !sessions && (
+            <div
+              role="alert"
+              className="flex flex-col items-center gap-spacing-8 px-spacing-12 py-spacing-16 text-type-body-s text-text-secondary"
+            >
+              {t`Failed to load.`}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isFetching}
+                onClick={() => refetch()}
+              >
+                {t`Retry`}
+              </Button>
+            </div>
+          )}
+
+          {sessions?.length === 0 && (
             <div className="px-spacing-12 py-spacing-16 text-type-body-s text-text-secondary text-center">
               尚無查核任務
             </div>
