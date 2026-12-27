@@ -14,8 +14,8 @@ export type ArticleOriginalProps = {
   text: string | null | undefined
   articleType: ArticleTypeEnum
   /**
-   * PREVIEW: the downsized image, or a video's sprite sheet of 12 frames. Null for audio and for a
-   * video without one yet. See `videoVariants` for a video whose variants are switched off.
+   * PREVIEW: the downsized image, or a video's sprite sheet of 12 frames (null when it has none
+   * yet). See `videoVariants` for when rumors-api has video variants switched off.
    */
   attachmentUrl?: string | null
   /** THUMBNAIL: one frame of a video, the player's poster. */

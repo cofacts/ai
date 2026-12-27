@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -8,13 +8,19 @@ import { cn } from '@/lib/utils'
 const COLUMNS = 4
 const ROWS = 3
 
-/** A frame is shown at most this high, so a portrait sheet doesn't fill the page. */
+/** In 4 columns, a frame is at most about this high, so a portrait sheet doesn't fill the page. */
 const MAX_FRAME_HEIGHT = 180
 
 /** `gap-spacing-12` in px, for the grid's widest size. */
 const GAP = 12
 
 const HINT_DURATION = 2000
+
+/**
+ * A press nearer than this to the top of the window gets its hint below it: the site nav and, on a
+ * phone, 本頁索引 stay there (104px), and the hint takes about 52px.
+ */
+const HINT_FLIP_BELOW = 160
 
 /** Moves the sheet, drawn at 4 × 3 times the cell, so that frame `index` fills the cell. */
 function framePosition(index: number) {
@@ -71,15 +77,11 @@ export function VideoPreviewGrid({
     )
   }
 
-  const gridProps = {
-    className: cn(
-      'grid w-full grid-cols-4 gap-spacing-8 md:gap-spacing-12',
-      frameRatio > 1 && 'max-md:grid-cols-2',
-    ),
-    style: {
-      maxWidth: COLUMNS * MAX_FRAME_HEIGHT * frameRatio + (COLUMNS - 1) * GAP,
-    },
-  }
+  const className = cn(
+    'grid w-full grid-cols-4 gap-spacing-8 md:gap-spacing-12',
+    frameRatio > 1 && 'max-sm:grid-cols-2',
+  )
+  const maxWidth = COLUMNS * MAX_FRAME_HEIGHT * frameRatio + (COLUMNS - 1) * GAP
   const frames = Array.from({ length: COLUMNS * ROWS }, (_, index) => (
     <span
       key={index}
@@ -94,11 +96,16 @@ export function VideoPreviewGrid({
   ))
 
   return loginHint ? (
-    <GridWithLoginHint label={label} {...gridProps}>
+    <GridWithLoginHint label={label} className={className} maxWidth={maxWidth}>
       {frames}
     </GridWithLoginHint>
   ) : (
-    <div role="img" aria-label={label} {...gridProps}>
+    <div
+      role="img"
+      aria-label={label}
+      className={className}
+      style={{ maxWidth }}
+    >
       {frames}
     </div>
   )
@@ -106,21 +113,23 @@ export function VideoPreviewGrid({
 
 /**
  * One button for the whole grid, so the hint is a single Tab stop. The hint shows beside the
- * pointer, or in the middle when the button is pressed with the keyboard, and has no button of
- * its own (the site nav has 登入).
+ * pointer, or in the middle of what is on screen when the button is pressed with the keyboard, and
+ * has no button of its own (the site nav has 登入). It is fixed to the window, so the scrolling box
+ * of the reply editor doesn't clip it.
  */
 function GridWithLoginHint({
   label,
   className,
-  style,
+  maxWidth,
   children,
 }: {
   label: string
   className: string
-  style: CSSProperties
+  maxWidth: number
   children: ReactNode
 }) {
   const { t } = useLingui()
+  /** In the window, in px. */
   const [hint, setHint] = useState<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
@@ -130,18 +139,24 @@ function GridWithLoginHint({
   }, [hint])
 
   return (
-    <div className="relative w-full" style={{ maxWidth: style.maxWidth }}>
+    <div className="w-full" style={{ maxWidth }}>
       <button
         type="button"
         aria-label={label}
-        className={cn(className, 'rounded-radius-5')}
+        className={cn(className, 'cursor-pointer rounded-radius-5')}
         onClick={(e) => {
           const box = e.currentTarget.getBoundingClientRect()
           // `detail` is 0 for a click made with the keyboard, which has no position.
           setHint(
             e.detail === 0
-              ? { x: box.width / 2, y: box.height / 2 }
-              : { x: e.clientX - box.left, y: e.clientY - box.top },
+              ? {
+                  x: box.left + box.width / 2,
+                  y:
+                    (Math.max(box.top, 0) +
+                      Math.min(box.bottom, window.innerHeight)) /
+                    2,
+                }
+              : { x: e.clientX, y: e.clientY },
           )
         }}
       >
@@ -152,15 +167,15 @@ function GridWithLoginHint({
         {hint && (
           <p
             className={cn(
-              'pointer-events-none absolute z-10 w-max max-w-full -translate-x-1/2 rounded-radius-2 bg-surface-inverse px-spacing-12 py-spacing-8 text-type-body-s text-text-inverse',
-              // Above the finger, which would cover it; under it near the top edge.
-              hint.y < 60
+              'pointer-events-none fixed z-40 w-max max-w-full -translate-x-1/2 rounded-radius-2 bg-surface-inverse px-spacing-12 py-spacing-8 text-type-body-s text-text-inverse',
+              // Above the finger, which would cover it.
+              hint.y < HINT_FLIP_BELOW
                 ? 'translate-y-spacing-20'
                 : '-translate-y-[calc(100%+var(--spacing-spacing-12))]',
             )}
             style={{
-              // Keeps the hint inside the grid near its left and right edges.
-              left: `clamp(min(140px, 50%), ${hint.x}px, max(100% - 140px, 50%))`,
+              // Keeps the hint inside the window near its left and right edges.
+              left: `clamp(140px, ${hint.x}px, 100% - 140px)`,
               top: hint.y,
             }}
           >

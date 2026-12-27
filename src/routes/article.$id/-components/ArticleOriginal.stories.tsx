@@ -25,6 +25,7 @@ const columnCount = (grid: HTMLElement) =>
 
 const LANDSCAPE_SHEET = spriteSheet(1280, 540)
 const PORTRAIT_SHEET = spriteSheet(652, 870)
+const POSTER = spriteSheet(426, 240)
 
 const HYPERLINKS = [
   {
@@ -221,15 +222,14 @@ export const Video: Story = {
   args: {
     articleType: 'VIDEO',
     attachmentUrl: LANDSCAPE_SHEET,
-    thumbnailUrl: spriteSheet(426, 240),
+    thumbnailUrl: POSTER,
     originalAttachmentUrl: 'https://example.com/video/original?signature=1',
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByLabelText('訊息中的影片')).toHaveAttribute(
-      'preload',
-      'none',
-    )
+    const player = canvas.getByLabelText('訊息中的影片')
+    await expect(player).toHaveAttribute('preload', 'none')
+    await expect(player).toHaveAttribute('poster', POSTER)
     // Before the sheet is measured, it is an <img> with the same name and no children.
     await waitFor(() =>
       expect(
