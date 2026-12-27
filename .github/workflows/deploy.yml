@@ -5,7 +5,8 @@ on:
     branches:
       - master
   pull_request:
-    types: [opened, synchronize]
+    # reopened: preview-cleanup.yml removed the preview when the PR was closed.
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
@@ -17,13 +18,17 @@ permissions:
 # Cloud Run service, and PR runs pin 100% traffic to whichever revision was
 # serving when they started. Two overlapping runs can therefore let a PR run
 # put traffic back on the old revision after master has promoted the new one.
-# Serialize them; never cancel one mid-deploy.
+# Serialize them; never cancel one mid-deploy. Without `queue: max` GitHub keeps
+# only the newest waiting run, so a PR's deploy could cancel master's.
 concurrency:
   group: cloud-run-deploy
   cancel-in-progress: false
+  queue: max
 
 jobs:
   deploy:
+    # A PR from a fork gets no secrets, so its deploy could only fail.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
