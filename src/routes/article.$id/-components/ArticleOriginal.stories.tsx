@@ -20,6 +20,7 @@ function spriteSheet(width: number, height: number) {
   return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${frames}</svg>`)}`
 }
 
+const frames = (grid: HTMLElement) => grid.querySelectorAll('span')
 const columnCount = (grid: HTMLElement) =>
   getComputedStyle(grid).gridTemplateColumns.split(' ').length
 
@@ -169,7 +170,7 @@ export const VideoLoggedOut: Story = {
     const grid = await canvas.findByRole('button', {
       name: '影片畫面總覽，共 12 格',
     })
-    await expect(grid.children).toHaveLength(12)
+    await expect(frames(grid)).toHaveLength(12)
     await expect(canvas.queryByText('登入後查看影片內容')).toBeNull()
 
     await userEvent.click(grid)
@@ -228,15 +229,29 @@ export const VideoPortraitLoggedOut: Story = {
       name: '影片畫面總覽，共 12 格',
     })
     await expect(columnCount(grid)).toBe(6)
-    await waitFor(() => {
-      const frame = grid.children[0]?.getBoundingClientRect()
-      expect(frame?.width).toBeCloseTo(163, 0)
-      expect(frame?.height).toBeCloseTo(290, 0)
-    })
+    const frame = frames(grid)[0]?.getBoundingClientRect()
+    await expect(frame?.width).toBeCloseTo(163, 0)
+    await expect(frame?.height).toBeCloseTo(290, 0)
   },
 }
 
-/** rumors-api has not read the video's size: 4 columns, on a phone too. */
+/** A square video is laid out as a portrait one. */
+export const VideoSquareLoggedOut: Story = {
+  args: {
+    articleType: 'VIDEO',
+    attachmentUrl: spriteSheet(1160, 870),
+    attachmentMetadata: { width: 720, height: 720 },
+  },
+  globals: { viewport: { value: 'penpotDesktop', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const grid = await within(canvasElement).findByRole('button', {
+      name: '影片畫面總覽，共 12 格',
+    })
+    await expect(columnCount(grid)).toBe(6)
+  },
+}
+
+/** rumors-api has not read the video's size: the sheet shows as one image. */
 export const VideoSizeUnknownMobile: Story = {
   args: {
     articleType: 'VIDEO',
@@ -248,7 +263,8 @@ export const VideoSizeUnknownMobile: Story = {
     const grid = await within(canvasElement).findByRole('button', {
       name: '影片畫面總覽，共 12 格',
     })
-    await expect(columnCount(grid)).toBe(4)
+    await expect(frames(grid)).toHaveLength(0)
+    await expect(grid.querySelector('img')).toBeVisible()
   },
 }
 
@@ -267,7 +283,7 @@ export const Video: Story = {
     await expect(player).toHaveAttribute('preload', 'none')
     await expect(player).toHaveAttribute('poster', POSTER)
     await expect(
-      canvas.getByRole('img', { name: '影片畫面總覽，共 12 格' }).children,
+      frames(canvas.getByRole('img', { name: '影片畫面總覽，共 12 格' })),
     ).toHaveLength(12)
     await expect(canvas.queryByRole('button')).toBeNull()
   },
