@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
+import styles from './VideoPreviewGrid.module.css'
 import type { CSSProperties, ReactNode } from 'react'
 
-import styles from './VideoPreviewGrid.module.css'
 import { cn } from '@/lib/utils'
 
 const HINT_DURATION = 2000
