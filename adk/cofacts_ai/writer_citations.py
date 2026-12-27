@@ -168,6 +168,33 @@ class _CitableIndex(NamedTuple):
     responded: set
 
 
+# The parts of a draft a reviewer needs, with the labels shown above them. The
+# reply's text may not contain URLs, so its sources are only in `references`.
+# `claim_sources` is left out: it is the validation gate's bookkeeping.
+_DRAFT_SECTIONS = (
+    ("classification", "分類"),
+    ("text", "回應"),
+    ("references", "出處"),
+)
+
+
+def _draft_body(args: dict) -> Optional[str]:
+    """A `draft_factcheck_response` proposal as quoted to a sub-agent, or None
+    when it has no reply text to review."""
+    fields = {
+        name: value.strip()
+        for name, _ in _DRAFT_SECTIONS
+        if isinstance(value := args.get(name), str) and value.strip()
+    }
+    if "text" not in fields:
+        return None
+    return "\n\n".join(
+        f"【{label}】\n{fields[name]}"
+        for name, label in _DRAFT_SECTIONS
+        if name in fields
+    )
+
+
 def _citable_index(tool_context: CallbackContext) -> _CitableIndex:
     """Index the writer's event history by citation id.
 
@@ -238,9 +265,9 @@ def _citable_index(tool_context: CallbackContext) -> _CitableIndex:
                 # the response side so a proposal only becomes citable once it
                 # has actually come back, same as everything else.
                 call = calls.get(fr.id)
-                call_text = ((call.args or {}) if call else {}).get("text")
-                if isinstance(call_text, str) and call_text.strip():
-                    blocks[cite_id] = call_text
+                draft = _draft_body((call.args or {}) if call else {})
+                if draft:
+                    blocks[cite_id] = draft
                 continue
 
             if fr.name == _ARTICLE_TOOL_NAME:

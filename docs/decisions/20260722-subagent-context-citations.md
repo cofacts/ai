@@ -289,7 +289,10 @@ As shipped in PR #119, in `adk/cofacts_ai/writer_citations.py` (its own module, 
    on the very thing we are asking it to judge. `draft_factcheck_response` is the one tool read
    from its **call** arguments, so a proposal the validation gate **rejected** is still reviewable;
    it is still reached from the response side, so a proposal becomes citable only once it has come
-   back, and submitting and reviewing it in one turn is not a shortcut.
+   back, and submitting and reviewing it in one turn is not a shortcut. Its block holds the
+   proposal's classification, text and references, each under a label (amended 2026-12-27: it held
+   the text alone, so proofreaders were asked whether the sources were credible without seeing
+   any).
 
 5. **An unresolvable citation cancels the call.** `resolve_citations` returns
    `{"error": "unresolved_citation", "message": …}`, and ADK runs a tool only `if

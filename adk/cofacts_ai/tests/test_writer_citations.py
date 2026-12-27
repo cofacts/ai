@@ -226,7 +226,16 @@ class TestResolveCitations:
 
     def test_draft_resolves_from_the_call_args_so_a_rejected_proposal_still_works(self):
         events = [
-            make_fn_call_event(DRAFT_TOOL, DRAFT_CALL, {"text": "草稿全文"}),
+            make_fn_call_event(
+                DRAFT_TOOL,
+                DRAFT_CALL,
+                {
+                    "classification": "RUMOR",
+                    "text": "草稿全文",
+                    "references": "https://ex.com/a 摘要",
+                    "claim_sources": [{"claim": "內部紀錄"}],
+                },
+            ),
             # The gate rejected it: the response carries no draft text at all.
             make_fn_response_event(
                 DRAFT_TOOL,
@@ -239,10 +248,14 @@ class TestResolveCitations:
             make_tool(AI_PROOFREADER_DPP_NAME), args, make_tool_context(events)
         )
         assert (
-            f"<{DRAFT_TOOL}-{DRAFT_CALL}>\n草稿全文\n</{DRAFT_TOOL}-{DRAFT_CALL}>"
-            in (args["request"])
+            f"<{DRAFT_TOOL}-{DRAFT_CALL}>\n"
+            "【分類】\nRUMOR\n\n"
+            "【回應】\n草稿全文\n\n"
+            "【出處】\nhttps://ex.com/a 摘要\n"
+            f"</{DRAFT_TOOL}-{DRAFT_CALL}>" in args["request"]
         )
         assert "not verifier-confirmed" not in args["request"]
+        assert "內部紀錄" not in args["request"]
 
     def test_two_results_from_the_same_tool_stay_distinct(self):
         # Where distinct ids actually matter: two verifier reports in one
