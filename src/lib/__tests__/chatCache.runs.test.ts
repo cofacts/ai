@@ -293,6 +293,58 @@ describe('the session feed', () => {
     expect(texts(state())).toEqual(['q', 'done'])
   })
 
+  // A run that ended, and whose replay expired, before this window saw its
+  // first answer frame: only the stored events and `synced` are left.
+  test.each([
+    ['started seen', 'the connection drops', true, true],
+    ['started seen', 'the page is left and reopened', true, false],
+    ['started missed', 'the connection drops', false, true],
+    ['started missed', 'the page is left and reopened', false, false],
+  ])(
+    "own send's run ended unseen (%s, %s): shows the answer",
+    async (_seen, _how, startedSeen, drops) => {
+      const first = openFeed()
+      const second = openFeed()
+      route([first.response, second.response], {
+        '/api/runs/s/start': () => json({ invocationId: 'cur' }, 202),
+      })
+      connect()
+      first.push(synced(false))
+      expect(await sendChatMessage(qc, 's', 'q')).toBe(true)
+      const { sendId } = JSON.parse(fetchMock.mock.calls[1]![1].body as string)
+      const asked = ev('cur', 'user', 'q')
+      if (startedSeen) {
+        first.push(started('q', asked.timestamp!, sendId))
+        await vi.waitFor(() =>
+          expect(state()?.live?.startedAt).toBe(asked.timestamp),
+        )
+      }
+      if (drops) {
+        first.close()
+      } else {
+        closers.splice(0).forEach((close) => close())
+        connect()
+      }
+      second.push(hist(asked), hist(ev('cur', 'model', 'done')), synced(false))
+      await vi.waitFor(() => expect(state()?.isStreaming).toBe(false))
+      expect(texts(state())).toEqual(['q', 'done'])
+      expect(state()?.live).toBeNull()
+    },
+  )
+
+  test('"not running" from a connection older than the send leaves it alone', async () => {
+    const feed = openFeed()
+    route([feed.response], {
+      '/api/runs/s/start': () => json({ invocationId: 'cur' }, 202),
+    })
+    connect()
+    expect(await sendChatMessage(qc, 's', 'q')).toBe(true)
+    feed.push(synced(false))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(state()?.isStreaming).toBe(true)
+    expect(texts(state())).toEqual(['q'])
+  })
+
   test('events caught up after the end land in time order', async () => {
     const q = ev('cur', 'user', 'q')
     const call = toolCall('cur')
