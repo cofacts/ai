@@ -9,6 +9,7 @@ from google.adk.models.llm_request import LlmRequest
 from google.adk.models.llm_response import LlmResponse
 from google.adk.plugins.base_plugin import BasePlugin
 from langfuse import get_client
+from langfuse.api.core.api_error import ApiError
 from openinference.instrumentation.google_adk import GoogleADKInstrumentor
 from openinference.semconv.trace import SpanAttributes
 from opentelemetry import trace as otel_trace
@@ -67,6 +68,26 @@ class RootSessionSpanProcessor(SpanProcessor):
             span.set_attribute(_LANGFUSE_SESSION_ID_ATTR, session)
 
 
+def _credentials_rejected() -> bool:
+    """Whether Langfuse definitely refuses our keys.
+
+    `auth_check()` raises on network and API errors instead of returning False.
+    This runs while `main.py` is imported, so an exception here would keep the
+    whole backend from starting. When Langfuse can't answer, assume the keys are
+    fine: spans are exported in the background, and tracing works again once
+    Langfuse is back.
+    """
+    try:
+        return not get_client().auth_check()
+    except ApiError as e:
+        if e.status_code in (401, 403):
+            return True
+        logger.warning("Langfuse auth check failed: HTTP %s", e.status_code)
+    except Exception:
+        logger.warning("Langfuse auth check failed", exc_info=True)
+    return False
+
+
 def setup_instrumentation():
     """
     Sets up Langfuse instrumentation for Google ADK.
@@ -81,16 +102,15 @@ def setup_instrumentation():
         logger.warning("Langfuse credentials not found. Skipping instrumentation.")
         return
 
-    langfuse = get_client()
-
-    if langfuse.auth_check():
-        GoogleADKInstrumentor().instrument()
-        cast(SDKTracerProvider, otel_trace.get_tracer_provider()).add_span_processor(
-            RootSessionSpanProcessor()
-        )
-        logger.info("Langfuse instrumentation initialized.")
-    else:
+    if _credentials_rejected():
         logger.warning("Langfuse authentication failed. Skipping instrumentation.")
+        return
+
+    GoogleADKInstrumentor().instrument()
+    cast(SDKTracerProvider, otel_trace.get_tracer_provider()).add_span_processor(
+        RootSessionSpanProcessor()
+    )
+    logger.info("Langfuse instrumentation initialized.")
 
 
 class LangfuseTracingPlugin(BasePlugin):
