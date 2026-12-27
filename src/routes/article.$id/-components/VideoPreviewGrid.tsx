@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
-import type { ReactNode } from 'react'
+import type { ReactNode, SyntheticEvent } from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -8,11 +8,8 @@ import { cn } from '@/lib/utils'
 const COLUMNS = 4
 const ROWS = 3
 
-/** From `sm` up, a frame is at most about this high, so a portrait sheet doesn't fill the page. */
-const MAX_FRAME_HEIGHT = 180
-
-/** `gap-spacing-12` in px, for the grid's widest size. */
-const GAP = 12
+/** The most columns the grid has. */
+const MAX_COLUMNS = 6
 
 const HINT_DURATION = 2000
 
@@ -42,8 +39,11 @@ export type VideoPreviewGridProps = {
  * The 12 frames of a video as a grid (the designer's decision of 2026-12-02, kb design doc
  * video-audio-thumbnail-preview §5.5): 4 columns, or 2 on a phone for a landscape video, whose
  * frames would be too small there. From `sm` up, a portrait video has 6: its frames are narrow, so
- * they fit in 2 rows. The sheet is cut with CSS; only its shape has to be read from
- * the loaded image, so until then the whole sheet shows as it is.
+ * they fit in 2 rows.
+ *
+ * CSS does the layout, so the server's HTML is a grid already. Hidden copies of the sheet give it
+ * its sizes: one in each cell for the frame's height, and a row of them for the grid's widest size.
+ * CSS can't tell a landscape sheet from a portrait one, so only that is read from the loaded image.
  *
  * Give it `key={previewUrl}`: a new sheet can have another shape.
  */
@@ -53,66 +53,81 @@ export function VideoPreviewGrid({
   loginHint = false,
 }: VideoPreviewGridProps) {
   const { t } = useLingui()
-  /** Width / height of one frame. */
-  const [frameRatio, setFrameRatio] = useState<number | null>(null)
+  const [orientation, setOrientation] = useState<
+    'landscape' | 'portrait' | 'square' | null
+  >(null)
   const label = t`Overview of the video in 12 frames`
 
-  if (frameRatio === null) {
-    const measure = (img: HTMLImageElement) => {
-      if (img.naturalWidth === 0) onError()
-      else
-        setFrameRatio(img.naturalWidth / COLUMNS / (img.naturalHeight / ROWS))
-    }
-    return (
-      <img
-        src={previewUrl}
-        alt={label}
-        // The server renders the image, so it can finish before React attaches onLoad and onError.
-        ref={(img) => {
-          if (img?.complete) measure(img)
-        }}
-        onLoad={(e) => measure(e.currentTarget)}
-        onError={onError}
-        className="max-h-[540px] max-w-full self-start rounded-radius-5"
-      />
-    )
+  const readSheet = (img: HTMLImageElement) => {
+    const width = img.naturalWidth / COLUMNS
+    const height = img.naturalHeight / ROWS
+    if (width === 0) onError()
+    else if (width === height) setOrientation('square')
+    else setOrientation(width > height ? 'landscape' : 'portrait')
   }
 
-  const isPortrait = frameRatio < 1
-  const className = cn(
-    'grid w-full grid-cols-4 gap-spacing-8 md:gap-spacing-12',
-    frameRatio > 1 && 'max-sm:grid-cols-2',
-    isPortrait && 'sm:grid-cols-6',
+  const gridClass = cn(
+    'grid grid-cols-4 gap-spacing-8 md:gap-spacing-12',
+    orientation === 'landscape' && 'max-sm:grid-cols-2',
+    orientation === 'portrait' && 'sm:grid-cols-6',
   )
-  // On a phone, with fewer columns, the window is narrower than this.
-  const maxColumns = isPortrait ? 6 : COLUMNS
-  const maxWidth =
-    maxColumns * MAX_FRAME_HEIGHT * frameRatio + (maxColumns - 1) * GAP
+  // No part in the width of the box around it, which it then fills.
+  const framesClass = cn(gridClass, 'w-0 min-w-full')
+
   const frames = Array.from({ length: COLUMNS * ROWS }, (_, index) => (
     <span
       key={index}
-      className="block rounded-radius-5 bg-no-repeat"
+      className="block overflow-hidden rounded-radius-5 bg-no-repeat"
       style={{
-        aspectRatio: frameRatio,
         backgroundImage: `url(${JSON.stringify(previewUrl)})`,
         backgroundSize: `${COLUMNS * 100}% ${ROWS * 100}%`,
         backgroundPosition: framePosition(index),
       }}
-    />
+    >
+      {/* COLUMNS / ROWS as wide as the cell, so its height is one frame's. */}
+      <img
+        src={previewUrl}
+        alt=""
+        className="invisible block h-auto w-4/3 max-w-none"
+        {...(index === 0 && {
+          // The server renders the image, so it can finish before React attaches the handlers.
+          ref: (img: HTMLImageElement | null) => {
+            if (img?.complete) readSheet(img)
+          },
+          onLoad: (e: SyntheticEvent<HTMLImageElement>) =>
+            readSheet(e.currentTarget),
+          onError,
+        })}
+      />
+    </span>
   ))
 
-  return loginHint ? (
-    <GridWithLoginHint label={label} className={className} maxWidth={maxWidth}>
-      {frames}
-    </GridWithLoginHint>
-  ) : (
-    <div
-      role="img"
-      aria-label={label}
-      className={className}
-      style={{ maxWidth }}
-    >
-      {frames}
+  return (
+    <div className="w-fit max-w-full">
+      {/*
+       * Keeps a frame at most 180px high, so a portrait sheet doesn't fill the page: a sheet 135px
+       * high is as wide as one of its frames is at 180px (135 = 180 × ROWS / COLUMNS). Copies past
+       * the last column wrap to a row that doesn't show either.
+       */}
+      <div aria-hidden className={cn(gridClass, 'h-0 overflow-hidden')}>
+        {Array.from({ length: MAX_COLUMNS }, (_, index) => (
+          <img
+            key={index}
+            src={previewUrl}
+            alt=""
+            className="block h-[135px] w-auto max-w-none"
+          />
+        ))}
+      </div>
+      {loginHint ? (
+        <GridWithLoginHint label={label} className={framesClass}>
+          {frames}
+        </GridWithLoginHint>
+      ) : (
+        <div role="img" aria-label={label} className={framesClass}>
+          {frames}
+        </div>
+      )}
     </div>
   )
 }
@@ -126,12 +141,10 @@ export function VideoPreviewGrid({
 function GridWithLoginHint({
   label,
   className,
-  maxWidth,
   children,
 }: {
   label: string
   className: string
-  maxWidth: number
   children: ReactNode
 }) {
   const { t } = useLingui()
@@ -145,7 +158,7 @@ function GridWithLoginHint({
   }, [hint])
 
   return (
-    <div className="w-full" style={{ maxWidth }}>
+    <>
       <button
         type="button"
         aria-label={label}
@@ -189,6 +202,6 @@ function GridWithLoginHint({
           </p>
         )}
       </div>
-    </div>
+    </>
   )
 }

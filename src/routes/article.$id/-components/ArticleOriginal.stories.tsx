@@ -185,7 +185,8 @@ export const VideoLoggedOutMobile: Story = {
     const grid = await within(canvasElement).findByRole('button', {
       name: '影片畫面總覽，共 12 格',
     })
-    await expect(columnCount(grid)).toBe(2)
+    // The grid is there with 4 columns until the sheet's shape is known.
+    await waitFor(() => expect(columnCount(grid)).toBe(2))
   },
 }
 
@@ -209,7 +210,7 @@ export const VideoPortraitLoggedOut: Story = {
     const grid = await within(canvasElement).findByRole('button', {
       name: '影片畫面總覽，共 12 格',
     })
-    await expect(columnCount(grid)).toBe(6)
+    await waitFor(() => expect(columnCount(grid)).toBe(6))
     await expect(grid.children[0]?.getBoundingClientRect().height).toBeCloseTo(
       180,
       0,
@@ -230,12 +231,9 @@ export const Video: Story = {
     const player = canvas.getByLabelText('訊息中的影片')
     await expect(player).toHaveAttribute('preload', 'none')
     await expect(player).toHaveAttribute('poster', POSTER)
-    // Before the sheet is measured, it is an <img> with the same name and no children.
-    await waitFor(() =>
-      expect(
-        canvas.getByRole('img', { name: '影片畫面總覽，共 12 格' }).children,
-      ).toHaveLength(12),
-    )
+    await expect(
+      canvas.getByRole('img', { name: '影片畫面總覽，共 12 格' }).children,
+    ).toHaveLength(12)
     await expect(canvas.queryByRole('button')).toBeNull()
   },
 }
