@@ -56,10 +56,12 @@ describe('useSessionStorageDraft', () => {
   })
 
   test('treats unusable storage as no draft', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    // Not Storage.prototype: from Node 25, sessionStorage is Node's own, not jsdom's.
+    const storage = Object.getPrototypeOf(sessionStorage) as Storage
+    vi.spyOn(storage, 'getItem').mockImplementation(() => {
       throw new Error('blocked')
     })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    vi.spyOn(storage, 'setItem').mockImplementation(() => {
       throw new Error('blocked')
     })
     const { result } = renderHook(() => useSessionStorageDraft('t.a'))
