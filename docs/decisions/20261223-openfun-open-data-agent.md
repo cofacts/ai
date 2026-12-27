@@ -116,7 +116,9 @@ The same six questions, one run each. Both models got every one right.
 | Whose 統一編號 this is \*         | 33 s, $0.045 / [66 s, $0.056][g-company]    | 11 s, $0.003 / [49 s, $0.014][h-company]      |
 
 \* The Gemini run used an earlier revision of the tools, so only the first two rows compare the
-model alone.
+model alone. All of these runs still had a separate tool for counts; the
+[trials after merging it](https://github.com/cofacts/ai/pull/261#issuecomment-7962007882) are on
+the pull request.
 
 Six questions do not show which model is more accurate. They show that Haiku is good enough, and
 cheaper: its `open_data` calls cost 13% and 22% of Gemini's, before rounding, in the two like-for-like rows. The agent
