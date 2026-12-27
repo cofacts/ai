@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 const COLUMNS = 4
 const ROWS = 3
 
-/** In 4 columns, a frame is at most about this high, so a portrait sheet doesn't fill the page. */
+/** From `sm` up, a frame is at most about this high, so a portrait sheet doesn't fill the page. */
 const MAX_FRAME_HEIGHT = 180
 
 /** `gap-spacing-12` in px, for the grid's widest size. */
@@ -41,7 +41,8 @@ export type VideoPreviewGridProps = {
 /**
  * The 12 frames of a video as a grid (the designer's decision of 2026-12-02, kb design doc
  * video-audio-thumbnail-preview §5.5): 4 columns, or 2 on a phone for a landscape video, whose
- * frames would be too small there. The sheet is cut with CSS; only its shape has to be read from
+ * frames would be too small there. From `sm` up, a portrait video has 6: its frames are narrow, so
+ * they fit in 2 rows. The sheet is cut with CSS; only its shape has to be read from
  * the loaded image, so until then the whole sheet shows as it is.
  *
  * Give it `key={previewUrl}`: a new sheet can have another shape.
@@ -77,11 +78,16 @@ export function VideoPreviewGrid({
     )
   }
 
+  const isPortrait = frameRatio < 1
   const className = cn(
     'grid w-full grid-cols-4 gap-spacing-8 md:gap-spacing-12',
     frameRatio > 1 && 'max-sm:grid-cols-2',
+    isPortrait && 'sm:grid-cols-6',
   )
-  const maxWidth = COLUMNS * MAX_FRAME_HEIGHT * frameRatio + (COLUMNS - 1) * GAP
+  // On a phone, with fewer columns, the window is narrower than this.
+  const maxColumns = isPortrait ? 6 : COLUMNS
+  const maxWidth =
+    maxColumns * MAX_FRAME_HEIGHT * frameRatio + (maxColumns - 1) * GAP
   const frames = Array.from({ length: COLUMNS * ROWS }, (_, index) => (
     <span
       key={index}

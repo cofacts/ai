@@ -201,7 +201,7 @@ export const VideoPortraitLoggedOutMobile: Story = {
   },
 }
 
-/** On desktop, a portrait video's frames are 180px high, not as wide as the column allows. */
+/** On desktop, a portrait video has 6 columns, and its frames are 180px high. */
 export const VideoPortraitLoggedOut: Story = {
   args: { articleType: 'VIDEO', attachmentUrl: PORTRAIT_SHEET },
   globals: { viewport: { value: 'penpotDesktop', isRotated: false } },
@@ -209,7 +209,7 @@ export const VideoPortraitLoggedOut: Story = {
     const grid = await within(canvasElement).findByRole('button', {
       name: '影片畫面總覽，共 12 格',
     })
-    await expect(columnCount(grid)).toBe(4)
+    await expect(columnCount(grid)).toBe(6)
     await expect(grid.children[0]?.getBoundingClientRect().height).toBeCloseTo(
       180,
       0,
