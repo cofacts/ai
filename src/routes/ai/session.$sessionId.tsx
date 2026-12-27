@@ -60,7 +60,12 @@ function SessionPage() {
 
   // Auto-open: lastReplyDraftId is pre-computed by the cache reducer
   useEffect(() => {
-    if (toolCallId !== undefined) return
+    if (toolCallId !== undefined) {
+      // Also when the page was loaded on a draft's URL, or closing that draft
+      // would open it again.
+      openedCallIds.current.add(toolCallId)
+      return
+    }
     if (!lastReplyDraftId) return
     if (openedCallIds.current.has(lastReplyDraftId)) return
 
