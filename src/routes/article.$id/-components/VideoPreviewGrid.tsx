@@ -1,17 +1,8 @@
-import { useEffect, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import styles from './VideoPreviewGrid.module.css'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties } from 'react'
 
 import { cn } from '@/lib/utils'
-
-const HINT_DURATION = 2000
-
-/**
- * A press nearer than this to the top of the window gets its hint below it: the site nav and, on a
- * phone, 本頁索引 stay there (104px), and the hint takes about 52px.
- */
-const HINT_FLIP_BELOW = 160
 
 export type VideoPreviewGridProps = {
   /** The PREVIEW variant of a video: the sprite sheet. */
@@ -75,90 +66,21 @@ export function VideoPreviewGrid({
     </>
   )
 
+  // One button for the whole grid, so it is a single Tab stop.
   return loginHint ? (
-    <GridWithLoginHint label={label} {...props}>
+    <button
+      type="button"
+      aria-label={label}
+      {...props}
+      className={cn(props.className, 'cursor-pointer rounded-radius-5')}
+      // Until there is a toast design. The kb design doc has a 2-second hint by the pointer.
+      onClick={() => window.alert(t`Log in to play the full video`)}
+    >
       {children}
-    </GridWithLoginHint>
+    </button>
   ) : (
     <div role="img" aria-label={label} {...props}>
       {children}
-    </div>
-  )
-}
-
-/**
- * One button for the whole grid, so the hint is a single Tab stop. The hint shows beside the
- * pointer, or in the middle of what is on screen when the button is pressed with the keyboard, and
- * has no button of its own (the site nav has 登入). It is fixed to the window, so the scrolling box
- * of the reply editor doesn't clip it.
- */
-function GridWithLoginHint({
-  label,
-  className,
-  style,
-  children,
-}: {
-  label: string
-  className: string
-  style?: CSSProperties
-  children: ReactNode
-}) {
-  const { t } = useLingui()
-  /** In the window, in px. */
-  const [hint, setHint] = useState<{ x: number; y: number } | null>(null)
-
-  useEffect(() => {
-    if (!hint) return
-    const timer = setTimeout(() => setHint(null), HINT_DURATION)
-    return () => clearTimeout(timer)
-  }, [hint])
-
-  return (
-    <div>
-      <button
-        type="button"
-        aria-label={label}
-        className={cn(className, 'cursor-pointer rounded-radius-5')}
-        style={style}
-        onClick={(e) => {
-          const box = e.currentTarget.getBoundingClientRect()
-          // `detail` is 0 for a click made with the keyboard, which has no position.
-          setHint(
-            e.detail === 0
-              ? {
-                  x: box.left + box.width / 2,
-                  y:
-                    (Math.max(box.top, 0) +
-                      Math.min(box.bottom, window.innerHeight)) /
-                    2,
-                }
-              : { x: e.clientX, y: e.clientY },
-          )
-        }}
-      >
-        {children}
-      </button>
-      {/* Always in the page, so screen readers announce the hint when it appears. */}
-      <div aria-live="polite">
-        {hint && (
-          <p
-            className={cn(
-              'pointer-events-none fixed z-40 w-max max-w-full -translate-x-1/2 rounded-radius-2 bg-surface-inverse px-spacing-12 py-spacing-8 text-type-body-s text-text-inverse',
-              // Above the finger, which would cover it.
-              hint.y < HINT_FLIP_BELOW
-                ? 'translate-y-spacing-20'
-                : '-translate-y-[calc(100%+var(--spacing-spacing-12))]',
-            )}
-            style={{
-              // Keeps the hint inside the window near its left and right edges.
-              left: `clamp(140px, ${hint.x}px, 100% - 140px)`,
-              top: hint.y,
-            }}
-          >
-            {t`Log in to play the full video`}
-          </p>
-        )}
-      </div>
     </div>
   )
 }

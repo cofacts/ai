@@ -1,4 +1,4 @@
-import { expect, fn, waitFor, within } from 'storybook/test'
+import { expect, fn, spyOn, within } from 'storybook/test'
 
 import { viewportOptions } from '../../../../.storybook/viewports'
 import { ArticleOriginal } from './ArticleOriginal'
@@ -156,8 +156,8 @@ export const ImageLoggedOut: Story = {
 }
 
 /**
- * Logged out: the video's 12 frames. Pressing them, with the mouse or the keyboard, says for about
- * two seconds that playing needs a login.
+ * Logged out: the video's 12 frames. Pressing them, with the mouse or the keyboard, says that
+ * playing needs a login.
  */
 export const VideoLoggedOut: Story = {
   args: {
@@ -173,14 +173,16 @@ export const VideoLoggedOut: Story = {
     await expect(frames(grid)).toHaveLength(12)
     await expect(canvas.queryByText('登入後查看影片內容')).toBeNull()
 
+    // Replaced, as a real alert blocks the page until it is closed.
+    const alert = spyOn(window, 'alert').mockImplementation(() => {})
     await userEvent.click(grid)
-    const hint = canvas.getByText('登入後即可播放完整影片')
-    await expect(hint.closest('[aria-live="polite"]')).not.toBeNull()
-    await waitFor(() => expect(hint).not.toBeInTheDocument(), { timeout: 4000 })
-
     grid.focus()
     await userEvent.keyboard('{Enter}')
-    await expect(canvas.getByText('登入後即可播放完整影片')).toBeVisible()
+    await expect(alert.mock.calls).toEqual([
+      ['登入後即可播放完整影片'],
+      ['登入後即可播放完整影片'],
+    ])
+    alert.mockRestore()
   },
 }
 
