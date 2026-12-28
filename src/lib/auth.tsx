@@ -68,6 +68,7 @@ interface AuthState {
   user: CofactsUser | null
   isLoading: boolean
   login: (redirectTo?: string) => void
+  /** Rejects when the server didn't log out: the user is then still logged in. */
   logout: () => Promise<void>
 }
 
@@ -109,11 +110,9 @@ export function AuthProvider({
   }, [])
 
   const logout = useCallback(async () => {
-    try {
-      await callLogout()
-    } catch {
-      // best-effort: clear local state even if the network call fails
-    }
+    // Only the server can delete the HttpOnly cookie. If this fails, keep showing
+    // the user as logged in, because they are.
+    await callLogout()
     clearUserScopedCache(queryClient)
   }, [callLogout, queryClient])
 

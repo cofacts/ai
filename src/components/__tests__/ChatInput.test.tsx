@@ -36,3 +36,14 @@ describe('ChatInput drafts', () => {
     await vi.waitFor(() => expect(box().value).toBe('hello'))
   })
 })
+
+test('the Enter that confirms a word in an input method does not send', () => {
+  const onSend = vi.fn()
+  render(<ChatInput onSend={onSend} sessionId="ime" />)
+  fireEvent.change(box(), { target: { value: '這則訊' } })
+  // Safari: compositionend came first, so only keyCode 229 tells.
+  fireEvent.keyDown(box(), { key: 'Enter', keyCode: 229 })
+  expect(onSend).not.toHaveBeenCalled()
+  fireEvent.keyDown(box(), { key: 'Enter', keyCode: 13 })
+  expect(onSend).toHaveBeenCalledWith('這則訊', [])
+})

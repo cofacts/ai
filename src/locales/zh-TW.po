@@ -1816,6 +1816,10 @@ msgstr "依照格式撰寫好讀回應"
 msgid "You are encouraged to share the suspicious message to Cofacts chatbot, Cofacts chatbot would help you submit the misinformation to Cofacts fact-checking platform for receiving similar fact-check reports."
 msgstr "此時你可以把可疑訊息分享給我們的「真的假的」聊天機器人，我們的機器人會收錄新謠言到我們的網站平台，並比對有沒有類似的查核回應"
 
+#: src/routes/__root.tsx
+msgid "You are still logged in. Please try logging out again."
+msgstr "你還在登入狀態。請再登出一次。"
+
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "You can help others troubled by fake news by supplementing checking materials, voting good to evaluate responses and showing your support for efforts in tackling misinformation."
 msgstr "有其他為謠言困擾的人留下謠言破解的提示，按讚補充你就能幫助人。"

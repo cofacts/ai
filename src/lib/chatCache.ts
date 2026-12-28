@@ -494,6 +494,17 @@ export function connectSessionEvents(
   }
 }
 
+interface FeedConnection {
+  /** No run frame has come on this connection yet. */
+  fresh: boolean
+  /**
+   * This window's send that the server had already accepted (202) when the
+   * connection opened. The server holds the run before it answers 202, so
+   * "not running" on this connection means that send's run is over.
+   */
+  acceptedSendId?: string
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 async function runFeed(
@@ -512,7 +523,12 @@ async function runFeed(
     const since = state?.historyEvents.at(-1)?.id
     // Per connection: the first run frame starts the replay of the run in
     // progress, which replaces what this window had for it.
-    const conn = { fresh: true }
+    const conn: FeedConnection = {
+      fresh: true,
+      acceptedSendId: pendingSends.has(sessionId)
+        ? undefined
+        : state?.live?.sendId,
+    }
     try {
       const response = await fetch(
         `/api/runs/${encodeURIComponent(sessionId)}/events` +
@@ -586,7 +602,7 @@ function applyFrame(
   queryClient: QueryClient,
   sessionId: string,
   frame: SseFrame,
-  conn: { fresh: boolean },
+  conn: FeedConnection,
 ) {
   switch (frame.type) {
     case 'synced': {
@@ -602,16 +618,19 @@ function applyFrame(
       }
       // Nothing running: drop what this window still had as live (a run that
       // ended while it was disconnected), unless its own send is on the way
-      // or was just accepted (its `started` hasn't come yet).
+      // or was accepted after this connection opened (its `started` hasn't
+      // come yet).
       if (pendingSends.has(sessionId)) return
-      setChat(queryClient, sessionId, (prev) =>
-        prev.live?.sendId
-          ? prev
-          : {
-              ...rebuildChatState(prev, prev.historyEvents, null),
-              isStreaming: false,
-            },
-      )
+      setChat(queryClient, sessionId, (prev) => {
+        const { sendId, startedAt } = prev.live ?? {}
+        const ownNext =
+          !!sendId && startedAt === undefined && sendId !== conn.acceptedSendId
+        if (ownNext) return prev
+        return {
+          ...rebuildChatState(prev, prev.historyEvents, null),
+          isStreaming: false,
+        }
+      })
       return
     }
     case 'started': {

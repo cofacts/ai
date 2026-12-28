@@ -7,6 +7,7 @@ import { chatCacheKey } from '@/lib/chatCache'
 import { useSessions } from '@/hooks/useSessions'
 import { updateSessionTitle } from '@/lib/chatSessions.functions'
 import { handleAuthExpired, isAuthExpiredError } from '@/lib/authExpired'
+import { isInputMethodKey } from '@/lib/inputMethod'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 
 interface SidebarProps {
@@ -109,6 +110,8 @@ function SessionItem({ session, isActive, onClose }: SessionItemProps) {
               onChange={(e) => setEditTitle(e.target.value)}
               onBlur={handleSaveEdit}
               onKeyDown={(e) => {
+                // Enter and Escape also pick or cancel a word being typed.
+                if (isInputMethodKey(e.nativeEvent)) return
                 // Blur triggers onBlur → handleSaveEdit, avoiding double invocation
                 if (e.key === 'Enter') e.currentTarget.blur()
                 if (e.key === 'Escape') handleCancelEdit()

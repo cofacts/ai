@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBlocker } from '@tanstack/react-router'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { useChatDraft } from '@/lib/chatDraft'
+import { isInputMethodKey } from '@/lib/inputMethod'
 
 // Files Gemini can ingest. Attachments are uploaded inline (base64) and the
 // backend's SaveFilesAsArtifactsPlugin moves them to the artifact store, so we
@@ -178,7 +179,7 @@ export function ChatInput({
             if (
               e.key === 'Enter' &&
               !e.shiftKey &&
-              !e.nativeEvent.isComposing
+              !isInputMethodKey(e.nativeEvent)
             ) {
               e.preventDefault()
               handleSubmit()

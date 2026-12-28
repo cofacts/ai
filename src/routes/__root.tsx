@@ -9,6 +9,7 @@ import {
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { use } from 'react'
 import { I18nProvider } from '@lingui/react'
+import { useLingui } from '@lingui/react/macro'
 
 import appCss from '../styles/global.css?url'
 import type { QueryClient } from '@tanstack/react-query'
@@ -159,6 +160,7 @@ function RootComponent() {
  * auth and URL subscriptions out of RootComponent.
  */
 function RootNav() {
+  const { t } = useLingui()
   const { user, isLoading, login, logout } = useAuth()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   return (
@@ -166,7 +168,14 @@ function RootNav() {
       current={currentNavKey(pathname)}
       user={isLoading && !user ? undefined : user}
       onLogin={() => login()}
-      onLogout={() => void logout()}
+      onLogout={() => {
+        logout().catch((error: unknown) => {
+          console.error('Logout failed', error)
+          window.alert(
+            t`You are still logged in. Please try logging out again.`,
+          )
+        })
+      }}
     />
   )
 }
