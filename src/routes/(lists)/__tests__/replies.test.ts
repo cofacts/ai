@@ -182,22 +182,15 @@ describe('listReplies', () => {
     ])
   })
 
-  it('passes on the thumbnail of a video, or null before it has one, and stops after a short page', async () => {
-    const pending = node('b', { articleType: 'VIDEO' })
+  it('keeps thumbnails only for images, and stops after a short page', async () => {
     exec.mockResolvedValue({
       ListArticles: {
         totalCount: 2,
-        edges: [
-          node('a', { articleType: 'VIDEO' }),
-          { ...pending, node: { ...pending.node, attachmentUrl: null } },
-        ],
+        edges: [node('a', { articleType: 'VIDEO' })],
       },
     })
     const page = await listReplies({ data: { search: {} } })
-    expect(page.items.map((i) => i.thumbnailUrl)).toEqual([
-      'https://example.com/a.jpg',
-      null,
-    ])
+    expect(page.items[0]?.thumbnailUrl).toBeNull()
     expect(page.nextCursor).toBeUndefined()
   })
 

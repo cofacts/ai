@@ -164,20 +164,6 @@ export const Video: Story = {
 }
 
 /**
- * Not in Penpot: a video with a thumbnail. The link's name says it's a video, since neither the
- * frame nor the transcript does.
- */
-export const VideoWithThumbnail: Story = {
-  tags: ['not-in-penpot'],
-  args: { articleType: 'VIDEO' },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(canvas.getByRole('link')).toHaveAccessibleName(/影片訊息/)
-    await expect(canvas.queryByText('無法預覽')).toBeNull()
-  },
-}
-
-/**
  * Not in Penpot: a video without a transcript. A muted line says what the message is, and
  * names the link in place of the text.
  */

@@ -171,8 +171,10 @@ export const listUserReplies = createServerFn({ method: 'GET' })
         articleType: node.articleType,
         createdAt: node.createdAt ?? '',
         replyRequestCount: node.replyRequestCount ?? 0,
-        // A JPEG for IMAGE and VIDEO. Null for AUDIO, and for a VIDEO without one yet.
-        thumbnailUrl: node.attachmentUrl ?? null,
+        // Only IMAGE: for VIDEO it is still the whole video until rumors-api#326, and AUDIO
+        // has none.
+        thumbnailUrl:
+          node.articleType === 'IMAGE' ? (node.attachmentUrl ?? null) : null,
         replies: node.articleReplies.flatMap(
           ({ reply, user, ...articleReply }) =>
             reply && user
@@ -301,7 +303,10 @@ export const listUserComments = createServerFn({ method: 'GET' })
           createdAt: article.createdAt ?? '',
           replyRequestCount: article.replyRequestCount ?? 0,
           replyCount: article.replyCount,
-          thumbnailUrl: article.attachmentUrl ?? null,
+          thumbnailUrl:
+            article.articleType === 'IMAGE'
+              ? (article.attachmentUrl ?? null)
+              : null,
         },
       })),
       nextCursor:
