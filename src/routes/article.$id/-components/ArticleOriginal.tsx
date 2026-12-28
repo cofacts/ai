@@ -1,3 +1,7 @@
+import { useState } from 'react'
+
+import { VideoPreviewGrid } from './VideoPreviewGrid'
+import type { VideoPreviewGridProps } from './VideoPreviewGrid'
 import type { Hyperlink } from '@/components/HyperlinkPreview'
 import type { ArticleTypeEnum } from '@/server/gql/graphql'
 
@@ -10,10 +14,17 @@ import { formatDate, formatDateTime } from '@/lib/timeAgo'
 export type ArticleOriginalProps = {
   text: string | null | undefined
   articleType: ArticleTypeEnum
-  /** Downsized image (PREVIEW); null for other types. */
+  /**
+   * PREVIEW: the downsized image, or a video's sprite sheet of 12 frames (null when it has none
+   * yet). See `videoVariants` for when rumors-api has video variants switched off.
+   */
   attachmentUrl?: string | null
+  /** THUMBNAIL: one frame of a video, the player's poster. */
+  thumbnailUrl?: string | null
   /** The original file. rumors-api gives it to logged-in website users only. */
   originalAttachmentUrl?: string | null
+  /** The size of the image or video; a video's frames are laid out by it. */
+  attachmentMetadata?: VideoPreviewGridProps['videoSize']
   /** rumors-api's previews of the URLs in a text message. */
   hyperlinks?: ReadonlyArray<Hyperlink> | null
   replyRequestCount?: number | null
@@ -27,14 +38,16 @@ export type ArticleOriginalProps = {
  * message shows its text with links, and a preview card of each link (Penpot
  * Content/LinkCard); an image shows the preview, linked to the
  * original for logged-in users; a video or audio plays the original, which only
- * logged-in users get. The transcript of a media message is the Transcript's job
- * (#184 PR 9), as on rumors-site.
+ * logged-in users get. A video's 12 frames show to everyone. The transcript of a
+ * media message is the Transcript's job (#184 PR 9), as on rumors-site.
  */
 export function ArticleOriginal({
   text,
   articleType,
   attachmentUrl,
+  thumbnailUrl,
   originalAttachmentUrl,
+  attachmentMetadata,
   hyperlinks,
   replyRequestCount,
   createdAt,
@@ -64,7 +77,9 @@ export function ArticleOriginal({
         text={text}
         articleType={articleType}
         attachmentUrl={attachmentUrl}
+        thumbnailUrl={thumbnailUrl}
         originalAttachmentUrl={originalAttachmentUrl}
+        attachmentMetadata={attachmentMetadata}
         hyperlinks={hyperlinks}
         onLogin={onLogin}
       />
@@ -76,7 +91,9 @@ export function ArticleBody({
   text,
   articleType,
   attachmentUrl,
+  thumbnailUrl,
   originalAttachmentUrl,
+  attachmentMetadata,
   hyperlinks,
   onLogin,
 }: Pick<
@@ -84,7 +101,9 @@ export function ArticleBody({
   | 'text'
   | 'articleType'
   | 'attachmentUrl'
+  | 'thumbnailUrl'
   | 'originalAttachmentUrl'
+  | 'attachmentMetadata'
   | 'hyperlinks'
   | 'onLogin'
 >) {
@@ -113,16 +132,13 @@ export function ArticleBody({
       )
     }
     case 'VIDEO':
-      return originalAttachmentUrl ? (
-        <video
-          src={originalAttachmentUrl}
-          controls
-          preload="metadata"
-          aria-label="訊息中的影片"
-          className="max-h-[480px] max-w-full rounded-radius-5"
+      return (
+        <VideoBody
+          {...videoVariants(attachmentUrl, thumbnailUrl)}
+          originalAttachmentUrl={originalAttachmentUrl}
+          videoSize={attachmentMetadata}
+          onLogin={onLogin}
         />
-      ) : (
-        <LoginNotice onLogin={onLogin}>登入後查看影片內容</LoginNotice>
       )
     case 'AUDIO':
       return originalAttachmentUrl ? (
@@ -171,6 +187,67 @@ export function ArticleBody({
         </>
       )
   }
+}
+
+/**
+ * While rumors-api's VIDEO_VARIANTS_ENABLED is off, a video's PREVIEW and THUMBNAIL are both its
+ * original file, which is no image. So two URLs with the same path (a signed URL's query can
+ * differ) are no variants. Don't compare with the original's URL instead: after a logout the page
+ * drops that one, while the cached PREVIEW is still the original file.
+ */
+function videoVariants(
+  previewUrl: string | null | undefined,
+  thumbnailUrl: string | null | undefined,
+) {
+  const path = (url: string) => url.split('?')[0]
+  if (previewUrl && thumbnailUrl && path(previewUrl) === path(thumbnailUrl))
+    return { previewUrl: null, thumbnailUrl: null }
+  return { previewUrl: previewUrl ?? null, thumbnailUrl: thumbnailUrl ?? null }
+}
+
+/** The player for logged-in users, and under it the video's 12 frames, which everyone gets. */
+function VideoBody({
+  previewUrl,
+  thumbnailUrl,
+  originalAttachmentUrl,
+  videoSize,
+  onLogin,
+}: {
+  previewUrl: string | null
+  thumbnailUrl: string | null
+  originalAttachmentUrl: string | null | undefined
+  videoSize: VideoPreviewGridProps['videoSize']
+  onLogin: () => void
+}) {
+  // The URL that failed to load, so a new URL gets its own try.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const shownPreview = previewUrl !== failedUrl ? previewUrl : null
+
+  if (!originalAttachmentUrl && !shownPreview)
+    return <LoginNotice onLogin={onLogin}>登入後查看影片內容</LoginNotice>
+  return (
+    <div className="flex flex-col gap-spacing-16">
+      {originalAttachmentUrl && (
+        <video
+          src={originalAttachmentUrl}
+          controls
+          poster={thumbnailUrl ?? undefined}
+          // With a poster there is something to see, so the file loads only when played.
+          preload={thumbnailUrl ? 'none' : 'metadata'}
+          aria-label="訊息中的影片"
+          className="max-h-[480px] max-w-full rounded-radius-5"
+        />
+      )}
+      {shownPreview && (
+        <VideoPreviewGrid
+          previewUrl={shownPreview}
+          videoSize={videoSize}
+          onError={() => setFailedUrl(shownPreview)}
+          loginHint={!originalAttachmentUrl}
+        />
+      )}
+    </div>
+  )
 }
 
 function EmptyNote({ children }: { children: string }) {

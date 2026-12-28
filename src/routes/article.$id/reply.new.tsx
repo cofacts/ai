@@ -47,6 +47,12 @@ const getArticleToReply = createServerFn({ method: 'GET' })
             text
             articleType
             attachmentUrl(variant: PREVIEW)
+            thumbnailUrl: attachmentUrl(variant: THUMBNAIL)
+            # Null until rumors-api has read the file. A video is measured as displayed.
+            attachmentMetadata {
+              width
+              height
+            }
             # Only for logged-in website users; null otherwise.
             originalAttachmentUrl: attachmentUrl(variant: ORIGINAL)
             hyperlinks {
@@ -186,8 +192,10 @@ function NewReplyPage() {
           text={article.text}
           articleType={article.articleType}
           attachmentUrl={article.attachmentUrl}
+          thumbnailUrl={article.thumbnailUrl}
           // The query stays cached for a while after logout.
           originalAttachmentUrl={user ? article.originalAttachmentUrl : null}
+          attachmentMetadata={article.attachmentMetadata}
           hyperlinks={article.hyperlinks?.flatMap((link) =>
             link?.url ? [{ ...link, url: link.url }] : [],
           )}
