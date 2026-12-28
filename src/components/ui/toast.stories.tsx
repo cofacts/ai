@@ -95,7 +95,8 @@ function AddAll() {
       variant="outline"
       onClick={() => {
         // The newest toast comes first, so add them from the last one.
-        for (const item of [...TYPES].reverse()) add({ ...item, timeout: 0 })
+        for (const item of [...TYPES].reverse())
+          add({ ...item, id: undefined, timeout: 0 })
       }}
     >
       顯示全部類型
@@ -208,7 +209,7 @@ export const Stacked: Story = {
       label="顯示三則"
       onShow={(toast) => {
         for (const item of TYPES.slice(1, 4).reverse())
-          toast.add({ ...item, timeout: 0 })
+          toast.add({ ...item, id: undefined, timeout: 0 })
       }}
     />
   ),
@@ -225,6 +226,16 @@ export const Stacked: Story = {
     await userEvent.hover(newest)
     const close = await within(region).findAllByRole('button', { name: '關閉' })
     await expect(close).toHaveLength(3)
+
+    // Three more push the first three out; the new ones have to be visible.
+    await userEvent.click(canvas.getByRole('button', { name: '顯示三則' }))
+    await waitFor(() =>
+      expect(
+        within(region)
+          .getAllByRole('dialog')
+          .filter((card) => !card.hasAttribute('data-limited')),
+      ).toHaveLength(3),
+    )
   },
 }
 
