@@ -240,6 +240,7 @@ msgid "Clear"
 msgstr "清除"
 
 #: src/components/DialogCloseButton.tsx
+#: src/components/ui/toast.tsx
 #: src/routes/(guide)/-components/QACard.tsx
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Close"
@@ -1036,6 +1037,10 @@ msgstr "注意：這裡不是討論區！請針對上面的「可疑訊息」撰
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Nothing to verify"
 msgstr "無查證需要"
+
+#: src/components/ui/toast.tsx
+msgid "Notifications"
+msgstr "通知"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Now start to defeat rumors. The website of enriched information is waiting for you"

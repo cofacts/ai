@@ -15,6 +15,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { SiteNavProps } from '@/components/SiteNav'
 import { NAV_LINKS, SiteNav } from '@/components/SiteNav'
 import { SiteFooter } from '@/components/SiteFooter'
+import { Toaster } from '@/components/ui/toast'
 import { AuthProvider, useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import { getCurrentUserServerFn } from '@/server/me.functions'
@@ -101,6 +102,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           <AuthProvider serverLoadedUser={serverLoadedUser}>
             {children}
           </AuthProvider>
+          <Toaster />
         </I18nProvider>
         <ReactQueryDevtools />
         <Scripts />
