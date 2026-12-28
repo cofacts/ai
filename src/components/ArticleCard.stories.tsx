@@ -96,7 +96,7 @@ export const Text: Story = {
 // ── Not in Penpot ──
 
 /**
- * Not in Penpot: a video. There is no thumbnail for video yet, so a placeholder saying
+ * Not in Penpot: a video whose thumbnail is not generated yet, so a placeholder saying
  * 無法預覽 takes the image's place. The text beside it is the AI transcript rumors-api writes
  * when the message comes in.
  */
@@ -128,7 +128,7 @@ export const VideoWithoutText: Story = {
 }
 
 /**
- * Not in Penpot: a video whose thumbnail rumors-api#326 has produced. The JPEG frame takes the
+ * Not in Penpot: a video with a thumbnail. The JPEG frame takes the
  * image's place, cropped the same way, with a video mark in the corner. It's a mark, not a play
  * button, since the list can't play the video.
  */

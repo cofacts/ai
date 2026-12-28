@@ -73,12 +73,6 @@ const readSearch = (input: unknown) => {
   }
 }
 
-/** An IMAGE's thumbnail. VIDEO's is still the whole video until rumors-api#326; AUDIO has none. */
-const thumbnail = (node: {
-  articleType: string
-  attachmentUrl?: string | null
-}) => (node.articleType === 'IMAGE' ? (node.attachmentUrl ?? null) : null)
-
 export const searchMessages = createServerFn({ method: 'GET' })
   .validator(readSearch)
   .handler(async ({ data: { search, after } }) => {
@@ -131,7 +125,8 @@ export const searchMessages = createServerFn({ method: 'GET' })
         createdAt: node.createdAt ?? '',
         replyCount: node.replyCount,
         replyRequestCount: node.replyRequestCount ?? 0,
-        thumbnailUrl: thumbnail(node),
+        // A JPEG for IMAGE and VIDEO. Null for AUDIO, and for a VIDEO without one yet.
+        thumbnailUrl: node.attachmentUrl ?? null,
       })),
       // A short page is the last one.
       nextCursor:
@@ -224,7 +219,7 @@ export const searchReplies = createServerFn({ method: 'GET' })
             articleType: article.articleType,
             createdAt: article.createdAt ?? '',
             replyRequestCount: article.replyRequestCount ?? 0,
-            thumbnailUrl: thumbnail(article),
+            thumbnailUrl: article.attachmentUrl ?? null,
             replies: [
               {
                 id: reply.id,
