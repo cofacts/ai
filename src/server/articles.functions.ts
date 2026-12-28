@@ -23,8 +23,8 @@ interface GetArticleAttachmentVariables {
 
 // Hand-typed document rather than the codegen `graphql()` helper: this single
 // query needs no schema regeneration, and cofactsExec only requires a printable
-// TypedDocumentNode. variant: ORIGINAL returns the full-size media (not the
-// PREVIEW the agent fetches) as a freshly signed, short-lived HTTPS URL.
+// TypedDocumentNode. variant: ORIGINAL returns the full-size media (the agent
+// fetches an image's PREVIEW) as a freshly signed, short-lived HTTPS URL.
 const GetArticleAttachmentDocument = parse(`
   query GetArticleAttachment($id: String!) {
     GetArticle(id: $id) {

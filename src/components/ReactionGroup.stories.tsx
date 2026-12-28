@@ -104,6 +104,32 @@ export const Report: Story = {
   },
 }
 
+/**
+ * Type = report on something other than a reply, here a 網友補充: `item` names it in the
+ * group's and the flag's accessible names.
+ */
+export const ReportComment: Story = {
+  args: { type: 'report', item: 'comment' },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.getByRole('group', { name: '評價這則補充' }),
+    ).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: '檢舉這則補充' }))
+    await expect(args.onReport).toHaveBeenCalled()
+  },
+}
+
+/** Type = report without `onReport`, e.g. one's own item or a logged-out visitor: no flag. */
+export const ReportUnavailable: Story = {
+  args: { type: 'report', onReport: undefined },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).queryByRole('button', { name: /檢舉/ }),
+    ).not.toBeInTheDocument()
+  },
+}
+
 /** Votes disabled (R5: default look at 50% opacity, `disabled`). */
 export const VoteDisabled: Story = {
   args: { voteDisabled: true },
@@ -118,5 +144,46 @@ export const VoteDisabled: Story = {
     // Only the votes are disabled: 看理由 still works.
     await userEvent.click(canvas.getByRole('button', { name: '看理由' }))
     await expect(args.onShowReasons).toHaveBeenCalled()
+  },
+}
+
+/**
+ * Votes only (`type="none"`) with other names: the category votes in CategoryDialog, 同意 /
+ * 不同意. The look is the same; only the accessible names change.
+ */
+export const CategoryVotes: Story = {
+  tags: ['not-in-penpot'],
+  args: {
+    type: 'none',
+    labels: {
+      group: '你是否同意「保健秘訣、食品安全」',
+      positive: '同意',
+      negative: '不同意',
+    },
+    positiveCount: 2,
+    negativeCount: 1,
+    ownVote: 'UPVOTE',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.getByRole('group', { name: '你是否同意「保健秘訣、食品安全」' }),
+    ).toBeInTheDocument()
+    await expect(
+      canvas.getByRole('button', { name: '同意 2' }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    await expect(canvas.queryByRole('button', { name: '看理由' })).toBeNull()
+  },
+}
+
+/** Read only: no votes and no reasons to show, as on a list that does not take votes yet. */
+export const ReadOnly: Story = {
+  args: { voteDisabled: true, onShowReasons: undefined },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.getByRole('button', { name: '有幫助 100' }),
+    ).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: '看理由' })).toBeDisabled()
   },
 }

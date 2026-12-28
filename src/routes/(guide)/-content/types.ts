@@ -1,11 +1,16 @@
+import type { MessageDescriptor } from '@lingui/core'
+
 export type TutorialStepContent =
-  | { type: 'text'; data: string }
+  | { type: 'text'; data: MessageDescriptor }
   | { type: 'image'; data: string }
   | { type: 'link'; data: string }
 
 export type TutorialArticle = {
-  title: string
-  subTitle: string
-  content?: string
-  subContent?: Array<{ title: string; content?: Array<TutorialStepContent> }>
+  title: MessageDescriptor
+  subTitle: MessageDescriptor
+  content?: MessageDescriptor
+  subContent?: Array<{
+    title: MessageDescriptor
+    content?: Array<TutorialStepContent>
+  }>
 }

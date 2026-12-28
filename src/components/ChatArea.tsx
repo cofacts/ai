@@ -10,7 +10,9 @@ import { draftButtonsByMessage } from '@/lib/factCheckDraft'
 interface ChatAreaProps {
   messages: Array<ChatMessage>
   isStreaming: boolean
-  onSendMessage: (text: string, files: Array<File>) => void
+  /** Stop was pressed and the run hasn't ended yet. */
+  isStopping?: boolean
+  onSendMessage: (text: string, files: Array<File>) => void | Promise<boolean>
   onStop?: () => void
   sessionId?: string
   focusedToolCallId?: string | null
@@ -25,6 +27,7 @@ interface ChatAreaProps {
 export function ChatArea({
   messages,
   isStreaming,
+  isStopping,
   onSendMessage,
   onStop,
   sessionId,
@@ -119,6 +122,7 @@ export function ChatArea({
         onSend={onSendMessage}
         onStop={onStop}
         isStreaming={isStreaming}
+        isStopping={isStopping}
         key={sessionId} // Reset input when session changes
         sessionId={sessionId}
       />

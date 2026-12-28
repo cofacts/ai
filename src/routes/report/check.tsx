@@ -38,7 +38,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import stringSimilarity from 'string-similarity'
 
 import { ReportShell } from './-components/ReportShell'
-import { REASON_DRAFT, URL_DRAFT } from './-lib'
+import { REASON_DRAFT, URL_DRAFT, loadReportMeta } from './-lib'
 import type { HistoryState } from '@tanstack/react-router'
 import type {
   CreateArticleReportMutationVariables,
@@ -293,7 +293,8 @@ export const Route = createFileRoute('/report/check')({
     }
   },
   component: ReportCheckPage,
-  head: () => ({ meta: [{ title: '回報可疑訊息 — Cofacts.ai' }] }),
+  loader: loadReportMeta,
+  head: ({ loaderData }) => ({ meta: loaderData?.meta }),
 })
 
 function ReportCheckPage() {

@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { ADK_APP_NAME, adkClient } from './adkClient'
 import { handleAdkError, handleAdkResponseError } from './adk-errors'
 import { resolveAdkUserIdOrThrow } from '@/server/adkUser'
+import { runBus } from '@/server/runs/index.server'
 
 const SESSION_TITLE_KEY = 'title'
 
@@ -58,26 +59,6 @@ export const listSessions = createServerFn({ method: 'GET' }).handler(
   },
 )
 
-export const getSession = createServerFn({ method: 'GET' })
-  .validator((sessionId: string) => sessionId)
-  .handler(async ({ data: sessionId }) => {
-    const userId = await resolveAdkUserIdOrThrow()
-    const { data, error } = await adkClient.GET(
-      '/apps/{app_name}/users/{user_id}/sessions/{session_id}',
-      {
-        params: {
-          path: {
-            app_name: ADK_APP_NAME,
-            user_id: userId,
-            session_id: sessionId,
-          },
-        },
-      },
-    )
-    if (error) handleAdkError(error)
-    return data
-  })
-
 interface CreateSessionInput {
   sessionId: string
   name?: string
@@ -124,23 +105,15 @@ export const updateSessionTitle = createServerFn({ method: 'POST' })
   .validator((input: UpdateSessionInput) => input)
   .handler(async ({ data: { sessionId, title } }) => {
     const userId = await resolveAdkUserIdOrThrow()
-    const { data, error } = await adkClient.PATCH(
-      '/apps/{app_name}/users/{user_id}/sessions/{session_id}',
-      {
-        params: {
-          path: {
-            app_name: ADK_APP_NAME,
-            user_id: userId,
-            session_id: sessionId,
-          },
-        },
-        body: {
-          stateDelta: { [SESSION_TITLE_KEY]: title },
-        },
-      },
-    )
-    if (error) handleAdkError(error)
-    return data
+    // Writing session state while a run is going makes the run's next write
+    // fail with StaleSessionError, killing it: a rename is refused instead.
+    const bus = await runBus()
+    const busy = await bus.writeState(userId, sessionId, {
+      [SESSION_TITLE_KEY]: title,
+    })
+    return busy
+      ? { ok: false as const, reason: 'busy' as const }
+      : { ok: true as const }
   })
 
 /**
@@ -184,22 +157,12 @@ export const markSessionOpened = createServerFn({ method: 'POST' })
   .validator((sessionId: string) => sessionId)
   .handler(async ({ data: sessionId }) => {
     const userId = await resolveAdkUserIdOrThrow()
-    const { error } = await adkClient.PATCH(
-      '/apps/{app_name}/users/{user_id}/sessions/{session_id}',
-      {
-        params: {
-          path: {
-            app_name: ADK_APP_NAME,
-            user_id: userId,
-            session_id: sessionId,
-          },
-        },
-        // Store as seconds (Date.now()/1000) to match Python's time.time() for comparison.
-        body: {
-          stateDelta: { [SESSION_LAST_OPENED_KEY]: Date.now() / 1000 },
-        },
-      },
-    )
-    if (error) handleAdkError(error)
-    return { ok: true }
+    const opened = { [SESSION_LAST_OPENED_KEY]: Date.now() / 1000 }
+    // Skipped while a run holds the session ({deferred: true}); the session
+    // page calls again once the run ends.
+    const bus = await runBus()
+    return {
+      ok: true,
+      deferred: await bus.writeState(userId, sessionId, opened),
+    }
   })

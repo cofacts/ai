@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { deleteCookie, getCookie } from '@tanstack/react-start/server'
 import { cofactsExec } from '../cofacts.server'
+import { AUTH_EXPIRED_MESSAGE } from '@/lib/authExpired'
 import { getApiBase } from '@/server/api-base'
 import { graphql } from '@/server/gql'
 
@@ -177,6 +178,67 @@ describe('cofactsExec', () => {
     await expect(cofactsExec(TestQuery)).rejects.toThrow(/500/)
     expect(fn).toHaveBeenCalledTimes(1)
     expect(deleteCookie).not.toHaveBeenCalled()
+  })
+
+  // What rumors-api answers when a write runs without a logged-in user.
+  const LOGIN_REQUIRED = {
+    errors: [
+      {
+        message: 'userId is not set via query string.',
+        extensions: { code: 'INTERNAL_SERVER_ERROR' },
+        authError: true,
+      },
+    ],
+    data: { CreateOrUpdateArticleReplyFeedback: null },
+  }
+
+  test('throws AUTH_EXPIRED when rumors-api says the operation needs a login', async () => {
+    mockFetchOnce({ jsonValue: LOGIN_REQUIRED })
+    await expect(cofactsExec(TestQuery)).rejects.toThrow(
+      new Error(AUTH_EXPIRED_MESSAGE),
+    )
+  })
+
+  test('throws AUTH_EXPIRED when a rejected token leaves the retry without a login', async () => {
+    mockedGetCookie.mockReturnValue('expired-jwt')
+    const reply = (status: number, json: unknown) =>
+      ({
+        ok: status < 400,
+        status,
+        json: () => Promise.resolve(json),
+      }) as unknown as Response
+    const fn = vi
+      .fn()
+      .mockResolvedValueOnce(
+        reply(500, {
+          errors: [
+            {
+              message:
+                'Context creation failed: Invalid or expired Bearer token',
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(reply(200, LOGIN_REQUIRED))
+    vi.stubGlobal('fetch', fn)
+
+    await expect(cofactsExec(TestQuery)).rejects.toThrow(
+      new Error(AUTH_EXPIRED_MESSAGE),
+    )
+    expect(fn).toHaveBeenCalledTimes(2)
+    expect(deleteCookie).toHaveBeenCalled()
+  })
+
+  test('throws other GraphQL errors unchanged, even with authError false', async () => {
+    mockFetchOnce({
+      jsonValue: {
+        errors: [{ message: 'Reply not found', authError: false }],
+        data: null,
+      },
+    })
+    await expect(cofactsExec(TestQuery)).rejects.toThrow(
+      new Error('Reply not found'),
+    )
   })
 
   test('forwards variables in the POST body', async () => {

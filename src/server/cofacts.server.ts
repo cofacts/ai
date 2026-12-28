@@ -10,6 +10,11 @@
 // Other failures (network, 5xx, rate limit) are not treated as a dead session. See
 // docs/decisions/20261101-ssr-rejected-session-token.md.
 //
+// An operation that needs a logged-in user (every write) fails with `authError: true` when it
+// runs without one: the session was gone before the request, or the retry above dropped it.
+// That is thrown as AUTH_EXPIRED, so the app clears the user and opens the login dialog
+// instead of showing a plain failure.
+//
 // On network error, non-2xx response, or GraphQL `errors` array, this throws.
 // Callers that want a soft-fail wrap the call in try/catch and handle null /
 // partial data themselves.
@@ -21,6 +26,7 @@ import { deleteCookie, getCookie } from '@tanstack/react-start/server'
 import { print } from 'graphql'
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 
+import { AUTH_EXPIRED_MESSAGE } from '@/lib/authExpired'
 import { getApiBase } from '@/server/api-base'
 import {
   SESSION_COOKIE_NAME,
@@ -29,7 +35,11 @@ import {
 
 interface GraphQLResponse<TResult> {
   data?: TResult | null
-  errors?: ReadonlyArray<{ message: string }>
+  errors?: ReadonlyArray<{
+    message: string
+    /** Set by rumors-api when the operation needs a logged-in user and there is none. */
+    authError?: boolean
+  }>
 }
 
 // Must match the message rumors-api throws when a Bearer token fails JWT verification:
@@ -75,6 +85,9 @@ export async function cofactsExec<TResult, TVariables>(
   }
 
   const result = (await res.json()) as GraphQLResponse<TResult>
+  if (result.errors?.some((e) => e.authError === true)) {
+    throw new Error(AUTH_EXPIRED_MESSAGE)
+  }
   if (result.errors && result.errors.length > 0) {
     throw new Error(
       result.errors[0]?.message ?? 'cofacts-api returned an error',

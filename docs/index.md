@@ -15,13 +15,14 @@ repeating them. See [`AGENTS.md`](../AGENTS.md) for how to keep both up to date.
 ```mermaid
 flowchart LR
     B[Browser · React UI] -->|HttpOnly cookie| BFF[BFF / SSR server · TanStack Start + Nitro]
-    BFF -->|openapi-fetch + /run_sse proxy · Bearer token| ADK[ADK agent backend · Python · Google ADK]
+    BFF -->|openapi-fetch + /run_sse · Bearer token| ADK[ADK agent backend · Python · Google ADK]
     BFF -->|GraphQL · Bearer token| API[(rumors-api)]
     ADK -->|GraphQL tools · Bearer token| API
     ADK --> GEM[Gemini + Claude · Vertex AI]
     ADK --> VIS[Google Vision]
     ADK -->|gRPC · internal only| UR[url-resolver]
     ADK --> LF[Langfuse]
+    BFF -->|run registry| R[(Redis)]
 ```
 
 1. **Frontend + BFF** — a TanStack Start (React / Vite / Nitro) app at the repo root
@@ -30,7 +31,8 @@ flowchart LR
    BFF proxies to the ADK backend and to `rumors-api`.
    → decision: [BFF auth](decisions/20260509-bff-auth-httponly-cookie.md).
 
-   It serves two entry points. `/` is the chat: a session with the multi-agent system below.
+   Besides the site's pages (`/` is the home page), it serves two entry points. **`/ai`** is the
+   chat: a session with the multi-agent system below.
    **`/report`** is a form that talks to `rumors-api` directly and never touches the agents —
    paste the link to a circulating message, see whether Cofacts already has it, add a +1 or file
    it, then open a chat about the resulting article if you want one.
@@ -72,7 +74,7 @@ invokes sub-agents wrapped as ADK `AgentTool`s (the writer cannot call built-in 
 | Agent                                        | Role                                                                                                                                                                     |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `ai_writer`                                  | Orchestrator. Triages, extracts claims, coordinates research + verification, drafts the reply. Runs on **Claude Haiku**; text-only.                                      |
-| `ai_investigator`                            | **Discovers** candidate sources via `google_search`.                                                                                                                     |
+| `ai_investigator`                            | **Discovers** candidate sources via `google_search`. Runs on **Gemini 4 Hydrogen**.                                                                                      |
 | `ai_verifier`                                | **Confirms** which source backs which claim, from page text pre-fetched via `url-resolver` plus `url_context`; the only agent that perceives **images / video / audio**. |
 | `ai_proofreader_{kmt,dpp,tpp,minor_parties}` | Role-play Taiwan political perspectives to test the reply's neutrality.                                                                                                  |
 
@@ -118,26 +120,30 @@ callback.
 
 ## Frontend design system
 
-The UI follows the Penpot file **Cofacts-2026** and the designer's accessibility guide. The
+The design lives in code: Storybook is the reference for components and the PR preview for
+pages, together with the designer's accessibility guide. New designs start as sketches (a Penpot
+board, a screenshot or another draft) attached to the issue or PR; the Penpot file
+**Cofacts-2026** holds the original drafts and is no longer kept in step. The
 `cofacts-frontend` skill (`.agents/skills/cofacts-frontend/`) holds the working rules: token →
-class mapping, Penpot MCP recipes, accessibility, file layout, and the data layer. This section
-is only the overview.
+class mapping, Penpot MCP recipes for reading sketches, accessibility, file layout, and the data
+layer. This section is only the overview.
 
-- **Tokens:** `design/tokens.json` (exported from Penpot) is the source. `pnpm tokens` generates
+- **Tokens:** `design/tokens.json` is the only source, edited directly. `pnpm tokens` generates
   `src/styles/tokens.css` (CSS variables + Tailwind `@theme`), `src/styles/tokens.generated.ts`
   (names for `cn()`'s tailwind-merge). Storybook's Tokens page reads `design/tokens.json` directly.
   CI runs `pnpm tokens:check`. Every color token is a Tailwind color named like the
-  Penpot token, so any color utility takes it (`bg-surface-raised`, `text-text-primary`); typography, spacing
+  token in `design/tokens.json`, so any color utility takes it (`bg-surface-raised`, `text-text-primary`); typography, spacing
   and radius keep their names too (`text-type-body-m`, `p-spacing-16`, `rounded-radius-5`);
   Tailwind's default palette, font sizes, radii and shadows are switched off.
 - **Themes:** each semantic token is `light-dark(light, dark)`; `color-scheme` follows
   `prefers-color-scheme` unless `<html data-theme>` forces one. Components never use `dark:`.
 - **Global CSS:** `src/styles/global.css` holds only site-wide rules (tokens, body base, the
   focus ring).
-- **Components:** `src/components/ui/` holds the Penpot Base components (Button, Badge,
+- **Components:** `src/components/ui/` holds the base UI components (Button, Badge,
   Toggle, Input, Checkbox, Switch, RadioGroup, Select); icons (`MaterialIcon`, `BrandIcon`,
   `StatusIcon`) are in `src/components/icons/`; shared Cofacts components such as
-  `FactCheckReplyTitle` live in `src/components/`. Each has a story with `parameters.penpot`.
+  `FactCheckReplyTitle` live in `src/components/`. Each has a story; older ones also link their
+  Penpot component with `parameters.penpot`.
 - **Data:** the browser never calls rumors-api; route files define server functions, and data
   flows through the TanStack Query cache (see the skill's `references/data-layer.md`).
   `src/routes/(lists)/articles.tsx` is the working example; `src/server/cofacts.server.ts`
@@ -151,17 +157,20 @@ is only the overview.
   → decision: [List page URL search params](decisions/20261125-list-page-url-search-params.md).
 - **UI language:** lingui, with English source text as the message id and gettext catalogs in
   `src/locales/` (en, zh-TW, ja), so rumors-site's translations carry over. The root route reads
-  the host (`en.cofacts.tw` → en, `ja.cofacts.tw` → ja, anything else → zh-TW), loads that
-  catalog before the first render, and sets `<html lang>`. Components translate with
+  the host (`en.cofacts.tw` → en, `ja.cofacts.tw` → ja, anything else → zh-TW; a staging host
+  takes a `dev-` prefix, so `dev-en.cofacts.ai` → en), loads that catalog before the first
+  render, and sets `<html lang>`. Components translate with
   `useLingui()` (see the skill's `references/i18n.md`). Why it is built this way:
   [`20261126-lingui-host-locale`](decisions/20261126-lingui-host-locale.md).
-- **Site shell:** `__root.tsx` renders the nav (`SiteNav`, and later the footer) around every
-  page, and the document scrolls with the nav stuck to the top. A route opts out of the nav or
+- **Site shell:** `__root.tsx` renders the nav (`SiteNav`) and the footer (`SiteFooter`)
+  around every page, and the document scrolls with the nav stuck to the top. A route opts out of the nav or
   footer with `staticData: { hideGlobalNav, hideGlobalFooter }`; `fillViewport` pins it to the
   viewport height (`h-dvh`) so it scrolls inside its own panels. The flags are independent. The
-  Cofacts AI layout `_ai` sets `fillViewport` and `hideGlobalFooter`: the chat scrolls inside its
-  side panels, so a footer below it could never be reached. `_ai` is pathless so the AI pages
-  stay at `/` and `/session/*` for now; Track 5 moves it to `routes/ai/` (`/ai/*`).
+  Cofacts AI layout `routes/ai.tsx` sets `fillViewport` and `hideGlobalFooter`: the chat scrolls inside its
+  side panels, so a footer below it could never be reached. The landing is at
+  `/ai` and the sessions at `/ai/session/*`; old `/session/*` URLs redirect there with a 301.
+- **User agreement:** `/terms` is built from `LEGAL.md` at build time (the `.md?html` import in
+  `vite.config.ts`). The text is zh-TW on every host.
 
 Design record: the kb doc
 [Phase 3 網站遷移與前端架構](https://github.com/cofacts/kb/blob/main/src/technical-design/cofacts.ai/Phase%203%20網站遷移與前端架構.md).
@@ -195,6 +204,21 @@ conclusion and the three steps of 「接下來需要你做的事」. The last ag
 proposed a passed draft carries a 「查核回應草稿」 button that opens that draft (decided in the
 frontend, `draftButtonsByMessage`), so the user never scrolls back to the tool call.
 
+## Background runs
+
+A turn keeps running after the browser leaves. ADK's `/run_sse` only advances while someone
+drains it and cancels the run when its connection closes, so the browser can't be the one
+draining. Instead `POST /api/runs/:sessionId/start` makes the BFF (`src/server/runs/`) open
+`/run_sse` in a task no browser request owns and append every event to a per-session Redis
+Stream. Each open session page keeps one feed, `GET /api/runs/:sessionId/events?since=<event id>`:
+ADK's stored events, then the run in progress replayed from Redis, then every run live as it is
+written, from this window or any other. Stop is `POST .../cancel`. ADK's server is unchanged; one
+plugin (`KeepPartialOnAbortPlugin`) keeps the answer text a stopped run had streamed (not its thoughts). Redis is
+required: the rumors-line-bot container on GCE, Redis Cloud on Cloud Run (`REDIS_URL`, read by
+the BFF); without it, or while it is down, the chat answers 503.
+→ decision, with sequence diagrams and the Redis keys:
+[background runs on Redis Streams](decisions/20261114-background-runs-redis-streams.md).
+
 ## Data & sessions
 
 ADK sessions are persisted with `DatabaseSessionService` — SQLite locally, PostgreSQL via the
@@ -211,6 +235,13 @@ Every model turn is traced to **Langfuse**; thumbs-up/down feedback is written b
 Langfuse scores (the secret key stays server-side, proxied through the BFF). Trace-driven
 debugging is the team's standard workflow — most decisions here cite the trace that exposed
 the problem.
+
+A second Langfuse project belongs to rumors-api, which writes the AI replies shown in
+`/article/:id`'s AI 自動分析. 👍 / 👎 on those replies are `user-feedback` scores on the
+reply's trace in that project, sent through the BFF with only its public key
+(`RUMORS_LANGFUSE_BASE_URL` / `RUMORS_LANGFUSE_PUBLIC_KEY`, the values rumors-site uses);
+without them the buttons are hidden.
+→ decision: [AI reply votes to rumors-api's Langfuse](decisions/20261211-ai-reply-votes-to-rumors-langfuse.md).
 
 ## Invariant
 

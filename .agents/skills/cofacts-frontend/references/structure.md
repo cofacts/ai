@@ -17,10 +17,9 @@ Non-component code those routes share (constants, small helpers) goes in one `-l
 them, e.g. `routes/report/-lib.ts`.
 A `-components/` folder serves the routes in its directory. **Never import another directory's
 `-components/`.** When a second place needs a component, move it to `src/components/` and give it
-a story and `parameters.penpot`.
-A component the app uses that has no Penpot design still gets a story: tag it `not-in-penpot` and
-say in `parameters.docs.description.component` where the app uses it, so the designer can find it
-and decide whether to keep it or add it to Penpot.
+a story. Say in `parameters.docs.description.component` where the app uses it, so the designer can
+find it. New stories get neither `parameters.penpot` nor the `not-in-penpot` tag; older stories
+keep theirs as history.
 
 **Site shell:** `__root.tsx` renders the nav and footer around every page; routes sit directly
 under `routes/` (no `_site` layout). Pages scroll the document (keep it that way: scroll
@@ -40,13 +39,12 @@ Colocate per component: `Foo.tsx`, `Foo.stories.tsx`, `Foo.module.css` (only whe
   keyframes, `::before` decoration, scroll-driven animation, third-party DOM. **No CSS-in-JS.**
 - `src/styles/global.css` holds only truly global rules (Tailwind import, tokens, body base,
   focus ring). Component styles never go there.
-- Variants with `class-variance-authority` (cva). Penpot's named variant properties map 1:1 to
-  cva `variants`.
+- Variants with `class-variance-authority` (cva).
 - Merge classes with `cn()` from `@/lib/utils`. It is configured with the token names
   (`twMergeTheme`); a plain `twMerge` would drop `text-type-body-m` when merged with `text-text-primary`.
 - Props: plain TypeScript types describing the fields a component needs. No GraphQL fragments.
   When a component should reuse a query's type, take a subtype of the codegen result type.
-- One responsive component replaces Penpot's desktop / `-Mobile` pairs.
+- One responsive component per UI element, never separate desktop and mobile components.
 - Icons live in `src/components/icons/`, as three components (all `aria-hidden`, colored by
   `currentColor`):
   - `MaterialIcon`: a Material Symbol (Rounded, the designer's settings) by name, `filled` for

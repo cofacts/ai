@@ -38,6 +38,87 @@ describe('clearUserScopedCache', () => {
     ).toBeUndefined()
   })
 
+  test('resets the message lists and /search, whose results depend on the session', () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
+    })
+    const search = { status: ['reported-by-me'] }
+    queryClient.setQueryData(['ListArticles', search], {
+      pages: [{ items: ['mine'] }],
+      pageParams: [undefined],
+    })
+    queryClient.setQueryData(['CountArticles', search], 3)
+    queryClient.setQueryData(['ListReplies', search], {
+      pages: [{ items: ['mine'] }],
+      pageParams: [undefined],
+    })
+    queryClient.setQueryData(['CountReplies', search], 3)
+    queryClient.setQueryData(['SearchMessages', search], {
+      pages: [{ items: ['mine'] }],
+      pageParams: [undefined],
+    })
+    queryClient.setQueryData(['SearchReplies', search], {
+      pages: [{ items: ['mine'] }],
+      pageParams: [undefined],
+    })
+    queryClient.setQueryData(['CountSearch', search], 3)
+
+    clearUserScopedCache(queryClient)
+
+    for (const key of [
+      'ListArticles',
+      'CountArticles',
+      'ListReplies',
+      'CountReplies',
+      'SearchMessages',
+      'SearchReplies',
+      'CountSearch',
+    ])
+      expect(queryClient.getQueryData([key, search])).toBeUndefined()
+  })
+
+  test('resets /reply/:id, which holds a hidden reply for a logged-in visitor', () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
+    })
+    queryClient.setQueryData(['GetReply', 'r1'], { text: 'hidden' })
+
+    clearUserScopedCache(queryClient)
+
+    expect(queryClient.getQueryData(['GetReply', 'r1'])).toBeUndefined()
+  })
+
+  test("resets each reply's votes, which hold the user's own vote", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
+    })
+    const queryKey = ['ArticleReplyVote', { articleId: 'a', replyId: 'r' }]
+    queryClient.setQueryData(queryKey, {
+      positiveCount: 1,
+      negativeCount: 0,
+      ownVote: 'UPVOTE',
+    })
+
+    clearUserScopedCache(queryClient)
+
+    expect(queryClient.getQueryData(queryKey)).toBeUndefined()
+  })
+
+  test("resets a user page's replies, which hold the user's own votes", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
+    })
+    const queryKey = ['ListUserReplies', 'u1', { tab: 'replies' }]
+    queryClient.setQueryData(queryKey, {
+      pages: [{ items: [{ replies: [{ ownVote: 'UPVOTE' }] }] }],
+      pageParams: [undefined],
+    })
+
+    clearUserScopedCache(queryClient)
+
+    expect(queryClient.getQueryData(queryKey)).toBeUndefined()
+  })
+
   test('leaves unrelated caches untouched', () => {
     const queryClient = new QueryClient()
     queryClient.setQueryData(['something-else'], { keep: true })

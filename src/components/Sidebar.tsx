@@ -73,12 +73,17 @@ function SessionItem({ session, isActive, onClose }: SessionItemProps) {
     }
 
     try {
-      await updateSessionTitle({
+      const result = await updateSessionTitle({
         data: {
           sessionId: session.id,
           title: trimmedTitle,
         },
       })
+      if (!result.ok) {
+        // A run started in another window; renaming now would kill it.
+        window.alert('對話還在執行中，請等回覆完成後再改名。')
+        return
+      }
       await queryClient.invalidateQueries({ queryKey: ['sessions'] })
     } catch (err) {
       if (isAuthExpiredError(err)) {
@@ -119,7 +124,7 @@ function SessionItem({ session, isActive, onClose }: SessionItemProps) {
         </div>
       ) : (
         <Link
-          to="/session/$sessionId"
+          to="/ai/session/$sessionId"
           params={{ sessionId: session.id }}
           onClick={onClose}
           className={`
@@ -189,7 +194,7 @@ export function Sidebar({ id, isOpen, onClose }: SidebarProps) {
         {/* New session button */}
         <div className="p-spacing-16">
           <Link
-            to="/"
+            to="/ai"
             onClick={onClose}
             className="w-full flex items-center justify-center gap-spacing-8 bg-surface-base hover:bg-surface-accent-subtle text-text-primary hover:text-text-on-accent py-[10px] px-spacing-16 rounded-radius-10 transition-colors border border-border-accent"
           >

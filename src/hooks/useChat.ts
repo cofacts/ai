@@ -1,15 +1,14 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ChatSessionState } from '@/lib/chatCache'
 import {
   INITIAL_CHAT_STATE,
-  abortControllers,
   chatCacheKey,
-  convertAdkSessionToChatState,
+  connectSessionEvents,
+  retryInterruptedTurn,
   sendChatMessage,
-  startChatStream,
+  stopRun,
 } from '@/lib/chatCache'
-import { getSession } from '@/lib/chatSessions.functions'
 import { readDraftEdit, readSubmittedReply } from '@/hooks/useDraftEdit'
 import {
   draftFieldsEqual,
@@ -29,28 +28,32 @@ export function useChat({ sessionId }: UseChatOptions) {
   const queryKey = chatCacheKey(sessionId)
 
   // Subscribe to the global store via TanStack Query
+  // The cache is filled by the session's live feed (below), or already by
+  // the landing page's send; the query only subscribes to it.
   const { data = INITIAL_CHAT_STATE, error: queryError } =
     useQuery<ChatSessionState>({
       queryKey,
-      // When cache is cold (direct navigation), fetch from ADK.
-      // If cache is populated (LandingPage -> Session), use it without refetch (staleTime: Infinity).
-      queryFn: async () => {
-        const session = await getSession({ data: sessionId })
-        return convertAdkSessionToChatState(session)
-      },
+      queryFn: () => INITIAL_CHAT_STATE,
       staleTime: Infinity,
       gcTime: Infinity,
       refetchOnWindowFocus: false,
       retry: false,
     })
 
+  // One live feed per session while anything shows it: the stored events,
+  // then every run as it happens, including ones started in other windows.
+  useEffect(() => {
+    if (!sessionId) return
+    return connectSessionEvents(queryClient, sessionId)
+  }, [queryClient, sessionId])
+
   // Combine query error with state error if needed
   const error =
     data.error || (queryError instanceof Error ? queryError.message : null)
 
   /**
-   * Send a new user message and start the SSE stream.
-   * This immediately updates the global cache.
+   * Send a new user message and start the run. Resolves to false when it
+   * wasn't sent (another window's run holds the session).
    *
    * If the user has unsent edits to the latest draft, they go along with the message so the AI
    * revises from the user's version (see `factCheckDraft.ts`). "Unsent" means different from
@@ -78,22 +81,14 @@ export function useChat({ sessionId }: UseChatOptions) {
           editedDraft = { draftId, fields: edit }
         }
       }
-      sendChatMessage(queryClient, sessionId, text, files, editedDraft)
+      return sendChatMessage(queryClient, sessionId, text, files, editedDraft)
     },
     [queryClient, sessionId],
   )
 
-  /**
-   * Resume an interrupted run by invocation ID.
-   */
-  const resumeRun = useCallback(
-    (invocationId: string) => {
-      startChatStream({
-        queryClient,
-        sessionId,
-        payload: { invocationId: invocationId },
-      })
-    },
+  /** Ask the last question again after an interrupted turn. */
+  const retry = useCallback(
+    () => retryInterruptedTurn(queryClient, sessionId),
     [queryClient, sessionId],
   )
 
@@ -101,8 +96,8 @@ export function useChat({ sessionId }: UseChatOptions) {
    * Stop generation for this session.
    */
   const stopGeneration = useCallback(() => {
-    abortControllers.get(sessionId)?.abort()
-  }, [sessionId])
+    void stopRun(queryClient, sessionId)
+  }, [queryClient, sessionId])
 
   const articles = useMemo(
     () => lookedUpArticles(data.toolInvocations),
@@ -112,13 +107,16 @@ export function useChat({ sessionId }: UseChatOptions) {
   return {
     messages: data.messages,
     isStreaming: data.isStreaming,
+    isStopping: data.stopping,
     error,
+    notice: data.notice,
+    interrupted: data.interrupted,
     toolInvocations: data.toolInvocations,
     lastReplyDraftId: data.lastReplyDraftId,
     sentDraftEdits: data.sentDraftEdits,
     articles,
     sendMessage,
-    resumeRun,
+    retry,
     stopGeneration,
   }
 }

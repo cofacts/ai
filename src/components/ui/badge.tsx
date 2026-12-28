@@ -34,7 +34,7 @@ function Badge({
       data-slot="badge"
       className={cn(
         'inline-flex shrink-0 items-center gap-spacing-8 rounded-full border border-transparent bg-surface-raised px-spacing-16 py-spacing-8 text-type-ui-m whitespace-nowrap text-text-primary',
-        'hover:bg-surface-selected data-pressed:border-border-strong',
+        'transition-colors hover:bg-surface-selected data-pressed:border-border-strong',
         'disabled:pointer-events-none disabled:opacity-50',
         icon !== undefined && 'gap-spacing-4',
         className,

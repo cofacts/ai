@@ -28,7 +28,7 @@ export type MediaType = (typeof MEDIA_TYPES)[number]
 export const ARTICLE_STATUSES = [
   'asked-once', // 僅一人回報 (ASKED_ONCE): reported by one person
   'asked-many', // 熱門回報 (ASKED_MANY_TIMES): reported two or more times
-  'no-reply', // 尚無回應 (NO_REPLY): no reply at all; not in Penpot yet
+  'no-reply', // 無人查核 (NO_REPLY): no reply at all; not in Penpot yet
   'replied-many', // 多份查核 (REPLIED_MANY_TIMES): three or more replies
   'no-useful-reply', // 尚無有效查核 (NO_USEFUL_REPLY_YET)
   'has-useful-reply', // 查核有效 (HAS_USEFUL_REPLY)

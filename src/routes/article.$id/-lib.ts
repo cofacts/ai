@@ -1,4 +1,4 @@
-import type { ReplyType } from '@/components/FactCheckReplyTitle'
+import { replyTypeText } from '@/lib/replyShare'
 
 // Shared by the article page and its -components: the section anchors of
 // /article/:id (Phase 3 design doc §2.4), so links into the page keep working.
@@ -32,13 +32,16 @@ export type QuickNavItem = {
  */
 export function getQuickNavItems({
   replyCount,
+  hasAiReply,
 }: {
   replyCount: number
+  /** AI 自動分析 is on the page only when rumors-api has an AI reply. */
+  hasAiReply: boolean
 }): Array<QuickNavItem> {
   return [
     { id: ARTICLE_SECTION_IDS.original, label: '原始訊息' },
     { id: ARTICLE_SECTION_IDS.replies, label: `查核回應 (${replyCount})` },
-    ...(replyCount === 0
+    ...(hasAiReply
       ? [{ id: ARTICLE_SECTION_IDS.aiAnalysis, label: 'AI 自動分析' }]
       : []),
     {
@@ -65,19 +68,59 @@ export function isCategoryDisputed({
   return (negativeFeedbackCount ?? 0) > (positiveFeedbackCount ?? 0)
 }
 
-/** Agree / disagree shares in whole percent, or null when nobody has voted. */
-export function categoryVoteShares({
-  positiveFeedbackCount,
-  negativeFeedbackCount,
-}: CategoryVotes): { agree: number; disagree: number } | null {
-  const agree = positiveFeedbackCount ?? 0
-  const disagree = negativeFeedbackCount ?? 0
-  const total = agree + disagree
-  if (total === 0) return null
+/**
+ * The replies the 查核回應 section lists, and those their authors deleted, which
+ * rumors-site keeps behind 「有 N 則回應被作者自行刪除」. A reply in neither
+ * NORMAL nor DELETED (e.g. BLOCKED) is not listed.
+ */
+export function splitArticleReplies<T extends { status?: string | null }>(
+  articleReplies: ReadonlyArray<T>,
+): { normal: Array<T>; deleted: Array<T> } {
   return {
-    agree: Math.floor((agree / total) * 100),
-    disagree: Math.floor((disagree / total) * 100),
+    normal: articleReplies.filter((reply) => reply.status === 'NORMAL'),
+    deleted: articleReplies.filter((reply) => reply.status === 'DELETED'),
   }
+}
+
+/**
+ * How long a 補充 must be before 送出 works, in characters (rumors-site's
+ * CreateReplyRequestForm), so it says more than 「這是假的」.
+ */
+export const MIN_REPLY_REQUEST_REASON_LENGTH = 80
+
+export type ReplyRequestSummary = {
+  reason?: string | null
+  positiveFeedbackCount?: number | null
+  negativeFeedbackCount?: number | null
+  user?: { id: string } | null
+}
+
+/**
+ * The 網友補充 the page lists, in rumors-api's order: only those with a reason.
+ * A logged-out visitor sees only those with more 有幫助 than 沒幫助, so spam
+ * and abuse that nobody vetted stay hidden from the public (rumors-site).
+ */
+export function visibleReplyRequests<T extends ReplyRequestSummary>(
+  replyRequests: ReadonlyArray<T | null> | null | undefined,
+  { loggedIn }: { loggedIn: boolean },
+): Array<T> {
+  return (replyRequests ?? []).filter(
+    (request): request is T =>
+      !!request?.reason?.trim() &&
+      (loggedIn ||
+        (request.positiveFeedbackCount ?? 0) -
+          (request.negativeFeedbackCount ?? 0) >
+          0),
+  )
+}
+
+/** The viewer's own 補充, which the form edits; undefined when logged out or without one. */
+export function findOwnReplyRequest<T extends ReplyRequestSummary>(
+  replyRequests: ReadonlyArray<T>,
+  userId: string | null | undefined,
+): T | undefined {
+  if (!userId) return undefined
+  return replyRequests.find((request) => request.user?.id === userId)
 }
 
 const SITE_NAME = 'Cofacts 真的假的'
@@ -143,16 +186,7 @@ export function getArticleHead({
   }
 }
 
-/**
- * The start of a message as one line, for <title> and descriptions: runs of
- * whitespace (an OCR'd image is many short lines) become one space, and it is
- * cut by character, so an emoji isn't split in half.
- */
-export function summarizeText(text: string | null | undefined, length: number) {
-  return Array.from((text ?? '').replace(/\s+/g, ' ').trim())
-    .slice(0, length)
-    .join('')
-}
+export { summarizeText } from '@/lib/summarizeText'
 
 export type OgReplyType = 'RUMOR' | 'NOT_RUMOR' | 'OPINIONATED' | 'NOT_ARTICLE'
 
@@ -195,18 +229,6 @@ export function ogReplyTypeCounts(
     .sort((a, b) => b.count - a.count) // stable: ties keep REPLY_TYPE_ORDER
 }
 
-/**
- * The card is drawn in zh-TW whatever the reader's language, so its wording
- * stays here instead of going through lingui. Wording from the a11y guide:
- * always 含有不實訊息, never 含有錯誤訊息.
- */
-const replyTypeText: Record<ReplyType, string> = {
-  RUMOR: '含有不實訊息',
-  NOT_RUMOR: '含有正確訊息',
-  OPINIONATED: '含有個人意見',
-  NOT_ARTICLE: '不在查證範圍',
-}
-
 /** One reply type's count as the card writes it: 「2 人認為含有不實訊息」. */
 export function replyTypeCountText({ type, count }: OgReplyTypeCount) {
   return `${count} 人認為${replyTypeText[type]}`
@@ -247,4 +269,71 @@ export function ogImageVersion({
     hash = Math.imul(hash, 0x01000193)
   }
   return (hash >>> 0).toString(36)
+}
+
+/** The full-page editor for a new reply to this message (reply.new.tsx). */
+export function newReplyHref(articleId: string) {
+  return `/article/${encodeURIComponent(articleId)}/reply/new`
+}
+
+/**
+ * Where 「與 Cofacts AI 討論」 goes: the AI fact-check page with this message
+ * (Track 5 of cofacts/ai#184 reads `?article=`).
+ */
+export function aiCheckHref(articleId: string) {
+  return `/ai?article=${encodeURIComponent(articleId)}`
+}
+
+type CooccurrenceArticle = { id: string }
+
+export type CooccurrenceGroup<TArticle extends CooccurrenceArticle> = {
+  /** The ids of the messages sent together, sorted and joined. */
+  key: string
+  /** The other messages of the group, without the current one. */
+  articles: Array<TArticle>
+  /** How many times this set of messages was sent together. */
+  count: number
+  /** When it was last sent together (ISO string). */
+  lastCooccurredAt: string
+}
+
+/**
+ * 訊息組合, as rumors-site's CooccurrenceSection groups it: cooccurrences of the
+ * same set of messages count as one group, most often sent first, then the most
+ * recent. A group that is only the current message is left out.
+ */
+export function groupCooccurrences<TArticle extends CooccurrenceArticle>(
+  cooccurrences: ReadonlyArray<{
+    createdAt: string
+    articles: ReadonlyArray<TArticle>
+  }>,
+  currentArticleId: string,
+): Array<CooccurrenceGroup<TArticle>> {
+  const groups = new Map<string, CooccurrenceGroup<TArticle>>()
+  for (const { createdAt, articles } of cooccurrences) {
+    const key = articles
+      .map(({ id }) => id)
+      .sort()
+      .join(',')
+    const group = groups.get(key)
+    if (group) {
+      group.count += 1
+      if (Date.parse(createdAt) > Date.parse(group.lastCooccurredAt))
+        group.lastCooccurredAt = createdAt
+    } else {
+      groups.set(key, {
+        key,
+        articles: articles.filter(({ id }) => id !== currentArticleId),
+        count: 1,
+        lastCooccurredAt: createdAt,
+      })
+    }
+  }
+  return [...groups.values()]
+    .filter((group) => group.articles.length > 0)
+    .sort(
+      (a, b) =>
+        b.count - a.count ||
+        Date.parse(b.lastCooccurredAt) - Date.parse(a.lastCooccurredAt),
+    )
 }

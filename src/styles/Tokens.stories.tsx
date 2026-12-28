@@ -2,7 +2,7 @@ import tokens from '../../design/tokens.json'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 /**
- * The design tokens from Penpot "Cofacts-2026" (design/tokens.json), drawn with the CSS variables
+ * The design tokens from design/tokens.json, drawn with the CSS variables
  * the app uses. Switch the Theme in the toolbar to check that colors flip between light and dark.
  */
 const meta = {

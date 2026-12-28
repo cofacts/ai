@@ -1,3 +1,5 @@
+import { expect, within } from 'storybook/test'
+
 import { UserAvatar } from './UserAvatar'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
@@ -37,6 +39,16 @@ export const OpenPeeps: Story = {
         flip: false,
       }),
     },
+  },
+}
+
+/** Not in Penpot. A user with no name: the picture is decorative, so it has no role or name. */
+export const OpenPeepsNoName: Story = {
+  tags: ['not-in-penpot'],
+  args: { user: { ...OpenPeeps.args.user, name: null } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.queryByRole('img')).not.toBeInTheDocument()
   },
 }
 

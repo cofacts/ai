@@ -32,3 +32,17 @@ export function createServerFn() {
   }
   return builder
 }
+
+/**
+ * `createMiddleware` for modules a tested route imports along the way (e.g.
+ * the run routes' middleware). The returned object is inert: these tests
+ * call server functions directly, so no request middleware runs.
+ */
+export function createMiddleware() {
+  const builder = {
+    middleware: () => builder,
+    server: () => builder,
+    client: () => builder,
+  }
+  return builder
+}

@@ -1,0 +1,56 @@
+/*
+ * The 12 frames of a sprite sheet (4 columns by 3 rows). The component sets --sheet and --ratio
+ * (the video's "width / height"). --frame-height is a frame's height in the sheet, as rumors-api
+ * makes it, so a frame is never enlarged.
+ */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(
+    var(--columns),
+    minmax(0, calc(var(--frame-height) * var(--ratio)))
+  );
+  gap: var(--spacing-spacing-8);
+  width: fit-content;
+}
+.landscape {
+  --columns: 2;
+  --frame-height: 180px;
+}
+/* A square one too, as in rumors-api. */
+.portrait {
+  --columns: 4;
+  --frame-height: 290px;
+}
+@media (width >= 640px) {
+  .grid {
+    gap: var(--spacing-spacing-12);
+  }
+  .landscape {
+    --columns: 4;
+  }
+  .portrait {
+    --columns: 6;
+  }
+}
+
+.frame {
+  aspect-ratio: var(--ratio);
+  border-radius: var(--radius-radius-5);
+  background-image: var(--sheet);
+  background-size: 400% 300%;
+}
+.frame:nth-child(4n + 2) {
+  background-position-x: calc(100% / 3);
+}
+.frame:nth-child(4n + 3) {
+  background-position-x: calc(200% / 3);
+}
+.frame:nth-child(4n) {
+  background-position-x: 100%;
+}
+.frame:nth-child(n + 5) {
+  background-position-y: 50%;
+}
+.frame:nth-child(n + 9) {
+  background-position-y: 100%;
+}
