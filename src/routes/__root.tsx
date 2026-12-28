@@ -99,10 +99,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <I18nProvider i18n={i18n}>
+          {/* Before the pages: it must subscribe before their mount effects can add a toast. */}
+          <Toaster />
           <AuthProvider serverLoadedUser={serverLoadedUser}>
             {children}
           </AuthProvider>
-          <Toaster />
         </I18nProvider>
         <ReactQueryDevtools />
         <Scripts />

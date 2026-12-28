@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { expect, fn, waitFor, within } from 'storybook/test'
 
 import { Button } from './button'
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from './dialog'
 import {
   Toast,
   ToastAction,
@@ -72,7 +73,7 @@ function InlineToasts() {
       key={item.id}
       toast={item}
       swipeDirection={[]}
-      className="static h-auto [transform:none]"
+      className="static h-auto [transform:none] data-expanded:h-auto data-expanded:[transform:none]"
     >
       <ToastContent className="data-behind:opacity-100">
         <ToastIcon type={item.type} />
@@ -121,6 +122,16 @@ export const Types: Story = {
     await userEvent.click(canvas.getByRole('button', { name: '顯示全部類型' }))
     for (const { title } of TYPES)
       await waitFor(() => expect(canvas.getByText(String(title))).toBeVisible())
+
+    // Hovering must not stack the cards.
+    const first = canvas.getByRole('dialog', { name: '已複製連結' })
+    const last = canvas.getByRole('dialog', { name: '正在送出…' })
+    await userEvent.hover(first)
+    await waitFor(() => expect(last).toHaveAttribute('data-expanded'))
+    await expect(last.getBoundingClientRect().top).toBeGreaterThan(
+      first.getBoundingClientRect().bottom,
+    )
+    await userEvent.unhover(first)
   },
 }
 
@@ -239,8 +250,49 @@ export const PromiseToast: Story = {
     await userEvent.click(canvas.getByRole('button', { name: '送出回報' }))
     await expect(await body.findByText('正在送出…')).toBeInTheDocument()
     await expect(
-      await body.findByText('已送出回報', undefined, { timeout: 3000 }),
+      await body.findByRole(
+        'dialog',
+        { name: '已送出回報' },
+        { timeout: 3000 },
+      ),
     ).toBeInTheDocument()
     await expect(body.queryByText('正在送出…')).not.toBeInTheDocument()
+  },
+}
+
+/** Over an open dialog, Esc closes the focused toast and leaves the dialog open. */
+export const OverDialog: Story = {
+  render: () => {
+    const manager = createToastManager()
+    return (
+      <div className="min-h-[280px]">
+        <Toaster toastManager={manager} />
+        <Dialog>
+          <DialogTrigger render={<Button variant="outline">開啟視窗</Button>} />
+          <DialogContent>
+            <DialogTitle>補充資訊</DialogTitle>
+            <Button
+              onClick={() =>
+                manager.add({ type: 'error', title: '沒有送出', timeout: 0 })
+              }
+            >
+              送出
+            </Button>
+          </DialogContent>
+        </Dialog>
+      </div>
+    )
+  },
+  play: async ({ canvas, userEvent }) => {
+    const body = within(document.body)
+    await userEvent.click(canvas.getByRole('button', { name: '開啟視窗' }))
+    await userEvent.click(await body.findByRole('button', { name: '送出' }))
+    const toastTitle = await body.findByText('沒有送出')
+    await userEvent.keyboard('{F6}')
+    await userEvent.tab()
+    await expect(toastTitle.closest('[data-slot="toast"]')).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(toastTitle).not.toBeInTheDocument())
+    await expect(body.getByText('補充資訊')).toBeVisible()
   },
 }

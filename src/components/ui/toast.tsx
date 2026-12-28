@@ -21,7 +21,11 @@ function ToastPortal({ ...props }: ToastPrimitive.Portal.Props) {
 }
 
 /** Bottom right, full width on mobile. Above dialogs and popovers (z-50). */
-function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
+function ToastViewport({
+  className,
+  onKeyDown,
+  ...props
+}: ToastPrimitive.Viewport.Props) {
   const { t } = useLingui()
   return (
     <ToastPrimitive.Viewport
@@ -31,6 +35,12 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
         'pointer-events-none fixed inset-x-spacing-16 bottom-spacing-16 z-60 mx-auto w-auto max-w-sm sm:left-auto sm:mx-0 sm:w-full',
         className,
       )}
+      onKeyDown={(event) => {
+        onKeyDown?.(event)
+        // Esc in a toast closes that toast only. An open dialog or popover listens for Esc on the
+        // document and would close too.
+        if (event.key === 'Escape') event.stopPropagation()
+      }}
       {...props}
     />
   )
@@ -165,8 +175,10 @@ function ToastList() {
       <ToastContent>
         <ToastIcon type={item.type} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <ToastTitle />
-          <ToastDescription />
+          {/* The title names the toast, so a toast with only a description (what `toast.promise`
+              makes of a string) shows it as the title. */}
+          <ToastTitle>{item.title ?? item.description}</ToastTitle>
+          {item.title && <ToastDescription />}
         </div>
         <ToastAction />
         <ToastClose />
