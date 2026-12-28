@@ -20,7 +20,11 @@ function ToastPortal({ ...props }: ToastPrimitive.Portal.Props) {
   return <ToastPrimitive.Portal data-slot="toast-portal" {...props} />
 }
 
-/** Bottom right, full width on mobile. Above dialogs and popovers (z-50). */
+/**
+ * Bottom right, full width on mobile. Above dialogs and popovers (z-50). It has no focus ring: its
+ * own box is 0px high, so the ring would be a bar under the cards. F6 focuses it, which spreads the
+ * stack out, and the next Tab puts the ring on a card.
+ */
 function ToastViewport({
   className,
   onKeyDown,
@@ -32,7 +36,7 @@ function ToastViewport({
       data-slot="toast-viewport"
       aria-label={t`Notifications`}
       className={cn(
-        'pointer-events-none fixed inset-x-spacing-16 bottom-spacing-16 z-60 mx-auto w-auto max-w-sm sm:left-auto sm:mx-0 sm:w-full',
+        'pointer-events-none fixed inset-x-spacing-16 bottom-spacing-16 z-60 mx-auto w-auto max-w-sm outline-none [box-shadow:none] sm:left-auto sm:mx-0 sm:w-full',
         className,
       )}
       onKeyDown={(event) => {
@@ -153,7 +157,7 @@ const TOAST_ICONS: Partial<
   info: { name: 'info' },
   warning: { name: 'warning' },
   error: { name: 'error', className: 'text-status-incorrect' },
-  loading: { name: 'progress_activity', className: 'animate-spin' },
+  loading: { name: 'progress_activity', className: 'motion-safe:animate-spin' },
 }
 
 /** The icon is decorative (R1): the toast's text has to say what happened. */

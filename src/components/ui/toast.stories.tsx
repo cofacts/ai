@@ -31,7 +31,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "shadcn's Toast (Base UI) with Cofacts tokens: a short message about something that just happened. The root route renders one `<Toaster />`; show a toast from any event handler with `toast.add({ type, title, description })`. `type` is `success`, `info`, `warning`, `error`, `loading` or nothing, and only picks the icon, so the text must say what happened. It closes after 5 seconds (`timeout`; 0 keeps it open), and the countdown stops while the pointer or the focus is on it. Keyboard: F6 moves the focus to the toasts, Esc closes the focused one. Don't put the only copy of something the user needs in a toast.",
+          "shadcn's Toast (Base UI) with Cofacts tokens: a short message about something that just happened. The root route renders one `<Toaster />`; show a toast from any event handler with `toast.add({ type, title, description })`. `type` is `success`, `info`, `warning`, `error`, `loading` or nothing, and only picks the icon, so the text must say what happened. It closes after 5 seconds (`timeout`; 0 keeps it open), and the countdown stops while the pointer or the focus is on it. Keyboard: F6 moves the focus to the toasts, Esc closes the focused one. `priority: 'high'` has screen readers read it at once, but hides its buttons from them until the toasts have the focus (F6, which a phone doesn't have), so use it only without an action. Don't put the only copy of something the user needs in a toast.",
       },
     },
   },
@@ -157,7 +157,7 @@ function ToastDemo({
 
 const onRetry = fn()
 
-/** A failed action with a button to try again. `priority: 'high'` has screen readers say it at once. */
+/** A failed action with a button to try again. */
 export const WithAction: Story = {
   render: () => (
     <ToastDemo
@@ -167,7 +167,6 @@ export const WithAction: Story = {
           type: 'error',
           title: '沒有送出',
           description: '請檢查網路連線後再試一次。',
-          priority: 'high',
           actionProps: {
             children: '重試',
             onClick: () => {
@@ -183,12 +182,12 @@ export const WithAction: Story = {
     const body = within(document.body)
     onRetry.mockClear()
     await userEvent.click(canvas.getByRole('button', { name: '送出' }))
-    await expect(await body.findByRole('alert')).toHaveTextContent('沒有送出')
+    await body.findByRole('dialog', { name: '沒有送出' })
 
     // F6 moves the focus to the toasts, and Tab goes on to the toast and its buttons.
     await userEvent.keyboard('{F6}')
     await expect(body.getByRole('region', { name: '通知' })).toHaveFocus()
-    const dialog = await body.findByRole('alertdialog', { name: '沒有送出' })
+    const dialog = await body.findByRole('dialog', { name: '沒有送出' })
     await expect(
       within(dialog).getByRole('button', { name: '關閉' }),
     ).toBeInTheDocument()
@@ -198,7 +197,7 @@ export const WithAction: Story = {
 
     // Left open for the reviewer to look at.
     await userEvent.click(canvas.getByRole('button', { name: '送出' }))
-    await expect(await body.findByRole('alert')).toHaveTextContent('沒有送出')
+    await body.findByRole('dialog', { name: '沒有送出' })
   },
 }
 
