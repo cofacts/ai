@@ -393,7 +393,7 @@ ai_investigator = LlmAgent(
 ai_open_data = LlmAgent(
     name=AI_OPEN_DATA_NAME,
     model=Claude(model="claude-haiku-5-5", max_tokens=16000),
-    description="Looks up Taiwanese public records in 歐噴資料庫 (OpenFun): company registrations by 統一編號 or name, candidates and election results down to polling stations, Legislative Yuan bills, votes and speeches, government procurement, court judgments, current laws, and official statistics. Describe the fact to look up, with exact names, numbers and dates. Returns {content, sources} — sources lists {title, url} pairs for the records found.",
+    description="A research assistant for 歐噴資料庫 (OpenFun), a large collection of Taiwanese public data, e.g. companies, elections, the Legislative Yuan, procurement, court judgments, laws and official statistics. Describe what you want to know, with whatever clues you have; it will find the datasets, try different searches, and report back with the records. Returns {content, sources} — sources lists {title, url} pairs for the records found.",
     generate_content_config=AnthropicGenerateContentConfig(
         thinking_config=genai_types.ThinkingConfig(thinking_budget=-1),
         effort="medium",
@@ -466,11 +466,8 @@ _VERIFIER_OPEN_DATA_INSTRUCTION = (
 _WRITER_OPEN_DATA_INSTRUCTION = (
     f"""
        - **OFFICIAL TAIWANESE RECORDS**: call `{AI_OPEN_DATA_NAME}` instead of, or next to,
-         `{AI_INVESTIGATOR_NAME}` when a claim turns on a public record: whether a company or 統一編號
-         is real and matches the message, how many votes someone got, what a legislator proposed or
-         said, who won a government contract, what a judgment or a law says, or an official
-         statistic. It has no news, health information or weather. Ask for one thing per call, with
-         exact names, numbers and dates.
+         `{AI_INVESTIGATOR_NAME}` when public records or official statistics may help check a claim. It
+         has no news, health information or weather.
          It returns `{{"content": "...", "sources": [...]}}` like `{AI_INVESTIGATOR_NAME}`. "No
          record found" is not proof that something does not exist.
        - **To verify a `{AI_OPEN_DATA_NAME}` finding**, cite its result in `{AI_VERIFIER_NAME}`'s
