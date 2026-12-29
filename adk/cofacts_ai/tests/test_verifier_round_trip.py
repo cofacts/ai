@@ -45,20 +45,23 @@ which is background, never a source. `sources` is what the writer may cite, so
 a URL that sneaks in here is one a published reply can claim the verifier read.
 """
 
+import json
 from textwrap import dedent
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from google.adk.agents import LlmAgent
 from google.adk.artifacts.in_memory_artifact_service import InMemoryArtifactService
 from google.adk.events import Event
 from google.adk.models.llm_response import LlmResponse
-from google.adk.runners import Runner
+from google.adk.runners import InMemoryRunner, Runner
 from google.adk.sessions.in_memory_session_service import InMemorySessionService
 from google.adk.tools.agent_tool import AgentTool
 from google.genai import types as genai_types
 
 from cofacts_ai.agent import ai_verifier, ai_writer
 from cofacts_ai.tests.scripted_llm import ScriptedLlm
+from cofacts_ai.tools import get_single_cofacts_article
 from cofacts_ai.url_resolver.client import ResolvedUrl, ResolveStatus
 
 RESOLVED_URL = "https://news.example.com/live"
@@ -439,3 +442,102 @@ async def test_one_verifier_call():
             )
         ],
     )
+
+
+@pytest.mark.parametrize("readable", [True, False])
+async def test_link_only_article_round_trip(monkeypatch, readable):
+    """Check data flow. The script chooses when to verify and ask for evidence."""
+    url = RESOLVED_URL if readable else DEAD_URL
+    candidate = {"id": "other", "text": "無關的主張", "factCheckCount": 1}
+    leads = {"edges": [{"score": 647, "node": candidate}], "totalCount": 1}
+    article = {"text": url, "hyperlinks": [{"url": url}], "relatedArticles": leads}
+    execute = AsyncMock(return_value={"data": {"GetArticle": article}})
+    monkeypatch.setattr("cofacts_ai.tools._execute_cofacts_graphql", execute)
+    page = (
+        outcome(url, ResolveStatus.RESOLVED, title="公告", summary="明天停水")
+        if readable
+        else outcome(url, ResolveStatus.DEAD, error="not found")
+    )
+    resolver = AsyncMock(return_value=[page])
+    monkeypatch.setattr("cofacts_ai.resolved_pages.resolve_urls", resolver)
+
+    def call(name, call_id, **args):
+        fn = genai_types.FunctionCall(name=name, id=call_id, args=args)
+        return genai_types.ModelContent(parts=[genai_types.Part(function_call=fn)])
+
+    report = "原文主張明天停水" if readable else "無法讀取原文"
+    verifier_model = ScriptedLlm(
+        model="fake", script=[genai_types.ModelContent(parts=[report])]
+    )
+    verifier = LlmAgent(
+        name=ai_verifier.name,
+        model=verifier_model,
+        before_model_callback=ai_verifier.before_model_callback,
+        after_model_callback=ai_verifier.after_model_callback,
+    )
+    citation = "[^get_single_cofacts_article-original]"
+    answer = (
+        "原文主張與候選不同"
+        if readable
+        else f"{url} 無法讀取，尚未確認。請提供原文供查核。"
+    )
+    writer_model = ScriptedLlm(
+        model="fake",
+        script=[
+            call("get_single_cofacts_article", "adk-original", article_id="original"),
+            call(
+                verifier.name,
+                "adk-check",
+                request=f"Read {url} and list the claims in {citation}",
+            ),
+            genai_types.ModelContent(parts=[answer]),
+        ],
+    )
+    writer = LlmAgent(
+        name=ai_writer.name,
+        model=writer_model,
+        instruction=ai_writer.instruction,
+        tools=[get_single_cofacts_article, AgentTool(verifier)],
+        before_model_callback=ai_writer.before_model_callback,
+        before_tool_callback=ai_writer.before_tool_callback,
+        after_tool_callback=ai_writer.after_tool_callback,
+    )
+    runner = InMemoryRunner(agent=writer)
+    session = await runner.session_service.create_session(
+        app_name=runner.app_name, user_id="u"
+    )
+    events = [
+        event
+        async for event in runner.run_async(
+            user_id="u",
+            session_id=session.id,
+            new_message=genai_types.UserContent(
+                parts=["https://cofacts.tw/article/original"]
+            ),
+        )
+    ]
+
+    def tool_result(request):
+        response = request.contents[-1].parts[0].function_response.response
+        return json.loads(response["content"])
+
+    first, retrieved, checked = writer_model.seen
+    # Check the instructions delivered to the writer, not model compliance.
+    instructions = first.config.system_instruction
+    assert "Never infer the original claim" in instructions
+    assert "before evaluating any candidate" in instructions
+    assert "unconfirmed and pending human review" in instructions
+    assert tool_result(retrieved)["article"]["relatedArticles"] == leads
+    assert tool_result(retrieved)["cite_as"] == citation
+    resolver.assert_awaited_once_with([url])
+    [request] = verifier_model.seen
+    assert (
+        f"<get_single_cofacts_article-original>\n{url}\n</get_single_cofacts_article-original>"
+        in request.contents[0].parts[0].text
+    )
+    assert candidate["text"] not in str(request.contents)
+    assert tool_result(checked)["content"] == report
+    assert tool_result(checked)["sources"] == (
+        [{"title": "公告", "url": url}] if readable else []
+    )
+    assert events[-1].content == genai_types.ModelContent(parts=[answer])

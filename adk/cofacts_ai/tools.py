@@ -8,15 +8,12 @@ and ReplyRequests (additional context provided by reporters or collaborators).
 
 import json
 import os
-import re
 from typing import Any, Dict, List, Optional
-from urllib.parse import urlsplit
 
 import httpx
 from google.cloud import vision
 from .auth_context import cofacts_token_var
 from .media_filedata import signed_url_to_gs
-from .url_patterns import CJK_URL_STOP
 
 # GraphQL fragment for common Article fields
 COMMON_ARTICLE_FIELDS = """
@@ -134,81 +131,6 @@ COMMON_ARTICLE_FIELDS = """
 """
 
 
-# Exact matches for generic previews. A discussion of logging in still counts.
-_LOGIN_PREVIEWS = {
-    "log in to facebook",
-    "log into facebook",
-    "登入 facebook",
-    "log into facebook to start sharing and connecting with your friends, family, and people you know",
-    "see posts, photos and more on facebook",
-    "登入 facebook 即可開始和親朋好友及認識的人分享聯繫",
-}
-
-
-def _has_content(text: str) -> bool:
-    # Chinese prose can follow a URL directly, without a separating space.
-    return bool(text) and not re.fullmatch(
-        rf"(?:https?://|www\.)[^\s{CJK_URL_STOP}]+", text, re.IGNORECASE
-    )
-
-
-def _is_generic_title(title: str, url: str | None) -> bool:
-    if title == "facebook":
-        domains = ("facebook.com",)
-    elif title == "tiktok - make your day":
-        domains = ("tiktok.com",)
-    elif title.endswith(" on reels"):
-        # On these hosts we cannot distinguish a sender name from a descriptive title.
-        domains = ("facebook.com", "instagram.com")
-    else:
-        return False
-
-    # Without a usable host, keep filtering these templates as before.
-    if not isinstance(url, str):
-        return True
-    try:
-        host = (urlsplit(url).hostname or "").removesuffix(".")
-    except ValueError:
-        return True
-    return not host or any(
-        host == domain or host.endswith("." + domain) for domain in domains
-    )
-
-
-def _has_preview_content(link: Dict[str, Any]) -> bool:
-    # rumors-api matches both fields. Shorts often have only a title.
-    for field in ("title", "summary"):
-        text = " ".join((link.get(field) or "").casefold().split()).rstrip(".。")
-        if not _has_content(text) or text in _LOGIN_PREVIEWS:
-            continue
-        if field == "title" and _is_generic_title(text, link.get("url")):
-            continue
-        # Facebook may concatenate the invitation and login prompt (#301).
-        if re.fullmatch(r".+ sent you a reel ?log in to join them on facebook", text):
-            continue
-        return True
-    return False
-
-
-def _has_article_context(article: Dict[str, Any]) -> bool:
-    """URL similarity alone can match unrelated posts on the same platform."""
-    if _has_content((article.get("text") or "").strip()):
-        return True
-
-    return any(
-        _has_preview_content(link)
-        for link in article.get("hyperlinks") or []
-        if link and not link.get("error")
-    )
-
-
-def _prepare_article(article: Dict[str, Any]) -> None:
-    _resolve_attachment_urls(article)
-    if article.get("relatedArticles") and not _has_article_context(article):
-        # Keep the connection shape expected by RightDrawer.
-        article["relatedArticles"] = {"totalCount": 0, "edges": []}
-
-
 def _resolve_attachment_urls(article: Dict[str, Any]) -> None:
     """
     Leave one attachmentUrl, as a gs:// URI, on the article and its bundled messages.
@@ -318,7 +240,8 @@ async def search_cofacts_database(
       `fetchedAt` (`status`/`error` say whether that crawl succeeded). Treat a summary
       as evidence of what the page said *then*, not now
     - bundledMessages: Messages reported together, indicating they were shared as a set
-    - relatedArticles: Similar messages that may have existing fact-checks
+    - relatedArticles: Leads only. Establish the original claim independently before
+      comparing candidates. Scores rank matches within this result only.
     - stats: Actual traffic/popularity data (views, visits) - use this for current hotness metrics
 
     Args:
@@ -416,7 +339,7 @@ async def search_cofacts_database(
 
         list_articles = result["data"]["ListArticles"]
         for edge in list_articles.get("edges") or []:
-            _prepare_article(edge.get("node") or {})
+            _resolve_attachment_urls(edge.get("node") or {})
 
         return {"data": list_articles}
 
@@ -438,13 +361,14 @@ async def get_single_cofacts_article(
     The article ID can be used to construct Cofacts URLs: https://cofacts.tw/article/{article_id}
 
     The result carries a `cite_as` id — cite it to let a sub-agent read the suspicious
-    message in full instead of retyping or paraphrasing it.
+    message text only. To have the verifier read a link, write its URL in the request.
 
     Treat relatedArticles as leads. Scores rank candidates within this result only.
-    Never attribute a candidate's claims or entities to the original without support
-    from the original text, hyperlinks or media. For a matching message with
-    factCheckCount > 0, fetch its node.id with get_single_cofacts_article to review
-    the full responses and references before reuse. The nested node has no cite_as.
+    For a link-only message without a readable title or summary, give the verifier
+    the original URL explicitly before comparing candidates. Never infer the
+    original claim or entities from a candidate or its replies. For a confirmed
+    duplicate with factCheckCount > 0, fetch its node.id once to review full replies
+    and references. Do not follow further matches. The nested node has no cite_as.
 
     Args:
         article_id: The Cofacts article ID to retrieve
@@ -484,7 +408,7 @@ async def get_single_cofacts_article(
 
         # Done here, in the tool we control, so every consumer (the writer and
         # anything it forwards to the verifier) only ever sees the gs:// form.
-        _prepare_article(article)
+        _resolve_attachment_urls(article)
 
         return {
             "article_id": article_id,
@@ -589,6 +513,8 @@ def draft_factcheck_response(
         {"success": True, "text": "..."} on success, or
         {"success": False, "text": "<error message>"} asking the AI to fix and retry.
     """
+    import re
+
     VALID_CLASSIFICATIONS = {"RUMOR", "NOT_RUMOR", "OPINIONATED", "NOT_ARTICLE"}
     if classification not in VALID_CLASSIFICATIONS:
         return {
