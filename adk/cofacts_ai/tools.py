@@ -10,6 +10,7 @@ import json
 import os
 import re
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlsplit
 
 import httpx
 from google.cloud import vision
@@ -151,15 +152,36 @@ def _has_content(text: str) -> bool:
     )
 
 
+def _is_generic_title(title: str, url: str | None) -> bool:
+    if title == "facebook":
+        domains = ("facebook.com",)
+    elif title == "tiktok - make your day":
+        domains = ("tiktok.com",)
+    elif title.endswith(" on reels"):
+        # On these hosts we cannot distinguish a sender name from a descriptive title.
+        domains = ("facebook.com", "instagram.com")
+    else:
+        return False
+
+    # Without a usable host, keep filtering these templates as before.
+    if not isinstance(url, str):
+        return True
+    try:
+        host = (urlsplit(url).hostname or "").removesuffix(".")
+    except ValueError:
+        return True
+    return not host or any(
+        host == domain or host.endswith("." + domain) for domain in domains
+    )
+
+
 def _has_preview_content(link: Dict[str, Any]) -> bool:
     # rumors-api matches both fields. Shorts often have only a title.
     for field in ("title", "summary"):
         text = " ".join((link.get(field) or "").casefold().split()).rstrip(".。")
         if not _has_content(text) or text in _LOGIN_PREVIEWS:
             continue
-        if field == "title" and (
-            text in {"facebook", "tiktok - make your day"} or text.endswith(" on reels")
-        ):
+        if field == "title" and _is_generic_title(text, link.get("url")):
             continue
         # Facebook may concatenate the invitation and login prompt (#301).
         if re.fullmatch(r".+ sent you a reel ?log in to join them on facebook", text):

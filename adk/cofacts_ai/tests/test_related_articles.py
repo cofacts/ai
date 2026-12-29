@@ -8,6 +8,10 @@ from cofacts_ai import tools
 
 URL = "https://www.facebook.com/share/r/example/"
 SHORTS = "https://www.youtube.com/shorts/example?si=abc"
+INSTAGRAM = "https://instagram.com/reel/1"
+TIKTOK = "https://www.tiktok.com/@example/video/123"
+FB_REELS = {"url": URL, "title": "Jonny on Reels"}
+REELS_TITLE = "How to create accessible videos on Reels"
 REEL_LOGIN = "Jonny sent you a reelLog in to join them on Facebook."
 LOGIN = "Log into Facebook to start sharing and connecting with your friends, family, and people you know."
 RELATED = {
@@ -30,27 +34,57 @@ EMPTY = {"totalCount": 0, "edges": []}
         ("https://example.com/a、這是台灣發生的事件", [], RELATED),
         (f"{URL}「這是今天的影片」", [], RELATED),
         (URL, [{"summary": "www.example.com/a『台灣新聞』"}], RELATED),
+        pytest.param(
+            SHORTS,
+            [{"url": SHORTS, "title": REELS_TITLE, "summary": ""}],
+            RELATED,
+            id="shorts-title-ending-in-on-reels",
+        ),
         (SHORTS, [{"title": "高雄港的煙火表演", "summary": ""}], RELATED),
         (SHORTS, [{"title": SHORTS, "summary": None}], EMPTY),
         (SHORTS, [{"title": "影片標題", "error": "timeout"}], EMPTY),
-        (URL, [{"title": "  TikTok - Make Your Day  "}], EMPTY),
-        (URL, [{"title": "Facebook", "summary": REEL_LOGIN}], EMPTY),
-        (URL, [{"title": "Jonny on Reels", "summary": "Log in to Facebook"}], EMPTY),
+        (TIKTOK, [{"url": TIKTOK, "title": "  TikTok - Make Your Day  "}], EMPTY),
+        (SHORTS, [{"url": SHORTS, "title": "TikTok - Make Your Day"}], RELATED),
+        (SHORTS, [{"url": SHORTS, "title": "Facebook"}], RELATED),
+        # The same descriptive suffix is ambiguous on the Reels platforms.
+        (URL, [{"url": URL, "title": REELS_TITLE}], EMPTY),
+        (INSTAGRAM, [{"url": INSTAGRAM, "title": REELS_TITLE}], EMPTY),
+        (URL, [{"url": "https://notfacebook.com/", "title": REELS_TITLE}], RELATED),
         (
             URL,
-            [{"title": "Jonny on Reels", "summary": "How to post on Reels"}],
+            [{"url": "https://instagram.com.example.org/", "title": REELS_TITLE}],
             RELATED,
         ),
-        (URL, [{"title": "Jonny on Reels", "summary": REEL_LOGIN}], EMPTY),
+        (URL, [{"title": "Jonny on Reels"}], EMPTY),
+        (
+            URL,
+            [{**FB_REELS, "url": "https://[bad", "summary": "高雄港的煙火表演"}],
+            RELATED,
+        ),
+        (URL, [{"url": URL, "title": "Facebook", "summary": REEL_LOGIN}], EMPTY),
+        (URL, [{**FB_REELS, "summary": "Log in to Facebook"}], EMPTY),
+        (
+            URL,
+            [{**FB_REELS, "summary": "How to post on Reels"}],
+            RELATED,
+        ),
+        (URL, [{**FB_REELS, "summary": REEL_LOGIN}], EMPTY),
         (
             URL,
             [{"summary": "陳 小明 sent you a reel  Log in to join them on Facebook."}],
             EMPTY,
         ),
-        (URL, [{"title": "Jonny on Reels", "summary": "高雄港的煙火表演"}], RELATED),
+        (URL, [{**FB_REELS, "summary": "高雄港的煙火表演"}], RELATED),
         (URL, [{"title": "高雄港的煙火表演", "summary": REEL_LOGIN}], RELATED),
-        (URL, [{"summary": REEL_LOGIN}, {"title": "高雄港的煙火表演"}], RELATED),
-        (URL, [{"title": "Tips on Reels for beginners"}], RELATED),
+        (
+            URL,
+            [
+                {**FB_REELS, "summary": REEL_LOGIN},
+                {"url": SHORTS, "title": REELS_TITLE},
+            ],
+            RELATED,
+        ),
+        (URL, [{"url": URL, "title": "Tips on Reels for beginners"}], RELATED),
         (URL, [{"summary": "Jonny sent you a reel about the election."}], RELATED),
         (URL, [None, {"summary": None}, {"summary": LOGIN}], EMPTY),
         (
@@ -93,14 +127,14 @@ async def test_search_checks_each_article_independently(monkeypatch):
         {
             "node": {
                 "text": SHORTS,
-                "hyperlinks": [{"title": "高雄港的煙火表演"}],
+                "hyperlinks": [{"url": SHORTS, "title": REELS_TITLE, "summary": ""}],
                 "relatedArticles": RELATED,
             }
         },
         {
             "node": {
                 "text": URL,
-                "hyperlinks": [{"summary": REEL_LOGIN}],
+                "hyperlinks": [{**FB_REELS, "summary": REEL_LOGIN}],
                 "relatedArticles": RELATED,
             }
         },

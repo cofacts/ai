@@ -120,9 +120,12 @@ callback.
 
 The Cofacts tools in `adk/cofacts_ai/tools.py` hide similar messages when the original text
 is empty or just a URL and no link has a usable title or summary. They skip failed previews,
-generic platform titles and login prompts. A descriptive video title keeps candidates available
-even without a summary. For a confirmed duplicate with replies, the writer fetches it by ID
-to check the full references. Its `cite_as` forwards only that message’s text.
+generic platform titles and login prompts. The tools ignore the title `Facebook` on facebook.com
+and `TikTok - Make Your Day` on tiktok.com. They ignore titles ending in ` on Reels` on
+facebook.com and instagram.com, even when descriptive. These rules include subdomains.
+Without a usable hostname, all three filters apply. A useful summary or another informative
+link still counts. For a confirmed duplicate with replies, the writer fetches it by ID to
+check the full references. Its `cite_as` forwards only that message’s text.
 
 ## Frontend design system
 
