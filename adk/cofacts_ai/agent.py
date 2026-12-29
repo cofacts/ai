@@ -878,7 +878,7 @@ ai_writer = LlmAgent(
     # with heavy thinking reached on the preview; a cut-off draft call loses the
     # whole draft. Stay at or below 21,333: above it the Anthropic SDK refuses
     # non-streaming requests, which breaks /run.
-    model=Claude(model="claude-haiku-5-5", max_tokens=16000),
+    model=Claude(model="claude-haiku-5-5", max_tokens=2500),
     description="AI agent that orchestrates fact-checking process and composes final fact-check replies for Cofacts.",
     generate_content_config=AnthropicGenerateContentConfig(
         # -1 = adaptive thinking with summarized thoughts (Claude's default is
