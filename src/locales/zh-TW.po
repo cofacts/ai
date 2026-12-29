@@ -330,6 +330,10 @@ msgstr "Cofacts 開發者入口與系統架構"
 msgid "Cofacts fact-checking chatbot, combating misinformation by yourself!"
 msgstr "Cofacts 真的假的聊天機器人・讓你闢謠靠自己！"
 
+#: src/routes/(home)/-components/SectionFeature.tsx
+msgid "Cofacts features"
+msgstr "Cofacts 的特色"
+
 #: src/routes/impact/-content.ts
 msgid "Cofacts has categorized misinformation via topics automatically, making different expertise focus on their professional fields. Such as COVID-19, Vaccine related, propaganda, public policy, or fraud, these could be categorized by Artificial Intelligence."
 msgstr "將假訊息依照「議題」自動分類，讓不同專長的闢謠編輯，可以聚焦在自己擅長的領域。新回報訊息究竟是有關交通法規、政治攻防、COVID-19 還是免費貼圖詐騙，就讓 AI 來分辨。"
@@ -357,8 +361,8 @@ msgstr "Cofacts 真的假的是一個透過群眾協作以及聊天機器人來�
 
 #: src/routes/(home)/-components/SectionHow.tsx
 msgctxt "landing page"
-msgid "Cofacts is building a community where everyone plays a part in fact-checking."
-msgstr "Cofacts 真的假的社群致力於鼓勵所有人都一起成為別人的聊天機器人。"
+msgid "Cofacts is building a community where everyone plays a part in fact-checking. You can make a difference in others' lives through your contributions to the fact-checking repository."
+msgstr "Cofacts 真的假的社群致力於鼓勵所有人都一起成為別人的聊天機器人。只要主動查證謠言訊息，把你查到的回應加入資料庫，就能幫助更多人。"
 
 #: src/routes/(guide)/about.tsx
 msgid "Cofacts is committed to providing a simple solution to help frontline who suffering from misinformation, and news media workers, media literacy educators and journalists focus on their profession."
@@ -1613,9 +1617,8 @@ msgstr "篩選有興趣的主題"
 #: src/routes/(home)/-components/SectionCanDo.tsx
 msgctxt "landing page"
 msgid "Send hoax message to Cofacts via the LINE app"
-msgstr "開 LINE \n"
-" 加好友 \n"
-" 謠言隨手查！"
+msgstr "開 LINE 加好友\n"
+"謠言隨手查！"
 
 #: src/routes/impact/-components/SectionHowToUse.tsx
 msgid "Send it to the chatbot"
@@ -2128,11 +2131,6 @@ msgstr "查看已經查過的謠言列表，機器人能幫助你整理自己的
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "You can help others troubled by fake news by supplementing checking materials, voting good to evaluate responses and showing your support for efforts in tackling misinformation."
 msgstr "有其他為謠言困擾的人留下謠言破解的提示，按讚補充你就能幫助人。"
-
-#: src/routes/(home)/-components/SectionHow.tsx
-msgctxt "landing page"
-msgid "You can make a difference in others' lives through your contributions to the fact-checking repository."
-msgstr "只要主動查證謠言訊息，把你查到的回應加入資料庫，就能幫助更多人。"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "You can paste it in the search box and always get relevant materials."
