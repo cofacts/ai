@@ -750,7 +750,9 @@ export type GetArticleQuery = {
     createdAt: string | null
     replyRequestCount: number | null
     attachmentUrl: string | null
+    thumbnailUrl: string | null
     originalAttachmentUrl: string | null
+    attachmentMetadata: { width: number | null; height: number | null } | null
     hyperlinks: Array<{
       url: string | null
       title: string | null
@@ -856,7 +858,9 @@ export type GetArticleToReplyQuery = {
     text: string | null
     articleType: ArticleTypeEnum
     attachmentUrl: string | null
+    thumbnailUrl: string | null
     originalAttachmentUrl: string | null
+    attachmentMetadata: { width: number | null; height: number | null } | null
     hyperlinks: Array<{
       url: string | null
       title: string | null
@@ -4182,6 +4186,32 @@ export const GetArticleDocument = {
                 },
                 {
                   kind: 'Field',
+                  alias: { kind: 'Name', value: 'thumbnailUrl' },
+                  name: { kind: 'Name', value: 'attachmentUrl' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'variant' },
+                      value: { kind: 'EnumValue', value: 'THUMBNAIL' },
+                    },
+                  ],
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'attachmentMetadata' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'width' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'height' },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
                   alias: { kind: 'Name', value: 'originalAttachmentUrl' },
                   name: { kind: 'Name', value: 'attachmentUrl' },
                   arguments: [
@@ -4748,6 +4778,32 @@ export const GetArticleToReplyDocument = {
                       value: { kind: 'EnumValue', value: 'PREVIEW' },
                     },
                   ],
+                },
+                {
+                  kind: 'Field',
+                  alias: { kind: 'Name', value: 'thumbnailUrl' },
+                  name: { kind: 'Name', value: 'attachmentUrl' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'variant' },
+                      value: { kind: 'EnumValue', value: 'THUMBNAIL' },
+                    },
+                  ],
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'attachmentMetadata' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'width' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'height' },
+                      },
+                    ],
+                  },
                 },
                 {
                   kind: 'Field',

@@ -11,7 +11,11 @@ const { listArticles, countArticles, PAGE_SIZE } = await import('../articles')
 const exec = vi.mocked(cofactsExec)
 const visitor = vi.mocked(getVisitorId)
 
-const node = (id: string, articleType = 'TEXT') => ({
+const node = (
+  id: string,
+  articleType = 'TEXT',
+  attachmentUrl: string | null = null,
+) => ({
   cursor: `cursor-${id}`,
   node: {
     id,
@@ -20,7 +24,7 @@ const node = (id: string, articleType = 'TEXT') => ({
     createdAt: '2026-12-01T00:00:00Z',
     replyCount: 1,
     replyRequestCount: null,
-    attachmentUrl: `https://example.com/${id}.jpg`,
+    attachmentUrl,
   },
 })
 
@@ -58,16 +62,21 @@ describe('listArticles', () => {
     )
   })
 
-  it('keeps thumbnails only for images, and stops after a short page', async () => {
+  it('passes on the thumbnails of images and videos, and stops after a short page', async () => {
     exec.mockResolvedValue({
       ListArticles: {
-        totalCount: 2,
-        edges: [node('a', 'IMAGE'), node('b', 'VIDEO')],
+        totalCount: 3,
+        edges: [
+          node('a', 'IMAGE', 'https://example.com/a.jpg'),
+          node('b', 'VIDEO', 'https://example.com/b.jpg'),
+          node('c', 'VIDEO'),
+        ],
       },
     })
     const page = await listArticles({ data: { search: {} } })
     expect(page.items.map((i) => i.thumbnailUrl)).toEqual([
       'https://example.com/a.jpg',
+      'https://example.com/b.jpg',
       null,
     ])
     expect(page.items[0]?.replyRequestCount).toBe(0)

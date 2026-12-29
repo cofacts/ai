@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
+import { useLingui } from '@lingui/react/macro'
 import type { ComponentProps } from 'react'
 
 import type { CofactsUser } from '@/lib/auth'
@@ -11,6 +12,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLinkItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -60,7 +62,7 @@ function NavAnchor({
 
 export type SiteNavUser = Pick<
   CofactsUser,
-  'name' | 'avatarUrl' | 'avatarType' | 'avatarData'
+  'id' | 'name' | 'avatarUrl' | 'avatarType' | 'avatarData'
 >
 
 export interface SiteNavProps {
@@ -94,6 +96,7 @@ export function SiteNav({
   const hamburgerRef = useRef<HTMLButtonElement>(null)
   const searchButtonRef = useRef<HTMLButtonElement>(null)
   const firstItemRef = useRef<HTMLAnchorElement>(null)
+  const { t } = useLingui()
 
   // Mobile menu: it overlays the page, so while it is open nothing else can take focus: the
   // page under it is inert (not focusable, not read out), as are the logo and search button in
@@ -237,7 +240,7 @@ export function SiteNav({
           id={menuId}
           aria-label="主選單"
           data-surface="dark"
-          className="absolute inset-x-0 top-full flex flex-col items-center gap-spacing-24 bg-surface-dark px-spacing-64 pt-spacing-24 pb-spacing-32 lg:hidden"
+          className="absolute inset-x-0 top-full flex max-h-[calc(100dvh-60px)] flex-col overflow-y-auto items-center gap-spacing-24 bg-surface-dark px-spacing-64 pt-spacing-24 pb-spacing-32 lg:hidden"
         >
           <ul className="flex flex-col items-center gap-spacing-24">
             {(
@@ -292,6 +295,19 @@ export function SiteNav({
               <BrandIcon name="line" size={22} />
               {NAV_LINKS.line.label}
             </a>
+            {user ? (
+              <Link
+                to="/user"
+                search={{ id: user.id }}
+                onClick={() => setMenuOpen(false)}
+                className={cn(
+                  buttonVariants({ variant: 'on-dark', size: 'lg' }),
+                  'w-full',
+                )}
+              >
+                {t`My Profile`}
+              </Link>
+            ) : null}
             {user === undefined ? null : user ? (
               <Button
                 variant="on-dark"
@@ -361,6 +377,7 @@ function AccountControl({
 }: Pick<SiteNavProps, 'user' | 'onLogin' | 'onLogout'> & {
   className?: string
 }) {
+  const { t } = useLingui()
   if (user === undefined) {
     return (
       <span
@@ -405,6 +422,12 @@ function AccountControl({
           </span>
         </div>
         <DropdownMenuSeparator />
+        <DropdownMenuLinkItem
+          closeOnClick
+          render={<Link to="/user" search={{ id: user.id }} />}
+        >
+          {t`My Profile`}
+        </DropdownMenuLinkItem>
         <DropdownMenuItem onClick={onLogout}>登出</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
