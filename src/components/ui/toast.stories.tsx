@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { expect, fn, waitFor, within } from 'storybook/test'
 
 import { Button } from './button'
@@ -14,14 +13,12 @@ import {
   ToastTitle,
   ToastViewport,
   Toaster,
-  createToastManager,
+  toast,
   useToastManager,
 } from './toast'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
-type ToastOptions = Parameters<
-  ReturnType<typeof createToastManager>['add']
->[0] & { id: string }
+type ToastOptions = Parameters<(typeof toast)['add']>[0] & { id: string }
 
 const meta = {
   title: 'ui/Toast',
@@ -31,7 +28,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "shadcn's Toast (Base UI) with Cofacts tokens: a short message about something that just happened. The root route renders one `<Toaster />`; show a toast from any event handler with `toast.add({ type, title, description })`. `type` is `success`, `info`, `warning`, `error`, `loading` or nothing, and only picks the icon, so the text must say what happened. It closes after 5 seconds (`timeout`; 0 keeps it open), and the countdown stops while the pointer or the focus is on it. Keyboard: F6 moves the focus to the toasts, Esc closes the focused one. `priority: 'high'` has screen readers read it at once, but hides its buttons from them until the toasts have the focus (F6, which a phone doesn't have), so use it only without an action. Don't put the only copy of something the user needs in a toast.",
+          "shadcn's Toast (Base UI) with Cofacts tokens: a short message about something that just happened. The root route renders one `<Toaster />`, and so does Storybook around every story; no provider is needed. Show a toast from any event handler with `toast.add({ type, title, description })`. `type` is `success`, `info`, `warning`, `error`, `loading` or nothing, and only picks the icon, so the text must say what happened. It closes after 5 seconds (`timeout`; 0 keeps it open), and the countdown stops while the pointer or the focus is on it. Keyboard: F6 moves the focus to the toasts, Esc closes the focused one. `priority: 'high'` has screen readers read it at once, but hides its buttons from them until the toasts have the focus (F6, which a phone doesn't have), so use it only without an action. Don't put the only copy of something the user needs in a toast.",
       },
     },
   },
@@ -136,21 +133,13 @@ export const Types: Story = {
   },
 }
 
-/** Each story has its own manager, so the Docs page doesn't show a toast once per story. */
-function ToastDemo({
-  label,
-  onShow,
-}: {
-  label: string
-  onShow: (toast: ReturnType<typeof createToastManager>) => void
-}) {
-  const [manager] = useState(() => createToastManager())
+/** The Toaster comes from Storybook's preview, as the app's comes from the root route. */
+function ToastDemo({ label, onShow }: { label: string; onShow: () => void }) {
   return (
     <div className="min-h-[280px]">
-      <Button variant="outline" onClick={() => onShow(manager)}>
+      <Button variant="outline" onClick={onShow}>
         {label}
       </Button>
-      <Toaster toastManager={manager} />
     </div>
   )
 }
@@ -162,7 +151,7 @@ export const WithAction: Story = {
   render: () => (
     <ToastDemo
       label="送出"
-      onShow={(toast) => {
+      onShow={() => {
         const id = toast.add({
           type: 'error',
           title: '沒有送出',
@@ -206,7 +195,7 @@ export const Stacked: Story = {
   render: () => (
     <ToastDemo
       label="顯示三則"
-      onShow={(toast) => {
+      onShow={() => {
         for (const item of TYPES.slice(1, 4).reverse())
           toast.add({ ...item, id: undefined, timeout: 0 })
       }}
@@ -243,7 +232,7 @@ export const PromiseToast: Story = {
   render: () => (
     <ToastDemo
       label="送出回報"
-      onShow={(toast) => {
+      onShow={() => {
         void toast.promise(
           new Promise<void>((resolve) => setTimeout(resolve, 1000)),
           {
@@ -272,27 +261,23 @@ export const PromiseToast: Story = {
 
 /** Over an open dialog, Esc closes the focused toast and leaves the dialog open. */
 export const OverDialog: Story = {
-  render: () => {
-    const manager = createToastManager()
-    return (
-      <div className="min-h-[280px]">
-        <Toaster toastManager={manager} />
-        <Dialog>
-          <DialogTrigger render={<Button variant="outline">開啟視窗</Button>} />
-          <DialogContent>
-            <DialogTitle>補充資訊</DialogTitle>
-            <Button
-              onClick={() =>
-                manager.add({ type: 'error', title: '沒有送出', timeout: 0 })
-              }
-            >
-              送出
-            </Button>
-          </DialogContent>
-        </Dialog>
-      </div>
-    )
-  },
+  render: () => (
+    <div className="min-h-[280px]">
+      <Dialog>
+        <DialogTrigger render={<Button variant="outline">開啟視窗</Button>} />
+        <DialogContent>
+          <DialogTitle>補充資訊</DialogTitle>
+          <Button
+            onClick={() =>
+              toast.add({ type: 'error', title: '沒有送出', timeout: 0 })
+            }
+          >
+            送出
+          </Button>
+        </DialogContent>
+      </Dialog>
+    </div>
+  ),
   play: async ({ canvas, userEvent }) => {
     const body = within(document.body)
     await userEvent.click(canvas.getByRole('button', { name: '開啟視窗' }))
