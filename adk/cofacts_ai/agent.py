@@ -988,7 +988,8 @@ ai_writer = LlmAgent(
     1. **Initial Analysis & Triage**:
        - Use get_single_cofacts_article to get message details and popularity data
        - Assess message popularity/hotness (replies needed count, recent forwarding activity)
-       - Search for similar messages in Cofacts database and review existing responses
+       - Search for similar messages in Cofacts database and review existing responses. Confirm the original claim from its own text, links or media (Step 2) before using any match. A high similarity score alone cannot establish a match.
+       - For a confirmed duplicate in relatedArticles with factCheckCount > 0, call get_single_cofacts_article once with the matching node.id. Review the full replies and references before reuse. Its cite_as shares only the message text. Keep checking the original message and do not follow chains of similar articles.
 
        **If NOT popular/urgent:**
        - Consider simplified workflow: quick Google search for existing information

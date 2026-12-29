@@ -8,6 +8,7 @@ and ReplyRequests (additional context provided by reporters or collaborators).
 
 import json
 import os
+import re
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -129,6 +130,48 @@ COMMON_ARTICLE_FIELDS = """
     }
   }
 """
+
+
+# Match whole preview templates, not articles that happen to discuss logging in.
+_LOGIN_PREVIEWS = {
+    "log into facebook to start sharing and connecting with your friends, family, and people you know",
+    "log in to facebook to start sharing and connecting with your friends, family, and people you know",
+    "log in to facebook",
+    "log into facebook",
+    "log in or sign up to view",
+    "see posts, photos and more on facebook",
+    "登入 facebook",
+    "登入 facebook 即可開始和親朋好友及認識的人分享聯繫",
+    "登入 facebook，即可開始和親朋好友及認識的人分享聯繫",
+}
+
+
+def _has_content(text: str) -> bool:
+    # Chinese prose can follow a URL directly, without a separating space.
+    return bool(text) and not re.fullmatch(
+        r"(?:https?://|www\.)[^\s，。！？；：]+", text, re.IGNORECASE
+    )
+
+
+def _has_article_context(article: Dict[str, Any]) -> bool:
+    """URL similarity alone can match unrelated posts on the same platform."""
+    if _has_content((article.get("text") or "").strip()):
+        return True
+
+    for link in article.get("hyperlinks") or []:
+        if not link or link.get("error"):
+            continue
+        summary = " ".join((link.get("summary") or "").casefold().split()).rstrip(".。")
+        if _has_content(summary) and summary not in _LOGIN_PREVIEWS:
+            return True
+    return False
+
+
+def _prepare_article(article: Dict[str, Any]) -> None:
+    _resolve_attachment_urls(article)
+    if article.get("relatedArticles") and not _has_article_context(article):
+        # Keep the connection shape expected by RightDrawer.
+        article["relatedArticles"] = {"totalCount": 0, "edges": []}
 
 
 def _resolve_attachment_urls(article: Dict[str, Any]) -> None:
@@ -338,7 +381,7 @@ async def search_cofacts_database(
 
         list_articles = result["data"]["ListArticles"]
         for edge in list_articles.get("edges") or []:
-            _resolve_attachment_urls(edge.get("node") or {})
+            _prepare_article(edge.get("node") or {})
 
         return {"data": list_articles}
 
@@ -361,6 +404,12 @@ async def get_single_cofacts_article(
 
     The result carries a `cite_as` id — cite it to let a sub-agent read the suspicious
     message in full instead of retyping or paraphrasing it.
+
+    Treat relatedArticles as leads. Scores rank candidates within this result only.
+    Never attribute a candidate's claims or entities to the original without support
+    from the original text, hyperlinks or media. For a matching message with
+    factCheckCount > 0, fetch its node.id with get_single_cofacts_article to review
+    the full responses and references before reuse. The nested node has no cite_as.
 
     Args:
         article_id: The Cofacts article ID to retrieve
@@ -400,7 +449,7 @@ async def get_single_cofacts_article(
 
         # Done here, in the tool we control, so every consumer (the writer and
         # anything it forwards to the verifier) only ever sees the gs:// form.
-        _resolve_attachment_urls(article)
+        _prepare_article(article)
 
         return {
             "article_id": article_id,
@@ -505,8 +554,6 @@ def draft_factcheck_response(
         {"success": True, "text": "..."} on success, or
         {"success": False, "text": "<error message>"} asking the AI to fix and retry.
     """
-    import re
-
     VALID_CLASSIFICATIONS = {"RUMOR", "NOT_RUMOR", "OPINIONATED", "NOT_ARTICLE"}
     if classification not in VALID_CLASSIFICATIONS:
         return {
