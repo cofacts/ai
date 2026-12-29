@@ -104,10 +104,12 @@ trust the answer. [`../index.md`](../index.md) describes how it works now.
   still be using it.
 - **OpenFun's documents.** The agent starts with `llms.txt`, then reads the guide of the dataset it
   picks. Our code knows only what serves every dataset: where the documents, the search and the
-  records are. Its checks compare one answer of OpenFun with another (the schema it sends, a lookup
-  with the same conditions), so they stop applying, rather than break, when OpenFun starts to handle
-  a mistake itself. A link to a record's page stays in the report if its address is in the data,
-  or is one the guide gives with values from the data filled in.
+  records are. Its checks mostly compare one answer of OpenFun with another (the size of the whole
+  dataset, a lookup with the same conditions), so they stop applying, rather than break, when
+  OpenFun starts to handle a mistake itself. Two mistakes that it does not report are caught from the
+  schema it sends: an exact match on a text field, and a range on a field that does not exist. A
+  link to a record's page stays in the report if its address is in the data, or is one the guide
+  gives with the values of a record filled in.
 - **Token.** Calls whose address the model picks go only to `*.openfun.app` and `*.govapi.tw`,
   over https and without following redirects. `data.openfun.tw`, which also serves the sign-in and
   token pages, is only called with URLs that our code builds.
@@ -163,9 +165,12 @@ input token than Gemini 3 Flash.
 - Good, because the investigator and its prompt are unchanged.
 - Good, because a dataset OpenFun adds or changes needs no change here.
 - Bad, because every request spends a call on reading `llms.txt`.
-- Bad, because the queries of a dataset with an API of its own are not checked. The Legislative
-  Yuan's and the judgments' refuse a condition they do not know, but a wrong one elsewhere can go
-  unnoticed. Procurement matches every tender when a name is quoted, which its guide does not say.
+- Bad, because the queries of a dataset with an API of its own are not checked, beyond passing on
+  the warnings in its answer. The Legislative Yuan's refuses or warns of a condition it does not
+  know, but a wrong one elsewhere can go unnoticed. Procurement matches every tender when a name is
+  quoted, which its guide does not say.
+- Bad, because a wrong value can still go unnoticed: `資本額>=1億` finds every company that has a
+  資本額.
 - Bad, because many sources can only link to the dataset's page, not to the exact record.
 - Bad, because cross-checking a record against other sources can still take minutes.
 - Bad, because `OPENFUN_TOKEN` is set in two places: a GitHub secret for Cloud Run, and the
@@ -176,7 +181,7 @@ input token than Gemini 3 Flash.
 - `test_open_data.py` checks the requests we send against canned OpenFun answers, and that an
   address outside the allowed domains gets no request.
 - `test_open_data_round_trip.py` runs writer → `open_data` → verifier with scripted models: only
-  the verifier receives the records, and sources come only from tool results.
+  the verifier receives the records, and the pages in `sources` come only from tool results.
 - The preview trials are in
   [this comment on #261](https://github.com/cofacts/ai/pull/261#issuecomment-7962007882).
 

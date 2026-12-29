@@ -55,7 +55,8 @@ async def run(writer: LlmAgent, answer: str = COMPANY, guide: str = "") -> None:
         if str(url).endswith("/skill.md"):
             return guide
         if str(url).endswith("/records?per_page=1"):
-            return json.dumps({"schema": [{"name": "統一編號", "type": "keyword"}]})
+            schema = [{"name": "統一編號", "type": "keyword"}]
+            return json.dumps({"schema": schema, "total": 1734021})
         return answer
 
     runner = InMemoryRunner(agent=writer, app_name="open_data_round_trip_test")
@@ -64,7 +65,7 @@ async def run(writer: LlmAgent, answer: str = COMPANY, guide: str = "") -> None:
     )
     with (
         patch.object(open_data, "_fetch", openfun),
-        patch.object(open_data, "_schema_cache", {}),
+        patch.object(open_data, "_table_cache", {}),
     ):
         async for _ in runner.run_async(
             user_id="u",

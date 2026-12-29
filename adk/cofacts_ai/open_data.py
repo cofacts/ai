@@ -70,7 +70,7 @@ _MAX_GUIDE_CHARS = 40_000
 # All query records of one ai_open_data call, i.e. what citing it adds to the
 # verifier's request.
 _MAX_RECORDS_CHARS = 60_000
-# A lookup takes about four calls (search, guide, one or two queries).
+# A lookup takes about five calls (introduction, search, guide, one or two queries).
 _MAX_TOOL_CALLS = 20
 # Datasets a search describes; the titles of the others are listed.
 _MAX_DATASETS = 10
@@ -175,9 +175,9 @@ def _parse_answer(text: str, key: str) -> dict[str, Any]:
 _CONDITION_RE = re.compile(r"(.+?)(>=|<=|>|<|=)(.*)", re.DOTALL)
 _FIELD_SEARCH_RE = re.compile(r"q\[(.+)\]")
 
-# Schemas by slug, with the time each was fetched.
-_schema_cache: dict[str, tuple[float, dict[str, dict]]] = {}
-_SCHEMA_TTL_SECONDS = 3600
+# Fields and number of records by slug, with the time they were fetched.
+_table_cache: dict[str, tuple[float, dict[str, dict], Optional[int]]] = {}
+_TABLE_TTL_SECONDS = 3600
 
 
 def _parse_conditions(params: str) -> list[tuple[str, str, str]]:
@@ -206,20 +206,21 @@ def _flatten_schema(schema: list[dict]) -> dict[str, dict]:
     return fields
 
 
-async def _get_schema(slug: str) -> dict[str, dict]:
-    """The dataset's fields, or nothing if OpenFun's answer does not show them: they
-    only serve to explain the data and to catch mistakes."""
-    cached = _schema_cache.get(slug)
-    if cached and time.monotonic() - cached[0] < _SCHEMA_TTL_SECONDS:
-        return cached[1]
+async def _get_table(slug: str) -> tuple[dict[str, dict], Optional[int]]:
+    """The dataset's fields and number of records. Nothing if OpenFun's answer does not
+    show them, because they only serve to explain the data and to catch mistakes."""
+    cached = _table_cache.get(slug)
+    if cached and time.monotonic() - cached[0] < _TABLE_TTL_SECONDS:
+        return cached[1:]
     text = await _fetch(_dataset_url(slug, "records", [("per_page", "=", "1")]))
     try:
-        fields = _flatten_schema(json.loads(text)["schema"])
+        answer = json.loads(text)
+        fields, size = _flatten_schema(answer["schema"]), answer.get("total")
     except (ValueError, KeyError, TypeError, AttributeError):
         logger.warning("OpenFun sent no schema we can read for %s", slug)
-        return {}
-    _schema_cache[slug] = (time.monotonic(), fields)
-    return fields
+        return {}, None
+    _table_cache[slug] = (time.monotonic(), fields, size)
+    return fields, size
 
 
 def _describe_fields(fields: dict[str, dict]) -> str:
@@ -440,10 +441,11 @@ async def _look_up(slug: str, conditions: list[tuple[str, str, str]]) -> dict[st
         "total",
     )
     # OpenFun names a condition it ignored in a warning.
+    names = "|".join(re.escape(key) for key, _, _ in conditions if key != "per_page")
     ignored = [
         warning
         for warning in answer.get("warnings") or []
-        if any(key in warning for key, _, _ in conditions)
+        if names and re.search(rf"(?<!\w)(?:{names})(?!\w)", warning)
     ]
     if ignored:
         raise OpenDataError(
@@ -455,6 +457,25 @@ async def _look_up(slug: str, conditions: list[tuple[str, str, str]]) -> dict[st
 async def _count(slug: str, conditions: list[tuple[str, str, str]]) -> int:
     one_row = [c for c in conditions if c[0] != "per_page"] + [("per_page", "=", "1")]
     return (await _look_up(slug, one_row))["total"]
+
+
+def _note_whole_table(
+    conditions: list[tuple[str, str, str]], total: int, size: Optional[int]
+) -> list[str]:
+    """A note if `conditions` left out no record, as when OpenFun ignores them."""
+    if all(key == "per_page" for key, _, _ in conditions):
+        return []
+    if size is None:
+        return [
+            "Could not check whether OpenFun applied the conditions. If it ignored "
+            f"them, {total} is the size of the whole dataset."
+        ]
+    if total != size:
+        return []
+    return [
+        f"{total} is every record of the dataset. If `params` was to select some, "
+        "OpenFun ignored it, and this is not an answer."
+    ]
 
 
 async def _note_whole_value_matches(
@@ -569,14 +590,17 @@ async def query_records(
         )
     if value_field and not group_by:
         raise OpenDataError("`value_field` needs `group_by`.")
-    fields = await _get_schema(slug)
+    fields, size = await _get_table(slug)
     _check_conditions(slug, conditions, fields)
     if group_by:
-        return await _group_records(slug, params, conditions, group_by, value_field)
+        return await _group_records(
+            slug, params, conditions, size, group_by, value_field
+        )
     if "per_page" not in keys:
         conditions.append(("per_page", "=", "10"))
     answer = await _look_up(slug, conditions)
-    notes = await _note_whole_value_matches(slug, conditions, answer)
+    notes = _note_whole_table(conditions, answer["total"], size)
+    notes += await _note_whole_value_matches(slug, conditions, answer)
     result = _data_result(
         slug,
         f"{slug} records: {params}",
@@ -601,6 +625,7 @@ async def _group_records(
     slug: str,
     params: str,
     conditions: list[tuple[str, str, str]],
+    size: Optional[int],
     group_by: str,
     value_field: str,
 ) -> dict[str, Any]:
@@ -619,11 +644,11 @@ async def _group_records(
         # same conditions shows it.
         total = await _count(slug, conditions)
         if total != answer["total_records"]:
-            if value_field:
+            if value_field or total > answer["total_records"]:
                 raise OpenDataError(
                     f"The aggregation covered {answer['total_records']} records, but "
-                    f"{total} match the conditions, so it ignored some. Leave out "
-                    "`value_field` to count the records per group."
+                    f"a lookup with the same conditions finds {total}, so one of them "
+                    "ignored some. Leave out `value_field`, or change the conditions."
                 )
             answer = await _count_per_group(slug, group_by, conditions, total, answer)
             counted = sum(group["stats"]["count"] for group in answer["groups"])
@@ -632,6 +657,7 @@ async def _group_records(
                     f"The groups add up to {counted}, not {total}: some records have "
                     f"no `{group_by}` or several."
                 )
+        notes += _note_whole_table(conditions, total, size)
         notes += await _note_whole_value_matches(slug, conditions, {"total": total})
     return _data_result(slug, f"{query}: {params or 'no conditions'}", answer, notes)
 
@@ -675,7 +701,9 @@ async def call_dataset_api(slug: str, url: str, json_body: str = "") -> dict[str
     if isinstance(answer, dict) and answer.get("error"):
         raise OpenDataError(f"The API answered with an error: {body[:500]}")
     query = url + (f" {json_body}" if json_body else "")
-    return _data_result(slug, query, answer)
+    warnings = answer.get("warnings") if isinstance(answer, dict) else None
+    notes = list(map(str, warnings)) if isinstance(warnings, list) else []
+    return _data_result(slug, query, answer, notes)
 
 
 OPEN_DATA_TOOLS = [
@@ -712,22 +740,40 @@ def _page_patterns(guide: str) -> list[re.Pattern]:
     ]
 
 
-def _is_page_of(url: str, data: str, patterns: list[re.Pattern]) -> bool:
-    """Whether `url` is in `data`, JSON text, or is an address that a guide gives,
-    filled in with values from `data`."""
+def _records(data: Any) -> list[set[str]]:
+    """The values of each object in `data`, as text. An object in a list is a record of
+    its own; what is in no list goes together."""
+    outside: set[str] = set()
+    records = [outside]
 
-    def has(value: str) -> bool:
-        return f'"{value}"' in data or (
-            value.isdecimal() and bool(re.search(rf"[:\[,]{value}[,\]}}]", data))
-        )
+    def collect(value: Any, record: set[str]) -> None:
+        if isinstance(value, dict):
+            for item in value.values():
+                collect(item, record)
+        elif isinstance(value, list):
+            for item in value:
+                if isinstance(item, dict):
+                    records.append(set())
+                    collect(item, records[-1])
+                else:
+                    collect(item, record)
+        elif value is not None:
+            record.add(str(value))
 
+    collect(data, outside)
+    return records
+
+
+def _is_page_of(url: str, records: list[set[str]], patterns: list[re.Pattern]) -> bool:
+    """Whether `url` is in one of `records`, or is an address that a guide gives, filled
+    in with the values of one."""
     if not url.startswith("https://"):
         return False
-    filled = (pattern.fullmatch(url) for pattern in patterns)
-    return has(url) or any(
-        match and all(has(unquote(value)) for value in match.groups())
-        for match in filled
-    )
+    pages = [{url}]
+    for pattern in patterns:
+        if match := pattern.fullmatch(url):
+            pages.append({unquote(value) for value in match.groups()})
+    return any(page <= record for page in pages for record in records)
 
 
 def _keep_links(text: str, is_known: Callable[[str], bool]) -> tuple[str, dict]:
@@ -747,7 +793,7 @@ def _keep_links(text: str, is_known: Callable[[str], bool]) -> tuple[str, dict]:
         if not is_known(url):
             return f"{_LINK_RE.sub(keep, label)} {_REMOVED}"
         titles.setdefault(url, label.strip() or url)
-        return match[0]
+        return f"[{_LINK_RE.sub(keep, label)}]({match['target']})"
 
     return _LINK_RE.sub(keep, text), titles
 
@@ -774,12 +820,12 @@ def build_open_data_response(
     """After-model callback for ai_open_data.
 
     Turns its final report into JSON {content, sources, query_records}. Both
-    lists come from the tool results in the session, never from the model:
-    `sources` is where a reader can look, and `query_records` is each query with
+    lists come from the tool results in the session, never from the model, but for the
+    titles of the pages it links: `sources` is where a reader can look, and `query_records` is each query with
     the data it returned, for the verifier to check the report against.
 
     The report links the records' pages it relies on. A link stays only if its address
-    is in the data, or is one that a dataset's guide gives with values from the data
+    is in the data, or is one that a dataset's guide gives with the values of a record
     filled in. A record header is removed too, since only the records below may have it.
 
     A report without a single successful query says so, because the model may
@@ -805,7 +851,7 @@ def build_open_data_response(
         if answer.response and "error" not in answer.response
     ]
     results = [answer for name, answer in answers if name in _DATA_TOOL_NAMES]
-    data = [_dump(result["data"]) for result in results]
+    data = [_records(result["data"]) for result in results]
     patterns = [
         pattern
         for name, answer in answers
@@ -816,7 +862,7 @@ def build_open_data_response(
     content, titles = _keep_links(
         content,
         lambda url: (
-            url in datasets or any(_is_page_of(url, text, patterns) for text in data)
+            url in datasets or any(_is_page_of(url, found, patterns) for found in data)
         ),
     )
     content = re.sub(r"\[\s*OPEN DATA RECORD", "[", content, flags=re.IGNORECASE)
@@ -825,11 +871,11 @@ def build_open_data_response(
     records = []
     room = _MAX_RECORDS_CHARS
     now = datetime.now(_TAIPEI).strftime("%Y-%m-%d")
-    for number, (result, text) in enumerate(zip(results, data), 1):
+    for number, (result, found) in enumerate(zip(results, data), 1):
         used = [
             {"title": title, "url": url}
             for url, title in titles.items()
-            if _is_page_of(url, text, patterns)
+            if _is_page_of(url, found, patterns)
         ]
         used.append(result["dataset"])
         for source in used:
@@ -841,7 +887,7 @@ def build_open_data_response(
             f"RETRIEVED: {now}",
             "SOURCES: " + " ".join(source["url"] for source in used),
             *(f"NOTE: {' '.join(note.split())}" for note in result["notes"]),
-            f"DATA: {text}",
+            f"DATA: {_dump(result['data'])}",
         ]
         records.append(lines)
     # The last queries are usually the narrowest, so they get the room first.

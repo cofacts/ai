@@ -73,7 +73,8 @@ def openfun(monkeypatch):
         def __call__(self, request: httpx.Request) -> httpx.Response:
             if request.url.query == b"per_page=1":
                 slug = request.url.path.split("/")[-2]
-                return httpx.Response(200, json={"schema": SCHEMAS[slug]})
+                table = {"schema": SCHEMAS[slug], "total": 1734021}
+                return httpx.Response(200, json=table)
             self.requests.append(request)
             if callable(self.answers):
                 answer = self.answers(self.urls[-1])
@@ -86,7 +87,7 @@ def openfun(monkeypatch):
     fake = Fake()
     client = functools.partial(httpx.AsyncClient, transport=httpx.MockTransport(fake))
     monkeypatch.setattr(httpx, "AsyncClient", client)
-    monkeypatch.setattr(open_data, "_schema_cache", {})
+    monkeypatch.setattr(open_data, "_table_cache", {})
     monkeypatch.setenv("OPENFUN_TOKEN", "ofk_test")
     return fake
 
@@ -144,14 +145,14 @@ class TestQueryRecords:
         assert "ignored a condition" in result["error"]
 
     async def test_other_warnings_are_passed_on(self, openfun):
-        warning = "未知欄位：負責人（已忽略）"
+        warning = "未知欄位：統一編號代碼（已忽略）"
         openfun.answers = [{"total": 1, "records": [COMPANY], "warnings": [warning]}]
         result = await open_data.query_records(
-            COMPANIES, "統一編號=90124122&cols=負責人"
+            COMPANIES, "統一編號=90124122&cols=統一編號代碼"
         )
         assert result["notes"] == [warning]
 
-    @pytest.mark.parametrize("schema", [None, [], ["x"], {"統一編號": "keyword"}])
+    @pytest.mark.parametrize("schema", [None, ["x"], {"統一編號": "keyword"}])
     async def test_works_without_a_schema_it_can_read(
         self, openfun, monkeypatch, schema
     ):
@@ -160,6 +161,21 @@ class TestQueryRecords:
         openfun.answers = [{"total": 1, "records": [COMPANY]}]
         result = await open_data.query_records(COMPANIES, "營業人名稱=x&new>=1")
         assert result["data"]["total"] == 1
+        assert "Could not check" in result["notes"][0]
+
+    @pytest.mark.parametrize("group_by", ["", "組織別名稱"])
+    async def test_whole_table_is_noted(self, openfun, group_by):
+        """OpenFun ignores an exact match on a point field, without a warning."""
+        openfun.answers = [{"total": 1734021, "total_records": 1734021}]
+        result = await open_data.query_records(
+            COMPANIES, "營業地址.geo=exact", group_by
+        )
+        assert "every record of the dataset" in result["notes"][0]
+
+    async def test_whole_table_is_not_noted_when_asked_for(self, openfun):
+        openfun.answers = [{"total": 1734021, "records": [COMPANY]}]
+        result = await open_data.query_records(COMPANIES, "per_page=5")
+        assert result["notes"] == []
 
     async def test_explains_coded_field_names(self, openfun):
         openfun.answers = [
@@ -299,6 +315,13 @@ class TestGroupedRecords:
             "groups": groups,
         }
 
+    async def test_aggregation_of_fewer_records_is_an_error(self, openfun):
+        openfun.answers = [{"total_records": 0, "groups": []}, {"total": 1734021}]
+        result = await open_data.query_records(
+            COMPANIES, "營業地址.geo=exact", "組織別名稱"
+        )
+        assert "ignored some" in result["error"]
+
     async def test_groups_that_do_not_add_up_are_noted(self, openfun):
         aggregation = self.ignoring(1, [{"key": "65000"}])
         openfun.answers = [aggregation, {"total": 100}, {"total": 3}]
@@ -338,6 +361,14 @@ class TestCallDatasetApi:
                 "url": f"https://data.openfun.tw/datasets/{JUDGMENTS}",
             },
         }
+
+    async def test_warnings_become_notes(self, openfun):
+        """The Legislative Yuan's API names the parameters it ignored."""
+        openfun.answers = [{"total": 150374, "warnings": ["不認識的參數「foo」"]}]
+        result = await open_data.call_dataset_api(
+            LEGISLATION, "https://ly.govapi.tw/v2/bills?foo=1"
+        )
+        assert result["notes"] == ["不認識的參數「foo」"]
 
     async def test_error_page_with_status_200_is_an_error(self, openfun):
         openfun.answers = ["<!DOCTYPE html>\n<html>404 Method not found"]
@@ -534,6 +565,7 @@ P = "https://a.gov.tw/x?id=1"
         ("[標案](//made-up.example/1)", "標案 (link removed)", set()),
         ("見 WWW.made-up.example/1。", "見 (link removed)。", set()),
         ("HTTPS://made-up.example/1查詢", "(link removed)查詢", set()),
+        (f"[https://made-up.example/1]({P})", f"[(link removed)]({P})", {P}),
     ],
 )
 def test_only_known_links_are_kept(report, kept, linked):
@@ -574,20 +606,27 @@ GUIDE = f"""\
         (f"{MEETING}%E9%99%A2%E6%9C%83-11-6-8", True),
         (f"{MEETING}%E9%99%A2%E6%9C%83-11-6-8#ai-17717-95", True),
         (f"{MEETING}%E9%99%A2%E6%9C%83-11-6-8#ai-17717-9", False),
+        # Values of two meetings, a key, and part of a value.
+        (f"{MEETING}%E9%99%A2%E6%9C%83-11-6-8#ai-17718-95", False),
+        (f"{MEETING}speeches", False),
+        (f"{MEETING}105", False),
         ("https://evil.example/院會-11-6-8", False),
         ("https://院會-11-6-8.example/院會-11-6-8", False),
     ],
 )
 def test_a_page_is_in_the_data_or_as_the_guide_says(url, known):
-    data = open_data._dump(
+    records = open_data._records(
         {
             "hits": [{"_id": "TPDM,105,簡,1581,20160629,1"}],
-            "speeches": [{"會議代碼": "院會-11-6-8", "IVOD_ID": 17717, "秒數": 95}],
+            "speeches": [
+                {"會議代碼": "院會-11-6-8", "影片": {"IVOD_ID": 17717, "秒數": 95}},
+                {"會議代碼": "院會-11-6-9", "影片": {"IVOD_ID": 17718, "秒數": 95}},
+            ],
             "bills": [{"url": "https://ppg.ly.gov.tw/ppg/bills/1/details"}],
             "api": "http://pcc-api.openfun.app/api/tender?unit_id=1",
         }
     )
-    assert open_data._is_page_of(url, data, open_data._page_patterns(GUIDE)) is known
+    assert open_data._is_page_of(url, records, open_data._page_patterns(GUIDE)) is known
 
 
 async def test_unreachable_server_is_an_error(monkeypatch):

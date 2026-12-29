@@ -116,7 +116,7 @@ some calls, so those calls, which carry the token, are limited to OpenFun's API 
 (`_API_HOST_SUFFIXES`). The agent's `sources` and `query_records` (each query with the data it
 returned) are built by code from the tool results. `sources` has the pages the agent's report
 links; a link is kept only if its address is in the data, or is one that a dataset's guide gives,
-filled in with values from the data. `query_records` never reaches the writer's
+filled in with the values of a record. `query_records` never reaches the writer's
 model: when the writer cites an `open_data` result to the verifier, `writer_citations.py`
 appends the records, so the verifier checks the claims against the data itself.
 
