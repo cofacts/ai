@@ -271,8 +271,7 @@ itself.
   `reference` always being `URL`.
 - `src/server/__tests__/cofactsSite.test.ts` covers deriving the site host from the API host —
   staging points at `dev-api.cofacts.tw`, where a `cofacts.tw` link would 404.
-- Not covered by tests: the outcome screens themselves. This repo has no React component test
-  harness, and standing one up was out of scope here.
+- Not covered by tests: the outcome screens themselves, apart from their links to the article.
 
 ## Pros and Cons of the Options
 

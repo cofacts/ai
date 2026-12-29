@@ -5,11 +5,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RightDrawer } from '../RightDrawer'
 import type { ToolInvocation } from '@/lib/adk'
 
-vi.mock('@tanstack/react-start', () => import('@/test/createServerFnMock'))
-vi.mock('@/server/articles.functions', () => ({
-  getArticleAttachmentUrl: vi.fn(),
-}))
-
 afterEach(cleanup)
 
 const article = {

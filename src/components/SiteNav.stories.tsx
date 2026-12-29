@@ -66,16 +66,16 @@ export const Mobile: Story = {
 /** Penpot Nav-MobileExpanded: the hamburger opens the dark menu, Esc closes it. */
 export const MobileMenuOpen: Story = {
   ...Mobile,
+  args: { current: 'about' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: '開啟選單' }))
     await expect(
       canvas.getByRole('button', { name: '關閉選單' }),
     ).toHaveAttribute('aria-expanded', 'true')
-    await expect(canvas.getByRole('link', { name: '關於' })).toHaveAttribute(
-      'href',
-      '/about',
-    )
+    const about = canvas.getByRole('link', { name: '關於' })
+    await expect(about).toHaveAttribute('href', '/about')
+    await expect(about).toHaveAttribute('aria-current', 'page')
   },
 }
 
