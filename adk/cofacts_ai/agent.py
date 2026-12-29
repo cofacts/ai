@@ -23,7 +23,7 @@ from google.adk.flows.llm_flows.core._model_call import (
     NO_CONTENT_ERROR_MESSAGE,
     NO_MEANINGFUL_CONTENT_ERROR_MESSAGE,
 )
-from google.adk.models import AnthropicGenerateContentConfig
+from google.adk.models import AnthropicGenerateContentConfig, Claude
 from google.adk.models.llm_request import LlmRequest
 from google.adk.models.llm_response import LlmResponse
 from google.adk.plugins.save_files_as_artifacts_plugin import (
@@ -53,7 +53,6 @@ from .resolved_pages import (
     inject_resolved_url_content,
 )
 from .session_title import generate_session_title
-from .truncated_tool_call import ClaudeKeepTruncatedCall, reject_truncated_tool_call
 from .tools import (
     draft_factcheck_response,
     get_single_cofacts_article,
@@ -61,6 +60,7 @@ from .tools import (
     search_cofacts_database,
     search_image_web,
 )
+from .truncated_tool_call import answer_truncated_call, ask_to_resend_truncated_call
 from .url_resolver.client import ResolveStatus
 from .writer_citations import attach_citation, resolve_citations
 from .writer_request import prepare_writer_request
@@ -876,11 +876,9 @@ ai_writer = LlmAgent(
     # delegates looking at media to the verifier. Thinking counts toward
     # max_tokens, and ADK's default 8192 is close to the ~7.2K that a draft call
     # with heavy thinking reached on the preview; a cut-off draft call loses the
-    # whole draft. Long drafts still reach ~15K here, so ClaudeKeepTruncatedCall
-    # turns a cut-off call into a retry instead of a crashed turn. Stay at or
-    # below 21,333: above it the Anthropic SDK refuses non-streaming requests,
-    # which breaks /run.
-    model=ClaudeKeepTruncatedCall(model="claude-haiku-5-5", max_tokens=16000),
+    # whole draft. Stay at or below 21,333: above it the Anthropic SDK refuses
+    # non-streaming requests, which breaks /run.
+    model=Claude(model="claude-haiku-5-5", max_tokens=16000),
     description="AI agent that orchestrates fact-checking process and composes final fact-check replies for Cofacts.",
     generate_content_config=AnthropicGenerateContentConfig(
         # -1 = adaptive thinking with summarized thoughts (Claude's default is
@@ -889,18 +887,17 @@ ai_writer = LlmAgent(
         effort="high",
     ),
     before_model_callback=prepare_writer_request,
-    # reject_truncated_tool_call first: a call cut off by max_tokens carries no
-    # real arguments. resolve_citations next: it may cancel the call, and it
-    # must not scan the archived page text stage_archived_links appends for
-    # `[^id]` markers.
+    # resolve_citations first: it may cancel the call, and it must not scan the
+    # archived page text stage_archived_links appends for `[^id]` markers.
     # stage_archived_links strips the blocks resolve_citations hoists, so it
     # sees only what the writer wrote.
     before_tool_callback=[
-        reject_truncated_tool_call,
+        answer_truncated_call,
         resolve_citations,
         stage_archived_links,
     ],
     after_tool_callback=after_tool,
+    on_model_error_callback=ask_to_resend_truncated_call,
     on_tool_error_callback=handle_writer_tool_error,
     after_agent_callback=[update_last_event_time, generate_session_title],
     instruction=f"""
