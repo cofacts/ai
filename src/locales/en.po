@@ -114,6 +114,10 @@ msgstr "About {userForwardingCount} people forwarding new messages to our databa
 msgid "About Cofacts"
 msgstr "About Cofacts"
 
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Accessory"
+msgstr "Accessory"
+
 #: src/routes/article.$id/-components/EmojiButton.tsx
 msgid "Add an emoji"
 msgstr "Add an emoji"
@@ -222,6 +226,18 @@ msgctxt "TrendPlot"
 msgid "Auntie Meiyu"
 msgstr "Auntie Meiyu"
 
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Background color"
+msgstr "Background color"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Bio"
+msgstr "Bio"
+
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Body"
+msgstr "Body"
+
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Broken link"
 msgstr "Broken link"
@@ -238,6 +254,11 @@ msgstr "Bust Hoaxes"
 msgid "But less than {editorCount} active editors can help us respond each week."
 msgstr "But less than {editorCount} active editors can help us respond each week."
 
+#: src/routes/(lists)/-components/EditAvatarDialog.tsx
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Cancel editing"
 msgstr "Cancel editing"
@@ -245,6 +266,10 @@ msgstr "Cancel editing"
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Cast your up votes whenever you pass by. Keep up on voting up!"
 msgstr "Cast your up votes whenever you pass by. Keep up on voting up!"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Changes cannot be saved. Please try again."
+msgstr "Changes cannot be saved. Please try again."
 
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Chat"
@@ -267,6 +292,10 @@ msgstr "Choose topics"
 #: src/routes/(lists)/search.tsx
 msgid "Clear"
 msgstr "Clear"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Clearing your bio is not supported yet. Please enter some text."
+msgstr "Clearing your bio is not supported yet. Please enter some text."
 
 #: src/components/DialogCloseButton.tsx
 #: src/routes/(guide)/-components/QACard.tsx
@@ -422,6 +451,11 @@ msgstr "Cofacts social impact report"
 msgid "Cofacts usage analytics"
 msgstr "Cofacts usage analytics"
 
+#. placeholder {0}: index + 1
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Color {0}"
+msgstr "Color {0}"
+
 #: src/components/ReplyRequestItem.tsx
 msgid "Comment by {name}"
 msgstr "Comment by {name}"
@@ -572,6 +606,14 @@ msgstr "Developers"
 msgid "Different Views"
 msgstr "Different Views"
 
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Display name"
+msgstr "Display name"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Display name cannot be blank."
+msgstr "Display name cannot be blank."
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Do you feel fact-checking is too difficult? You can start by reviewing the responses of others."
 msgstr "Do you feel fact-checking is too difficult? You can start by reviewing the responses of others."
@@ -603,6 +645,19 @@ msgstr "Dubious Messages"
 msgid "Each message here was reported by chatbot users and may be in various odd forms, styles with doubtful content. You can try to follow the steps below to analyze your piece."
 msgstr "Each message here was reported by chatbot users and may be in various odd forms, styles with doubtful content. You can try to follow the steps below to analyze your piece."
 
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Edit"
+msgstr "Edit"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Edit profile"
+msgstr "Edit profile"
+
+#: src/routes/(lists)/-components/EditAvatarDialog.tsx
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Edit profile picture"
+msgstr "Edit profile picture"
+
 #: src/routes/impact/-content.ts
 msgid "Editor meetups' opening slides"
 msgstr "Editor meetups' opening slides"
@@ -614,6 +669,10 @@ msgstr "Email"
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Enhance accuracy of your checking progress with the filter"
 msgstr "Enhance accuracy of your checking progress with the filter"
+
+#: src/routes/(lists)/-components/EditAvatarDialog.tsx
+msgid "Error loading avatar options"
+msgstr "Error loading avatar options"
 
 #: src/routes/(lists)/-components/BadgeDialog.tsx
 msgid "Error loading badge details"
@@ -656,6 +715,10 @@ msgstr "External and internal propaganda have caused the people to lose their tr
 "We automated the process of combating false information through artificial intelligence and machine learning,\n"
 "in order to avoid exhausting professional reviewers and provide review resources."
 
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Face"
+msgstr "Face"
+
 #: src/components/SiteFooter.tsx
 msgid "Facebook forum"
 msgstr "Facebook forum"
@@ -663,6 +726,10 @@ msgstr "Facebook forum"
 #: src/routes/impact/-content.ts
 msgid "Facebook group for Cofacts editors"
 msgstr "Facebook group for Cofacts editors"
+
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Facial Hair"
+msgstr "Facial Hair"
 
 #: src/components/SiteFooter.tsx
 msgid "Fact Check"
@@ -743,6 +810,10 @@ msgctxt "disputed message"
 msgid "First reported <0>{0}</0>"
 msgstr "First reported <0>{0}</0>"
 
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Flip horizontally"
+msgstr "Flip horizontally"
+
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "For \"If this\", choose RSS Feed, and paste the Feed URL you copied when it asks for one."
 msgstr "For \"If this\", choose RSS Feed, and paste the Feed URL you copied when it asks for one."
@@ -809,6 +880,10 @@ msgstr "Go to <0>https://ifttt.com/create/<1> (opens in a new tab)</1></0>"
 #: src/routes/(guide)/-components/IntroHero.tsx
 msgid "Guide navigation"
 msgstr "Guide navigation"
+
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Hair"
+msgstr "Hair"
 
 #: src/routes/(lists)/-lib.ts
 msgid "Has useful replies"
@@ -1064,6 +1139,7 @@ msgstr "Load More"
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/BadgeDialog.tsx
 #: src/routes/(lists)/-components/CommentList.tsx
+#: src/routes/(lists)/-components/EditAvatarDialog.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Loading…"
@@ -1430,6 +1506,10 @@ msgstr "Queries and raw data"
 msgid "Quick setup"
 msgstr "Quick setup"
 
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Random avatar"
+msgstr "Random avatar"
+
 #: src/components/ReactionGroup.tsx
 msgid "Rate this comment"
 msgstr "Rate this comment"
@@ -1715,6 +1795,8 @@ msgid "Step {stepNo}"
 msgstr "Step {stepNo}"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(lists)/-components/EditAvatarDialog.tsx
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
 msgid "Submit"
 msgstr "Submit"
 
@@ -1929,6 +2011,10 @@ msgstr "This reply"
 msgid "This type of information is probably shared with videos or images in communication apps but only the text was reported. You can copy and paste the text part to the Facebook or other search tools to see if any users had publicly shared relevant graphics and texts, trying to get close to the context of the reported materials."
 msgstr "This type of information is probably shared with videos or images in communication apps but only the text was reported. You can copy and paste the text part to the Facebook or other search tools to see if any users had publicly shared relevant graphics and texts, trying to get close to the context of the reported materials."
 
+#: src/routes/(lists)/user.$slug.tsx
+msgid "This username is already taken."
+msgstr "This username is already taken."
+
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Through IFTTT to"
 msgstr "Through IFTTT to"
@@ -2009,6 +2095,18 @@ msgstr "User not found"
 #: src/routes/(lists)/user.$slug.tsx
 msgid "User page sections"
 msgstr "User page sections"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Username"
+msgstr "Username"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Username cannot start or end with spaces."
+msgstr "Username cannot start or end with spaces."
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Username contains characters that cannot be used in a URL."
+msgstr "Username contains characters that cannot be used in a URL."
 
 #: src/routes/impact/-content.ts
 msgid "Users can easily check infromation that has already been asked about"
@@ -2188,6 +2286,10 @@ msgstr "You would like to absorb novel knowledge\n"
 #: src/components/ReplyRequestItem.tsx
 msgid "Your comment"
 msgstr "Your comment"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Your profile URL will become {profileURL}"
+msgstr "Your profile URL will become {profileURL}"
 
 #: src/routes/article.$id/-components/ReplySubmittedNotice.tsx
 msgid "Your reply has been submitted."

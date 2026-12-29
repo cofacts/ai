@@ -115,6 +115,10 @@ msgstr "每週 {userForwardingCount} 人による新規投稿がデータベー�
 msgid "About Cofacts"
 msgstr "Cofacts について"
 
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Accessory"
+msgstr "アクセサリー"
+
 #: src/routes/article.$id/-components/EmojiButton.tsx
 msgid "Add an emoji"
 msgstr "絵文字を追加"
@@ -223,6 +227,18 @@ msgctxt "TrendPlot"
 msgid "Auntie Meiyu"
 msgstr "美玉姨"
 
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Background color"
+msgstr "背景色"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Bio"
+msgstr "自己紹介"
+
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Body"
+msgstr "体"
+
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Broken link"
 msgstr "リンク切れ"
@@ -239,6 +255,11 @@ msgstr "デマを検証します"
 msgid "But less than {editorCount} active editors can help us respond each week."
 msgstr "每週 {editorCount} 名の編集者のみデマの検証をしています"
 
+#: src/routes/(lists)/-components/EditAvatarDialog.tsx
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Cancel"
+msgstr "取り消し"
+
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Cancel editing"
 msgstr "編集をやめる"
@@ -246,6 +267,10 @@ msgstr "編集をやめる"
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Cast your up votes whenever you pass by. Keep up on voting up!"
 msgstr "通りかかったら気軽に「役に立った」を押して応援しましょう！"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Changes cannot be saved. Please try again."
+msgstr "変更を保存できませんでした。もう一度お試しください。"
 
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Chat"
@@ -268,6 +293,10 @@ msgstr "トピックを選択"
 #: src/routes/(lists)/search.tsx
 msgid "Clear"
 msgstr "クリア"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Clearing your bio is not supported yet. Please enter some text."
+msgstr "自己紹介を空にすることはまだできません。文字を入力してください。"
 
 #: src/components/DialogCloseButton.tsx
 #: src/routes/(guide)/-components/QACard.tsx
@@ -426,6 +455,11 @@ msgstr "Cofacts ソーシャルインパクトレポート"
 msgid "Cofacts usage analytics"
 msgstr "Cofacts 利用データ"
 
+#. placeholder {0}: index + 1
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Color {0}"
+msgstr "色 {0}"
+
 #: src/components/ReplyRequestItem.tsx
 msgid "Comment by {name}"
 msgstr "{name}さんの報告の補足"
@@ -576,6 +610,14 @@ msgstr "開発者"
 msgid "Different Views"
 msgstr "さまざまな見方"
 
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Display name"
+msgstr "表示名"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Display name cannot be blank."
+msgstr "表示名を空白にすることはできません。"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Do you feel fact-checking is too difficult? You can start by reviewing the responses of others."
 msgstr "検証は難しそう？まずは他の人のリプライを確認することから始めましょう！"
@@ -607,6 +649,19 @@ msgstr "怪しい情報"
 msgid "Each message here was reported by chatbot users and may be in various odd forms, styles with doubtful content. You can try to follow the steps below to analyze your piece."
 msgstr "ここにある情報はすべてチャットボットのユーザーが手動で報告したもので、形式も内容もさまざまです。以下の手順で情報を分解して分析してみましょう。"
 
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Edit"
+msgstr "編集"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Edit profile"
+msgstr "プロフィールを編集"
+
+#: src/routes/(lists)/-components/EditAvatarDialog.tsx
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Edit profile picture"
+msgstr "プロフィール画像を編集"
+
 #: src/routes/impact/-content.ts
 msgid "Editor meetups' opening slides"
 msgstr "編集者ミートアップのオープニングスライド"
@@ -618,6 +673,10 @@ msgstr "eマガを申し込む"
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Enhance accuracy of your checking progress with the filter"
 msgstr "フィルターを活用して検証をさらに正確に"
+
+#: src/routes/(lists)/-components/EditAvatarDialog.tsx
+msgid "Error loading avatar options"
+msgstr "アバター設定を読み込めませんでした。"
 
 #: src/routes/(lists)/-components/BadgeDialog.tsx
 msgid "Error loading badge details"
@@ -660,6 +719,10 @@ msgstr "国内外のプロパガンダによって、人々はメディアと情
 "AI と機械学習で誤情報と戦う流れを自動化し、\n"
 "専門のファクトチェック記者が疲弊しないよう、検証の余地を生み出しています。"
 
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Face"
+msgstr "表情"
+
 #: src/components/SiteFooter.tsx
 msgid "Facebook forum"
 msgstr "Facebook グループ"
@@ -667,6 +730,10 @@ msgstr "Facebook グループ"
 #: src/routes/impact/-content.ts
 msgid "Facebook group for Cofacts editors"
 msgstr "Cofacts 編集者の Facebook グループ"
+
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Facial Hair"
+msgstr "ひげ"
 
 #: src/components/SiteFooter.tsx
 msgid "Fact Check"
@@ -747,6 +814,10 @@ msgctxt "disputed message"
 msgid "First reported <0>{0}</0>"
 msgstr "<0>{0}</0>に最初の報告"
 
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Flip horizontally"
+msgstr "左右反転"
+
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "For \"If this\", choose RSS Feed, and paste the Feed URL you copied when it asks for one."
 msgstr "「If this」で RSS Feed を選び、Feed URL を求められたらコピーした URL を貼り付けます。"
@@ -813,6 +884,10 @@ msgstr "<0>https://ifttt.com/create/<1>（新しいタブで開く）</1></0> �
 #: src/routes/(guide)/-components/IntroHero.tsx
 msgid "Guide navigation"
 msgstr "使い方ガイド"
+
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Hair"
+msgstr "髪型"
 
 #: src/routes/(lists)/-lib.ts
 msgid "Has useful replies"
@@ -1067,6 +1142,7 @@ msgstr "もっと見る"
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/BadgeDialog.tsx
 #: src/routes/(lists)/-components/CommentList.tsx
+#: src/routes/(lists)/-components/EditAvatarDialog.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Loading…"
@@ -1433,6 +1509,10 @@ msgstr "検索条件と元データ"
 msgid "Quick setup"
 msgstr "かんたん設定"
 
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Random avatar"
+msgstr "ランダムアバター"
+
 #: src/components/ReactionGroup.tsx
 msgid "Rate this comment"
 msgstr "このコメントを評価する"
@@ -1720,6 +1800,8 @@ msgid "Step {stepNo}"
 msgstr "ステップ {stepNo}"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(lists)/-components/EditAvatarDialog.tsx
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
 msgid "Submit"
 msgstr "送信"
 
@@ -1934,6 +2016,10 @@ msgstr "このリプライ"
 msgid "This type of information is probably shared with videos or images in communication apps but only the text was reported. You can copy and paste the text part to the Facebook or other search tools to see if any users had publicly shared relevant graphics and texts, trying to get close to the context of the reported materials."
 msgstr "このような情報は、メッセンジャーアプリ上で動画や画像と一緒に共有されている可能性が高いですが、テキストだけが報告されています。テキスト部分をFacebookや他の検索ツールに貼り付けて、関連する画像や投稿が公開されていないか探してみましょう。"
 
+#: src/routes/(lists)/user.$slug.tsx
+msgid "This username is already taken."
+msgstr "このユーザー名は既に使用されています。"
+
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Through IFTTT to"
 msgstr "IFTTT で購読"
@@ -2014,6 +2100,18 @@ msgstr "ユーザーが見つかりません"
 #: src/routes/(lists)/user.$slug.tsx
 msgid "User page sections"
 msgstr "ユーザーページのタブ"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Username"
+msgstr "ユーザー名"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Username cannot start or end with spaces."
+msgstr "ユーザー名の前後にスペースは使えません。"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Username contains characters that cannot be used in a URL."
+msgstr "ユーザー名に URL で使用できない文字が含まれています。"
 
 #: src/routes/impact/-content.ts
 msgid "Users can easily check infromation that has already been asked about"
@@ -2194,6 +2292,10 @@ msgstr "新しい知識を吸収して\n"
 #: src/components/ReplyRequestItem.tsx
 msgid "Your comment"
 msgstr "あなたの報告の補足"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Your profile URL will become {profileURL}"
+msgstr "プロフィール URL は {profileURL} になります"
 
 #: src/routes/article.$id/-components/ReplySubmittedNotice.tsx
 msgid "Your reply has been submitted."

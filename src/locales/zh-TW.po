@@ -115,6 +115,10 @@ msgstr "每週有 {userForwardingCount} 人發新訊息至資料庫"
 msgid "About Cofacts"
 msgstr "關於真的假的"
 
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Accessory"
+msgstr "配件"
+
 #: src/routes/article.$id/-components/EmojiButton.tsx
 msgid "Add an emoji"
 msgstr "加入表情符號"
@@ -223,6 +227,18 @@ msgctxt "TrendPlot"
 msgid "Auntie Meiyu"
 msgstr "美玉姨"
 
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Background color"
+msgstr "背景顏色"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Bio"
+msgstr "自我介紹"
+
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Body"
+msgstr "上身"
+
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Broken link"
 msgstr "連結失效"
@@ -239,6 +255,11 @@ msgstr "查核闢謠"
 msgid "But less than {editorCount} active editors can help us respond each week."
 msgstr "每週僅 {editorCount} 名編輯上線闢謠"
 
+#: src/routes/(lists)/-components/EditAvatarDialog.tsx
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Cancel"
+msgstr "取消"
+
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Cancel editing"
 msgstr "取消編輯"
@@ -246,6 +267,10 @@ msgstr "取消編輯"
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Cast your up votes whenever you pass by. Keep up on voting up!"
 msgstr "隨手按讚做功德，上面讚讚、下面讚讚"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Changes cannot be saved. Please try again."
+msgstr "無法儲存變更，請稍後再試。"
 
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Chat"
@@ -268,6 +293,10 @@ msgstr "選擇主題"
 #: src/routes/(lists)/search.tsx
 msgid "Clear"
 msgstr "清除"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Clearing your bio is not supported yet. Please enter some text."
+msgstr "目前還無法清空自我介紹，請輸入一些文字。"
 
 #: src/components/DialogCloseButton.tsx
 #: src/routes/(guide)/-components/QACard.tsx
@@ -427,6 +456,11 @@ msgstr "Cofacts 真的假的影響力報告"
 msgid "Cofacts usage analytics"
 msgstr "Cofacts 使用數據"
 
+#. placeholder {0}: index + 1
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Color {0}"
+msgstr "顏色 {0}"
+
 #: src/components/ReplyRequestItem.tsx
 msgid "Comment by {name}"
 msgstr "{name}的補充"
@@ -577,6 +611,14 @@ msgstr "開發者"
 msgid "Different Views"
 msgstr "意見交鋒"
 
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Display name"
+msgstr "顯示名稱"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Display name cannot be blank."
+msgstr "顯示名稱不能空白。"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "Do you feel fact-checking is too difficult? You can start by reviewing the responses of others."
 msgstr "覺得查核太難了嗎？從覆核別人的查核回應開始吧！"
@@ -608,6 +650,19 @@ msgstr "可疑訊息"
 msgid "Each message here was reported by chatbot users and may be in various odd forms, styles with doubtful content. You can try to follow the steps below to analyze your piece."
 msgstr "這裡的每一則訊息，都是 chatbot 使用者手動回報的，形狀千奇百怪；試試看下面這些步驟，來拆解這個訊息吧。"
 
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Edit"
+msgstr "編輯"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Edit profile"
+msgstr "編輯個人資料"
+
+#: src/routes/(lists)/-components/EditAvatarDialog.tsx
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Edit profile picture"
+msgstr "編輯個人頭像"
+
 #: src/routes/impact/-content.ts
 msgid "Editor meetups' opening slides"
 msgstr "小聚開場投影片"
@@ -619,6 +674,10 @@ msgstr "電子郵件訂閱"
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Enhance accuracy of your checking progress with the filter"
 msgstr "可疑訊息直接找，加上篩選更精確"
+
+#: src/routes/(lists)/-components/EditAvatarDialog.tsx
+msgid "Error loading avatar options"
+msgstr "無法載入頭像選項，請稍後再試。"
 
 #: src/routes/(lists)/-components/BadgeDialog.tsx
 msgid "Error loading badge details"
@@ -662,6 +721,10 @@ msgstr "大外宣與大內宣使人民失去對媒體與資訊的信任，Cofact
 "避免消耗專業查核記者的人力與提供查核空間。\n"
 ""
 
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Face"
+msgstr "表情"
+
 #: src/components/SiteFooter.tsx
 msgid "Facebook forum"
 msgstr "Facebook 社團"
@@ -669,6 +732,10 @@ msgstr "Facebook 社團"
 #: src/routes/impact/-content.ts
 msgid "Facebook group for Cofacts editors"
 msgstr "Cofacts 真的假的編輯交流天地 FB"
+
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Facial Hair"
+msgstr "鬍子"
 
 #: src/components/SiteFooter.tsx
 msgid "Fact Check"
@@ -749,6 +816,10 @@ msgctxt "disputed message"
 msgid "First reported <0>{0}</0>"
 msgstr "首次回報於 <0>{0}</0>"
 
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Flip horizontally"
+msgstr "水平翻轉"
+
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "For \"If this\", choose RSS Feed, and paste the Feed URL you copied when it asks for one."
 msgstr "「If this」選擇 RSS Feed，在要填入 Feed URL 的時候貼上剛才複製的 Feed URL"
@@ -815,6 +886,10 @@ msgstr "進到 <0>https://ifttt.com/create/<1>（另開新分頁）</1></0>"
 #: src/routes/(guide)/-components/IntroHero.tsx
 msgid "Guide navigation"
 msgstr "使用說明"
+
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Hair"
+msgstr "髮型"
 
 #: src/routes/(lists)/-lib.ts
 msgid "Has useful replies"
@@ -1069,6 +1144,7 @@ msgstr "查看更多"
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/BadgeDialog.tsx
 #: src/routes/(lists)/-components/CommentList.tsx
+#: src/routes/(lists)/-components/EditAvatarDialog.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Loading…"
@@ -1435,6 +1511,10 @@ msgstr "查詢條件與原始資料"
 msgid "Quick setup"
 msgstr "快速訂閱"
 
+#: src/routes/(lists)/-components/AvatarSelector.tsx
+msgid "Random avatar"
+msgstr "隨機頭像"
+
 #: src/components/ReactionGroup.tsx
 msgid "Rate this comment"
 msgstr "評價這則補充"
@@ -1722,6 +1802,8 @@ msgid "Step {stepNo}"
 msgstr "第 {stepNo} 步"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/(lists)/-components/EditAvatarDialog.tsx
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
 msgid "Submit"
 msgstr "送出"
 
@@ -1936,6 +2018,10 @@ msgstr "本篇回應"
 msgid "This type of information is probably shared with videos or images in communication apps but only the text was reported. You can copy and paste the text part to the Facebook or other search tools to see if any users had publicly shared relevant graphics and texts, trying to get close to the context of the reported materials."
 msgstr "這類訊息在通訊軟體裡，很可能是跟著影片、圖片一起分享的，只是回報的人只傳了文字。此時，我們可以把文字貼去 Facebook 的搜尋，看看是不是有人公開分享相關圖文，試著把脈絡找回來。"
 
+#: src/routes/(lists)/user.$slug.tsx
+msgid "This username is already taken."
+msgstr "這個使用者名稱已經被使用了。"
+
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Through IFTTT to"
 msgstr "透過 IFTTT 訂閱到"
@@ -2015,6 +2101,18 @@ msgstr "找不到使用者"
 #: src/routes/(lists)/user.$slug.tsx
 msgid "User page sections"
 msgstr "個人頁分頁"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Username"
+msgstr "使用者名稱"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Username cannot start or end with spaces."
+msgstr "使用者名稱前後不能有空白。"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "Username contains characters that cannot be used in a URL."
+msgstr "使用者名稱包含無法用於網址的字元。"
 
 #: src/routes/impact/-content.ts
 msgid "Users can easily check infromation that has already been asked about"
@@ -2196,6 +2294,10 @@ msgstr "想看看最近大家都在\n"
 #: src/components/ReplyRequestItem.tsx
 msgid "Your comment"
 msgstr "你的補充"
+
+#: src/routes/(lists)/-components/EditProfileDialog.tsx
+msgid "Your profile URL will become {profileURL}"
+msgstr "你的個人頁面網址會變成 {profileURL}"
 
 #: src/routes/article.$id/-components/ReplySubmittedNotice.tsx
 msgid "Your reply has been submitted."

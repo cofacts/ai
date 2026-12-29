@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
@@ -6,10 +6,13 @@ import {
   createFileRoute,
   notFound,
   redirect,
+  useNavigate,
 } from '@tanstack/react-router'
 import {
   keepPreviousData,
+  useMutation,
   useQuery,
+  useQueryClient,
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
 } from '@tanstack/react-query'
@@ -17,12 +20,15 @@ import {
 import { ArticleListFilters } from './-components/ArticleListFilters'
 import { BadgeDialog } from './-components/BadgeDialog'
 import { CommentList } from './-components/CommentList'
+import { EditProfileDialog } from './-components/EditProfileDialog'
 import { ReplyList } from './-components/ReplyList'
-import { USER_REPLY_SORT_LABELS } from './-lib'
+import { MAX_KEY_LENGTH, USER_REPLY_SORT_LABELS } from './-lib'
 import { topicsQuery } from './-topics.functions'
 import {
-  MAX_KEY_LENGTH,
   badgeQuery,
+  selfAvatarOptionsQuery,
+  updateUserAvatar,
+  updateUserProfile,
   userCommentsQuery,
   userQuery,
   userRepliesQuery,
@@ -35,12 +41,17 @@ import type {
   FilterSearch,
   SearchUpdate,
 } from './-components/ArticleListFilters'
+import type { EditAvatarValues } from './-components/EditAvatarDialog'
+import type { EditProfileValues } from './-components/EditProfileDialog'
 import type { UserPageUser } from './-user.functions'
+import type { CofactsUser } from '@/lib/auth'
 import type { UserPageSearch, UserTab } from '@/lib/search-params'
 import type { Locale } from '@/lib/i18n/locale'
 import { ReplyVotes } from '@/components/ReplyVotes'
 import { UserAvatar } from '@/components/UserAvatar'
 import { Button } from '@/components/ui/button'
+import { ME_QUERY_KEY, useAuth } from '@/lib/auth'
+import { handleAuthExpired, isAuthExpiredError } from '@/lib/authExpired'
 import { getI18n } from '@/lib/i18n/i18n'
 import { getPageTitle } from '@/lib/i18n/pageMeta'
 import {
@@ -52,6 +63,13 @@ import {
 } from '@/lib/search-params'
 import { COFACTS_LINE_URL } from '@/lib/terms'
 import { cn } from '@/lib/utils'
+
+// Loaded on demand: it draws with react-peeps, which is too large for the main bundle.
+const EditAvatarDialog = lazy(() =>
+  import('./-components/EditAvatarDialog').then((m) => ({
+    default: m.EditAvatarDialog,
+  })),
+)
 
 /**
  * /user/:slug — a user's page: who they are, then two tabs, 查核回應 (the messages they replied
@@ -192,13 +210,168 @@ export function UserPage({
   tabLink: (tab: UserTab, props: TabLinkProps) => ReactNode
 }) {
   const { t } = useLingui()
+  const { user: me } = useAuth()
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const isSelf = Boolean(me && me.id === user.id)
   const name = user.name || t`Anonymous user`
   const [badgeOpen, setBadgeOpen] = useState(false)
   const hasMajorBadge = Boolean(user.majorBadgeId && user.majorBadgeName)
+  const [editProfileOpen, setEditProfileOpen] = useState(false)
+  const [editAvatarOpen, setEditAvatarOpen] = useState(false)
+  // Stays mounted after the first open, so that closing still animates.
+  const [editAvatarMounted, setEditAvatarMounted] = useState(false)
+  const [profileError, setProfileError] = useState<string | null>(null)
+  const [slugError, setSlugError] = useState<string | null>(null)
+  const [avatarSaveError, setAvatarSaveError] = useState<string | null>(null)
   const badgeDetail = useQuery({
     ...badgeQuery(user.majorBadgeId ?? ''),
     enabled: badgeOpen && hasMajorBadge,
   })
+  const avatarOptions = useQuery({
+    ...selfAvatarOptionsQuery(),
+    enabled: isSelf && editAvatarOpen,
+  })
+  const currentUserKey = user.slug
+    ? userQuery({ slug: user.slug }).queryKey
+    : userQuery({ id: user.id }).queryKey
+
+  const updateProfileMutation = useMutation({
+    mutationFn: ({ name: newName, slug, bio }: EditProfileValues) =>
+      updateUserProfile({
+        data: {
+          name: newName,
+          slug,
+          // Only when changed, so a bio over the length limit doesn't block the other fields.
+          bio: bio === (user.bio ?? '') ? undefined : bio,
+        },
+      }),
+    onSuccess: async (updatedUser) => {
+      queryClient.setQueryData<CofactsUser | null>(ME_QUERY_KEY, (prev) =>
+        prev && prev.id === updatedUser.id
+          ? { ...prev, name: updatedUser.name }
+          : prev,
+      )
+      setProfileError(null)
+      setSlugError(null)
+      setEditProfileOpen(false)
+      // The reply cards carry the author's name.
+      if (updatedUser.name !== user.name)
+        void queryClient.invalidateQueries({
+          queryKey: ['ListUserReplies', user.id],
+        })
+      // The nav links to /user?id=, whose loader redirects to the slug in this entry.
+      queryClient.setQueryData(
+        userQuery({ id: updatedUser.id }).queryKey,
+        updatedUser,
+      )
+      if (updatedUser.slug !== user.slug) {
+        if (updatedUser.slug) {
+          queryClient.setQueryData(
+            userQuery({ slug: updatedUser.slug }).queryKey,
+            updatedUser,
+          )
+          await navigate({
+            to: '/user/$slug',
+            params: { slug: updatedUser.slug },
+            search,
+            replace: true,
+          })
+        } else {
+          await navigate({
+            to: '/user',
+            search: { ...search, id: updatedUser.id },
+            replace: true,
+          })
+        }
+        // The old slug finds nobody now. Removed only after leaving its page, which reads it.
+        if (user.slug)
+          queryClient.removeQueries({
+            queryKey: userQuery({ slug: user.slug }).queryKey,
+            exact: true,
+          })
+        return
+      }
+      queryClient.setQueryData(currentUserKey, updatedUser)
+    },
+    onError: (err) => {
+      if (isAuthExpiredError(err)) {
+        setEditProfileOpen(false)
+        handleAuthExpired()
+        return
+      }
+      const message = err instanceof Error ? err.message : String(err)
+      const slugMatch = message.match(
+        /Invalid slug:\s*(TAKEN|NOT_TRIMMED|HAS_URI_COMPONENT)/,
+      )
+      if (slugMatch) {
+        setProfileError(null)
+        const code = slugMatch[1]
+        if (code === 'TAKEN') setSlugError(t`This username is already taken.`)
+        else if (code === 'NOT_TRIMMED')
+          setSlugError(t`Username cannot start or end with spaces.`)
+        else
+          setSlugError(
+            t`Username contains characters that cannot be used in a URL.`,
+          )
+        return
+      }
+      setSlugError(null)
+      setProfileError(t`Changes cannot be saved. Please try again.`)
+    },
+  })
+
+  const updateAvatarMutation = useMutation({
+    mutationFn: (values: EditAvatarValues) =>
+      updateUserAvatar({
+        data: {
+          avatarType: values.avatarType,
+          avatarData: values.avatarData
+            ? JSON.stringify(values.avatarData)
+            : null,
+        },
+      }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData<CofactsUser | null>(ME_QUERY_KEY, (prev) =>
+        prev && prev.id === updated.id
+          ? {
+              ...prev,
+              avatarUrl: updated.avatarUrl,
+              avatarType: updated.avatarType,
+              avatarData: updated.avatarData,
+            }
+          : prev,
+      )
+      queryClient.setQueryData<UserPageUser | null>(currentUserKey, (prev) =>
+        prev
+          ? {
+              ...prev,
+              avatarUrl: updated.avatarUrl,
+              avatarType: updated.avatarType,
+              avatarData: updated.avatarData,
+            }
+          : prev,
+      )
+      // The reply cards carry the author's avatar.
+      void queryClient.invalidateQueries({
+        queryKey: ['ListUserReplies', user.id],
+      })
+      void queryClient.invalidateQueries({
+        queryKey: selfAvatarOptionsQuery().queryKey,
+      })
+      setAvatarSaveError(null)
+      setEditAvatarOpen(false)
+    },
+    onError: (err) => {
+      if (isAuthExpiredError(err)) {
+        setEditAvatarOpen(false)
+        handleAuthExpired()
+        return
+      }
+      setAvatarSaveError(t`Changes cannot be saved. Please try again.`)
+    },
+  })
+
   const tabLabels: Record<UserTab, string> = {
     replies: t`Replied messages`,
     comments: t`Comments`,
@@ -208,11 +381,43 @@ export function UserPage({
     <main className="flex w-full flex-1 flex-col bg-surface-raised md:py-spacing-4">
       <div className="mx-auto flex w-full max-w-[1080px] flex-col px-spacing-20 md:gap-spacing-4">
         <div className="flex items-center gap-spacing-16 pt-spacing-24 pb-spacing-16 md:gap-spacing-24 md:pt-spacing-48 md:pb-spacing-20">
-          <UserAvatar user={{ ...user, name }} size={80} level={user.level} />
+          <div className="relative shrink-0">
+            <UserAvatar user={{ ...user, name }} size={80} level={user.level} />
+            {isSelf && (
+              <Button
+                variant="outline"
+                size="icon-touch"
+                iconStart="edit"
+                aria-label={t`Edit profile picture`}
+                onClick={() => {
+                  setAvatarSaveError(null)
+                  setEditAvatarMounted(true)
+                  setEditAvatarOpen(true)
+                }}
+                className="absolute top-0 right-0 rounded-full bg-surface-base"
+              />
+            )}
+          </div>
           <div className="flex min-w-0 flex-col gap-spacing-8">
-            <h1 className="text-type-heading-m wrap-anywhere text-text-primary">
-              {name}
-            </h1>
+            <div className="flex flex-wrap items-center gap-spacing-12">
+              <h1 className="text-type-heading-m wrap-anywhere text-text-primary">
+                {name}
+              </h1>
+              {isSelf && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  iconStart="edit"
+                  onClick={() => {
+                    setProfileError(null)
+                    setSlugError(null)
+                    setEditProfileOpen(true)
+                  }}
+                >
+                  {t`Edit`}
+                </Button>
+              )}
+            </div>
             {hasMajorBadge && (
               <Button
                 variant="outline"
@@ -306,6 +511,59 @@ export function UserPage({
           loading={badgeDetail.isPending}
           error={badgeDetail.isError}
         />
+      )}
+      {isSelf && (
+        <>
+          <EditProfileDialog
+            open={editProfileOpen}
+            onOpenChange={(open) => {
+              setEditProfileOpen(open)
+              if (!open) {
+                setProfileError(null)
+                setSlugError(null)
+              }
+            }}
+            user={user}
+            origin={typeof window !== 'undefined' ? window.location.origin : ''}
+            submitting={updateProfileMutation.isPending}
+            error={profileError}
+            slugError={slugError}
+            onSubmit={(values) => {
+              setProfileError(null)
+              setSlugError(null)
+              if (
+                values.name.trim() === (user.name ?? '') &&
+                values.slug === (user.slug ?? '') &&
+                values.bio === (user.bio ?? '')
+              ) {
+                setEditProfileOpen(false)
+                return
+              }
+              updateProfileMutation.mutate(values)
+            }}
+          />
+          {editAvatarMounted && (
+            <Suspense fallback={null}>
+              <EditAvatarDialog
+                open={editAvatarOpen}
+                onOpenChange={(open) => {
+                  setEditAvatarOpen(open)
+                  if (!open) setAvatarSaveError(null)
+                }}
+                options={avatarOptions.data}
+                userName={name}
+                loading={avatarOptions.isPending}
+                loadError={avatarOptions.isError}
+                submitting={updateAvatarMutation.isPending}
+                saveError={avatarSaveError}
+                onSubmit={(values) => {
+                  setAvatarSaveError(null)
+                  updateAvatarMutation.mutate(values)
+                }}
+              />
+            </Suspense>
+          )}
+        </>
       )}
     </main>
   )

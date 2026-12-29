@@ -30,7 +30,7 @@ import { LoginModal } from '@/components/LoginModal'
 
 export type { CofactsUser }
 
-const ME_QUERY_KEY = ['me'] as const
+export const ME_QUERY_KEY = ['me'] as const
 
 // Drop user-scoped caches so the previous user's session list and chat
 // messages cannot be read by an anonymous viewer in the same tab. Both

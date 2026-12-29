@@ -10,9 +10,12 @@ vi.mock('@/server/cofacts.server', () => ({ cofactsExec: vi.fn() }))
 const { cofactsExec } = await import('@/server/cofacts.server')
 const {
   getBadge,
+  getSelfAvatarOptions,
   getUser,
   listUserComments,
   listUserReplies,
+  updateUserAvatar,
+  updateUserProfile,
   REPLIES_PAGE_SIZE,
   COMMENTS_PAGE_SIZE,
 } = await import('../-user.functions')
@@ -173,6 +176,132 @@ describe('getBadge', () => {
   it('returns null when the badge does not exist', async () => {
     exec.mockResolvedValue({ GetBadge: null })
     await expect(getBadge({ data: { id: 'missing' } })).resolves.toBeNull()
+  })
+})
+
+describe('updateUserProfile', () => {
+  it('rejects empty name or overly long fields without calling API', async () => {
+    await expect(
+      updateUserProfile({ data: { name: '   ', slug: 'a', bio: '' } }),
+    ).rejects.toThrow()
+    await expect(
+      updateUserProfile({
+        data: { name: 'Alice', slug: 'x'.repeat(300), bio: '' },
+      }),
+    ).rejects.toThrow()
+    await expect(
+      updateUserProfile({
+        data: { name: 'Alice', slug: 'alice', bio: 'b'.repeat(2001) },
+      }),
+    ).rejects.toThrow()
+    // rumors-api would ignore an empty bio and report success.
+    await expect(
+      updateUserProfile({ data: { name: 'Alice', slug: 'alice', bio: '' } }),
+    ).rejects.toThrow()
+    await expect(
+      updateUserProfile({ data: { name: 'Alice', slug: 'alice', bio: '  ' } }),
+    ).rejects.toThrow()
+    expect(exec).not.toHaveBeenCalled()
+  })
+
+  it('trims name and returns normalized user', async () => {
+    exec.mockResolvedValue({
+      UpdateUser: {
+        id: 'u1',
+        slug: 'alice-tw',
+        name: 'Alice',
+        bio: 'hello',
+        appId: null,
+        avatarUrl: null,
+        avatarType: 'OpenPeeps',
+        avatarData: null,
+        level: 2,
+        majorBadgeId: null,
+        majorBadgeName: null,
+        majorBadgeImageUrl: null,
+      },
+    })
+    await expect(
+      updateUserProfile({
+        data: { name: '  Alice  ', slug: 'alice-tw', bio: 'hello' },
+      }),
+    ).resolves.toMatchObject({
+      id: 'u1',
+      slug: 'alice-tw',
+      name: 'Alice',
+      bio: 'hello',
+    })
+    expect(exec).toHaveBeenCalledWith(expect.anything(), {
+      name: 'Alice',
+      slug: 'alice-tw',
+      bio: 'hello',
+    })
+  })
+})
+
+describe('getSelfAvatarOptions', () => {
+  it('computes preview URLs server-side without exposing email or provider ids', async () => {
+    exec.mockResolvedValue({
+      GetUser: {
+        id: 'u1',
+        email: 'Alice@Example.com ',
+        facebookId: 'fb123',
+        githubId: 'gh456',
+        availableAvatarTypes: ['OpenPeeps', 'Gravatar', 'Facebook', 'Github'],
+        avatarType: 'OpenPeeps',
+        avatarData: null,
+      },
+    })
+    const result = await getSelfAvatarOptions()
+    expect(result).not.toBeNull()
+    expect(result).not.toHaveProperty('email')
+    expect(result).not.toHaveProperty('facebookId')
+    expect(result).not.toHaveProperty('githubId')
+    expect(result?.previews.Gravatar).toBe(
+      'https://www.gravatar.com/avatar/c160f8cc69a4f0bf2b0362752353d060?s=100&d=identicon&r=g',
+    )
+    expect(result?.previews.Facebook).toBe(
+      'https://graph.facebook.com/v9.0/fb123/picture?height=100',
+    )
+    expect(result?.previews.Github).toBe(
+      'https://avatars2.githubusercontent.com/u/gh456?s=100',
+    )
+  })
+})
+
+describe('updateUserAvatar', () => {
+  it('rejects invalid avatarType or missing OpenPeeps avatarData', async () => {
+    await expect(
+      updateUserAvatar({
+        data: { avatarType: 'Invalid' as never, avatarData: null },
+      }),
+    ).rejects.toThrow()
+    await expect(
+      updateUserAvatar({
+        data: { avatarType: 'OpenPeeps', avatarData: '{bad-json' },
+      }),
+    ).rejects.toThrow()
+    expect(exec).not.toHaveBeenCalled()
+  })
+
+  it('drops avatarData for non-OpenPeeps avatars', async () => {
+    exec.mockResolvedValue({
+      UpdateUser: {
+        id: 'u1',
+        avatarUrl: 'https://avatars2.githubusercontent.com/u/1?s=100',
+        avatarType: 'Github',
+        avatarData: null,
+      },
+    })
+    await expect(
+      updateUserAvatar({
+        data: { avatarType: 'Github', avatarData: '{"flip":true}' },
+      }),
+    ).resolves.toMatchObject({ avatarType: 'Github', avatarData: null })
+    expect(exec).toHaveBeenCalledWith(expect.anything(), {
+      avatarType: 'Github',
+      avatarData: null,
+    })
   })
 })
 
