@@ -892,9 +892,9 @@ ai_writer = LlmAgent(
     # stage_archived_links strips the blocks resolve_citations hoists, so it
     # sees only what the writer wrote.
     before_tool_callback=[
-        answer_truncated_call,
         resolve_citations,
         stage_archived_links,
+        answer_truncated_call,
     ],
     after_tool_callback=after_tool,
     on_model_error_callback=ask_to_resend_truncated_call,

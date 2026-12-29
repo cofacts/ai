@@ -64,11 +64,11 @@ def answer_truncated_call(
     return {
         "error": "OutputTruncated",
         "message": (
-            "[SYSTEM] Your last tool call arrived incomplete, most likely because "
-            "the reply reached the output limit; thinking, notes and tool arguments "
-            "share one budget. Nothing was submitted or saved. Make that call again "
-            "as the ONLY tool call in your next reply: at most one short sentence "
-            "before it, minimal thinking, and the same content, keeping only the "
-            "references and claim sources the text relies on."
+            "[SYSTEM] Your last reply was cut off, most likely by the output limit "
+            "that thinking, notes and tool arguments share, and is not in this "
+            "conversation. Nothing in it was submitted or saved. Call the tool you "
+            "were about to use again, with its arguments in full, as the ONLY tool "
+            "call in your next reply: at most one short sentence before it, minimal "
+            "thinking, and only the references and claim sources the text relies on."
         ),
     }

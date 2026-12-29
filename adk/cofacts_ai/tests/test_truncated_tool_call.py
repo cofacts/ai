@@ -154,7 +154,7 @@ def test_writer_re_sends_a_cut_off_call_in_the_same_turn():
     assert call["content"][0]["name"] == TRUNCATED_CALL_NAME
     result = json.loads(answer["content"][0]["content"])
     assert result["error"] == "OutputTruncated"
-    assert "Nothing was submitted" in result["message"]
+    assert "not in this conversation" in result["message"]
 
 
 def test_gives_up_after_the_limit():
