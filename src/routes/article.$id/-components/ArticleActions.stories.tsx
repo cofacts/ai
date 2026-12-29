@@ -11,11 +11,15 @@ const meta = {
     docs: {
       description: {
         component:
-          '**Not in Penpot.** 分享 and 檢舉 for the message, under 原始訊息 on /article/:id, ported from rumors-site so the new site loses nothing. To discuss with the designer: where they go, or whether to drop them.',
+          '**Not in Penpot.** 我要回應此訊息, 分享 and 檢舉 for the message, under the 補充 and right above the replies on /article/:id, ported from rumors-site so the new site loses nothing. The designer settled the place on cofacts/ai#241.',
       },
     },
   },
-  args: { onShare: fn(), onReport: fn() },
+  args: {
+    replyHref: '/article/a1/reply/new',
+    onShare: fn(),
+    onReport: fn(),
+  },
 } satisfies Meta<typeof ArticleActions>
 
 export default meta
@@ -24,6 +28,9 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
+    await expect(
+      canvas.getByRole('link', { name: '我要回應此訊息' }),
+    ).toHaveAttribute('href', '/article/a1/reply/new')
     await userEvent.click(canvas.getByRole('button', { name: '分享' }))
     await expect(args.onShare).toHaveBeenCalled()
     await userEvent.click(canvas.getByRole('button', { name: '檢舉這則訊息' }))

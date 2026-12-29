@@ -46,14 +46,11 @@ a URL that sneaks in here is one a published reply can claim the verifier read.
 """
 
 from textwrap import dedent
-from typing import AsyncGenerator
 from unittest.mock import AsyncMock, patch
 
 from google.adk.agents import LlmAgent
 from google.adk.artifacts.in_memory_artifact_service import InMemoryArtifactService
 from google.adk.events import Event
-from google.adk.models.base_llm import BaseLlm
-from google.adk.models.llm_request import LlmRequest
 from google.adk.models.llm_response import LlmResponse
 from google.adk.runners import Runner
 from google.adk.sessions.in_memory_session_service import InMemorySessionService
@@ -61,6 +58,7 @@ from google.adk.tools.agent_tool import AgentTool
 from google.genai import types as genai_types
 
 from cofacts_ai.agent import ai_verifier, ai_writer
+from cofacts_ai.tests.scripted_llm import ScriptedLlm
 from cofacts_ai.url_resolver.client import ResolvedUrl, ResolveStatus
 
 RESOLVED_URL = "https://news.example.com/live"
@@ -138,24 +136,6 @@ class GcsLikeArtifactService(InMemoryArtifactService):
                 f"/{filename}/{info.version}"
             )
         return info
-
-
-class ScriptedLlm(BaseLlm):
-    """Replies from a script, one response per model call, and keeps every
-    request it was sent so a test can inspect what the model actually saw.
-
-    A script entry is either the reply's content or, when the reply needs more
-    than that (e.g. grounding metadata), the whole LlmResponse."""
-
-    script: list
-    seen: list = []
-
-    async def generate_content_async(
-        self, llm_request: LlmRequest, stream: bool = False
-    ) -> AsyncGenerator[LlmResponse, None]:
-        self.seen.append(llm_request)
-        reply = self.script.pop(0)
-        yield reply if isinstance(reply, LlmResponse) else LlmResponse(content=reply)
 
 
 async def test_one_verifier_call():

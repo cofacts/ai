@@ -31,6 +31,7 @@ export const MATERIAL_SYMBOLS = [
   'close',
   'comment',
   'content_copy',
+  'delete',
   'description',
   'edit',
   'edit_document',

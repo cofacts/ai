@@ -91,9 +91,12 @@ export const Open: Story = {
     await expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
       `${FEED_URL}&source=Others`,
     )
-    await expect(
-      await body.findByRole('menuitem', { name: '已複製到剪貼簿！' }),
-    ).toBeVisible()
+    // The menu fades in: wait for the item to be visible, not just present.
+    await waitFor(() =>
+      expect(
+        body.getByRole('menuitem', { name: '已複製到剪貼簿！' }),
+      ).toBeVisible(),
+    )
     await expect(canvas.getByRole('status')).toHaveTextContent('已複製到剪貼簿')
 
     // Closing forgets the copy, so the next opening offers it again.
@@ -225,7 +228,10 @@ export const IftttCopyFailed: Story = {
     const status = dialog.getByRole('status')
     await expect(status).toHaveTextContent('無法複製，請手動複製。')
     await expect(status).not.toHaveClass('sr-only')
-    await expect(dialog.getByRole('button', { name: '複製' })).toBeVisible()
+    // The dialog fades in: wait for the button to be visible, not just present.
+    await waitFor(() =>
+      expect(dialog.getByRole('button', { name: '複製' })).toBeVisible(),
+    )
   },
 }
 
@@ -365,9 +371,10 @@ export const Ifttt: Story = {
     ).toHaveValue(feedLink)
     await userEvent.click(dialog.getByRole('button', { name: '複製' }))
     await expect(navigator.clipboard.writeText).toHaveBeenCalledWith(feedLink)
-    await expect(
-      await dialog.findByRole('button', { name: '已複製' }),
-    ).toBeVisible()
+    // The dialog fades in: wait for the button to be visible, not just present.
+    await waitFor(() =>
+      expect(dialog.getByRole('button', { name: '已複製' })).toBeVisible(),
+    )
     await expect(dialog.getByRole('status')).toHaveTextContent('已複製到剪貼簿')
 
     // The title row stays put; only what is below it scrolls (designer, #227), so ✕ is never

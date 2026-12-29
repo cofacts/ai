@@ -9,3 +9,5 @@ service.template.yaml
 src/styles/tokens.css
 src/styles/tokens.generated.ts
 src/components/logo-paths.ts
+# Copied byte for byte from rumors-site, so the user agreement stays the text Cofacts published.
+LEGAL.md

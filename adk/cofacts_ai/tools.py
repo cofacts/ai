@@ -22,7 +22,9 @@ COMMON_ARTICLE_FIELDS = """
     text
     createdAt
     articleType
+    # _resolve_attachment_urls keeps one of these two, as attachmentUrl.
     attachmentUrl(variant: PREVIEW)
+    originalAttachmentUrl: attachmentUrl(variant: ORIGINAL)
     factCheckCount: replyCount
     communityDemandCount: replyRequestCount
     hyperlinks {
@@ -91,6 +93,7 @@ COMMON_ARTICLE_FIELDS = """
         text
         articleType
         attachmentUrl(variant: PREVIEW)
+        originalAttachmentUrl: attachmentUrl(variant: ORIGINAL)
       }
     }
     relatedArticles(first: 10) {
@@ -126,6 +129,32 @@ COMMON_ARTICLE_FIELDS = """
     }
   }
 """
+
+
+def _resolve_attachment_urls(article: Dict[str, Any]) -> None:
+    """
+    Leave one attachmentUrl, as a gs:// URI, on the article and its bundled messages.
+
+    VIDEO and AUDIO use the original file, so the verifier can watch or listen to
+    it: a video's PREVIEW is a JPEG of a few frames, and audio has none. IMAGE uses
+    the smaller PREVIEW.
+
+    The gs:// form does not expire and Vertex reads it natively. A value that is not
+    a GCS HTTPS URL (e.g. already gs://) is kept unchanged.
+    """
+    bundled = [
+        message
+        for bundle in article.get("bundledMessages") or []
+        for message in bundle.get("articles") or []
+        if message
+    ]
+    for item in [article, *bundled]:
+        original_url = item.pop("originalAttachmentUrl", None)
+        if item.get("articleType") in ("VIDEO", "AUDIO"):
+            item["attachmentUrl"] = original_url
+        url = item.get("attachmentUrl")
+        if url:
+            item["attachmentUrl"] = signed_url_to_gs(url) or url
 
 
 async def _execute_cofacts_graphql(
@@ -202,7 +231,8 @@ async def search_cofacts_database(
     Cofacts Articles represent suspicious messages reported by LINE users. Key information includes:
     - articleType: Whether the message is TEXT, IMAGE, VIDEO, or AUDIO
     - text: For text messages, this is the content. For media, this is OCR/transcript result
-    - attachmentUrl: Preview of media content (when articleType is not TEXT)
+    - attachmentUrl: gs:// URI of the media (when articleType is not TEXT): the original file for
+      VIDEO and AUDIO, a downsized one for IMAGE
     - factCheckResponses: Fact-check responses from collaborators with community feedback scores (helpfulCount/unhelpfulCount)
     - additionalContext: Additional context from reporters with community ratings (helpfulCount/unhelpfulCount)
     - communityDemandCount: Number of people who wanted to know the truth before fact-checks were available
@@ -308,10 +338,7 @@ async def search_cofacts_database(
 
         list_articles = result["data"]["ListArticles"]
         for edge in list_articles.get("edges") or []:
-            article = edge.get("node") or {}
-            url = article.get("attachmentUrl")
-            if url:
-                article["attachmentUrl"] = signed_url_to_gs(url) or url
+            _resolve_attachment_urls(edge.get("node") or {})
 
         return {"data": list_articles}
 
@@ -371,16 +398,9 @@ async def get_single_cofacts_article(
                 "article_id": article_id,
             }
 
-        # Rewrite the signed HTTPS attachmentUrl to a non-expiring, Vertex-native
-        # gs:// URI here, in the tool we control, so every consumer (the writer
-        # and anything it forwards to the verifier) only ever sees the gs:// form.
-        # signed_url_to_gs returns None for a value that is not a GCS HTTPS URL
-        # (e.g. already gs://), in which case we keep the original unchanged.
-        attachment_url = article.get("attachmentUrl")
-        if attachment_url:
-            article["attachmentUrl"] = (
-                signed_url_to_gs(attachment_url) or attachment_url
-            )
+        # Done here, in the tool we control, so every consumer (the writer and
+        # anything it forwards to the verifier) only ever sees the gs:// form.
+        _resolve_attachment_urls(article)
 
         return {
             "article_id": article_id,

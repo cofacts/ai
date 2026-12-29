@@ -41,6 +41,30 @@ export function seedArticleReplyVote(
     client.setQueryData(queryKey, { positiveCount, negativeCount, ownVote })
 }
 
+/**
+ * Seeds the votes of every reply in a loaded page of a list, whose items are messages. Only in
+ * the browser: the server's cache is serialized into the HTML, where a copy per reply would
+ * carry each vote twice; until a list seeds them, the page reads the list's.
+ */
+export function seedListVotes(
+  client: QueryClient,
+  items: ReadonlyArray<{
+    id: string
+    replies: ReadonlyArray<ArticleReplyVote & { id: string }>
+  }>,
+  startedAt: number,
+) {
+  if (typeof window === 'undefined') return
+  for (const item of items)
+    for (const reply of item.replies)
+      seedArticleReplyVote(
+        client,
+        { articleId: item.id, replyId: reply.id },
+        reply,
+        startedAt,
+      )
+}
+
 /** Puts a saved vote, as rumors-api returned it, on every page that shows the reply. */
 export function writeArticleReplyVote(
   client: QueryClient,

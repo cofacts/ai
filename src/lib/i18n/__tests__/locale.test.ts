@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { localeFromHost } from '../locale'
+import { localeFromHost, localizedUrl } from '../locale'
 
 describe('localeFromHost', () => {
   it.each([
@@ -25,5 +25,29 @@ describe('localeFromHost', () => {
     ['', 'zh-TW'],
   ])('%s → %s', (host, locale) => {
     expect(localeFromHost(host)).toBe(locale)
+  })
+})
+
+describe('localizedUrl', () => {
+  it.each([
+    [
+      'https://cofacts.tw/terms?a=1#b',
+      'en',
+      'https://en.cofacts.tw/terms?a=1#b',
+    ],
+    ['https://en.cofacts.tw/', 'ja', 'https://ja.cofacts.tw/'],
+    ['https://ja.cofacts.ai/terms', 'zh-TW', 'https://cofacts.ai/terms'],
+    ['https://dev.cofacts.ai/terms', 'ja', 'https://dev-ja.cofacts.ai/terms'],
+    [
+      'https://dev-en.cofacts.ai/terms',
+      'zh-TW',
+      'https://dev.cofacts.ai/terms',
+    ],
+    ['http://localhost:3000/terms', 'en', 'http://en.localhost:3000/terms'],
+    ['https://pr-1---ai.a.run.app/terms', 'en', 'https://en.cofacts.tw/terms'],
+    ['https://pr-1---ai.a.run.app/terms', 'zh-TW', 'https://cofacts.tw/terms'],
+    ['https://cofacts.tw.evil.example/x', 'en', 'https://en.cofacts.tw/x'],
+  ] as const)('%s in %s → %s', (href, locale, expected) => {
+    expect(localizedUrl(href, locale)).toBe(expected)
   })
 })

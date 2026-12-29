@@ -207,6 +207,23 @@ export const WithReasonForm: Story = {
   },
 }
 
+/** One's own reply: a trash button (刪除這則回應) in the flag button's place. */
+export const WithLinkOwnReply: Story = {
+  args: {
+    variant: 'with-link',
+    onReport: undefined,
+    deleteAction: { label: '刪除這則回應', onClick: fn() },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.queryByRole('button', { name: '檢舉這則回應' }),
+    ).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: '刪除這則回應' }))
+    await expect(args.deleteAction?.onClick).toHaveBeenCalled()
+  },
+}
+
 /** with-link without onShare and onReport, e.g. a logged-out visitor: no 分享, no 檢舉. */
 export const WithLinkWithoutActions: Story = {
   args: { variant: 'with-link', onShare: undefined, onReport: undefined },
@@ -354,5 +371,18 @@ export const CitationCountCapped: Story = {
     await expect(
       within(canvasElement).getByText(/被引用 10 次以上/),
     ).toBeVisible()
+  },
+}
+
+/**
+ * With `replyHref`, 「回應於 …」 links to the reply's own page, as rumors-site's
+ * ReplyInfo does. /article/:id passes it; /reply/:id, the page itself, does not.
+ */
+export const WithReplyHref: Story = {
+  args: { ...WithLink.args, replyHref: '/reply/reply-1' },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('link', { name: '回應於 1 天前' }),
+    ).toHaveAttribute('href', '/reply/reply-1')
   },
 }

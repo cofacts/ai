@@ -96,7 +96,7 @@ export const Text: Story = {
 // ── Not in Penpot ──
 
 /**
- * Not in Penpot: a video. There is no thumbnail for video yet, so a placeholder saying
+ * Not in Penpot: a video whose thumbnail is not generated yet, so a placeholder saying
  * 無法預覽 takes the image's place. The text beside it is the AI transcript rumors-api writes
  * when the message comes in.
  */
@@ -128,7 +128,7 @@ export const VideoWithoutText: Story = {
 }
 
 /**
- * Not in Penpot: a video whose thumbnail rumors-api#326 has produced. The JPEG frame takes the
+ * Not in Penpot: a video with a thumbnail. The JPEG frame takes the
  * image's place, cropped the same way, with a video mark in the corner. It's a mark, not a play
  * button, since the list can't play the video.
  */
@@ -232,5 +232,25 @@ export const OlderThanTwoDays: Story = {
     await expect(canvas.getByText(/被回報 6 次/)).toHaveTextContent(
       '被回報 6 次｜最初回報於 10月27日',
     )
+  },
+}
+
+/** With `info`, a line under the counts, as /reply/:id says who added the reply to the message. */
+export const WithInfo: Story = {
+  args: { info: 'Jack5566 加的｜另有 2 則回應' },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText('Jack5566 加的｜另有 2 則回應'),
+    ).toBeVisible()
+  },
+}
+
+/** On a user page's 回報補充 tab: how many replies the message has, after the date. */
+export const WithReplyCount: Story = {
+  args: { replyCount: 3, createdAt: new Date(NOW - 10 * DAY).toISOString() },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText(/被回報 6 次/),
+    ).toHaveTextContent('被回報 6 次｜最初回報於 10月27日｜3 則回應')
   },
 }

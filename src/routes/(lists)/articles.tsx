@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
@@ -19,7 +20,9 @@ import {
   articleListVariables,
   needsVisitor,
 } from './-lib'
+import type { FilterSearch } from './-components/ArticleListFilters'
 import type { ArticleListSearch } from '@/lib/search-params'
+import { getPageMeta } from '@/lib/i18n/pageMeta'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'
 import { getVisitorId } from '@/server/visitor.server'
@@ -97,10 +100,8 @@ export const listArticles = createServerFn({ method: 'GET' })
         createdAt: node.createdAt ?? '',
         replyCount: node.replyCount,
         replyRequestCount: node.replyRequestCount ?? 0,
-        // Only IMAGE: for VIDEO it is still the whole video until rumors-api#326, and AUDIO
-        // has none.
-        thumbnailUrl:
-          node.articleType === 'IMAGE' ? (node.attachmentUrl ?? null) : null,
+        // A JPEG for IMAGE and VIDEO. Null for AUDIO, and for a VIDEO without one yet.
+        thumbnailUrl: node.attachmentUrl ?? null,
       })),
       // A short page is the last one.
       nextCursor:
@@ -132,7 +133,7 @@ export const articlesFeedUrl = createServerFn({ method: 'GET' })
   .validator(readSearch)
   .handler(async ({ data: { search } }) => {
     const userId = needsVisitor(search) ? await getVisitorId() : undefined
-    return getFeedUrl(articleListVariables(search, { userId }))
+    return getFeedUrl(articleListVariables(search, { userId, forFeed: true }))
   })
 
 // queryKey = [GraphQL operation name, variables]; key and queryFn live together.
@@ -174,17 +175,14 @@ export const Route = createFileRoute('/(lists)/articles')({
   // the HTML has it disabled, and React does not fix attributes that differ at hydration.
   loader: async ({ context, deps }) => {
     await context.queryClient.ensureInfiniteQueryData(articlesQuery(deps))
+    return {
+      meta: await getPageMeta(context.locale, {
+        title: msg`Dubious Messages`,
+        description: msg`Suspicious messages people reported to Cofacts, with fact-check replies from volunteer editors.`,
+      }),
+    }
   },
-  head: () => ({
-    meta: [
-      { title: '可疑訊息 | Cofacts 真的假的' },
-      {
-        name: 'description',
-        content:
-          'Cofacts 真的假的：網友回報的可疑訊息，以及志工編輯的查核回應。',
-      },
-    ],
-  }),
+  head: ({ loaderData }) => ({ meta: loaderData?.meta }),
   component: ArticlesPage,
 })
 
@@ -199,9 +197,10 @@ function ArticlesPage() {
   // Filling the filter only: a failure leaves 主題 disabled instead of failing the page.
   const topics = useQuery(topicsQuery).data ?? []
   // The mobile panel's choices, counted for 顯示 N 則結果 while it is open.
-  const [draft, setDraft] = useState<ArticleListSearch | null>(null)
+  const [draft, setDraft] = useState<FilterSearch | null>(null)
   const draftCount = useQuery({
-    ...articleCountQuery(draft ?? search),
+    // The panel only offers this page's choices; parsing makes the type say so.
+    ...articleCountQuery(draft ? articleListSearchSchema.parse(draft) : search),
     enabled: draft !== null,
     placeholderData: keepPreviousData,
   })
@@ -238,7 +237,11 @@ function ArticlesPage() {
             // From the latest search, so quick clicks add up. A new filter keeps the page where
             // it is: the list below is what changes.
             void navigate({
-              search: (prev) => ({ ...prev, ...update(prev) }),
+              search: (prev) => ({
+                ...prev,
+                // The filters offer only this page's sorts.
+                ...(update(prev) as Partial<ArticleListSearch>),
+              }),
               resetScroll: false,
             })
           }

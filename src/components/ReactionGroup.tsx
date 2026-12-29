@@ -11,9 +11,17 @@ export type ReplyVote = 'UPVOTE' | 'DOWNVOTE' | 'NEUTRAL'
 export type ReactionGroupProps = {
   /**
    * Penpot Type. `reason` ends with 看理由 (the reasons other users gave); `report` ends with a
-   * flag button for 檢舉.
+   * flag button for 檢舉. `none` shows the two votes only (the category votes in CategoryDialog,
+   * where the reasons open with the disagreement form).
    */
-  type?: 'reason' | 'report'
+  type?: 'reason' | 'report' | 'none'
+  /**
+   * Overrides the group's and the votes' accessible names, which otherwise follow `item`
+   * (translated). CategoryDialog passes 同意 / 不同意.
+   */
+  labels?: { group?: string; positive?: string; negative?: string }
+  /** Shows the votes' names (e.g. 同意 / 不同意) next to the icons, not only to screen readers. */
+  showLabels?: boolean
   /** 有幫助 votes. */
   positiveCount: number
   /** 沒幫助 votes. */
@@ -68,6 +76,8 @@ export function ReactionGroup({
   onReport,
   voteDisabled,
   item = 'reply',
+  labels,
+  showLabels = false,
   className,
 }: ReactionGroupProps) {
   const { t } = useLingui()
@@ -78,28 +88,31 @@ export function ReactionGroup({
     <div
       role="group"
       aria-label={
-        item === 'comment' ? t`Rate this comment` : t`Rate this reply`
+        labels?.group ??
+        (item === 'comment' ? t`Rate this comment` : t`Rate this reply`)
       }
       data-slot="reaction-group"
       className={cn('flex w-full md:inline-flex md:w-auto', className)}
     >
       <VoteToggle
         icon="thumb_up"
-        label={t`Helpful`}
+        label={labels?.positive ?? t`Helpful`}
         count={positiveCount}
         pressed={ownVote === 'UPVOTE'}
         onPressedChange={vote('UPVOTE')}
         disabled={voteDisabled}
+        showLabel={showLabels}
       />
       <VoteToggle
         icon="thumb_down"
-        label={t`Not helpful`}
+        label={labels?.negative ?? t`Not helpful`}
         count={negativeCount}
         pressed={ownVote === 'DOWNVOTE'}
         onPressedChange={vote('DOWNVOTE')}
         disabled={voteDisabled}
+        showLabel={showLabels}
       />
-      {type === 'reason' ? (
+      {type === 'none' ? null : type === 'reason' ? (
         <button
           type="button"
           className={cn(segment, 'md:px-spacing-12')}
@@ -142,6 +155,7 @@ function VoteToggle({
   pressed,
   onPressedChange,
   disabled,
+  showLabel,
 }: {
   icon: MaterialSymbol
   label: string
@@ -149,6 +163,7 @@ function VoteToggle({
   pressed: boolean
   onPressedChange: () => void
   disabled?: boolean
+  showLabel?: boolean
 }) {
   return (
     <TogglePrimitive
@@ -169,7 +184,7 @@ function VoteToggle({
         filled
         className="hidden text-icon-brand group-data-pressed/reaction:inline-flex"
       />
-      <span className="sr-only">{label}</span>
+      <span className={showLabel ? undefined : 'sr-only'}>{label}</span>
       {count}
     </TogglePrimitive>
   )

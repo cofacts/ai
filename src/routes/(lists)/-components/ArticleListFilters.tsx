@@ -3,20 +3,20 @@ import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { msg } from '@lingui/core/macro'
 import { Plural, useLingui } from '@lingui/react/macro'
 import {
-  ARTICLE_SORT_LABELS,
   MEDIA_TYPE_LABELS,
   PERIOD_LABELS,
   REPLY_TYPE_OPTIONS,
+  SORT_LABELS,
   STATUS_LABELS,
   toggle,
   toggleStatus,
 } from '../-lib'
+import type { ListSort } from '../-lib'
 import type { ReactElement, ReactNode } from 'react'
 import type { MessageDescriptor } from '@lingui/core'
 
 import type {
   ArticleListSearch,
-  ArticleSort,
   ArticleStatus,
   Period,
 } from '@/lib/search-params'
@@ -63,22 +63,31 @@ const ALL_BADGE_GROUPS: ReadonlyArray<BadgeGroup> = [
   'topic',
 ]
 
+/**
+ * The search the filters show and change: /articles' fields, with any list page's 排序. A page
+ * whose search lacks a field fills it with /articles' default.
+ */
+export type FilterSearch = Omit<ArticleListSearch, 'sort'> & { sort: ListSort }
+
 /** A change to the search params, from the latest ones. */
-export type SearchUpdate = (
-  prev: ArticleListSearch,
-) => Partial<ArticleListSearch>
+export type SearchUpdate = (prev: FilterSearch) => Partial<FilterSearch>
 
 type FiltersProps = {
   /**
    * The page's search. /replies' search fits this type too: it has the same fields, with fewer
    * statuses and sorts.
    */
-  search: ArticleListSearch
+  search: FilterSearch
   /** The 篩選條件 badges this page offers, in order. */
   statuses: ReadonlyArray<ArticleStatus>
   /** The 排序 choices this page offers, in order. None: the page has a fixed order and no 排序. */
-  sorts: ReadonlyArray<ArticleSort>
-  /** The rows of badges this page offers. All four unless a page names fewer. */
+  sorts: ReadonlyArray<ListSort>
+  /** Labels for 排序 choices that this page names differently from the other lists. */
+  sortLabels?: Partial<Record<ListSort, MessageDescriptor>>
+  /**
+   * The rows of badges this page offers. All four unless a page names fewer. None: only 時間 and
+   * 排序 show, and there is no 篩選 panel on mobile.
+   */
   groups?: ReadonlyArray<BadgeGroup>
   /** 主題's choices. Empty while they load: the 主題 control is then disabled. */
   topics: ReadonlyArray<Topic>
@@ -98,7 +107,7 @@ type FiltersProps = {
    * The mobile panel's choices before 顯示 N 則結果 applies them, so the route can count them;
    * `null` when the panel closes.
    */
-  onDraftChange: (draft: ArticleListSearch | null) => void
+  onDraftChange: (draft: FilterSearch | null) => void
   /** How many messages the draft matches; `undefined` while counting. */
   draftCount: number | undefined
 }
@@ -114,6 +123,7 @@ export function ArticleListFilters({
   search,
   statuses,
   sorts,
+  sortLabels,
   groups = ALL_BADGE_GROUPS,
   topics,
   loggedIn,
@@ -129,6 +139,7 @@ export function ArticleListFilters({
         <TimeAndSort
           search={search}
           sorts={sorts}
+          sortLabels={sortLabels}
           onChange={onChange}
           stretch
         />
@@ -142,41 +153,48 @@ export function ArticleListFilters({
           <TimeAndSort
             search={search}
             sorts={sorts}
+            sortLabels={sortLabels}
             onChange={onChange}
             labelled
           />
         </div>
-        <hr className="border-border-subtle" />
-        <BadgeFilters
-          value={search}
-          statuses={statuses}
-          groups={groups}
-          onChange={onChange}
-          topics={topics}
-          loggedIn={loggedIn}
-          layout="rows"
-        />
+        {groups.length > 0 && (
+          <>
+            <hr className="border-border-subtle" />
+            <BadgeFilters
+              value={search}
+              statuses={statuses}
+              groups={groups}
+              onChange={onChange}
+              topics={topics}
+              loggedIn={loggedIn}
+              layout="rows"
+            />
+          </>
+        )}
       </section>
 
-      <MobileFilterPanel
-        search={search}
-        statuses={statuses}
-        groups={groups}
-        topics={topics}
-        loggedIn={loggedIn}
-        // Only the panel's own filters: 時間 and 排序 stay as the URL has them now, even if they
-        // changed after the panel opened.
-        onApply={(draft) =>
-          onChange(() => ({
-            status: draft.status,
-            replyType: draft.replyType,
-            media: draft.media,
-            topic: draft.topic,
-          }))
-        }
-        onDraftChange={onDraftChange}
-        draftCount={draftCount}
-      />
+      {groups.length > 0 && (
+        <MobileFilterPanel
+          search={search}
+          statuses={statuses}
+          groups={groups}
+          topics={topics}
+          loggedIn={loggedIn}
+          // Only the panel's own filters: 時間 and 排序 stay as the URL has them now, even if they
+          // changed after the panel opened.
+          onApply={(draft) =>
+            onChange(() => ({
+              status: draft.status,
+              replyType: draft.replyType,
+              media: draft.media,
+              topic: draft.topic,
+            }))
+          }
+          onDraftChange={onDraftChange}
+          draftCount={draftCount}
+        />
+      )}
     </>
   )
 }
@@ -196,12 +214,14 @@ const TIME_LABELS: Record<TimeChoice, MessageDescriptor> = {
 function TimeAndSort({
   search,
   sorts,
+  sortLabels,
   onChange,
   labelled = false,
   stretch = false,
 }: {
-  search: ArticleListSearch
-  sorts: ReadonlyArray<ArticleSort>
+  search: FilterSearch
+  sorts: ReadonlyArray<ListSort>
+  sortLabels: FiltersProps['sortLabels']
   onChange: (update: SearchUpdate) => void
   /** Desktop shows 時間 / 排序 beside the controls; mobile names them only for screen readers. */
   labelled?: boolean
@@ -286,6 +306,7 @@ function TimeAndSort({
           <SortSelect
             search={search}
             sorts={sorts}
+            sortLabels={sortLabels}
             onChange={onChange}
             labelled={labelled}
           />
@@ -295,6 +316,7 @@ function TimeAndSort({
             <SortSelect
               search={search}
               sorts={sorts}
+              sortLabels={sortLabels}
               onChange={onChange}
               stretch
             />
@@ -318,18 +340,21 @@ function TimeAndSort({
 function SortSelect({
   search,
   sorts,
+  sortLabels,
   onChange,
   labelled = false,
   stretch = false,
 }: {
-  search: ArticleListSearch
-  sorts: ReadonlyArray<ArticleSort>
+  search: FilterSearch
+  sorts: ReadonlyArray<ListSort>
+  sortLabels: FiltersProps['sortLabels']
   onChange: (update: SearchUpdate) => void
   labelled?: boolean
   stretch?: boolean
 }) {
   const id = useId()
   const { t } = useLingui()
+  const label = (s: ListSort) => t(sortLabels?.[s] ?? SORT_LABELS[s])
   return (
     <div
       className={cn('flex items-center gap-spacing-20', stretch && 'w-full')}
@@ -342,12 +367,10 @@ function SortSelect({
       <Select
         items={sorts.map((s) => ({
           value: s,
-          label: t(ARTICLE_SORT_LABELS[s]),
+          label: label(s),
         }))}
         value={search.sort}
-        onValueChange={(value) =>
-          onChange(() => ({ sort: value as ArticleListSearch['sort'] }))
-        }
+        onValueChange={(value) => onChange(() => ({ sort: value as ListSort }))}
       >
         <SelectTrigger
           aria-label={labelled ? undefined : t`Sort by`}
@@ -359,7 +382,7 @@ function SortSelect({
         <SelectContent>
           {sorts.map((s) => (
             <SelectItem key={s} value={s}>
-              {t(ARTICLE_SORT_LABELS[s])}
+              {label(s)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -462,7 +485,7 @@ function BadgeFilters({
   loggedIn,
   layout,
 }: {
-  value: ArticleListSearch
+  value: FilterSearch
   statuses: ReadonlyArray<ArticleStatus>
   groups: ReadonlyArray<BadgeGroup>
   onChange: (update: SearchUpdate) => void
@@ -685,7 +708,7 @@ function TopicRow({
 }
 
 /** Everything but 時間 and 排序 at its default: what 清除 leaves. */
-const cleared = (search: ArticleListSearch): ArticleListSearch => ({
+const cleared = (search: FilterSearch): FilterSearch => ({
   ...search,
   status: articleListDefaults.status,
   replyType: articleListDefaults.replyType,
@@ -708,17 +731,17 @@ function MobileFilterPanel({
   onDraftChange,
   draftCount,
 }: {
-  search: ArticleListSearch
+  search: FilterSearch
   statuses: ReadonlyArray<ArticleStatus>
   groups: ReadonlyArray<BadgeGroup>
   topics: ReadonlyArray<Topic>
   loggedIn: boolean
-  onApply: (next: ArticleListSearch) => void
-  onDraftChange: (draft: ArticleListSearch | null) => void
+  onApply: (next: FilterSearch) => void
+  onDraftChange: (draft: FilterSearch | null) => void
   draftCount: number | undefined
 }) {
   const { t } = useLingui()
-  const [draft, setDraft] = useState<ArticleListSearch | null>(null)
+  const [draft, setDraft] = useState<FilterSearch | null>(null)
   // The route counts the draft for 顯示 N 則結果.
   useEffect(() => onDraftChange(draft), [draft, onDraftChange])
   // The statuses a visitor without a login cannot use are not applied, so they do not count.

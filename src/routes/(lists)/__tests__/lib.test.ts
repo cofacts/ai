@@ -5,12 +5,15 @@ import {
   hoaxForYouVariables,
   needsVisitor,
   replyListVariables,
+  searchArticleVariables,
+  searchReplyVariables,
   toggleStatus,
 } from '../-lib'
 import {
   articleListSearchSchema,
   hoaxForYouSearchSchema,
   replyListSearchSchema,
+  searchPageSearchSchema,
 } from '@/lib/search-params'
 
 const parse = (search: Record<string, string>) =>
@@ -57,6 +60,16 @@ describe('articleListVariables', () => {
         userId: 'u1',
       }).filter,
     ).toEqual({ articleRepliesFrom: { userId: 'u1', exists: false } })
+  })
+
+  it('names the author instead of selfOnly in a feed', () => {
+    const search = parse({ status: 'reported-by-me' })
+    expect(
+      articleListVariables(search, { userId: 'u1', forFeed: true }).filter,
+    ).toEqual({ userId: 'u1' })
+    expect(
+      articleListVariables(search, { userId: undefined, forFeed: true }).filter,
+    ).toEqual({})
   })
 
   it('maps 被認為, 格式 and 主題 to the API values', () => {
@@ -220,5 +233,76 @@ describe('hoaxForYouVariables', () => {
         media: 'image',
       }),
     ).toEqual(variables({}))
+  })
+})
+
+describe('searchArticleVariables', () => {
+  const search = (params: Record<string, string>) =>
+    searchPageSearchSchema.parse(params)
+  const LIKE = { like: '疫苗 有毒', minimumShouldMatch: '1' }
+
+  it('searches the whole text by words and meaning, best match first', () => {
+    expect(
+      searchArticleVariables(search({ q: '疫苗  有毒' }), {
+        userId: undefined,
+      }),
+    ).toEqual({
+      filter: { moreLikeThis: LIKE, embedding: {} },
+      orderBy: [{ _score: 'DESC' }],
+    })
+  })
+
+  it('adds the filters /articles has, with 時間 on createdAt', () => {
+    const { filter } = searchArticleVariables(
+      search({
+        q: '疫苗 有毒',
+        status: 'asked-many,replied-by-me',
+        replyType: 'rumor',
+        topic: 't1',
+        period: '7d',
+      }),
+      { userId: 'u1' },
+    )
+    expect(filter).toEqual({
+      moreLikeThis: LIKE,
+      embedding: {},
+      replyRequestCount: { GTE: 2 },
+      articleRepliesFrom: { userId: 'u1', exists: true },
+      articleReply: { replyTypes: ['RUMOR'] },
+      categoryIds: ['t1'],
+      createdAt: { GTE: expect.any(String) },
+    })
+  })
+})
+
+describe('searchReplyVariables', () => {
+  const search = (params: Record<string, string>) =>
+    searchPageSearchSchema.parse({ type: 'replies', ...params })
+
+  it('searches replies by words only, best match first', () => {
+    expect(
+      searchReplyVariables(search({ q: '口罩' }), { loggedIn: false }),
+    ).toEqual({
+      filter: { moreLikeThis: { like: '口罩', minimumShouldMatch: '1' } },
+      orderBy: [{ _score: 'DESC' }],
+    })
+  })
+
+  it("filters by the reply's own type, and 我查核過的 only with a login", () => {
+    const params = search({
+      q: '口罩',
+      status: 'replied-by-me',
+      replyType: 'rumor,not-article',
+      period: '1d',
+    })
+    expect(searchReplyVariables(params, { loggedIn: true }).filter).toEqual({
+      moreLikeThis: { like: '口罩', minimumShouldMatch: '1' },
+      types: ['RUMOR', 'NOT_ARTICLE'],
+      selfOnly: true,
+      createdAt: { GTE: expect.any(String) },
+    })
+    expect(
+      searchReplyVariables(params, { loggedIn: false }).filter,
+    ).not.toHaveProperty('selfOnly')
   })
 })
