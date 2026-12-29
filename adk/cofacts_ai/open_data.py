@@ -393,7 +393,7 @@ async def search_datasets(keyword: str) -> dict[str, Any]:
 
     Args:
         keyword: One official term or proper noun in Traditional Chinese, e.g.
-            外籍勞工 rather than 移工. Try one synonym if nothing fits.
+            外籍勞工 rather than 移工. Try a synonym if nothing fits.
 
     Returns:
         `datasets` (slug, title, description), `other_titles` (datasets further down;

@@ -468,8 +468,7 @@ _WRITER_OPEN_DATA_INSTRUCTION = (
        - **OFFICIAL TAIWANESE RECORDS**: call `{AI_OPEN_DATA_NAME}` instead of, or next to,
          `{AI_INVESTIGATOR_NAME}` when public records or official statistics may help check a claim. It
          has no news, health information or weather.
-         It returns `{{"content": "...", "sources": [...]}}` like `{AI_INVESTIGATOR_NAME}`. "No
-         record found" is not proof that something does not exist.
+         "No record found" is not proof that something does not exist.
        - **To verify a `{AI_OPEN_DATA_NAME}` finding**, cite its result in `{AI_VERIFIER_NAME}`'s
          request with the claims to check: the citation carries the raw query records. Under `URLs:`
          you may add official pages from its `sources`, but not data.openfun.tw, which shows no
