@@ -110,23 +110,18 @@ class TestQueryRecords:
         # As OpenFun's guides write a range: the `=` stays bare.
         assert b"&%E8%B3%87%E6%9C%AC%E9%A1%8D%3E=100&" in openfun.requests[0].url.query
         assert result["data"] == {"total": 1, "records": [COMPANY]}
-        assert result["sources"] == [
-            {
-                "title": f"歐噴資料庫 {COMPANIES}",
-                "url": f"https://data.openfun.tw/datasets/{COMPANIES}",
-            }
-        ]
+        assert result["dataset"] == {
+            "title": f"歐噴資料庫 {COMPANIES}",
+            "url": f"https://data.openfun.tw/datasets/{COMPANIES}",
+        }
 
-    # Each of these made OpenFun answer with the whole table, and only a
-    # misspelt exact condition came with a warning.
+    # On 2026-12-30 each of these still made OpenFun answer with the whole table,
+    # without a warning.
     @pytest.mark.parametrize(
         "params, hint",
         [
-            ("營業人名稱=宏發國際有限公司", "q[營業人名稱]="),
-            ("負責人=王小明", "has no field `負責人`"),
+            ("營業人名稱=宏發國際有限公司", "is a text field"),
             ("實收資本>=100", "has no field `實收資本`"),
-            ("q[負責人]=王小明", "has no field `負責人`"),
-            ("統一編號>=1", "takes no range"),
         ],
     )
     async def test_condition_openfun_would_ignore_is_not_sent(
@@ -140,13 +135,31 @@ class TestQueryRecords:
     async def test_ignored_condition_reported_by_openfun_is_an_error(self, openfun):
         openfun.answers = [
             {
-                "total": 1732208,
+                "total": 1734021,
                 "records": [COMPANY],
-                "warnings": ["未知查詢參數：x（已忽略，請確認欄位名稱）"],
+                "warnings": ["未知查詢參數：負責人（已忽略，請確認欄位名稱）"],
             }
         ]
-        result = await open_data.query_records(COMPANIES, "統一編號=90124122")
+        result = await open_data.query_records(COMPANIES, "負責人=王小明")
         assert "ignored a condition" in result["error"]
+
+    async def test_other_warnings_are_passed_on(self, openfun):
+        warning = "未知欄位：負責人（已忽略）"
+        openfun.answers = [{"total": 1, "records": [COMPANY], "warnings": [warning]}]
+        result = await open_data.query_records(
+            COMPANIES, "統一編號=90124122&cols=負責人"
+        )
+        assert result["notes"] == [warning]
+
+    @pytest.mark.parametrize("schema", [None, [], ["x"], {"統一編號": "keyword"}])
+    async def test_works_without_a_schema_it_can_read(
+        self, openfun, monkeypatch, schema
+    ):
+        """OpenFun may change how it describes fields, or add parameters."""
+        monkeypatch.setitem(SCHEMAS, COMPANIES, schema)
+        openfun.answers = [{"total": 1, "records": [COMPANY]}]
+        result = await open_data.query_records(COMPANIES, "營業人名稱=x&new>=1")
+        assert result["data"]["total"] == 1
 
     async def test_explains_coded_field_names(self, openfun):
         openfun.answers = [
@@ -196,7 +209,7 @@ class TestFieldThatMatchesOnlyItsWholeValue:
             COMPANIES, "營業地址.縣市=65000&q[營業人名稱]=全聯&sort=資本額>"
         )
         assert openfun.urls[1].endswith(
-            "/records?營業地址.縣市=65000&q=全聯&per_page=1&schema=0"
+            "/records?營業地址.縣市=65000&q=全聯&sort=資本額>&per_page=1&schema=0"
         )
         assert result["data"]["total"] == 1
         assert "matches 1801" in result["notes"][0]
@@ -221,50 +234,36 @@ class TestFieldThatMatchesOnlyItsWholeValue:
 
 
 class TestGroupedRecords:
-    @pytest.mark.parametrize(
-        "group_by, params",
-        [
-            ("縣市", ""),
-            ("營業人名稱", "資本額>=100"),
-            ("組織別名稱", "不存在=x"),
-            ("組織別名稱", "營業人名稱=宏發"),
-            # As a guide writes an aggregation's address.
-            ("", "group_by=組織別名稱"),
-            ("組織別名稱", "field=資本額"),
-        ],
-    )
-    async def test_what_openfun_would_ignore_is_not_sent(
-        self, openfun, group_by, params
-    ):
-        result = await open_data.query_records(COMPANIES, params, group_by)
-        assert "error" in result
+    async def test_arguments_do_not_go_in_params(self, openfun):
+        """As a guide writes an aggregation's address."""
+        result = await open_data.query_records(COMPANIES, "group_by=組織別名稱")
+        assert "as the arguments" in result["error"]
         assert openfun.requests == []
 
-    async def test_exact_conditions_are_aggregated(self, openfun):
+    async def test_groups_are_aggregated(self, openfun):
         openfun.answers = [{"total_records": 7, "groups": []}, {"total": 7}]
         result = await open_data.query_records(
             COMPANIES, "統一編號=1&per_page=5", "營業地址.縣市", "資本額"
         )
         dataset = f"https://data.openfun.tw/api/v1/datasets/{COMPANIES}"
         assert openfun.urls == [
-            f"{dataset}/agg?group_by=營業地址.縣市&field=資本額&統一編號=1",
+            f"{dataset}/agg?group_by=營業地址.縣市&field=資本額&統一編號=1&per_page=5",
             f"{dataset}/records?統一編號=1&per_page=1&schema=0",
         ]
         assert result["data"]["total_records"] == 7
 
-    async def test_condition_the_aggregation_ignored_is_an_error(self, openfun):
-        openfun.answers = [{"total_records": 1732208, "groups": []}, {"total": 7}]
-        result = await open_data.query_records(COMPANIES, "統一編號=1", "營業地址.縣市")
-        assert "it ignored some" in result["error"]
-
-    async def test_range_is_counted_group_by_group(self, openfun):
-        """OpenFun's aggregation would have counted 258,222 companies, not 8,390."""
+    async def test_condition_the_aggregation_ignored_is_counted_group_by_group(
+        self, openfun
+    ):
+        """OpenFun's aggregation counts 258,222 companies here, not 8,390, although
+        its introduction says that it takes a range."""
 
         def answer(url):
             if "/agg?" in url:
                 groups = [{"key": key} for key in ("獨資", "有限公司", "股份有限公司")]
                 return {
                     "total_records": 258222,
+                    "group_by": "組織別名稱",
                     "total_groups": 3,
                     "groups": groups,
                 }
@@ -279,9 +278,7 @@ class TestGroupedRecords:
             COMPANIES, "營業地址.縣市=63000&資本額>=100000000", "組織別名稱"
         )
 
-        assert "/agg?group_by=組織別名稱&營業地址.縣市=63000" in openfun.urls[1]
-        assert "資本額" not in openfun.urls[1]
-        assert all("資本額>=100000000" in url for url in openfun.urls[2:])
+        assert all("資本額>=100000000" in url for url in openfun.urls)
         assert result["data"] == {
             "total_records": 8390,
             "group_by": "組織別名稱",
@@ -293,104 +290,54 @@ class TestGroupedRecords:
         }
         assert result["notes"] == []
 
+    @staticmethod
+    def ignoring(total_groups: int, groups: list[dict]) -> dict:
+        return {
+            "total_records": 1732208,
+            "group_by": "營業地址.縣市",
+            "total_groups": total_groups,
+            "groups": groups,
+        }
+
     async def test_groups_that_do_not_add_up_are_noted(self, openfun):
-        openfun.answers = [
-            {"total": 100},
-            {"total_records": 100, "total_groups": 1, "groups": [{"key": "65000"}]},
-            {"total": 3},
-        ]
+        aggregation = self.ignoring(1, [{"key": "65000"}])
+        openfun.answers = [aggregation, {"total": 100}, {"total": 3}]
         result = await open_data.query_records(
             COMPANIES, "資本額>=100", "營業地址.縣市"
         )
         assert "add up to 3, not 100" in result["notes"][0]
 
-    async def test_too_many_groups_for_a_range_is_an_error(self, openfun):
-        openfun.answers = [
-            {"total": 9},
-            {"total_records": 9, "total_groups": 368, "groups": []},
-        ]
+    async def test_too_many_groups_to_count_is_an_error(self, openfun):
+        openfun.answers = [self.ignoring(368, []), {"total": 9}]
         result = await open_data.query_records(
             COMPANIES, "資本額>=100", "營業地址.縣市"
         )
         assert "368 groups" in result["error"]
 
-    async def test_range_is_not_summed(self, openfun):
+    async def test_ignored_condition_is_not_summed(self, openfun):
+        openfun.answers = [self.ignoring(1, [{"key": "65000"}]), {"total": 9}]
         result = await open_data.query_records(
             COMPANIES, "資本額>=100", "營業地址.縣市", "資本額"
         )
-        assert "not summed" in result["error"]
-        assert openfun.requests == []
+        assert "ignored some" in result["error"]
 
 
 class TestCallDatasetApi:
-    async def test_bills_link_to_their_official_pages(self, openfun):
-        url = "https://ppg.ly.gov.tw/ppg/bills/1110519070200600/details"
-        openfun.answers = [
-            {
-                "total": 19,
-                "filter": {"法律編號": ["05150"]},
-                "output_fields": ["議案編號", "議案名稱", "url", "法律編號"],
-                "bills": [{"議案名稱": "「難民法草案」，請審議案。", "url": url}],
-                "supported_filter_fields": ["屆", "法律編號"],
-            }
-        ]
-        result = await open_data.call_dataset_api(
-            LEGISLATION,
-            "https://ly.govapi.tw/v2/bills?法律編號=05150&limit=1&output_fields=議案名稱",
-        )
-        assert result["data"]["total"] == 19
-        assert result["notes"] == []
-        assert result["sources"][0] == {
-            "title": "「難民法草案」，請審議案。",
-            "url": url,
+    async def test_answer_is_passed_on_with_its_dataset(self, openfun):
+        openfun.answers = [{"hits": {"total": {"value": 2687}, "hits": []}}]
+        url = "https://elastic-jud-data.api.openfun.app/jud-data_decisions/_search"
+        result = await open_data.call_dataset_api(JUDGMENTS, url, '{"size": 1}')
+        assert openfun.requests[0].method == "POST"
+        assert json.loads(openfun.requests[0].content) == {"size": 1}
+        assert result == {
+            "query": f'{url} {{"size": 1}}',
+            "notes": [],
+            "data": openfun.answers[0],
+            "dataset": {
+                "title": f"歐噴資料庫 {JUDGMENTS}",
+                "url": f"https://data.openfun.tw/datasets/{JUDGMENTS}",
+            },
         }
-
-    async def test_ignored_condition_is_an_error(self, openfun):
-        openfun.answers = [
-            {
-                "total": 150370,
-                "filter": {},
-                "bills": [{"議案編號": "203110259260000"}],
-                "supported_filter_fields": ["屆", "法律編號"],
-            }
-        ]
-        result = await open_data.call_dataset_api(
-            LEGISLATION, "https://ly.govapi.tw/v2/bills?法律名稱=難民法&limit=1"
-        )
-        assert "ignored the condition `法律名稱`" in result["error"]
-
-    async def test_range_and_options_are_not_mistaken_for_ignored(self, openfun):
-        openfun.answers = [
-            {
-                "total": 484,
-                "filter": {"屆": ["11"]},
-                "range": {"日期": ["2026-11-01", "2026-11-30"]},
-                "speeches": [],
-                "supported_filter_fields": ["屆", "日期"],
-            }
-        ]
-        result = await open_data.call_dataset_api(
-            LEGISLATION,
-            'https://ly.govapi.tw/v2/speeches?q="災害%26防救"&屆=11&包含AI=1&日期:2026-11-01,2026-11-30&limit=1',
-        )
-        assert result["data"]["total"] == 484
-        assert result["notes"] == []
-
-    async def test_unquoted_search_is_flagged(self, openfun):
-        openfun.answers = [{"total": 9755, "bills": [], "supported_filter_fields": []}]
-        result = await open_data.call_dataset_api(
-            LEGISLATION, "https://ly.govapi.tw/v2/bills?q=難民"
-        )
-        assert "matched single characters" in result["notes"][0]
-
-    async def test_quoted_company_name_is_not_sent(self, openfun):
-        """Procurement would have answered with 10,000 tenders of anyone."""
-        result = await open_data.call_dataset_api(
-            PROCUREMENT,
-            'https://pcc-api.openfun.app/api/searchbycompanyname?query="台灣民主實驗室"',
-        )
-        assert "without double quotes" in result["error"]
-        assert openfun.requests == []
 
     async def test_error_page_with_status_200_is_an_error(self, openfun):
         openfun.answers = ["<!DOCTYPE html>\n<html>404 Method not found"]
@@ -405,27 +352,6 @@ class TestCallDatasetApi:
             LEGISLATION, "https://ly.govapi.tw/v2/bill/000"
         )
         assert "找不到資料" in result["error"]
-
-    async def test_judgment_links_to_the_judicial_yuan(self, openfun):
-        openfun.answers = [
-            {
-                "hits": {
-                    "total": {"value": 2687},
-                    "hits": [{"_id": "TPDM,105,簡,1581,20160629,1", "_source": {}}],
-                }
-            }
-        ]
-        result = await open_data.call_dataset_api(
-            JUDGMENTS,
-            "https://elastic-jud-data.api.openfun.app/jud-data_decisions/_search",
-            '{"size": 1}',
-        )
-        assert openfun.requests[0].method == "POST"
-        assert json.loads(openfun.requests[0].content) == {"size": 1}
-        assert result["sources"][0]["url"] == (
-            "https://judgment.judicial.gov.tw/FJUD/data.aspx?ty=JD&id="
-            "TPDM%2C105%2C%E7%B0%A1%2C1581%2C20160629%2C1"
-        )
 
     @pytest.mark.parametrize(
         "url",
@@ -492,6 +418,11 @@ class TestReadDatasetGuide:
             f"/datasets/{COMPANIES}/skill.md".encode(),
             f"/datasets/{COMPANIES}/a%2F..%2F..%2F..%2Fx".encode(),
         ]
+
+    async def test_reads_the_introduction(self, openfun):
+        openfun.answers = ["# 歐噴資料庫"]
+        assert await open_data.read_dataset_guide() == {"guide": "# 歐噴資料庫"}
+        assert openfun.urls == ["https://data.openfun.tw/llms.txt"]
 
     async def test_leaves_out_what_only_other_programs_need(self, openfun):
         """The examples as in the guides of business-tax and procurement."""
@@ -605,9 +536,58 @@ P = "https://a.gov.tw/x?id=1"
         ("HTTPS://made-up.example/1查詢", "(link removed)查詢", set()),
     ],
 )
-def test_only_links_a_tool_returned_are_kept(report, kept, linked):
-    returned = {P, f"{P}(1).html"}
-    assert open_data._keep_returned_links(report, returned) == (kept, linked)
+def test_only_known_links_are_kept(report, kept, linked):
+    known = {P, f"{P}(1).html"}
+    text, titles = open_data._keep_links(report, known.__contains__)
+    assert (text, set(titles)) == (kept, linked)
+
+
+def test_a_link_is_titled_by_its_label():
+    report = f"見{P}與[ 某標案 ]({P}2)、[又]({P}2)"
+    _, titles = open_data._keep_links(report, lambda url: True)
+    assert titles == {P: P, f"{P}2": "某標案"}
+
+
+JUDGMENT = "https://judgment.judicial.gov.tw/FJUD/data.aspx?ty=JD&id="
+MEETING = "https://lymeet.openfun.app/meet/"
+# As the guides of the judgments and of the Legislative Yuan write them.
+GUIDE = f"""\
+```
+{JUDGMENT}{{URL_ENCODE(_id)}}
+```
+| 還沒有公報的會議 | `{MEETING}{{會議代碼}}#ai-{{IVOD_ID}}-{{秒數}}` | `/speeches` |
+| 一場會議 | `{MEETING}{{會議代碼}}`（例 `委員會-11-6-36-10`） |
+{{網址}} https://{{代碼}}.example/{{x}}
+"""
+
+
+@pytest.mark.parametrize(
+    ("url", "known"),
+    [
+        ("https://ppg.ly.gov.tw/ppg/bills/1/details", True),
+        ("https://ppg.ly.gov.tw/ppg/bills/1", False),
+        ("http://pcc-api.openfun.app/api/tender?unit_id=1", False),
+        (f"{JUDGMENT}TPDM%2C105%2C%E7%B0%A1%2C1581%2C20160629%2C1", True),
+        # Not a judgment in the data.
+        (f"{JUDGMENT}TPDM%2C105%2C%E7%B0%A1%2C1581%2C20160629%2C2", False),
+        (f"{JUDGMENT}TPDM%2C105", False),
+        (f"{MEETING}%E9%99%A2%E6%9C%83-11-6-8", True),
+        (f"{MEETING}%E9%99%A2%E6%9C%83-11-6-8#ai-17717-95", True),
+        (f"{MEETING}%E9%99%A2%E6%9C%83-11-6-8#ai-17717-9", False),
+        ("https://evil.example/院會-11-6-8", False),
+        ("https://院會-11-6-8.example/院會-11-6-8", False),
+    ],
+)
+def test_a_page_is_in_the_data_or_as_the_guide_says(url, known):
+    data = open_data._dump(
+        {
+            "hits": [{"_id": "TPDM,105,簡,1581,20160629,1"}],
+            "speeches": [{"會議代碼": "院會-11-6-8", "IVOD_ID": 17717, "秒數": 95}],
+            "bills": [{"url": "https://ppg.ly.gov.tw/ppg/bills/1/details"}],
+            "api": "http://pcc-api.openfun.app/api/tender?unit_id=1",
+        }
+    )
+    assert open_data._is_page_of(url, data, open_data._page_patterns(GUIDE)) is known
 
 
 async def test_unreachable_server_is_an_error(monkeypatch):

@@ -50,8 +50,10 @@ def says(*parts: genai_types.Part | str) -> genai_types.Content:
 COMPANY = json.dumps({"total": 1, "records": [{"資本額": 10000000}]})
 
 
-async def run(writer: LlmAgent, answer: str = COMPANY) -> None:
+async def run(writer: LlmAgent, answer: str = COMPANY, guide: str = "") -> None:
     async def openfun(url: str, json_body: object = None) -> str:
+        if str(url).endswith("/skill.md"):
+            return guide
         if str(url).endswith("/records?per_page=1"):
             return json.dumps({"schema": [{"name": "統一編號", "type": "keyword"}]})
         return answer
@@ -98,7 +100,7 @@ async def test_only_the_verifier_reads_the_query_records():
         says(
             call("q1", "query_records", slug=SLUG, params="統一編號=90124122"),
             # Fails, so it is not a record.
-            call("q2", "query_records", slug=SLUG, params="負責人=王小明"),
+            call("q2", "query_records", slug=SLUG, params="負責人>1"),
         ),
         says(REPORT),
         tools=ai_open_data.tools,
@@ -190,6 +192,42 @@ async def test_only_pages_the_report_links_are_sources():
             "title": f"歐噴資料庫 {slug}",
             "url": f"https://data.openfun.tw/datasets/{slug}",
         },
+    ]
+
+
+async def test_a_page_may_be_built_as_the_guide_read_says():
+    slug = "tw.openfun~api~legislation"
+    url = "https://ly.govapi.tw/v2/laws?法律編號=05150"
+    lookup = scripted(
+        ai_open_data,
+        says(call("g1", "read_dataset_guide", slug=slug)),
+        says(call("q1", "call_dataset_api", slug=slug, url=url)),
+        says(
+            "[難民法](https://lawtrace.tw/law/history/05150)、"
+            "[別的法](https://lawtrace.tw/law/history/04536)"
+        ),
+        tools=ai_open_data.tools,
+    )
+    writer = scripted(
+        ai_writer,
+        says(call("adk-lookup01", "open_data", request="難民法")),
+        says("ok"),
+        tools=[AgentTool(lookup)],
+    )
+    await run(
+        writer,
+        json.dumps({"laws": [{"法律編號": "05150"}]}),
+        guide="| 一部法律 | `https://lawtrace.tw/law/history/{法律編號}` |",
+    )
+
+    [part] = seen(writer)[1].contents[-1].parts
+    result = json.loads(part.function_response.response["content"])
+    assert result["content"] == (
+        "[難民法](https://lawtrace.tw/law/history/05150)、別的法 (link removed)"
+    )
+    assert [source["title"] for source in result["sources"]] == [
+        "難民法",
+        f"歐噴資料庫 {slug}",
     ]
 
 

@@ -107,13 +107,16 @@ session. So a `gs://` string for another session or bucket is never attached (th
 service agent can read every bucket in the project), and nothing is passed through session
 state. The verifier's instruction forbids describing media that was not actually attached.
 
-`ai_open_data` (`adk/cofacts_ai/open_data.py`) queries OpenFun's REST API. OpenFun ignores a
-condition it doesn't know and answers with the whole table, so the tools check conditions
-against the dataset's schema and turn such answers into errors. The model picks the address of
+`ai_open_data` (`adk/cofacts_ai/open_data.py`) queries OpenFun's REST API. It learns how from
+the documents OpenFun writes for LLMs (`llms.txt` and a guide per dataset); neither its prompt nor
+our code repeats them. OpenFun ignores some wrong conditions and answers with the whole table, so
+the tools compare a query with the dataset's schema, and an aggregation with a lookup, and turn
+such answers into errors. The model picks the address of
 some calls, so those calls, which carry the token, are limited to OpenFun's API domains
 (`_API_HOST_SUFFIXES`). The agent's `sources` and `query_records` (each query with the data it
-returned) are built by code from the tool results; of the pages those returned, `sources` keeps
-the ones the agent's report links. `query_records` never reaches the writer's
+returned) are built by code from the tool results. `sources` has the pages the agent's report
+links; a link is kept only if its address is in the data, or is one that a dataset's guide gives,
+filled in with values from the data. `query_records` never reaches the writer's
 model: when the writer cites an `open_data` result to the verifier, `writer_citations.py`
 appends the records, so the verifier checks the claims against the data itself.
 

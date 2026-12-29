@@ -31,12 +31,13 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
 - [Twenty unrelated sources — `be93d992`](https://langfuse.cofacts.tw/project/cmm0emerr0001qi07eugd0760/sessions/be93d992-1031-41c2-ad28-7e92353dc2f7) —
   the tool description told the model to quote search terms, and the procurement API matches
   every tender when a company name is quoted. The answer was right but its sources were other
-  companies' tenders. Led to refusing quoted terms there, and to listing only the record pages
-  that the report links.
+  companies' tenders. Led to listing only the record pages that the report links, and to leaving
+  search syntax to each dataset's guide.
 - [Retries on an ignored range — `585ec6f7`](https://langfuse.cofacts.tw/project/cmm0emerr0001qi07eugd0760/sessions/585ec6f7-773f-4c9c-a7c1-73d98ac09d7e) —
   OpenFun's aggregation ignores a condition such as 資本額 ≥ 1 億. The check after the call caught
-  it, but the model kept retrying: five of its six aggregations failed. Led to counting such
-  groups with one lookup each, and to one tool for lookups and counts instead of two.
+  it, but the model kept retrying: five of its six aggregations failed. Led to counting the
+  groups with one lookup each when that happens, and to one tool for lookups and counts instead of
+  two.
 - [A company that seemed not to exist — `a56da6e4`](https://langfuse.cofacts.tw/project/cmm0emerr0001qi07eugd0760/sessions/a56da6e4-e660-4bd1-a11b-fddb8335b581) —
   on 營業人名稱, OpenFun's search within one field finds only the complete name, so 台灣積體電路製造
   returned zero records. Led to a second, wider search whose larger total is reported in a note.
@@ -46,6 +47,9 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
 - **A wrong query looks like a right one.** OpenFun ignores a condition it does not know and
   answers with the whole table, often without a warning: an aggregation with a misspelt filter
   returned a count over 1.73 million rows. Some errors arrive as an HTML page with HTTP 200.
+- **OpenFun changes its interface.** It documents that interface for LLMs, in `llms.txt` and a
+  guide per dataset. A copy of it in our code or prompts breaks when they change it. Within a week
+  of our first version, the Legislative Yuan API began to reject conditions it does not know.
 - **The answers are long.** One can be 30 KB or more, and a dataset guide up to 25K characters.
 - **The token must not leave OpenFun.** The model picks the address of some calls, and what it
   reads includes messages anyone can submit to Cofacts.
@@ -63,6 +67,12 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
 
 - OpenFun's MCP server, through ADK's `McpToolset` or the `mcp` SDK.
 - OpenFun's REST API, through four tools of our own. _Chosen._
+
+**Who knows how to query a dataset**
+
+- Our prompt and code: common datasets, search syntax, which fields hold a record's page (the
+  first version of #261).
+- OpenFun's own documents, which the agent reads on each request. _Chosen._
 
 **How the token is contained**
 
@@ -92,6 +102,12 @@ trust the answer. [`../index.md`](../index.md) describes how it works now.
   conditions and trim answers, so MCP was only one more hop and one more dependency. ADK's
   `McpToolset` also closes a shared connection when one `AgentTool` call ends, while another may
   still be using it.
+- **OpenFun's documents.** The agent starts with `llms.txt`, then reads the guide of the dataset it
+  picks. Our code knows only what serves every dataset: where the documents, the search and the
+  records are. Its checks compare one answer of OpenFun with another (the schema it sends, a lookup
+  with the same conditions), so they stop applying, rather than break, when OpenFun starts to handle
+  a mistake itself. A link to a record's page stays in the report if its address is in the data,
+  or is one the guide gives with values from the data filled in.
 - **Token.** Calls whose address the model picks go only to `*.openfun.app` and `*.govapi.tw`,
   over https and without following redirects. `data.openfun.tw`, which also serves the sign-in and
   token pages, is only called with URLs that our code builds.
@@ -145,10 +161,11 @@ input token than Gemini 3 Flash.
 - Good, because a query that OpenFun would answer wrongly mostly fails visibly, and the model can
   fix it.
 - Good, because the investigator and its prompt are unchanged.
-- Bad, because the checks encode how OpenFun behaves today. If it changes, they need to follow.
-- Bad, because not every dataset with an API of its own says which conditions it applied, as the
-  Legislative Yuan's does, or refuses the ones it does not know, as the judgments' does
-  ([trace][h-judgment]). A wrong one elsewhere can still go unnoticed.
+- Good, because a dataset OpenFun adds or changes needs no change here.
+- Bad, because every request spends a call on reading `llms.txt`.
+- Bad, because the queries of a dataset with an API of its own are not checked. The Legislative
+  Yuan's and the judgments' refuse a condition they do not know, but a wrong one elsewhere can go
+  unnoticed. Procurement matches every tender when a name is quoted, which its guide does not say.
 - Bad, because many sources can only link to the dataset's page, not to the exact record.
 - Bad, because cross-checking a record against other sources can still take minutes.
 - Bad, because `OPENFUN_TOKEN` is set in two places: a GitHub secret for Cloud Run, and the
