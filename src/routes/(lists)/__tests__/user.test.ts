@@ -9,6 +9,7 @@ vi.mock('@/server/cofacts.server', () => ({ cofactsExec: vi.fn() }))
 
 const { cofactsExec } = await import('@/server/cofacts.server')
 const {
+  getBadge,
   getUser,
   listUserComments,
   listUserReplies,
@@ -102,8 +103,35 @@ describe('getUser', () => {
       id: 'u1',
       slug: null,
       isChatbotUser: false,
+      majorBadgeId: null,
+      majorBadgeName: null,
+      majorBadgeImageUrl: null,
     })
     expect(exec).toHaveBeenCalledWith(expect.anything(), { id: 'u1' })
+  })
+
+  it('maps major badge fields when present', async () => {
+    exec.mockResolvedValue({
+      GetUser: {
+        id: 'u1',
+        slug: 'alice',
+        name: 'Alice',
+        bio: null,
+        appId: null,
+        avatarUrl: null,
+        avatarType: null,
+        avatarData: null,
+        level: 3,
+        majorBadgeId: 'b1',
+        majorBadgeName: '認證查核者',
+        majorBadgeImageUrl: 'https://example.com/badge.png',
+      },
+    })
+    await expect(getUser({ data: { id: 'u1' } })).resolves.toMatchObject({
+      majorBadgeId: 'b1',
+      majorBadgeName: '認證查核者',
+      majorBadgeImageUrl: 'https://example.com/badge.png',
+    })
   })
 
   it('tells a user of the LINE bot', async () => {
@@ -113,6 +141,38 @@ describe('getUser', () => {
     await expect(getUser({ data: { id: 'u1' } })).resolves.toMatchObject({
       isChatbotUser: true,
     })
+  })
+})
+
+describe('getBadge', () => {
+  it('rejects an id that is not valid text', async () => {
+    await expect(getBadge({ data: { id: 3 } as never })).rejects.toThrow()
+    await expect(getBadge({ data: { id: '' } })).rejects.toThrow()
+    await expect(getBadge({ data: { id: 'x'.repeat(300) } })).rejects.toThrow()
+    expect(exec).not.toHaveBeenCalled()
+  })
+
+  it('returns mapped badge fields', async () => {
+    exec.mockResolvedValue({
+      GetBadge: {
+        id: 'b1',
+        name: '認證查核者',
+        description: '說明內容',
+        icon: 'https://example.com/badge.png',
+      },
+    })
+    await expect(getBadge({ data: { id: 'b1' } })).resolves.toEqual({
+      id: 'b1',
+      name: '認證查核者',
+      description: '說明內容',
+      icon: 'https://example.com/badge.png',
+    })
+    expect(exec).toHaveBeenCalledWith(expect.anything(), { id: 'b1' })
+  })
+
+  it('returns null when the badge does not exist', async () => {
+    exec.mockResolvedValue({ GetBadge: null })
+    await expect(getBadge({ data: { id: 'missing' } })).resolves.toBeNull()
   })
 })
 

@@ -305,6 +305,22 @@ export type GetUserPageQuery = {
     avatarType: AvatarTypeEnum | null
     avatarData: string | null
     level: number
+    majorBadgeId: string | null
+    majorBadgeName: string | null
+    majorBadgeImageUrl: string | null
+  } | null
+}
+
+export type GetBadgeQueryVariables = Exact<{
+  id: string
+}>
+
+export type GetBadgeQuery = {
+  GetBadge: {
+    id: string | null
+    name: string | null
+    description: string | null
+    icon: string | null
   } | null
 }
 
@@ -1380,6 +1396,18 @@ export const GetUserPageDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'avatarType' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'avatarData' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'level' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'majorBadgeId' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'majorBadgeName' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'majorBadgeImageUrl' },
+                },
               ],
             },
           },
@@ -1388,6 +1416,57 @@ export const GetUserPageDocument = {
     },
   ],
 } as unknown as DocumentNode<GetUserPageQuery, GetUserPageQueryVariables>
+export const GetBadgeDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetBadge' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'GetBadge' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'description' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'icon' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetBadgeQuery, GetBadgeQueryVariables>
 export const ListUserRepliesDocument = {
   kind: 'Document',
   definitions: [

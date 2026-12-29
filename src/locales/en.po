@@ -4,6 +4,7 @@ msgstr ""
 "Language: en\n"
 
 #: src/components/HyperlinkPreview.tsx
+#: src/routes/(lists)/-components/BadgeDialog.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 #: src/routes/article.$id/-components/ReplyForm.tsx
@@ -605,6 +606,10 @@ msgstr "Email"
 msgid "Enhance accuracy of your checking progress with the filter"
 msgstr "Enhance accuracy of your checking progress with the filter"
 
+#: src/routes/(lists)/-components/BadgeDialog.tsx
+msgid "Error loading badge details"
+msgstr "Error loading badge details"
+
 #: src/routes/impact/-content.ts
 msgid "Establish the fact-checking platform, develop chatbots, and create technological tools to solve problems."
 msgstr "Establish the fact-checking platform, develop chatbots, and create technological tools to solve problems."
@@ -1048,6 +1053,7 @@ msgstr "Load More"
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/BadgeDialog.tsx
 #: src/routes/(lists)/-components/CommentList.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
@@ -2003,6 +2009,10 @@ msgstr "Video message"
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Video: subscribe to {name} through IFTTT"
 msgstr "Video: subscribe to {name} through IFTTT"
+
+#: src/routes/(lists)/user.$slug.tsx
+msgid "View badge"
+msgstr "View badge"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Views in the past 30 days"
