@@ -14,8 +14,8 @@ been tried. Any developer can log in to a preview; not everyone can log in to La
 you lack access for, say so on the PR, and go on.
 
 1. **Wait for the preview of the latest commit.** The state must be `success`. With no id, look at
-   the commit's Deploy run: wait if it is queued, rerun it if a newer deploy cancelled it, read its
-   log if it failed.
+   the commit's Deploy run: wait if it is queued, read its log if it failed. If a newer deploy
+   cancelled it, rerun it once no other Deploy run is waiting, or the rerun may cancel that one.
 
    ```bash
    SHA=$(gh api repos/cofacts/ai/pulls/<N> --jq .head.sha)
