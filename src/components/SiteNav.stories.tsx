@@ -109,7 +109,7 @@ export const MobileMenuMakesRestInert: Story = {
     await expect(logo).toHaveAttribute('inert')
     await expect(search).toHaveAttribute('inert')
 
-    // Tab around twice: focus only ever lands on the close button or a menu item.
+    // Tab past the last item: focus never leaves the menu.
     const links = within(nav).getAllByRole('link').length
     for (let i = 0; i < 2 * (links + 4); i++) {
       await userEvent.tab()
