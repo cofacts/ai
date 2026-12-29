@@ -52,7 +52,7 @@ export const getReportOutcomeArticle = createServerFn({ method: 'GET' })
       data: id,
     }): Promise<{
       article: ReportOutcomeArticle
-      /** Computed here because the site base is server-only. */
+      /** For the AI chat, which starts from an article URL. The site base is server-only. */
       articleUrl: string
     } | null> => {
       const data = await cofactsExec(
@@ -153,7 +153,6 @@ function ReportOutcomePage() {
       ) : found ? (
         <OutcomeView
           article={found.article}
-          articleUrl={found.articleUrl}
           outcome={outcomeKind}
           onDiscuss={() => discussWithAi.mutate(found.articleUrl)}
           busy={discussWithAi.isPending}
@@ -173,13 +172,11 @@ function ReportOutcomePage() {
 
 function OutcomeView({
   article,
-  articleUrl,
   outcome,
   onDiscuss,
   busy,
 }: {
   article: ReportOutcomeArticle
-  articleUrl: string
   outcome: HistoryState['outcome']
   onDiscuss: () => void
   busy: boolean
@@ -189,6 +186,7 @@ function OutcomeView({
     reply ? [{ ...ar, reply }] : [],
   )
   const hasReplies = replies.length > 0
+  const articleHref = `/article/${article.id}`
 
   if (!hasReplies && outcome === 'created') {
     return (
@@ -197,7 +195,7 @@ function OutcomeView({
         subtitle="資料庫裡沒有相符的紀錄，這則訊息已經收進來，等待查核。"
         onDiscuss={onDiscuss}
         busy={busy}
-        secondaryHref={articleUrl}
+        secondaryHref={articleHref}
         secondaryLabel="檢視回報的訊息"
       />
     )
@@ -221,7 +219,7 @@ function OutcomeView({
       }
       onDiscuss={onDiscuss}
       busy={busy}
-      secondaryHref={articleUrl}
+      secondaryHref={articleHref}
       secondaryLabel="我來動手查"
     >
       {hasReplies && (

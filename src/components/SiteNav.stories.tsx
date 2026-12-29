@@ -24,6 +24,16 @@ type Story = StoryObj<typeof meta>
 /** Penpot Type = Default. */
 export const LoggedOut: Story = {}
 
+/** On /tutorial, 使用教學 is a page of this site and is marked as the current one. */
+export const OnTutorial: Story = {
+  args: { current: 'tutorial' },
+  play: async ({ canvasElement }) => {
+    const link = within(canvasElement).getByRole('link', { name: '使用教學' })
+    await expect(link).toHaveAttribute('href', '/tutorial')
+    await expect(link).toHaveAttribute('aria-current', 'page')
+  },
+}
+
 /** Penpot Type = login, with the 99+ badge on 最新查核. */
 export const LoggedIn: Story = { args: { user, newReplyCount: 120 } }
 
@@ -62,6 +72,10 @@ export const MobileMenuOpen: Story = {
     await expect(
       canvas.getByRole('button', { name: '關閉選單' }),
     ).toHaveAttribute('aria-expanded', 'true')
+    await expect(canvas.getByRole('link', { name: '關於' })).toHaveAttribute(
+      'href',
+      '/about',
+    )
   },
 }
 
