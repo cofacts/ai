@@ -33,6 +33,7 @@ from google.adk.models.llm_request import LlmRequest
 from google.genai import types as genai_types
 
 from .archived_pages import ARCHIVED_LINKS_STATE_KEY
+from .url_patterns import CJK_URL_STOP
 from .url_resolver.client import (
     ResolvedUrl,
     ResolveStatus,
@@ -54,23 +55,11 @@ logger = logging.getLogger(__name__)
 RESOLVED_META_STATE_KEY = "temp:cofacts_resolved_meta"
 
 
-# CJK sentence punctuation ends a URL. It has to be excluded from the match
-# itself, not merely stripped afterwards: Chinese prose has no spaces, so
-# `https://example.com/a，另一個` would otherwise capture the following words
-# into the URL, which then resolves DEAD and gets the verifier told not to
-# trust a perfectly good source.
-#
-# Full-width BRACKETS are deliberately absent from this set -- they can be part
-# of a URL and are handled by _trim_url_punctuation below.
-_CJK_URL_STOP = "，。、！？；：〜～…—「」『』〈〉《》【】"
-
 # A `[^` ends a URL too: it opens a citation marker (`writer_citations`), which
 # the writer may put flush against the URL it cites. So does `](`, the middle of
 # a Markdown link whose text is itself the URL -- `[https://a.com](https://a.com)`
 # would otherwise match as one string, its `(` balancing the final `)`.
-_HTTP_URL_RE = re.compile(
-    r"https?://(?:(?!\[\^|\]\()[^\s\"'<>" + _CJK_URL_STOP + r"])+"
-)
+_HTTP_URL_RE = re.compile(r"https?://(?:(?!\[\^|\]\()[^\s\"'<>" + CJK_URL_STOP + r"])+")
 
 # Closing bracket -> its opener. A trailing closer is part of the URL when the
 # URL contains a matching opener (`.../Mercury_(planet)`) and prose punctuation

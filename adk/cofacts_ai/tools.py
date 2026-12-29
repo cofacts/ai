@@ -15,6 +15,7 @@ import httpx
 from google.cloud import vision
 from .auth_context import cofacts_token_var
 from .media_filedata import signed_url_to_gs
+from .url_patterns import CJK_URL_STOP
 
 # GraphQL fragment for common Article fields
 COMMON_ARTICLE_FIELDS = """
@@ -149,7 +150,7 @@ _LOGIN_PREVIEWS = {
 def _has_content(text: str) -> bool:
     # Chinese prose can follow a URL directly, without a separating space.
     return bool(text) and not re.fullmatch(
-        r"(?:https?://|www\.)[^\s，。！？；：]+", text, re.IGNORECASE
+        rf"(?:https?://|www\.)[^\s{CJK_URL_STOP}]+", text, re.IGNORECASE
     )
 
 

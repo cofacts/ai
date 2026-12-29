@@ -25,6 +25,9 @@ EMPTY = {"totalCount": 0, "edges": []}
         (f" {URL}\n", [{"summary": "  "}], EMPTY),
         (URL, [{"summary": URL}], EMPTY),
         (f"{URL}，這是今天的影片嗎？", [], RELATED),
+        ("https://example.com/a、這是台灣發生的事件", [], RELATED),
+        (f"{URL}「這是今天的影片」", [], RELATED),
+        (URL, [{"summary": "www.example.com/a『台灣新聞』"}], RELATED),
         (URL, [None, {"summary": None}, {"summary": LOGIN}], EMPTY),
         (
             URL,
@@ -65,6 +68,7 @@ async def test_search_checks_each_article_independently(monkeypatch):
     edges = [
         {"node": {"text": URL, "relatedArticles": RELATED}},
         {"node": {"text": "查核這則訊息", "relatedArticles": RELATED}},
+        {"node": {"text": f"{URL}「台灣發生的事件」", "relatedArticles": RELATED}},
     ]
     execute = AsyncMock(return_value={"data": {"ListArticles": {"edges": edges}}})
     monkeypatch.setattr(tools, "_execute_cofacts_graphql", execute)
@@ -73,5 +77,6 @@ async def test_search_checks_each_article_independently(monkeypatch):
 
     assert [edge["node"]["relatedArticles"] for edge in result["data"]["edges"]] == [
         EMPTY,
+        RELATED,
         RELATED,
     ]
