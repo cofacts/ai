@@ -7,6 +7,8 @@ import pytest
 from cofacts_ai import tools
 
 URL = "https://www.facebook.com/share/r/example/"
+SHORTS = "https://www.youtube.com/shorts/example?si=abc"
+REEL_LOGIN = "Jonny sent you a reelLog in to join them on Facebook."
 LOGIN = "Log into Facebook to start sharing and connecting with your friends, family, and people you know."
 RELATED = {
     "totalCount": 25,
@@ -28,6 +30,28 @@ EMPTY = {"totalCount": 0, "edges": []}
         ("https://example.com/a、這是台灣發生的事件", [], RELATED),
         (f"{URL}「這是今天的影片」", [], RELATED),
         (URL, [{"summary": "www.example.com/a『台灣新聞』"}], RELATED),
+        (SHORTS, [{"title": "高雄港的煙火表演", "summary": ""}], RELATED),
+        (SHORTS, [{"title": SHORTS, "summary": None}], EMPTY),
+        (SHORTS, [{"title": "影片標題", "error": "timeout"}], EMPTY),
+        (URL, [{"title": "  TikTok - Make Your Day  "}], EMPTY),
+        (URL, [{"title": "Facebook", "summary": REEL_LOGIN}], EMPTY),
+        (URL, [{"title": "Jonny on Reels", "summary": "Log in to Facebook"}], EMPTY),
+        (
+            URL,
+            [{"title": "Jonny on Reels", "summary": "How to post on Reels"}],
+            RELATED,
+        ),
+        (URL, [{"title": "Jonny on Reels", "summary": REEL_LOGIN}], EMPTY),
+        (
+            URL,
+            [{"summary": "陳 小明 sent you a reel  Log in to join them on Facebook."}],
+            EMPTY,
+        ),
+        (URL, [{"title": "Jonny on Reels", "summary": "高雄港的煙火表演"}], RELATED),
+        (URL, [{"title": "高雄港的煙火表演", "summary": REEL_LOGIN}], RELATED),
+        (URL, [{"summary": REEL_LOGIN}, {"title": "高雄港的煙火表演"}], RELATED),
+        (URL, [{"title": "Tips on Reels for beginners"}], RELATED),
+        (URL, [{"summary": "Jonny sent you a reel about the election."}], RELATED),
         (URL, [None, {"summary": None}, {"summary": LOGIN}], EMPTY),
         (
             URL,
@@ -66,6 +90,20 @@ async def test_related_articles_need_context(monkeypatch, text, hyperlinks, expe
 
 async def test_search_checks_each_article_independently(monkeypatch):
     edges = [
+        {
+            "node": {
+                "text": SHORTS,
+                "hyperlinks": [{"title": "高雄港的煙火表演"}],
+                "relatedArticles": RELATED,
+            }
+        },
+        {
+            "node": {
+                "text": URL,
+                "hyperlinks": [{"summary": REEL_LOGIN}],
+                "relatedArticles": RELATED,
+            }
+        },
         {"node": {"text": URL, "relatedArticles": RELATED}},
         {"node": {"text": "查核這則訊息", "relatedArticles": RELATED}},
         {"node": {"text": f"{URL}「台灣發生的事件」", "relatedArticles": RELATED}},
@@ -76,6 +114,8 @@ async def test_search_checks_each_article_independently(monkeypatch):
     result = await tools.search_cofacts_database(query="訊息")
 
     assert [edge["node"]["relatedArticles"] for edge in result["data"]["edges"]] == [
+        RELATED,
+        EMPTY,
         EMPTY,
         RELATED,
         RELATED,

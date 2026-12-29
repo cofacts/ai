@@ -133,17 +133,14 @@ COMMON_ARTICLE_FIELDS = """
 """
 
 
-# Match whole preview templates, not articles that happen to discuss logging in.
+# Exact matches for generic previews. A discussion of logging in still counts.
 _LOGIN_PREVIEWS = {
-    "log into facebook to start sharing and connecting with your friends, family, and people you know",
-    "log in to facebook to start sharing and connecting with your friends, family, and people you know",
     "log in to facebook",
     "log into facebook",
-    "log in or sign up to view",
-    "see posts, photos and more on facebook",
     "登入 facebook",
+    "log into facebook to start sharing and connecting with your friends, family, and people you know",
+    "see posts, photos and more on facebook",
     "登入 facebook 即可開始和親朋好友及認識的人分享聯繫",
-    "登入 facebook，即可開始和親朋好友及認識的人分享聯繫",
 }
 
 
@@ -154,18 +151,33 @@ def _has_content(text: str) -> bool:
     )
 
 
+def _has_preview_content(link: Dict[str, Any]) -> bool:
+    # rumors-api matches both fields. Shorts often have only a title.
+    for field in ("title", "summary"):
+        text = " ".join((link.get(field) or "").casefold().split()).rstrip(".。")
+        if not _has_content(text) or text in _LOGIN_PREVIEWS:
+            continue
+        if field == "title" and (
+            text in {"facebook", "tiktok - make your day"} or text.endswith(" on reels")
+        ):
+            continue
+        # Facebook may concatenate the invitation and login prompt (#301).
+        if re.fullmatch(r".+ sent you a reel ?log in to join them on facebook", text):
+            continue
+        return True
+    return False
+
+
 def _has_article_context(article: Dict[str, Any]) -> bool:
     """URL similarity alone can match unrelated posts on the same platform."""
     if _has_content((article.get("text") or "").strip()):
         return True
 
-    for link in article.get("hyperlinks") or []:
-        if not link or link.get("error"):
-            continue
-        summary = " ".join((link.get("summary") or "").casefold().split()).rstrip(".。")
-        if _has_content(summary) and summary not in _LOGIN_PREVIEWS:
-            return True
-    return False
+    return any(
+        _has_preview_content(link)
+        for link in article.get("hyperlinks") or []
+        if link and not link.get("error")
+    )
 
 
 def _prepare_article(article: Dict[str, Any]) -> None:

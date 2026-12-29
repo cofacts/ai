@@ -119,9 +119,10 @@ callback.
 [auth token via ContextVar](decisions/20260603-auth-token-contextvar.md).
 
 The Cofacts tools in `adk/cofacts_ai/tools.py` hide similar messages when the original text
-is empty or just a URL and no link has a usable summary. Shared URL patterns can otherwise suggest
-unrelated claims. For a confirmed duplicate with replies, the writer is instructed to fetch it
-by ID to check the full references. Its `cite_as` forwards only that message’s text.
+is empty or just a URL and no link has a usable title or summary. They skip failed previews,
+generic platform titles and login prompts. A descriptive video title keeps candidates available
+even without a summary. For a confirmed duplicate with replies, the writer fetches it by ID
+to check the full references. Its `cite_as` forwards only that message’s text.
 
 ## Frontend design system
 
