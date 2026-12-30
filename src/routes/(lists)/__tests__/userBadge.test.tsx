@@ -13,6 +13,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react'
 import { I18nProvider } from '@lingui/react'
@@ -24,6 +25,17 @@ import { userPageSearchSchema } from '@/lib/search-params'
 
 vi.mock('@tanstack/react-start', () => import('@/test/createServerFnMock'))
 vi.mock('@/server/cofacts.server', () => ({ cofactsExec: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  user: { value: null as null | { id: string } },
+}))
+vi.mock('@/lib/auth', () => ({
+  ME_QUERY_KEY: ['me'],
+  useAuth: () => ({ user: mocks.user.value }),
+}))
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  useNavigate: () => vi.fn(),
+}))
 
 const { cofactsExec } = await import('@/server/cofacts.server')
 const { userCommentsQuery } = await import('../-user.functions')
@@ -36,6 +48,35 @@ beforeAll(async () => {
 })
 beforeEach(() => {
   exec.mockReset()
+  mocks.user.value = null
+})
+
+describe('profile editing permissions', () => {
+  it('shows edit actions only on the signed-in user’s own page', () => {
+    mocks.user.value = { id: 'u1' }
+    setup()
+    expect(screen.getByRole('button', { name: '編輯' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '編輯個人頭像' })).toBeTruthy()
+  })
+
+  it('does not show edit actions on another user’s page', () => {
+    mocks.user.value = { id: 'u2' }
+    setup()
+    expect(screen.queryByRole('button', { name: '編輯' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '編輯個人頭像' })).toBeNull()
+  })
+
+  it('closes an unchanged profile without sending a mutation', async () => {
+    mocks.user.value = { id: 'u1' }
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: '編輯' }))
+    const dialog = await screen.findByRole('dialog', { name: '編輯個人資料' })
+    fireEvent.click(within(dialog).getByRole('button', { name: '送出' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: '編輯個人資料' })).toBeNull(),
+    )
+    expect(exec).not.toHaveBeenCalled()
+  })
 })
 afterEach(cleanup)
 
