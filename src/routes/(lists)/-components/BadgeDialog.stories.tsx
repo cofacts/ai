@@ -12,7 +12,6 @@ const SAMPLE_BADGE_ICON = `data:image/svg+xml;utf8,${encodeURIComponent(
 const meta = {
   title: 'lists/BadgeDialog',
   component: BadgeDialog,
-  tags: ['not-in-penpot'],
   args: {
     open: true,
     onOpenChange: fn(),
