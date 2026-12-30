@@ -5,14 +5,10 @@ import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { ExpandableText } from './ExpandableText'
 import { FactCheckReplyTitle, REFERENCE_TITLE } from './FactCheckReplyTitle'
 import { HyperlinkPreview } from './HyperlinkPreview'
-import { ReactionGroup } from './ReactionGroup'
-import { ReplyFeedback } from './ReplyFeedback'
 import { UserAvatar } from './UserAvatar'
 import type { ReactNode } from 'react'
 import type { ReplyType } from './FactCheckReplyTitle'
 import type { Hyperlink } from './HyperlinkPreview'
-import type { ReactionGroupProps, ReplyVote } from './ReactionGroup'
-import type { ReplyFeedbackProps } from './ReplyFeedback'
 import type { CofactsUser } from '@/lib/auth'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { Button } from '@/components/ui/button'
@@ -68,32 +64,8 @@ export type FactCheckReplyProps = {
   reference?: string | null
   /** with-link: previews of the links in `reference`. */
   hyperlinks?: ReadonlyArray<Hyperlink> | null
-  /** Counts and the current user's vote for the ReactionGroup. */
-  feedback: Pick<
-    ReactionGroupProps,
-    'positiveCount' | 'negativeCount' | 'ownVote' | 'voteDisabled'
-  >
-  /** See ReactionGroup: pressing your own vote again sends NEUTRAL. */
-  onVote?: (vote: ReplyVote) => void
-  /**
-   * Shown in place of the ReactionGroup, for a page that takes votes with reasons: a
-   * ReplyFeedback. `feedback`, `onVote`, `onShowReasons` and the `onSubmitVote` props are then
-   * unused.
-   */
-  feedbackSlot?: ReactNode
-  /** 看理由. */
-  onShowReasons?: () => void
-  /**
-   * Takes votes the way rumors-site does (ReplyFeedback): a vote asks for a reason before it is
-   * sent, and 看理由 lists everyone's. When given, `onVote` and `onShowReasons` are not used.
-   */
-  onSubmitVote?: ReplyFeedbackProps['onSubmitVote']
-  /** With `onSubmitVote`: what 看理由 lists. See ReplyFeedback. */
-  reasons?: ReplyFeedbackProps['reasons']
-  /** With `onSubmitVote`: called each time 看理由 opens. */
-  onLoadReasons?: () => void
-  /** With `onSubmitVote`: a logged-out visitor's vote calls this instead. See ReplyFeedback. */
-  onLoginRequired?: () => void
+  /** The vote buttons and 看理由, Penpot's ReactionGroup: a ReplyVotes in the app. */
+  feedbackSlot: ReactNode
   /** with-link: 分享. Without it, there is no 分享 button. */
   onShare?: () => void
   /**
@@ -130,14 +102,7 @@ export function FactCheckReply({
   citationCountCapped = false,
   reference,
   hyperlinks,
-  feedback,
-  onVote,
-  onShowReasons,
   feedbackSlot,
-  onSubmitVote,
-  reasons,
-  onLoadReasons,
-  onLoginRequired,
   onShare,
   onReport,
   deleteAction,
@@ -196,23 +161,7 @@ export function FactCheckReply({
         )}
       </p>
       <div className="flex w-full gap-spacing-8 md:w-auto">
-        {feedbackSlot ??
-          (onSubmitVote ? (
-            <ReplyFeedback
-              {...feedback}
-              onSubmitVote={onSubmitVote}
-              reasons={reasons}
-              onLoadReasons={onLoadReasons}
-              onLoginRequired={onLoginRequired}
-              className="w-full md:w-auto"
-            />
-          ) : (
-            <ReactionGroup
-              {...feedback}
-              onVote={onVote}
-              onShowReasons={onShowReasons}
-            />
-          ))}
+        {feedbackSlot}
         {/* Not in Penpot: ReplyCard-Mobile has no 分享 or 檢舉; they show on mobile too, and the buttons are 8px apart (Penpot desktop: 20px). */}
         {withLink && onShare && (
           <>

@@ -86,7 +86,8 @@ this skill is the current, executable form of it.
    - `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm tokens:check`,
      `pnpm i18n:validate`, `pnpm build`
    - Components in Storybook, pages on the PR preview: 375 and 1440, in light **and** dark,
-     compared with the sketch when there is one (Penpot `export_shape` for a Penpot board)
+     compared with the sketch when there is one (Penpot `export_shape` for a Penpot board).
+     The `verify-preview` skill covers getting onto the preview and posting the results
    - keyboard walk-through; the checklist in `references/a11y.md`
 6. **PR.** Include the preview link (plus the Storybook link when components changed), the
    sketch link if there is one, where the result differs from the sketch, so the designer can

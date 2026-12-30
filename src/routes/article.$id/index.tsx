@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import {
   CatchBoundary,
   createFileRoute,
@@ -64,23 +64,26 @@ import type { CategoryOptionData } from './-components/CategoryDialog'
 import type { ReplyRequestVote } from './-replyRequests.functions'
 import type { ReplyType } from '@/components/FactCheckReplyTitle'
 import type { FactCheckReplyProps } from '@/components/FactCheckReply'
-import type { ReplyFeedbackReason } from '@/components/ReplyFeedback'
 import type {
   GetArticleQuery,
   RelatedArticleItemFragment,
 } from '@/server/gql/graphql'
-import {
-  articleReplyFeedbacksQuery,
-  updateArticleReplyStatus,
-  voteArticleReply,
-} from '@/server/articleReplies.functions'
+import { updateArticleReplyStatus } from '@/server/articleReplies.functions'
 
 import { FactCheckReply } from '@/components/FactCheckReply'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { DialogCloseButton } from '@/components/DialogCloseButton'
 import { LicenseNotice } from '@/components/LicenseNotice'
+import { ReplyVotes } from '@/components/ReplyVotes'
+import { seedListVotes, toArticleReplyVote } from '@/lib/articleReplyVote'
 import { useAuth } from '@/lib/auth'
+import { isAuthExpiredError } from '@/lib/authExpired'
+import {
+  clearSessionStorageDraft,
+  readDraft,
+  writeDraft,
+} from '@/hooks/useSessionStorageDraft'
 import { countCitations } from '@/lib/citations'
 import { getPageOrigin } from '@/lib/pageOrigin'
 import { replyShareText, shareOrCopy } from '@/lib/replyShare'
@@ -205,10 +208,19 @@ const getArticle = createServerFn({ method: 'GET' })
   )
 
 // queryKey = [GraphQL operation name, variables]; key and queryFn live together.
-const articleQuery = (id: string) =>
+export const articleQuery = (id: string) =>
   queryOptions({
     queryKey: ['GetArticle', id],
-    queryFn: () => getArticle({ data: id }),
+    queryFn: async ({ client }) => {
+      const startedAt = Date.now()
+      const data = await getArticle({ data: id })
+      const replies = (data.GetArticle?.articleReplies ?? []).map((row) => ({
+        id: row.replyId,
+        ...toArticleReplyVote(row),
+      }))
+      seedListVotes(client, [{ id, replies }], startedAt)
+      return data
+    },
     staleTime: 60_000,
   })
 
@@ -908,41 +920,12 @@ function ArticleReplyItem({
   readOnly?: boolean
   deleteAction?: FactCheckReplyProps['deleteAction']
 }) {
-  const { user, login } = useAuth()
-  const location = useLocation()
-  const queryClient = useQueryClient()
+  const { user } = useAuth()
   const { replyId, reply } = articleReply
-  const ids = { articleId, replyId }
-  const [reasonsWanted, setReasonsWanted] = useState(false)
-  const feedbacks = useQuery({
-    ...articleReplyFeedbacksQuery(ids),
-    enabled: reasonsWanted,
-  })
 
   if (!isReplyType(articleReply.replyType)) return null
   const replyType = articleReply.replyType
   const author = articleReply.user
-  // A cached GetArticle may still hold the previous user's vote after logout.
-  const ownVote = user ? articleReply.ownVote : null
-
-  const reasons: Array<ReplyFeedbackReason> | undefined = feedbacks.data?.map(
-    (feedback) => ({
-      id: feedback.id,
-      vote: feedback.vote,
-      comment: feedback.comment,
-      createdAt: feedback.createdAt ?? '',
-      user: feedback.user,
-      reportHref:
-        feedback.user && canReportAbuse(user?.id, feedback.user.id)
-          ? getSpamReportUrl({
-              itemType: 'articleReplyFeedback',
-              itemId: `${articleId},${replyId}`,
-              userId: feedback.user.id,
-              pageUrl: articleUrl(),
-            })
-          : undefined,
-    }),
-  )
 
   return (
     <FactCheckReply
@@ -965,34 +948,17 @@ function ArticleReplyItem({
       hyperlinks={reply?.hyperlinks?.flatMap((link) =>
         link?.url ? [{ ...link, url: link.url }] : [],
       )}
-      feedback={{
-        positiveCount: articleReply.positiveFeedbackCount,
-        negativeCount: articleReply.negativeFeedbackCount,
-        ownVote:
-          ownVote === 'UPVOTE' || ownVote === 'DOWNVOTE' ? ownVote : null,
-        voteDisabled: readOnly,
-      }}
-      onSubmitVote={async (input) => {
-        await voteArticleReply({ data: { ...ids, ...input } })
-        // Resolve once the page shows the new vote: FactCheckReply shows ownVote, not the press.
-        await Promise.all([
-          queryClient.invalidateQueries({
-            queryKey: ['GetArticle', articleId],
-          }),
-          queryClient.invalidateQueries({
-            queryKey: articleReplyFeedbacksQuery(ids).queryKey,
-          }),
-        ])
-      }}
-      reasons={{
-        status: feedbacks.status === 'pending' ? 'loading' : feedbacks.status,
-        feedbacks: reasons ?? [],
-      }}
-      onLoadReasons={() => {
-        if (reasonsWanted) void feedbacks.refetch()
-        else setReasonsWanted(true)
-      }}
-      onLoginRequired={user ? undefined : () => login(location.pathname)}
+      feedbackSlot={
+        <ReplyVotes
+          articleId={articleId}
+          reply={{
+            id: replyId,
+            authorId: author?.id,
+            ...toArticleReplyVote(articleReply),
+          }}
+          disabled={readOnly}
+        />
+      }
       // A deleted reply is not shared.
       onShare={
         readOnly
@@ -1119,6 +1085,27 @@ function ReplyRequestsPanel({
     onError: () => setStatusMessage('沒有成功，請稍後再試。'),
   })
 
+  // A 補充 that could not be sent because the session had expired. Logging in leaves the page,
+  // so the text waits in sessionStorage until the visitor is back.
+  const draftId = `reply-request.${articleId}`
+  const [draft, setDraft] = useState<string | null>(null)
+  // null, not '', when there is none, so the form falls back to the saved 補充.
+  useEffect(() => setDraft(readDraft(draftId) || null), [draftId])
+  // A mutation, so an expired session reaches the router's handler, which opens the login dialog.
+  const save = useMutation({
+    mutationFn: (reason: string) =>
+      saveReplyRequest({ data: { articleId, reason } }),
+    onSuccess: async () => {
+      clearSessionStorageDraft(draftId)
+      // First the saved 補充, then drop the draft, so the form never goes back to the old text.
+      await refresh()
+      setDraft(null)
+    },
+    onError: (error, reason) => {
+      if (isAuthExpiredError(error)) writeDraft(draftId, reason)
+    },
+  })
+
   const visible = visibleReplyRequests(replyRequests, { loggedIn: !!user })
   const own = findOwnReplyRequest(visible, user?.id)
 
@@ -1166,9 +1153,9 @@ function ReplyRequestsPanel({
         <ReplyRequestForm
           user={user}
           ownReason={own?.reason}
+          draft={draft}
           onSubmit={async (reason) => {
-            await saveReplyRequest({ data: { articleId, reason } })
-            await refresh()
+            await save.mutateAsync(reason)
           }}
           onLogin={() => login(location.pathname)}
         />
