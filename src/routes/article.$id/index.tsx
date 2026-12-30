@@ -75,13 +75,13 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { DialogCloseButton } from '@/components/DialogCloseButton'
 import { LicenseNotice } from '@/components/LicenseNotice'
+import { useAuth } from '@/lib/auth'
+import { isAuthExpiredError } from '@/lib/authExpired'
 import {
   clearSessionStorageDraft,
   readDraft,
   writeDraft,
 } from '@/hooks/useSessionStorageDraft'
-import { useAuth } from '@/lib/auth'
-import { isAuthExpiredError } from '@/lib/authExpired'
 import { countCitations } from '@/lib/citations'
 import { getPageOrigin } from '@/lib/pageOrigin'
 import { replyShareText, shareOrCopy } from '@/lib/replyShare'
