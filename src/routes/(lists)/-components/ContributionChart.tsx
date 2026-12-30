@@ -126,7 +126,7 @@ export function ContributionChart({
         />
       </div>
       {open && (
-        <div className="py-spacing-8">
+        <div className="py-spacing-8 select-none">
           <div className="relative">
             <div
               ref={scrollToEnd}
