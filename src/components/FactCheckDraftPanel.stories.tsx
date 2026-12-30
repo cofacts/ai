@@ -216,6 +216,10 @@ export const SeveralArticles: Story = {
     const canvas = within(canvasElement)
     const targets = canvas.getByRole('region', { name: '這則回應要回覆的訊息' })
     await expect(within(targets).getByText(ARTICLE.text)).toBeVisible()
+    await expect(within(targets).getByRole('link')).toHaveAttribute(
+      'href',
+      `/article/${ARTICLE.id}`,
+    )
     await expect(within(targets).queryByText(SIMILAR.text)).toBeNull()
   },
 }
@@ -252,7 +256,7 @@ export const AlreadyReplied: Story = {
     const canvas = within(canvasElement)
     await expect(
       canvas.getByRole('link', { name: '查看你的回應' }),
-    ).toHaveAttribute('href', 'https://cofacts.tw/reply/reply-1')
+    ).toHaveAttribute('href', '/reply/reply-1')
     await expect(
       canvas.getByRole('button', { name: /以.Jack5566.的身份再次送出新回應/ }),
     ).toBeVisible()

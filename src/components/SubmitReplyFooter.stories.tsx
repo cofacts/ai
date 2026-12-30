@@ -139,7 +139,7 @@ export const AlreadyReplied: Story = {
     const canvas = within(canvasElement)
     await expect(
       canvas.getByRole('link', { name: '查看你的回應' }),
-    ).toHaveAttribute('href', 'https://cofacts.tw/reply/reply-1')
+    ).toHaveAttribute('href', '/reply/reply-1')
     const submit = canvas.getByRole('button', {
       name: /以.Jack5566.的身份再次送出新回應/,
     })

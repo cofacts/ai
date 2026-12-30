@@ -261,7 +261,7 @@ function TargetArticles({
           {ids.map((id) => (
             <li key={id}>
               <a
-                href={`https://cofacts.tw/article/${id}`}
+                href={`/article/${id}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-start gap-spacing-4 rounded-radius-10 border border-border-subtle bg-surface-base p-spacing-8 text-type-body-s text-text-primary hover:bg-surface-selected"
@@ -451,7 +451,7 @@ export function FactCheckDraftPanel({
               {shownTargetIds.map((articleId) => (
                 <a
                   key={articleId}
-                  href={`https://cofacts.tw/article/${articleId}`}
+                  href={`/article/${articleId}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-spacing-4 text-text-link underline"

@@ -117,10 +117,7 @@ export function SubmitReplyFooter({
         >
           <span>你已經對這則訊息送出過查核回應：</span>
           {existingReplyIds.map((replyId, i) => (
-            <ExternalLink
-              key={replyId}
-              href={`https://cofacts.tw/reply/${replyId}`}
-            >
+            <ExternalLink key={replyId} href={`/reply/${replyId}`}>
               {existingReplyIds.length > 1
                 ? `查看回應 ${i + 1}`
                 : '查看你的回應'}
