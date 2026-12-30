@@ -53,6 +53,14 @@ const meta = {
       },
     },
   },
+  decorators: [
+    (Story) => (
+      // The page's card: the Flag hangs from its edge.
+      <div className="rounded-radius-10 bg-surface-base p-spacing-20 md:p-spacing-32">
+        <Story />
+      </div>
+    ),
+  ],
   args: {
     text: '衛福部公告：明天起喝溫開水可以預防新冠肺炎，詳見 https://example.com/news?id=1。請轉發給家人！',
     articleType: 'TEXT',

@@ -17,7 +17,7 @@ export function ReplySubmittedNotice() {
     <p
       ref={ref}
       tabIndex={-1}
-      className="flex items-center gap-spacing-8 rounded-radius-5 bg-surface-raised p-spacing-16 text-type-body-m text-text-primary"
+      className="flex items-center gap-spacing-8 rounded-radius-5 bg-surface-base p-spacing-16 text-type-body-m text-text-primary"
     >
       <MaterialIcon name="check_circle" className="text-status-correct" />
       {t`Your reply has been submitted.`}

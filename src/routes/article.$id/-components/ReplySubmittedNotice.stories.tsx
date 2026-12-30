@@ -15,6 +15,13 @@ const meta = {
       },
     },
   },
+  decorators: [
+    (Story) => (
+      <div className="bg-surface-raised p-spacing-20">
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof ReplySubmittedNotice>
 
 export default meta

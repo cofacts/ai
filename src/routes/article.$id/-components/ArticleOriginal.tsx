@@ -57,7 +57,10 @@ export function ArticleOriginal({
     <div className="flex flex-col gap-spacing-16">
       {/* Penpot: the Flag on top; 首次回報 to its right on desktop, under it on mobile. */}
       <div className="flex flex-col gap-spacing-8 lg:flex-row lg:items-center lg:justify-between">
-        <Flag>有 {replyRequestCount ?? 0} 人想知道以下訊息的真實性</Flag>
+        {/* Out to the edge of the page's card, over its padding. */}
+        <div className="-ml-spacing-20 md:-ml-spacing-32">
+          <Flag>有 {replyRequestCount ?? 0} 人想知道以下訊息的真實性</Flag>
+        </div>
         {createdAt && (
           <p className="text-type-ui-m text-text-tertiary">
             首次回報於{' '}

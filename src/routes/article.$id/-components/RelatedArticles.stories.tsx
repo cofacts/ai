@@ -21,7 +21,7 @@ const meta = {
   decorators: [
     (Story) => (
       // Penpot's right column is 298px wide.
-      <div className="w-[298px]">
+      <div className="w-[338px] bg-surface-raised p-spacing-20">
         <Story />
       </div>
     ),

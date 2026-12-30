@@ -20,7 +20,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="mx-auto max-w-[754px] p-spacing-16">
+      <div className="mx-auto max-w-[754px] bg-surface-raised p-spacing-16">
         <Story />
       </div>
     ),

@@ -347,98 +347,108 @@ function ArticlePage() {
   const authorId = article.user?.id
 
   return (
-    // Penpot MessagePage-1440: 快速索引 on the left, the message in the middle and
-    // 訊息組合 / 相似可疑訊息 on the right. Below xl the right column moves under
-    // the middle one; on mobile everything is one column, with no top padding, so
-    // 快速索引's row starts where it sticks, under the site nav. The bottom padding
-    // there keeps the end of the page clear of the floating reply button.
-    <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-spacing-32 px-spacing-20 pb-[96px] lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-x-spacing-20 lg:px-spacing-48 lg:py-spacing-32 xl:grid-cols-[238px_minmax(0,1fr)_298px] xl:px-spacing-64">
-      {/* The design shows no page title; the h1 is for screen readers and outlines. */}
-      <h1 className="sr-only">可疑訊息</h1>
+    // Penpot MessagePage-1440: cards on a grey page. 快速索引 on the left, the message in
+    // the middle and 訊息組合 / 相似可疑訊息 on the right, 20px apart. Below xl the right
+    // column moves under the middle one; on mobile everything is one column, with no top
+    // padding, so 快速索引's row starts where it sticks, under the site nav. The bottom
+    // padding there keeps the end of the page clear of the floating reply button.
+    <main className="flex w-full flex-1 flex-col bg-surface-raised">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-spacing-20 px-spacing-20 pb-[96px] lg:grid lg:grid-cols-[238px_minmax(0,1fr)] lg:items-start lg:px-spacing-48 lg:py-spacing-32 xl:grid-cols-[238px_minmax(0,1fr)_298px] xl:px-spacing-64">
+        {/* The design shows no page title; the h1 is for screen readers and outlines. */}
+        <h1 className="sr-only">可疑訊息</h1>
 
-      {/* First in the DOM so the mobile row sits at the top; the left column on desktop. */}
-      <ArticleQuickNav
-        items={quickNavItems}
-        replyHref={newReplyHref(article.id)}
-        onReport={
-          authorId && canReportAbuse(user?.id, authorId)
-            ? () =>
-                openSpamReport({
-                  itemType: 'article',
-                  itemId: article.id,
-                  userId: authorId,
-                  pageUrl: pageUrl(),
-                })
-            : undefined
-        }
-        className="lg:row-span-2"
-      />
-
-      <div className="flex flex-col gap-spacing-48">
-        <ArticleSection id={ARTICLE_SECTION_IDS.original} title="原始訊息">
-          <ArticleOriginal
-            text={article.text}
-            articleType={article.articleType}
-            attachmentUrl={article.attachmentUrl}
-            thumbnailUrl={article.thumbnailUrl}
-            // GetArticle stays cached for a while after logout, so the original
-            // file's URL counts only while someone is logged in.
-            originalAttachmentUrl={user ? article.originalAttachmentUrl : null}
-            attachmentMetadata={article.attachmentMetadata}
-            // The schema lets both a hyperlink and its url be null; a card needs a url.
-            hyperlinks={article.hyperlinks?.flatMap((link) =>
-              link?.url ? [{ ...link, url: link.url }] : [],
-            )}
-            replyRequestCount={article.replyRequestCount}
-            createdAt={article.createdAt}
-            onLogin={() => login(location.pathname)}
-          />
-          <ArticleCategoriesPanel
-            articleId={article.id}
-            articleCategories={article.articleCategories}
-          />
-          <CatchBoundary getResetKey={() => id} errorComponent={() => null}>
-            <Suspense
-              fallback={<ViewChartPlaceholder className={VIEW_CHART_MARGIN} />}
-            >
-              <ArticleViewTrend articleId={id} />
-            </Suspense>
-          </CatchBoundary>
-          <ReplyRequestsPanel
-            articleId={article.id}
-            replyRequests={article.replyRequests}
-          />
-          {/* Under the 補充, right above the replies, where a new reply shows up
-              (rumors-site's 我要查核闢謠 sits there too). */}
-          <ArticleActionsPanel articleId={article.id} />
-        </ArticleSection>
-
-        {/* Above the banner, not under it: the replies hang from the banner with no gap. */}
-        {replySubmitted && <ReplySubmittedNotice />}
-
-        <ArticleSection
-          id={ARTICLE_SECTION_IDS.replies}
-          title={`本訊息有${replies.length}則查核回應`}
-          // Penpot MessagePage: the heading is a yellow banner, and the replies
-          // hang from it with no gap.
-          className="gap-0"
-          headingClassName="rounded-t-radius-10 border border-border-accent bg-surface-accent-subtle p-spacing-20 text-type-heading-xs text-text-on-accent md:px-spacing-32 md:text-type-heading-s"
-        >
-          <ArticleRepliesPanel
-            articleId={article.id}
-            replies={replies}
-            deletedReplies={deletedReplies}
-            now={now}
-          />
-        </ArticleSection>
-
-        <AiAnalysisSection
-          articleId={article.id}
-          defaultExpanded={replies.length === 0}
+        {/* First in the DOM so the mobile row sits at the top; the left column on desktop. */}
+        <ArticleQuickNav
+          items={quickNavItems}
+          replyHref={newReplyHref(article.id)}
+          onReport={
+            authorId && canReportAbuse(user?.id, authorId)
+              ? () =>
+                  openSpamReport({
+                    itemType: 'article',
+                    itemId: article.id,
+                    userId: authorId,
+                    pageUrl: pageUrl(),
+                  })
+              : undefined
+          }
+          className="lg:row-span-2"
         />
-      </div>
 
-      <ArticleRelatedSection articleId={article.id} />
+        <div className="flex flex-col gap-spacing-20">
+          <ArticleSection
+            id={ARTICLE_SECTION_IDS.original}
+            title="原始訊息"
+            className="rounded-radius-10 bg-surface-base p-spacing-20 md:p-spacing-32"
+          >
+            <ArticleOriginal
+              text={article.text}
+              articleType={article.articleType}
+              attachmentUrl={article.attachmentUrl}
+              thumbnailUrl={article.thumbnailUrl}
+              // GetArticle stays cached for a while after logout, so the original
+              // file's URL counts only while someone is logged in.
+              originalAttachmentUrl={
+                user ? article.originalAttachmentUrl : null
+              }
+              attachmentMetadata={article.attachmentMetadata}
+              // The schema lets both a hyperlink and its url be null; a card needs a url.
+              hyperlinks={article.hyperlinks?.flatMap((link) =>
+                link?.url ? [{ ...link, url: link.url }] : [],
+              )}
+              replyRequestCount={article.replyRequestCount}
+              createdAt={article.createdAt}
+              onLogin={() => login(location.pathname)}
+            />
+            <ArticleCategoriesPanel
+              articleId={article.id}
+              articleCategories={article.articleCategories}
+            />
+            <CatchBoundary getResetKey={() => id} errorComponent={() => null}>
+              <Suspense
+                fallback={
+                  <ViewChartPlaceholder className={VIEW_CHART_MARGIN} />
+                }
+              >
+                <ArticleViewTrend articleId={id} />
+              </Suspense>
+            </CatchBoundary>
+            <ReplyRequestsPanel
+              articleId={article.id}
+              replyRequests={article.replyRequests}
+            />
+          </ArticleSection>
+
+          {/* Between the message and the replies, where a new reply shows up. */}
+          <ArticleActionsPanel articleId={article.id} />
+
+          {/* Above the banner, not under it: the replies hang from the banner with no gap. */}
+          {replySubmitted && <ReplySubmittedNotice />}
+
+          <ArticleSection
+            id={ARTICLE_SECTION_IDS.replies}
+            title={`本訊息有${replies.length}則查核回應`}
+            // Penpot MessagePage: the heading is a yellow banner, and the replies
+            // hang from it with no gap.
+            className="gap-0"
+            headingClassName="rounded-t-radius-10 border border-border-accent bg-surface-accent-subtle p-spacing-20 text-type-heading-xs text-text-on-accent md:px-spacing-32 md:text-type-heading-s"
+          >
+            <ArticleRepliesPanel
+              articleId={article.id}
+              replies={replies}
+              deletedReplies={deletedReplies}
+              now={now}
+            />
+          </ArticleSection>
+
+          <AiAnalysisSection
+            articleId={article.id}
+            defaultExpanded={replies.length === 0}
+          />
+        </div>
+
+        <ArticleRelatedSection articleId={article.id} />
+      </div>
     </main>
   )
 }
