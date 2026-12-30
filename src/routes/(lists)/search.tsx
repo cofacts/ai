@@ -14,7 +14,6 @@ import {
 import { ArticleList } from './-components/ArticleList'
 import { ArticleListFilters } from './-components/ArticleListFilters'
 import { ReplyList } from './-components/ReplyList'
-import { ReplyVotes } from './-components/ReplyVotes'
 import {
   SEARCH_STATUSES,
   needsVisitor,
@@ -28,6 +27,7 @@ import type {
   SearchPageSearch,
   SearchType,
 } from '@/lib/search-params'
+import { ReplyVotes } from '@/components/ReplyVotes'
 import { getPageMeta } from '@/lib/i18n/pageMeta'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'
