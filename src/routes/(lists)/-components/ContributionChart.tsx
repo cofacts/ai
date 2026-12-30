@@ -1,6 +1,7 @@
 import { cloneElement, useMemo, useState } from 'react'
 import { msg, plural } from '@lingui/core/macro'
 import { Plural, useLingui } from '@lingui/react/macro'
+import { Tooltip } from '@base-ui/react/tooltip'
 import CalendarHeatmap from 'react-calendar-heatmap'
 
 import {
@@ -26,6 +27,7 @@ const LEVEL_FILL = [
 const CALENDAR_CLASS = cn(
   '[&_text]:fill-text-secondary [&_text]:text-[length:10px]',
   '[&_rect]:h-[9px] [&_rect]:w-[9px]',
+  '[&_rect:hover]:stroke-border-strong [&_rect:hover]:stroke-1',
   '[&_.react-calendar-heatmap-all-weeks]:[transform:translate(28px,20px)]',
   '[&_.react-calendar-heatmap-month-labels]:[transform:translate(30px,5px)]',
 )
@@ -64,6 +66,12 @@ export function ContributionChart({
   const { t } = useLingui()
   const locale = useLocale()
   const [open, setOpen] = useState(true)
+  // One tooltip for the whole year, moved to the square pointed at.
+  const [pointed, setPointed] = useState<{
+    square: Element
+    day: string
+    count: number
+  }>()
   const days = useMemo(
     () => contributionDays(contributions, new Date(now)),
     [contributions, now],
@@ -148,17 +156,29 @@ export function ContributionChart({
                   classForValue={(value) =>
                     LEVEL_FILL[contributionLevel(value?.count ?? 0, busiest)]!
                   }
-                  transformDayElement={(element, value) =>
-                    cloneElement(
+                  transformDayElement={(element, value) => {
+                    if (!value) return element as React.ReactElement
+                    const { day, count } = value
+                    const point = (event: React.SyntheticEvent) =>
+                      setPointed({ square: event.currentTarget, day, count })
+                    return cloneElement(
                       element as React.ReactElement<
                         React.SVGProps<SVGRectElement>
                       >,
-                      { rx: 1 },
-                      value && (
-                        <title>{`${value.day}: ${t(dayLabel(value.count))}`}</title>
-                      ),
+                      {
+                        rx: 1,
+                        role: 'img',
+                        'aria-label': `${day}: ${t(dayLabel(count))}`,
+                        onPointerEnter: point,
+                        // A tap, where there is no pointer to hover with.
+                        onClick: point,
+                        onPointerLeave: (event: React.PointerEvent) => {
+                          if (event.pointerType === 'mouse')
+                            setPointed(undefined)
+                        },
+                      },
                     )
-                  }
+                  }}
                 />
               </div>
             </div>
@@ -176,6 +196,24 @@ export function ContributionChart({
               ))}
             </svg>
           </div>
+          <Tooltip.Root
+            open={!!pointed}
+            onOpenChange={(next) => {
+              if (!next) setPointed(undefined)
+            }}
+          >
+            <Tooltip.Portal>
+              <Tooltip.Positioner
+                anchor={pointed?.square}
+                sideOffset={8}
+                className="z-50"
+              >
+                <Tooltip.Popup className="rounded-radius-5 bg-surface-dark px-spacing-8 py-spacing-4 text-type-ui-s text-text-on-dark">
+                  {pointed && `${pointed.day}: ${t(dayLabel(pointed.count))}`}
+                </Tooltip.Popup>
+              </Tooltip.Positioner>
+            </Tooltip.Portal>
+          </Tooltip.Root>
           <svg
             viewBox={`${width - LEGEND_WIDTH} 0 ${LEGEND_WIDTH} 11`}
             style={{ width: scaled(LEGEND_WIDTH) }}

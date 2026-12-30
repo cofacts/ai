@@ -1,4 +1,4 @@
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { ContributionChart } from './ContributionChart'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
@@ -30,10 +30,19 @@ export const Default: Story = {
     await expect(
       canvas.getByRole('heading', { name: `最近一年共做出 ${total} 次貢獻` }),
     ).toBeVisible()
-    // Each day's square says its date and count.
+    // Pointing at a day's square shows its date and count.
+    const square = canvas.getByRole('img', {
+      name: '2026-12-30: 做出 1 次貢獻',
+    })
+    const page = within(canvasElement.ownerDocument.body)
+    await userEvent.hover(square)
     await expect(
-      canvas.getByText('2026-12-30: 做出 1 次貢獻'),
-    ).toBeInTheDocument()
+      await page.findByText('2026-12-30: 做出 1 次貢獻'),
+    ).toBeVisible()
+    await userEvent.unhover(square)
+    await waitFor(() =>
+      expect(page.queryByText('2026-12-30: 做出 1 次貢獻')).toBeNull(),
+    )
     for (const day of ['週一', '週三', '週五'])
       await expect(canvas.getByText(day)).toBeVisible()
 
