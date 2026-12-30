@@ -84,6 +84,10 @@
     --color-status-outofscope: var(--purple-600);
     --color-surface-secondary-hover: var(--neutral-700);
     --color-surface-secondary-pressed: var(--neutral-900);
+    --color-party-kmt: var(--blue-600);
+    --color-party-dpp: var(--green-600);
+    --color-party-tpp: var(--neutral-400);
+    --color-party-minor: var(--purple-500);
   }
 
   @media (prefers-color-scheme: dark) {
@@ -117,6 +121,10 @@
       --color-status-outofscope: var(--purple-300);
       --color-surface-secondary-hover: var(--neutral-600);
       --color-surface-secondary-pressed: var(--neutral-800);
+      --color-party-kmt: var(--blue-300);
+      --color-party-dpp: var(--green-300);
+      --color-party-tpp: var(--neutral-300);
+      --color-party-minor: var(--purple-300);
     }
   }
 }
@@ -157,6 +165,10 @@
   --color-status-outofscope: var(--purple-600);
   --color-surface-secondary-hover: var(--neutral-700);
   --color-surface-secondary-pressed: var(--neutral-900);
+  --color-party-kmt: var(--blue-600);
+  --color-party-dpp: var(--green-600);
+  --color-party-tpp: var(--neutral-400);
+  --color-party-minor: var(--purple-500);
 }
 
 [data-theme='dark'] {
@@ -190,6 +202,10 @@
   --color-status-outofscope: var(--purple-300);
   --color-surface-secondary-hover: var(--neutral-600);
   --color-surface-secondary-pressed: var(--neutral-800);
+  --color-party-kmt: var(--blue-300);
+  --color-party-dpp: var(--green-300);
+  --color-party-tpp: var(--neutral-300);
+  --color-party-minor: var(--purple-300);
 }
 
 /* static: emit every variable, including those read only from JS (var(--color-…) in a style prop). */
@@ -276,6 +292,10 @@
   --color-surface-accent-pressed: var(--brand-600);
   --color-surface-secondary-hover: light-dark(var(--neutral-700), var(--neutral-600));
   --color-surface-secondary-pressed: light-dark(var(--neutral-900), var(--neutral-800));
+  --color-party-kmt: light-dark(var(--blue-600), var(--blue-300));
+  --color-party-dpp: light-dark(var(--green-600), var(--green-300));
+  --color-party-tpp: light-dark(var(--neutral-400), var(--neutral-300));
+  --color-party-minor: light-dark(var(--purple-500), var(--purple-300));
 
   --text-type-ui-l: 1.125rem; /* text-type-ui-l: 18px / 1 / 400 */
   --text-type-ui-l--line-height: 1;

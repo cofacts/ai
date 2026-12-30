@@ -18,6 +18,10 @@ interface ChatInputProps {
   disabled?: boolean
   placeholder?: string
   sessionId?: string
+  /** [提案] Called on every change of the text, e.g. to recognise a pasted link. */
+  onValueChange?: (value: string) => void
+  /** [提案] Hides 「AI 可能會犯錯，請務必查核事實。」 under the box. */
+  hideDisclaimer?: boolean
 }
 
 export function ChatInput({
@@ -28,6 +32,8 @@ export function ChatInput({
   disabled,
   placeholder = '詢問後續問題或要求修改...',
   sessionId = '', // ChatInput without sessionId will connect to empty sessionId
+  onValueChange,
+  hideDisclaimer = false,
 }: ChatInputProps) {
   // The session's unsent text; a stop can also put a question back in it.
   const [value, setValue] = useChatDraft(sessionId)
@@ -44,6 +50,14 @@ export function ChatInput({
     el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight, 128)}px`
   }, [value])
+
+  const handleChange = useCallback(
+    (newValue: string) => {
+      setValue(newValue)
+      onValueChange?.(newValue)
+    },
+    [setValue, onValueChange],
+  )
 
   const handleFilesPicked = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -172,7 +186,7 @@ export function ChatInput({
         <textarea
           ref={textareaRef}
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => handleChange(e.target.value)}
           onPaste={handlePaste}
           onKeyDown={(e) => {
             if (
@@ -239,11 +253,13 @@ export function ChatInput({
           </button>
         </div>
       </div>
-      <div className="text-center mt-spacing-8">
-        <span className="text-[10px] text-text-tertiary">
-          AI 可能會犯錯，請務必查核事實。
-        </span>
-      </div>
+      {!hideDisclaimer && (
+        <div className="text-center mt-spacing-8">
+          <span className="text-[10px] text-text-tertiary">
+            AI 可能會犯錯，請務必查核事實。
+          </span>
+        </div>
+      )}
     </div>
   )
 }

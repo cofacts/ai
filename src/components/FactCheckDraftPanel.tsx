@@ -7,7 +7,6 @@ import type {
   LookedUpArticle,
   ReplyCategory,
 } from '@/lib/factCheckDraft'
-import type { MaterialSymbol } from '@/components/icons/material-symbols'
 import {
   REPLY_CATEGORY_LABELS,
   blockDiff,
@@ -23,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { SubmitReplyFooter } from '@/components/SubmitReplyFooter'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
+import { StatusIcon } from '@/components/icons/StatusIcon'
 import { cn } from '@/lib/utils'
 
 /** Why a draft is read-only; null when the user may edit and submit it. */
@@ -58,39 +58,22 @@ export interface DraftPanelContext {
 const CATEGORIES: Array<{
   key: ReplyCategory
   label: string
-  icon: MaterialSymbol
-  colorClass: string
-  activeClass: string
 }> = [
   {
     key: 'NOT_ARTICLE',
     label: REPLY_CATEGORY_LABELS.NOT_ARTICLE,
-    icon: 'warning',
-    colorClass: 'text-status-outofscope',
-    activeClass:
-      'bg-surface-accent-subtle border-border-accent text-text-on-accent',
   },
   {
     key: 'RUMOR',
     label: REPLY_CATEGORY_LABELS.RUMOR,
-    icon: 'cancel',
-    colorClass: 'text-status-incorrect',
-    activeClass:
-      'bg-surface-raised border-border-control text-status-incorrect',
   },
   {
     key: 'NOT_RUMOR',
     label: REPLY_CATEGORY_LABELS.NOT_RUMOR,
-    icon: 'check_circle',
-    colorClass: 'text-status-correct',
-    activeClass: 'bg-surface-raised border-border-subtle text-status-correct',
   },
   {
     key: 'OPINIONATED',
     label: REPLY_CATEGORY_LABELS.OPINIONATED,
-    icon: 'comment',
-    colorClass: 'text-status-opinion',
-    activeClass: 'bg-surface-raised border-border-subtle text-text-link',
   },
 ]
 
@@ -157,7 +140,7 @@ function MarkedText({
   )
 }
 
-function CopyButton({ value }: { value: string }) {
+export function CopyButton({ value }: { value: string }) {
   const [copied, setCopied] = useState(false)
   const handleCopy = () => {
     navigator.clipboard.writeText(value)
@@ -177,7 +160,7 @@ function CopyButton({ value }: { value: string }) {
   )
 }
 
-function ClassificationPicker({
+export function ClassificationPicker({
   value,
   editable,
   onChange,
@@ -186,45 +169,25 @@ function ClassificationPicker({
   editable: boolean
   onChange: (value: ReplyCategory) => void
 }) {
+  // [提案] Penpot Content/AIFactCheckCard (2026-12): only the draft's classification is shown,
+  // as the solid status shape (StatusIcon) with its label: body-s in text-primary, gap and
+  // Left-aligned with the fields below
+  // (a centred one floated in the empty drawer width). The other three options are gone, so the classification can't
+  // be changed here any more (`editable` / `onChange` are kept for the API but unused); the user
+  // asks the AI to change it.
+  void editable
+  void onChange
+  const cat = CATEGORIES.find((c) => c.key === value)
   return (
-    <div
-      role="radiogroup"
-      aria-label="訊息分類"
-      aria-readonly={!editable || undefined}
-      className="flex flex-row gap-spacing-4 p-spacing-4 bg-surface-raised rounded-radius-10 w-full overflow-x-auto [scrollbar-width:none]"
-    >
-      {CATEGORIES.map((cat) => {
-        const isActive = value === cat.key
-        return (
-          <button
-            key={cat.key}
-            type="button"
-            role="radio"
-            aria-checked={isActive}
-            disabled={!editable}
-            onClick={() => onChange(cat.key)}
-            className={cn(
-              'flex-1 min-w-[80px] whitespace-nowrap py-spacing-8 text-[10px] font-bold text-center rounded-radius-5 border border-transparent',
-              'flex flex-col items-center justify-center gap-spacing-2',
-              editable && !isActive && 'hover:bg-surface-selected',
-              // cn() drops the base bg / border colors that activeClass replaces.
-              isActive
-                ? [
-                    'bg-surface-base shadow-btn-shadow border-border-subtle',
-                    cat.activeClass,
-                  ]
-                : 'text-text-tertiary',
-            )}
-          >
-            <MaterialIcon
-              name={cat.icon}
-              size={24}
-              className={isActive ? '' : `${cat.colorClass} opacity-40`}
-            />
-            <span>{cat.label}</span>
-          </button>
-        )
-      })}
+    <div className="flex items-center gap-spacing-12 text-type-body-s text-text-primary">
+      {cat ? (
+        <>
+          <StatusIcon type={cat.key} className="size-[30px] md:size-[30px]" />
+          <span>{cat.label}</span>
+        </>
+      ) : (
+        <span className="text-text-tertiary">尚未分類</span>
+      )}
     </div>
   )
 }
