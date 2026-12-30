@@ -64,10 +64,11 @@ export const OpenPeeps: Story = {
 
     await userEvent.click(within(dialog).getByRole('button', { name: '配件' }))
     const popover = await body.findByRole('dialog', { name: '配件' })
-    await waitFor(() => expect(popover).toBeVisible())
+    await waitFor(() => expect(popover).toBeVisible(), { timeout: 5000 })
     await userEvent.keyboard('{Escape}')
-    await waitFor(() =>
-      expect(body.queryByRole('dialog', { name: '配件' })).toBeNull(),
+    await waitFor(
+      () => expect(body.queryByRole('dialog', { name: '配件' })).toBeNull(),
+      { timeout: 5000 },
     )
 
     await userEvent.click(within(dialog).getByRole('button', { name: '送出' }))

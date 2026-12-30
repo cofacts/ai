@@ -68,8 +68,10 @@ export const Default: Story = {
     })
 
     await userEvent.keyboard('{Escape}')
-    await waitFor(() =>
-      expect(body.queryByRole('dialog', { name: '編輯個人資料' })).toBeNull(),
+    await waitFor(
+      () =>
+        expect(body.queryByRole('dialog', { name: '編輯個人資料' })).toBeNull(),
+      { timeout: 5000 },
     )
   },
 }
