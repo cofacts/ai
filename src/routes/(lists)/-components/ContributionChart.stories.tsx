@@ -55,3 +55,24 @@ export const Empty: Story = {
     ).toBeVisible()
   },
 }
+
+export const Narrow: Story = {
+  decorators: [
+    (Story) => (
+      <div className="w-[343px]">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const scroller = canvas.getByRole('group', { name: /貢獻/ })
+    // Too narrow for the year: it scrolls, and opens on the latest weeks.
+    await expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth)
+    await expect(scroller.scrollLeft).toBeGreaterThan(0)
+    await expect(
+      scroller.scrollWidth - scroller.clientWidth - scroller.scrollLeft,
+    ).toBeLessThan(2)
+    await expect(canvas.getByText('週一')).toBeVisible()
+  },
+}

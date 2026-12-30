@@ -22,14 +22,26 @@ const LEVEL_FILL = [
 ]
 
 // rumors-site's adjustments to the library's drawing, in the SVG's own units (it scales with the
-// card): 9px squares, and where the grid and the names sit.
+// card): 9px squares, and where the grid and the month names sit.
 const CALENDAR_CLASS = cn(
   '[&_text]:fill-text-secondary [&_text]:text-[length:10px]',
   '[&_rect]:h-[9px] [&_rect]:w-[9px]',
   '[&_.react-calendar-heatmap-all-weeks]:[transform:translate(28px,20px)]',
-  '[&_.react-calendar-heatmap-weekday-labels]:[transform:translate(5px,20px)]',
   '[&_.react-calendar-heatmap-month-labels]:[transform:translate(30px,5px)]',
 )
+
+// The drawing stops shrinking where its 10-unit text would be under 12px, and scrolls instead.
+const MIN_SCALE = 1.2
+// In the SVG's own units: the column of weekday names left of the grid, and the legend.
+const WEEKDAY_WIDTH = 28
+const LEGEND_WIDTH = 120
+// The library leaves its own weekday names blank; ours stay put while the grid scrolls.
+const NO_WEEKDAY_LABELS = Array<string>(7).fill('') as WeekdayLabels
+
+/** Opens a scrolling calendar on the latest weeks. */
+const scrollToEnd = (element: HTMLDivElement | null) => {
+  if (element) element.scrollLeft = element.scrollWidth
+}
 
 const dayLabel = (count: number) =>
   msg`${plural(count, { one: '# contribution', other: '# contributions' })}`
@@ -70,6 +82,9 @@ export function ContributionChart({
   // The width of the library's drawing, so the legend scales the same as the calendar.
   const width = Math.ceil(days.length / 7) * 11 + 29
   const legend = width - 24 - LEVEL_FILL.length * 11
+  /** `units` of the drawing as CSS, at the calendar's own scale. */
+  const scaled = (units: number) =>
+    `max(${(units / width) * 100}%, ${units * MIN_SCALE}px)`
 
   return (
     <section
@@ -104,42 +119,67 @@ export function ContributionChart({
       </div>
       {open && (
         <div className="py-spacing-8">
-          <div className={CALENDAR_CLASS}>
-            <CalendarHeatmap
-              // The library draws from the day after `startDate`.
-              startDate={dayBefore}
-              endDate={days.at(-1)!.date}
-              values={days}
-              showWeekdayLabels
-              // January is month 0; 2026 is only a year to format them in.
-              monthLabels={
-                Array.from({ length: 12 }, (_, i) =>
-                  month.format(new Date(2026, i, 1)),
-                ) as MonthLabels
-              }
-              // 4 January 2026 is a Sunday.
-              weekdayLabels={
-                Array.from({ length: 7 }, (_, i) =>
-                  weekday.format(new Date(2026, 0, 4 + i)),
-                ) as WeekdayLabels
-              }
-              classForValue={(value) =>
-                LEVEL_FILL[contributionLevel(value?.count ?? 0, busiest)]!
-              }
-              transformDayElement={(element, value) =>
-                cloneElement(
-                  element as React.ReactElement<React.SVGProps<SVGRectElement>>,
-                  { rx: 1 },
-                  value && (
-                    <title>{`${value.day}: ${t(dayLabel(value.count))}`}</title>
-                  ),
-                )
-              }
-            />
+          <div className="relative">
+            <div
+              ref={scrollToEnd}
+              role="group"
+              aria-labelledby="contribution-chart-title"
+              // Lets the keyboard scroll it.
+              tabIndex={0}
+              className="overflow-x-auto"
+            >
+              <div
+                className={CALENDAR_CLASS}
+                style={{ minWidth: width * MIN_SCALE }}
+              >
+                <CalendarHeatmap
+                  // The library draws from the day after `startDate`.
+                  startDate={dayBefore}
+                  endDate={days.at(-1)!.date}
+                  values={days}
+                  showWeekdayLabels
+                  // January is month 0; 2026 is only a year to format them in.
+                  monthLabels={
+                    Array.from({ length: 12 }, (_, i) =>
+                      month.format(new Date(2026, i, 1)),
+                    ) as MonthLabels
+                  }
+                  weekdayLabels={NO_WEEKDAY_LABELS}
+                  classForValue={(value) =>
+                    LEVEL_FILL[contributionLevel(value?.count ?? 0, busiest)]!
+                  }
+                  transformDayElement={(element, value) =>
+                    cloneElement(
+                      element as React.ReactElement<
+                        React.SVGProps<SVGRectElement>
+                      >,
+                      { rx: 1 },
+                      value && (
+                        <title>{`${value.day}: ${t(dayLabel(value.count))}`}</title>
+                      ),
+                    )
+                  }
+                />
+              </div>
+            </div>
+            <svg
+              viewBox={`0 0 ${WEEKDAY_WIDTH} 120`}
+              style={{ width: scaled(WEEKDAY_WIDTH) }}
+              className="pointer-events-none absolute top-0 left-0 h-auto bg-surface-base [&_text]:fill-text-secondary [&_text]:text-[length:10px]"
+              aria-hidden="true"
+            >
+              {/* Monday, Wednesday and Friday; 4 January 2026 is a Sunday. */}
+              {[1, 3, 5].map((day) => (
+                <text key={day} x={5} y={30 + day * 11}>
+                  {weekday.format(new Date(2026, 0, 4 + day))}
+                </text>
+              ))}
+            </svg>
           </div>
           <svg
-            viewBox={`0 0 ${width} 11`}
-            className="block h-auto w-full [&_text]:fill-text-secondary [&_text]:text-[length:10px]"
+            viewBox={`${width - LEGEND_WIDTH} 0 ${LEGEND_WIDTH} 11`}
+            style={{ width: scaled(LEGEND_WIDTH) }}
+            className="ml-auto block h-auto [&_text]:fill-text-secondary [&_text]:text-[length:10px]"
             aria-hidden="true"
           >
             <g transform={`translate(${legend}, 0)`}>
