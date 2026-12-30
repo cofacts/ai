@@ -13,7 +13,6 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor,
   within,
 } from '@testing-library/react'
 import { I18nProvider } from '@lingui/react'
@@ -129,26 +128,13 @@ describe('user major badge', () => {
     )
   })
 
-  it('shows a non-interactive badge when the id is absent', () => {
-    setup({ majorBadgeId: null })
-    expect(screen.getByText('認證查核者')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: '認證查核者' })).toBeNull()
-    expect(exec).not.toHaveBeenCalled()
-  })
-
-  it('gives an image-only badge an accessible button name', () => {
-    setup({ majorBadgeName: null })
-    expect(screen.getByRole('button', { name: '查看徽章' })).toBeTruthy()
-    expect(exec).not.toHaveBeenCalled()
-  })
-
-  it('does not show a badge when its name and image are absent', async () => {
+  it('shows no badge when the user has none', () => {
     setup({
       majorBadgeId: null,
       majorBadgeName: null,
       majorBadgeImageUrl: null,
     })
-    expect(screen.queryByRole('button', { name: '查看徽章' })).toBeNull()
-    await waitFor(() => expect(exec).not.toHaveBeenCalled())
+    expect(screen.queryByRole('button', { name: '認證查核者' })).toBeNull()
+    expect(exec).not.toHaveBeenCalled()
   })
 })

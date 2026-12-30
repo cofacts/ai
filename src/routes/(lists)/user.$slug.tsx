@@ -194,11 +194,11 @@ export function UserPage({
   const { t } = useLingui()
   const name = user.name || t`Anonymous user`
   const [badgeOpen, setBadgeOpen] = useState(false)
+  const hasMajorBadge = Boolean(user.majorBadgeId && user.majorBadgeName)
   const badgeDetail = useQuery({
     ...badgeQuery(user.majorBadgeId ?? ''),
-    enabled: badgeOpen && Boolean(user.majorBadgeId),
+    enabled: badgeOpen && hasMajorBadge,
   })
-  const hasMajorBadge = Boolean(user.majorBadgeName || user.majorBadgeImageUrl)
   const tabLabels: Record<UserTab, string> = {
     replies: t`Replied messages`,
     comments: t`Comments`,
@@ -213,40 +213,25 @@ export function UserPage({
             <h1 className="text-type-heading-m wrap-anywhere text-text-primary">
               {name}
             </h1>
-            {hasMajorBadge &&
-              (user.majorBadgeId ? (
-                <Button
-                  variant="outline"
-                  size="md"
-                  onClick={() => setBadgeOpen(true)}
-                  aria-label={user.majorBadgeName ? undefined : t`View badge`}
-                  className="w-fit gap-spacing-8 bg-surface-base px-spacing-12"
-                >
-                  {user.majorBadgeImageUrl && (
-                    <img
-                      src={user.majorBadgeImageUrl}
-                      alt=""
-                      width={24}
-                      height={24}
-                      className="size-spacing-24 shrink-0 object-contain"
-                    />
-                  )}
-                  {user.majorBadgeName && <span>{user.majorBadgeName}</span>}
-                </Button>
-              ) : (
-                <div className="inline-flex min-h-[36px] w-fit items-center gap-spacing-8 rounded-radius-5 border border-border-subtle bg-surface-base px-spacing-12 py-spacing-4 text-type-ui-m text-text-primary">
-                  {user.majorBadgeImageUrl && (
-                    <img
-                      src={user.majorBadgeImageUrl}
-                      alt=""
-                      width={24}
-                      height={24}
-                      className="size-spacing-24 shrink-0 object-contain"
-                    />
-                  )}
-                  {user.majorBadgeName && <span>{user.majorBadgeName}</span>}
-                </div>
-              ))}
+            {hasMajorBadge && (
+              <Button
+                variant="outline"
+                size="md"
+                onClick={() => setBadgeOpen(true)}
+                className="w-fit max-w-full gap-spacing-8 bg-surface-base px-spacing-12"
+              >
+                {user.majorBadgeImageUrl && (
+                  <img
+                    src={user.majorBadgeImageUrl}
+                    alt=""
+                    width={24}
+                    height={24}
+                    className="size-spacing-24 shrink-0 object-contain"
+                  />
+                )}
+                <span className="min-w-0 truncate">{user.majorBadgeName}</span>
+              </Button>
+            )}
             {user.isChatbotUser ? (
               // In place of the bio, as on rumors-site.
               <p className="text-type-body-m text-text-secondary">
@@ -312,7 +297,7 @@ export function UserPage({
           />
         )}
       </div>
-      {user.majorBadgeId && (
+      {hasMajorBadge && (
         <BadgeDialog
           open={badgeOpen}
           onOpenChange={setBadgeOpen}

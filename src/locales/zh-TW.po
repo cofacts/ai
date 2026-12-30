@@ -2017,10 +2017,6 @@ msgstr "影片訊息"
 msgid "Video: subscribe to {name} through IFTTT"
 msgstr "教學影片：用 IFTTT 訂閱到 {name}"
 
-#: src/routes/(lists)/user.$slug.tsx
-msgid "View badge"
-msgstr "查看徽章"
-
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Views in the past 30 days"
 msgstr "近30日圖表"

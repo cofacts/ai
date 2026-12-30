@@ -2015,10 +2015,6 @@ msgstr "動画"
 msgid "Video: subscribe to {name} through IFTTT"
 msgstr "動画：IFTTT で {name} に購読する方法"
 
-#: src/routes/(lists)/user.$slug.tsx
-msgid "View badge"
-msgstr "バッジを見る"
-
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Views in the past 30 days"
 msgstr "過去 30 日間のグラフ"

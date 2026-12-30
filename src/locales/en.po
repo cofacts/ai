@@ -2010,10 +2010,6 @@ msgstr "Video message"
 msgid "Video: subscribe to {name} through IFTTT"
 msgstr "Video: subscribe to {name} through IFTTT"
 
-#: src/routes/(lists)/user.$slug.tsx
-msgid "View badge"
-msgstr "View badge"
-
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Views in the past 30 days"
 msgstr "Past 30 days"
