@@ -162,7 +162,8 @@ function ReplyTypes({
                 borderRadius: 36,
                 background: COLOR.status[type],
                 color: COLOR.surface,
-                lineHeight: '72px',
+                // Less than the height: the font sits low in its line, so this centers the digits.
+                lineHeight: '66px',
               }}
             >
               {count}
