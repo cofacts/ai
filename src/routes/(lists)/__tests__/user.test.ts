@@ -11,6 +11,7 @@ const { cofactsExec } = await import('@/server/cofacts.server')
 const {
   getBadge,
   getSelfAvatarOptions,
+  selfAvatarOptionsQuery,
   getUser,
   listUserComments,
   listUserReplies,
@@ -23,6 +24,12 @@ const { Route: BySlug } = await import('../user.$slug')
 const { Route: ById } = await import('../user.index')
 
 const exec = vi.mocked(cofactsExec)
+
+it('keeps avatar options for different users in separate cache entries', () => {
+  expect(selfAvatarOptionsQuery('u1').queryKey).not.toEqual(
+    selfAvatarOptionsQuery('u2').queryKey,
+  )
+})
 
 beforeEach(() => {
   exec.mockReset()

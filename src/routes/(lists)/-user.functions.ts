@@ -551,9 +551,9 @@ export const badgeQuery = (id: string) =>
     staleTime: 5 * 60_000,
   })
 
-export const selfAvatarOptionsQuery = () =>
+export const selfAvatarOptionsQuery = (userId: string) =>
   queryOptions({
-    queryKey: ['GetSelfAvatarOptions'],
+    queryKey: ['GetSelfAvatarOptions', userId],
     queryFn: () => getSelfAvatarOptions(),
     staleTime: 60_000,
   })

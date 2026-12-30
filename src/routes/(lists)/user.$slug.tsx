@@ -229,7 +229,7 @@ export function UserPage({
     enabled: badgeOpen && hasMajorBadge,
   })
   const avatarOptions = useQuery({
-    ...selfAvatarOptionsQuery(),
+    ...selfAvatarOptionsQuery(user.id),
     enabled: isSelf && editAvatarOpen,
   })
   const currentUserKey = user.slug
@@ -357,7 +357,7 @@ export function UserPage({
         queryKey: ['ListUserReplies', user.id],
       })
       void queryClient.invalidateQueries({
-        queryKey: selfAvatarOptionsQuery().queryKey,
+        queryKey: selfAvatarOptionsQuery(user.id).queryKey,
       })
       setAvatarSaveError(null)
       setEditAvatarOpen(false)
