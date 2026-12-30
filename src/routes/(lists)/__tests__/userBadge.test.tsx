@@ -41,7 +41,8 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 }))
 
 const { cofactsExec } = await import('@/server/cofacts.server')
-const { userCommentsQuery } = await import('../-user.functions')
+const { userCommentsQuery, userContributionsQuery } =
+  await import('../-user.functions')
 const { UserPage } = await import('../user.$slug')
 const exec = vi.mocked(cofactsExec)
 
@@ -127,6 +128,10 @@ function setup(overrides: Partial<UserPageUser> = {}) {
       },
     ],
     pageParams: [undefined],
+  })
+  client.setQueryData(userContributionsQuery(user.id).queryKey, {
+    contributions: [],
+    now: '2026-01-01T00:00:00Z',
   })
   render(
     <I18nProvider i18n={i18n}>

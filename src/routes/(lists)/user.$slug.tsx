@@ -21,6 +21,7 @@ import {
 import { ArticleListFilters } from './-components/ArticleListFilters'
 import { BadgeDialog } from './-components/BadgeDialog'
 import { CommentList } from './-components/CommentList'
+import { ContributionChart } from './-components/ContributionChart'
 import { EditProfileDialog } from './-components/EditProfileDialog'
 import { ReplyList } from './-components/ReplyList'
 import { USER_REPLY_SORT_LABELS } from './-lib'
@@ -31,6 +32,7 @@ import {
   updateUserAvatar,
   updateUserProfile,
   userCommentsQuery,
+  userContributionsQuery,
   userQuery,
   userRepliesQuery,
   userReplyCountQuery,
@@ -227,6 +229,9 @@ export function UserPage({
   const [profileError, setProfileError] = useState<string | null>(null)
   const [slugError, setSlugError] = useState<string | null>(null)
   const [avatarSaveError, setAvatarSaveError] = useState<string | null>(null)
+
+  // Below the header and not needed for the page: loaded in the browser.
+  const contributions = useQuery(userContributionsQuery(user.id)).data
   const badgeDetail = useQuery({
     ...badgeQuery(user.majorBadgeId ?? ''),
     enabled: badgeOpen && hasMajorBadge,
@@ -468,6 +473,12 @@ export function UserPage({
             )}
           </div>
         </div>
+
+        {contributions && (
+          <div className="pb-spacing-16 md:pb-spacing-12">
+            <ContributionChart {...contributions} />
+          </div>
+        )}
 
         {/* Links, not a tablist: each tab is its own URL with its own list. */}
         <nav

@@ -56,6 +56,10 @@ msgstr "{citationCount, plural, other {被引用 # 次以上}}"
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, other {被引用 # 次}}"
 
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgid "{count, plural, one {# contribution} other {# contributions}}"
+msgstr "{count, plural, other {做出 # 次貢獻}}"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "{draftCount, plural, one {Show # result} other {Show # results}}"
 msgstr "{draftCount, plural, other {顯示 # 則結果}}"
@@ -71,6 +75,10 @@ msgstr "{replyCount, plural, other {# 則回應}}"
 #: src/components/ArticleCard.tsx
 msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
 msgstr "{replyRequestCount, plural, other {被回報 # 次}}"
+
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgid "{total, plural, one {# contribution in the last year} other {# contributions in the last year}}"
+msgstr "{total, plural, other {最近一年共做出 # 次貢獻}}"
 
 #: src/routes/(lists)/-components/CommentList.tsx
 msgid "{totalCount, plural, one {# comment, {shown} shown} other {# comments, {shown} shown}}"
@@ -516,6 +524,10 @@ msgstr "含有個人意見"
 #: src/routes/(lists)/-lib.ts
 msgid "contains true information"
 msgstr "含有正確訊息"
+
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgid "Contribution calendar"
+msgstr "貢獻日曆"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Copied"
@@ -1103,6 +1115,11 @@ msgstr "最新查核訊息"
 msgid "Learn how to use Cofacts"
 msgstr "快來了解 Cofacts 怎麼使用吧"
 
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgctxt "contribution scale"
+msgid "Less"
+msgstr "少"
+
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Line Inquery: {totalLineVisits}"
 msgstr "LINE 詢問 {totalLineVisits} 次"
@@ -1222,6 +1239,11 @@ msgstr "可疑訊息"
 msgctxt "search type"
 msgid "Messages"
 msgstr "訊息"
+
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgctxt "contribution scale"
+msgid "More"
+msgstr "多"
 
 #: src/routes/impact/-components/SectionHowToUse.tsx
 msgctxt "impact"

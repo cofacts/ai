@@ -17,6 +17,7 @@ type Documents = {
   '\n        query ListArticles(\n          $filter: ListArticleFilter\n          $orderBy: [ListArticleOrderBy]\n          $after: String\n          $first: Int\n        ) {\n          ListArticles(\n            filter: $filter\n            orderBy: $orderBy\n            after: $after\n            first: $first\n          ) {\n            totalCount\n            edges {\n              cursor\n              node {\n                id\n                text\n                articleType\n                createdAt\n                replyCount\n                replyRequestCount\n                attachmentUrl(variant: THUMBNAIL)\n              }\n            }\n          }\n        }\n      ': typeof types.ListArticlesDocument
   '\n        query ListTopics {\n          ListCategories(first: 50) {\n            edges {\n              node {\n                id\n                title\n              }\n            }\n          }\n        }\n      ': typeof types.ListTopicsDocument
   '\n        query GetUserPage($id: String, $slug: String) {\n          GetUser(id: $id, slug: $slug) {\n            id\n            slug\n            name\n            bio\n            appId\n            avatarUrl\n            avatarType\n            avatarData\n            level\n            majorBadgeId\n            majorBadgeName\n            majorBadgeImageUrl\n          }\n        }\n      ': typeof types.GetUserPageDocument
+  '\n        query GetUserContributions($id: String) {\n          GetUser(id: $id) {\n            contributions {\n              date\n              count\n            }\n          }\n        }\n      ': typeof types.GetUserContributionsDocument
   '\n        mutation UpdateUserProfile($name: String, $slug: String, $bio: String) {\n          UpdateUser(name: $name, slug: $slug, bio: $bio) {\n            id\n            slug\n            name\n            bio\n            appId\n            avatarUrl\n            avatarType\n            avatarData\n            level\n            majorBadgeId\n            majorBadgeName\n            majorBadgeImageUrl\n          }\n        }\n      ': typeof types.UpdateUserProfileDocument
   '\n        query GetSelfAvatarOptions {\n          GetUser {\n            id\n            email\n            facebookId\n            githubId\n            availableAvatarTypes\n            avatarType\n            avatarData\n          }\n        }\n      ': typeof types.GetSelfAvatarOptionsDocument
   '\n        mutation UpdateUserAvatar(\n          $avatarType: AvatarTypeEnum\n          $avatarData: String\n        ) {\n          UpdateUser(avatarType: $avatarType, avatarData: $avatarData) {\n            id\n            avatarUrl\n            avatarType\n            avatarData\n          }\n        }\n      ': typeof types.UpdateUserAvatarDocument
@@ -64,6 +65,8 @@ const documents: Documents = {
     types.ListTopicsDocument,
   '\n        query GetUserPage($id: String, $slug: String) {\n          GetUser(id: $id, slug: $slug) {\n            id\n            slug\n            name\n            bio\n            appId\n            avatarUrl\n            avatarType\n            avatarData\n            level\n            majorBadgeId\n            majorBadgeName\n            majorBadgeImageUrl\n          }\n        }\n      ':
     types.GetUserPageDocument,
+  '\n        query GetUserContributions($id: String) {\n          GetUser(id: $id) {\n            contributions {\n              date\n              count\n            }\n          }\n        }\n      ':
+    types.GetUserContributionsDocument,
   '\n        mutation UpdateUserProfile($name: String, $slug: String, $bio: String) {\n          UpdateUser(name: $name, slug: $slug, bio: $bio) {\n            id\n            slug\n            name\n            bio\n            appId\n            avatarUrl\n            avatarType\n            avatarData\n            level\n            majorBadgeId\n            majorBadgeName\n            majorBadgeImageUrl\n          }\n        }\n      ':
     types.UpdateUserProfileDocument,
   '\n        query GetSelfAvatarOptions {\n          GetUser {\n            id\n            email\n            facebookId\n            githubId\n            availableAvatarTypes\n            avatarType\n            avatarData\n          }\n        }\n      ':
@@ -176,6 +179,12 @@ export function graphql(
 export function graphql(
   source: '\n        query GetUserPage($id: String, $slug: String) {\n          GetUser(id: $id, slug: $slug) {\n            id\n            slug\n            name\n            bio\n            appId\n            avatarUrl\n            avatarType\n            avatarData\n            level\n            majorBadgeId\n            majorBadgeName\n            majorBadgeImageUrl\n          }\n        }\n      ',
 ): (typeof documents)['\n        query GetUserPage($id: String, $slug: String) {\n          GetUser(id: $id, slug: $slug) {\n            id\n            slug\n            name\n            bio\n            appId\n            avatarUrl\n            avatarType\n            avatarData\n            level\n            majorBadgeId\n            majorBadgeName\n            majorBadgeImageUrl\n          }\n        }\n      ']
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n        query GetUserContributions($id: String) {\n          GetUser(id: $id) {\n            contributions {\n              date\n              count\n            }\n          }\n        }\n      ',
+): (typeof documents)['\n        query GetUserContributions($id: String) {\n          GetUser(id: $id) {\n            contributions {\n              date\n              count\n            }\n          }\n        }\n      ']
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -311,6 +311,19 @@ export type GetUserPageQuery = {
   } | null
 }
 
+export type GetUserContributionsQueryVariables = Exact<{
+  id?: string | null | undefined
+}>
+
+export type GetUserContributionsQuery = {
+  GetUser: {
+    contributions: Array<{
+      date: string | null
+      count: number | null
+    } | null> | null
+  } | null
+}
+
 export type UpdateUserProfileMutationVariables = Exact<{
   name?: string | null | undefined
   slug?: string | null | undefined
@@ -1467,6 +1480,61 @@ export const GetUserPageDocument = {
     },
   ],
 } as unknown as DocumentNode<GetUserPageQuery, GetUserPageQueryVariables>
+export const GetUserContributionsDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetUserContributions' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'GetUser' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'contributions' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'date' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'count' } },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  GetUserContributionsQuery,
+  GetUserContributionsQueryVariables
+>
 export const UpdateUserProfileDocument = {
   kind: 'Document',
   definitions: [
