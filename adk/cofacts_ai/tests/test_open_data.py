@@ -94,7 +94,7 @@ def openfun(monkeypatch):
 
 class TestQueryRecords:
     async def test_sends_every_kind_of_condition(self, openfun):
-        openfun.answers = [{"total": 1, "records": [COMPANY]}]
+        openfun.answers = [{"total": 1, "records": [COMPANY]}, {"total": 5}]
 
         result = await open_data.query_records(
             COMPANIES,
@@ -102,7 +102,7 @@ class TestQueryRecords:
             "&營業地址.geo.level=exact&sort=資本額>&per_page=2",
         )
 
-        assert openfun.urls == [
+        assert openfun.urls[:1] == [
             f"https://data.openfun.tw/api/v1/datasets/{COMPANIES}/records"
             "?營業地址.縣市=65000&q[營業人名稱]=宏發&資本額>=100"
             "&營業地址.geo.level=exact&sort=資本額>&per_page=2&schema=0"
@@ -116,22 +116,37 @@ class TestQueryRecords:
             "url": f"https://data.openfun.tw/datasets/{COMPANIES}",
         }
 
-    # On 2026-12-30 each of these still made OpenFun answer with the whole table,
+    async def test_syntax_we_do_not_know_is_sent(self, openfun):
+        openfun.answers = [{"total": 1, "records": []}, {"total": 5}]
+        await open_data.query_records(COMPANIES, "資本額:1,2&new")
+        assert "/records?資本額:1,2&new&" in openfun.urls[0]
+
+    # On 2026-12-31 each of these still made OpenFun answer as if it were not there,
     # without a warning.
     @pytest.mark.parametrize(
-        "params, hint",
-        [
-            ("營業人名稱=宏發國際有限公司", "is a text field"),
-            ("實收資本>=100", "has no field `實收資本`"),
-        ],
+        "ignored", ["營業人名稱=宏發國際有限公司", "實收資本>=100"]
     )
-    async def test_condition_openfun_would_ignore_is_not_sent(
-        self, openfun, params, hint
+    @pytest.mark.parametrize("group_by", ["", "營業地址.縣市"])
+    async def test_condition_that_changes_nothing_is_noted(
+        self, openfun, ignored, group_by
     ):
-        result = await open_data.query_records(COMPANIES, params)
+        def answer(url):
+            total = 227 if "組織別名稱=有限合夥" in url else 1734021
+            return {"total": total, "total_records": total, "records": []}
 
-        assert hint in result["error"]
-        assert openfun.requests == []
+        openfun.answers = answer
+        result = await open_data.query_records(
+            COMPANIES, f"{ignored}&組織別名稱=有限合夥&sort=資本額>", group_by
+        )
+        assert len(result["notes"]) == 1
+        assert f"Without `{ignored}` the total is 227" in result["notes"][0]
+
+    async def test_failed_check_does_not_lose_the_answer(self, openfun):
+        openfun.answers = [{"total": 1, "records": [COMPANY]}, "<html>busy"]
+        result = await open_data.query_records(COMPANIES, "統一編號=1&資本額>=1")
+        assert result["data"]["total"] == 1
+        assert all("Could not check" in note for note in result["notes"])
+        assert len(result["notes"]) == 2
 
     async def test_ignored_condition_reported_by_openfun_is_an_error(self, openfun):
         openfun.answers = [
@@ -146,7 +161,10 @@ class TestQueryRecords:
 
     async def test_other_warnings_are_passed_on(self, openfun):
         warning = "未知欄位：統一編號代碼（已忽略）"
-        openfun.answers = [{"total": 1, "records": [COMPANY], "warnings": [warning]}]
+        openfun.answers = [
+            {"total": 1, "records": [COMPANY], "warnings": [warning]},
+            {"total": 5},
+        ]
         result = await open_data.query_records(
             COMPANIES, "統一編號=90124122&cols=統一編號代碼"
         )
@@ -204,10 +222,12 @@ class TestQueryRecords:
         result = await open_data.query_records(COMPANIES, "統一編號=1")
         assert "no `total`" in result["error"]
 
-    async def test_api_dataset_is_sent_to_its_own_tool(self, openfun):
-        result = await open_data.query_records(LEGISLATION, "屆=11")
-        assert "use call_dataset_api" in result["error"]
-        assert openfun.requests == []
+    async def test_refusal_is_passed_on(self, openfun):
+        """What OpenFun answers for a dataset with an API of its own."""
+        openfun.status = 400
+        openfun.answers = [{"error": "This dataset does not support record queries"}]
+        result = await open_data.query_records(COMPANIES, "屆=11")
+        assert "does not support record queries" in result["error"]
 
 
 class TestFieldThatMatchesOnlyItsWholeValue:
@@ -224,11 +244,11 @@ class TestFieldThatMatchesOnlyItsWholeValue:
         result = await open_data.query_records(
             COMPANIES, "營業地址.縣市=65000&q[營業人名稱]=全聯&sort=資本額>"
         )
-        assert openfun.urls[1].endswith(
+        assert openfun.urls[-1].endswith(
             "/records?營業地址.縣市=65000&q=全聯&sort=資本額>&per_page=1&schema=0"
         )
         assert result["data"]["total"] == 1
-        assert "matches 1801" in result["notes"][0]
+        assert "matches 1801" in result["notes"][-1]
 
     async def test_zero_records_too(self, openfun):
         openfun.answers = [{"total": 0, "records": []}, {"total": 1, "records": []}]
@@ -284,6 +304,8 @@ class TestGroupedRecords:
                     "groups": groups,
                 }
             counts = {"=獨資": 0, "=有限公司": 252, "=股份有限公司": 8138}
+            if "資本額>=" not in url or "營業地址.縣市=" not in url:
+                return {"total": 258222}
             return {
                 "total": next((n for k, n in counts.items() if k in url), 8390),
                 "records": [],
@@ -294,7 +316,6 @@ class TestGroupedRecords:
             COMPANIES, "營業地址.縣市=63000&資本額>=100000000", "組織別名稱"
         )
 
-        assert all("資本額>=100000000" in url for url in openfun.urls)
         assert result["data"] == {
             "total_records": 8390,
             "group_by": "組織別名稱",
@@ -336,6 +357,15 @@ class TestGroupedRecords:
             COMPANIES, "資本額>=100", "營業地址.縣市"
         )
         assert "368 groups" in result["error"]
+
+    async def test_groups_left_out_are_noted(self, openfun):
+        groups = [{"key": "65000"}]
+        openfun.answers = [
+            {"total_records": 9, "total_groups": 368, "groups": groups},
+            {"total": 9},
+        ]
+        result = await open_data.query_records(COMPANIES, "統一編號=1", "營業地址.縣市")
+        assert result["notes"] == ["Only 1 of the 368 groups are listed."]
 
     async def test_ignored_condition_is_not_summed(self, openfun):
         openfun.answers = [self.ignoring(1, [{"key": "65000"}]), {"total": 9}]
@@ -414,18 +444,11 @@ class TestCallDatasetApi:
         result = await open_data.call_dataset_api("tw.openfun~api~tw.ccapi", url)
         assert "error" not in result
 
-    @pytest.mark.parametrize(
-        "slug, url",
-        [
-            (COMPANIES, "https://ly.govapi.tw/v2/bills"),
-            (
-                LEGISLATION,
-                f"https://data.openfun.tw/api/v1/datasets/{COMPANIES}/records?q=全聯",
-            ),
-        ],
-    )
-    async def test_records_are_sent_to_their_own_tool(self, openfun, slug, url):
-        result = await open_data.call_dataset_api(slug, url)
+    async def test_records_are_sent_to_their_own_tool(self, openfun):
+        result = await open_data.call_dataset_api(
+            COMPANIES,
+            f"https://data.openfun.tw/api/v1/datasets/{COMPANIES}/records?q=全聯",
+        )
         assert "use query_records" in result["error"]
         assert openfun.requests == []
 

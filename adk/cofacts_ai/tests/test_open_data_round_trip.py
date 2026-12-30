@@ -101,7 +101,7 @@ async def test_only_the_verifier_reads_the_query_records():
         says(
             call("q1", "query_records", slug=SLUG, params="統一編號=90124122"),
             # Fails, so it is not a record.
-            call("q2", "query_records", slug=SLUG, params="負責人>1"),
+            call("q2", "query_records", slug=SLUG, params="", value_field="資本額"),
         ),
         says(REPORT),
         tools=ai_open_data.tools,

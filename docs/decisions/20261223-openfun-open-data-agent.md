@@ -29,10 +29,10 @@ agent is not mounted.
 All from the `preview` environment on 2026-12-23. The table under "Which model" links the rest.
 
 - [Twenty unrelated sources — `be93d992`](https://langfuse.cofacts.tw/project/cmm0emerr0001qi07eugd0760/sessions/be93d992-1031-41c2-ad28-7e92353dc2f7) —
-  the tool description told the model to quote search terms, and the procurement API matches
-  every tender when a company name is quoted. The answer was right but its sources were other
-  companies' tenders. Led to listing only the record pages that the report links, and to leaving
-  search syntax to each dataset's guide.
+  our tool description told the model to quote every search term. The Legislative Yuan's guide asks
+  for that; procurement's does not, and there a quoted company name matches every tender. The answer
+  was right but its sources were other companies' tenders. Led to listing only the record pages that
+  the report links, and to giving no advice of our own on how to search.
 - [Retries on an ignored range — `585ec6f7`](https://langfuse.cofacts.tw/project/cmm0emerr0001qi07eugd0760/sessions/585ec6f7-773f-4c9c-a7c1-73d98ac09d7e) —
   OpenFun's aggregation ignores a condition such as 資本額 ≥ 1 億. The check after the call caught
   it, but the model kept retrying: five of its six aggregations failed. Led to counting the
@@ -70,8 +70,8 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
 
 **Who knows how to query a dataset**
 
-- Our prompt and code: common datasets, search syntax, which fields hold a record's page (the
-  first version of #261).
+- Our prompt and code: common datasets, search syntax, search tips, which fields hold a record's
+  page (the first versions of #261).
 - OpenFun's own documents, which the agent reads on each request. _Chosen._
 
 **How the token is contained**
@@ -103,12 +103,12 @@ trust the answer. [`../index.md`](../index.md) describes how it works now.
   `McpToolset` also closes a shared connection when one `AgentTool` call ends, while another may
   still be using it.
 - **OpenFun's documents.** The agent starts with `llms.txt`, then reads the guide of the dataset it
-  picks. Our code knows only what serves every dataset: where the documents, the search and the
-  records are. Its checks mostly compare one answer of OpenFun with another (the size of the whole
-  dataset, a lookup with the same conditions), so they stop applying, rather than break, when
-  OpenFun starts to handle a mistake itself. Two mistakes that it does not report are caught from the
-  schema it sends: an exact match on a text field, and a range on a field that does not exist. A
-  link to a record's page stays in the report if its address is in the data, or is one the guide
+  picks. Neither the prompt nor the tool descriptions add search tips, not even plausible ones: a tip
+  that is right for one dataset is wrong for another. Our code knows only what serves every dataset:
+  where the documents, the search and the records are. Its checks compare one answer of OpenFun with
+  another (the size of the whole dataset, the same query without one of its conditions, a lookup with
+  the conditions of an aggregation), so they stop applying, rather than break, when OpenFun starts to
+  handle a mistake itself. A link to a record's page stays in the report if its address is in the data, or is one the guide
   gives with the values of a record filled in.
 - **Token.** Calls whose address the model picks go only to `*.openfun.app` and `*.govapi.tw`,
   over https and without following redirects. `data.openfun.tw`, which also serves the sign-in and
@@ -160,11 +160,12 @@ input token than Gemini 3 Flash.
 ### Consequences
 
 - Good, because claims about public records can be checked against the record itself.
-- Good, because a query that OpenFun would answer wrongly mostly fails visibly, and the model can
-  fix it.
+- Good, because a query of which OpenFun ignored a part mostly fails or carries a note, and the model
+  can fix it.
 - Good, because the investigator and its prompt are unchanged.
 - Good, because a dataset OpenFun adds or changes needs no change here.
-- Bad, because every request spends a call on reading `llms.txt`.
+- Bad, because every request spends a call on reading `llms.txt`, and a lookup with several
+  conditions one short request more for each.
 - Bad, because the queries of a dataset with an API of its own are not checked, beyond passing on
   the warnings in its answer. The Legislative Yuan's refuses or warns of a condition it does not
   know, but a wrong one elsewhere can go unnoticed. Procurement matches every tender when a name is

@@ -9,18 +9,19 @@ APIs on hosts of their own. ai_open_data queries them so that their bulky answer
 
 How to use OpenFun is OpenFun's to say, and it does so in documents written for LLMs:
 an introduction (llms.txt) and a guide per dataset. The agent reads those. **Nothing
-they say is repeated here or in the agent's prompt**, such as a dataset's name, fields,
-search syntax or page addresses, or we would break when they change it.
+they say is repeated here, in a tool's description or in the agent's prompt**, such as a
+dataset's name, fields, search syntax or page addresses, or we would break when they
+change it. Nor do we add search tips of our own: a rule that is right for one dataset
+("quote the search term") returned the wrong records on another.
 
 OpenFun also has an MCP server with much the same tools. We do not use it,
 because its answers would need the same handling:
 
-- **A query that is wrong must fail.** Most mistakes come back as an error, but
-  OpenFun still ignores some conditions and answers with the whole table: an exact
-  match on a text field, a range on a field that does not exist, a range or a search
-  in an aggregation. A fact-checker would read that total as a finding. The first two
-  are checked against the schema OpenFun sends, and an aggregation against a lookup
-  with the same conditions.
+- **A query that is wrong must not look right.** Most mistakes come back as an error,
+  but OpenFun ignores some conditions and answers as if they were not there, e.g. with
+  the whole table. A fact-checker would read that total as a finding. We do not list
+  which conditions those are. We compare OpenFun's answers: with and without each
+  condition, and an aggregation with a lookup.
 - **What was queried must reach the verifier and the reader without the model
   retyping it.** ``build_open_data_response`` assembles ``sources`` and
   ``query_records`` from the tool results in the session.
@@ -188,10 +189,9 @@ def _parse_conditions(params: str) -> list[tuple[str, str, str]]:
             continue
         match = _CONDITION_RE.fullmatch(unquote(pair))
         if not match:
-            raise OpenDataError(
-                f"Cannot read the condition `{pair}`; write key=value, and `%26` for "
-                "a `&` inside a value."
-            )
+            # Syntax we do not know is OpenFun's to accept or refuse.
+            conditions.append((unquote(pair), "", ""))
+            continue
         key, operator, value = match.groups()
         conditions.append((key.strip(), operator, value.strip()))
     return conditions
@@ -223,27 +223,35 @@ async def _get_table(slug: str) -> tuple[dict[str, dict], Optional[int]]:
     return fields, size
 
 
-def _describe_fields(fields: dict[str, dict]) -> str:
-    return ", ".join(f"{name} ({field.get('type')})" for name, field in fields.items())
+async def _note_idle_conditions(
+    slug: str,
+    conditions: list[tuple[str, str, str]],
+    total: int,
+    fields: dict[str, dict],
+) -> list[str]:
+    """A note for each condition without which the total stays the same, as when OpenFun
+    ignores it. A single condition is `_note_whole_table`'s."""
+    if not total or sum(key != "per_page" for key, _, _ in conditions) < 2:
+        return []
+    # `sort=x` and the like never change a total. They are no fields, and use `=`.
+    filters = [c for c in conditions if c[0] in fields or c[1] != "="]
 
+    async def note(condition: tuple[str, str, str]) -> list[str]:
+        text = "".join(condition)
+        try:
+            without = await _count(slug, [c for c in conditions if c is not condition])
+        except OpenDataError:
+            return [f"Could not check whether OpenFun applied `{text}`."]
+        if without != total:
+            return []
+        return [
+            f"Without `{text}` the total is {total} as well. Either every such record "
+            "meets it, or OpenFun ignored it."
+        ]
 
-def _check_conditions(
-    slug: str, conditions: list[tuple[str, str, str]], fields: dict[str, dict]
-) -> None:
-    """Rejects the conditions OpenFun ignores without a word."""
-    for name, operator, _ in conditions if fields else []:
-        if operator != "=" and name not in fields:
-            raise OpenDataError(
-                f"`{slug}` has no field `{name}`, and OpenFun would have ignored the "
-                "condition and answered with the whole table. Its fields: "
-                f"{_describe_fields(fields)}"
-            )
-        if operator == "=" and fields.get(name, {}).get("type") == "text":
-            raise OpenDataError(
-                f"`{name}` is a text field: `{name}=` is ignored by OpenFun, which "
-                "would have answered with the whole table. Search it instead, as the "
-                "guide says."
-            )
+    return [
+        text for notes in await asyncio.gather(*map(note, filters)) for text in notes
+    ]
 
 
 # ── Results ──────────────────────────────────────────────────────────────────
@@ -335,13 +343,12 @@ async def search_datasets(keyword: str) -> dict[str, Any]:
     """Find datasets, and the companies, agencies, people or cases in them, by keyword.
 
     Args:
-        keyword: One term or proper noun in Traditional Chinese. Try a synonym if
-            nothing fits.
+        keyword: What to look for.
 
     Returns:
         `datasets` (slug, title, description), `other_titles` (datasets further down;
         search for a title to get its slug) and `entities` (which dataset holds a
-        record with that name). Dataset slugs come only from here or from a guide.
+        record with that name).
     """
     answer = _parse_answer(
         await _fetch(f"{_API}/search?q={quote(keyword, safe='')}&per_dataset=3"),
@@ -404,18 +411,15 @@ def _trim_guide(text: str) -> str:
 
 @_as_tool
 async def read_dataset_guide(slug: str = "", doc: str = "") -> dict[str, Any]:
-    """Read OpenFun's own introduction, or a dataset's guide: its fields, how to query
-    it, what it can and cannot answer, and the addresses of its records' pages.
+    """Read OpenFun's own introduction, or the guide of one dataset.
 
-    Always read a dataset's guide before the first query on it. These are written for
-    other programs too: skip anything about tokens, sign-in or asking the user to
-    register, because access is already set up. An example address that starts with a
-    slug is for query_records.
+    They are written for other programs too: skip anything about tokens, sign-in or
+    asking the user to register, because access is already set up. An example address
+    that starts with a slug is for query_records.
 
     Args:
-        slug: The dataset's slug. Leave it out for the introduction, which lists the
-            datasets asked for most.
-        doc: A sub-document the guide names, e.g. knowledge.md.
+        slug: The dataset's slug. Leave it out for the introduction.
+        doc: A sub-document that the guide names.
 
     Returns:
         `guide`, the text.
@@ -506,15 +510,14 @@ async def _note_whole_value_matches(
             total = await _count(slug, anywhere)
         except OpenDataError:
             notes.append(
-                f"`{key}` may match only the field's whole value, and the wider "
-                f"search that would show it failed. Try `q={value}`."
+                f"`{key}={value}` may have missed records: the search of every field "
+                "that would show it failed."
             )
             continue
         if total > answer["total"]:
             notes.append(
                 f"`{key}={value}` matched {answer['total']} records, but "
-                f"`q={value}`, which searches every field, matches {total}. This "
-                "field may match only its whole value: use `q=` to find part of a name."
+                f"`q={value}`, which searches every field, matches {total}."
             )
     return notes
 
@@ -559,28 +562,22 @@ async def _count_per_group(
 async def query_records(
     slug: str, params: str, group_by: str = "", value_field: str = ""
 ) -> dict[str, Any]:
-    """Look up records of a dataset whose slug has no `~api~`, or count them per group.
+    """Look up records of a dataset, or count them per group. For a dataset whose guide
+    describes an API of its own, use call_dataset_api.
 
     Args:
         slug: The dataset's slug.
-        params: Conditions as the dataset's guide writes them, joined with `&` and not
-            URL-encoded, e.g. `field=value&other>=100&per_page=5`. Write a `&` inside
-            a value as `%26`.
+        params: The query string as the dataset's guide writes it, without
+            URL-encoding. Write a `&` inside a value as `%26`.
         group_by: Count the matching records per value of this field instead of
-            listing them. Prefer this to adding up records yourself.
+            listing them.
         value_field: With `group_by`, a number field to sum and average per group.
 
     Returns:
         `data.total` is the number of matching records, `data.records` this page of
         them. `fields` explains field names that are only codes. With `group_by`,
-        `data.total_records` matching records in `data.total_groups` groups, of which
-        at most 100 are listed.
+        `data.total_records` matching records in `data.total_groups` groups.
     """
-    if "~api~" in slug:
-        raise OpenDataError(
-            f"`{slug}` has an API of its own: use call_dataset_api, with an address "
-            "from its guide."
-        )
     conditions = [c for c in _parse_conditions(params) if c[0] != "schema"]
     keys = {key for key, _, _ in conditions}
     if "group_by" in keys:
@@ -591,15 +588,15 @@ async def query_records(
     if value_field and not group_by:
         raise OpenDataError("`value_field` needs `group_by`.")
     fields, size = await _get_table(slug)
-    _check_conditions(slug, conditions, fields)
     if group_by:
         return await _group_records(
-            slug, params, conditions, size, group_by, value_field
+            slug, params, conditions, fields, size, group_by, value_field
         )
     if "per_page" not in keys:
         conditions.append(("per_page", "=", "10"))
     answer = await _look_up(slug, conditions)
     notes = _note_whole_table(conditions, answer["total"], size)
+    notes += await _note_idle_conditions(slug, conditions, answer["total"], fields)
     notes += await _note_whole_value_matches(slug, conditions, answer)
     result = _data_result(
         slug,
@@ -625,6 +622,7 @@ async def _group_records(
     slug: str,
     params: str,
     conditions: list[tuple[str, str, str]],
+    fields: dict[str, dict],
     size: Optional[int],
     group_by: str,
     value_field: str,
@@ -658,19 +656,21 @@ async def _group_records(
                     f"no `{group_by}` or several."
                 )
         notes += _note_whole_table(conditions, total, size)
+        notes += await _note_idle_conditions(slug, conditions, total, fields)
         notes += await _note_whole_value_matches(slug, conditions, {"total": total})
+    listed, groups = len(answer.get("groups") or []), answer.get("total_groups", 0)
+    if listed < groups:
+        notes.append(f"Only {listed} of the {groups} groups are listed.")
     return _data_result(slug, f"{query}: {params or 'no conditions'}", answer, notes)
 
 
 @_as_tool
 async def call_dataset_api(slug: str, url: str, json_body: str = "") -> dict[str, Any]:
-    """Call an endpoint of a dataset whose slug has `~api~`.
+    """Call an endpoint of a dataset whose guide describes an API of its own.
 
     Args:
         slug: The dataset's slug.
-        url: The endpoint's full address, its base URL and path as the guide writes
-            them, not URL-encoded except for a space, `%20`. Ask only for the fields
-            you need.
+        url: The endpoint's full address, as the guide writes it.
         json_body: For endpoints that take a POST, the body as JSON text.
 
     Returns:
@@ -680,11 +680,10 @@ async def call_dataset_api(slug: str, url: str, json_body: str = "") -> dict[str
         address = httpx.URL(url)
     except httpx.InvalidURL as e:
         raise OpenDataError(f"Not a valid address: {e}") from None
-    if "~api~" not in slug or address.host == httpx.URL(_API).host:
+    if address.host == httpx.URL(_API).host:
         raise OpenDataError(
-            "Not called: this tool takes the full slug of a dataset with `~api~` in it. "
-            "For any other dataset use query_records, with its slug and only the "
-            "conditions, not an address."
+            "Not called: for records on this host use query_records, with the "
+            "dataset's slug and only the query string, not an address."
         )
     if not _is_api_host(address):
         raise OpenDataError(
