@@ -84,7 +84,7 @@ export function ContributionChart({
       >
         <h2
           id="contribution-chart-title"
-          className="text-type-ui-m-bold text-text-primary"
+          className="text-type-ui-s-bold text-text-primary"
         >
           <Plural
             value={total}
