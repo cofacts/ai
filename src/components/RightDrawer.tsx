@@ -93,7 +93,7 @@ function DrawerHeader({
       <div className="flex items-center gap-spacing-4 shrink-0">
         {cofactsArticleId && (
           <a
-            href={`https://cofacts.tw/article/${cofactsArticleId}`}
+            href={`/article/${cofactsArticleId}`}
             target="_blank"
             rel="noopener noreferrer"
             className="text-text-tertiary hover:text-text-secondary transition-colors"
@@ -574,7 +574,7 @@ function CofactsArticleContent({
                 text={node.text}
                 articleType={node.articleType}
                 factCheckCount={node.factCheckCount}
-                href={`https://cofacts.tw/article/${node.id}`}
+                href={`/article/${node.id}`}
               />
             ))}
           </div>

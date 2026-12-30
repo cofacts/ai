@@ -11,6 +11,8 @@
 // finishes with the text clears it with `clearSessionStorageDraft`, from any
 // route — a draft is never cleared just because its field unmounts.
 //
+// A controlled field can't use the hook: it calls `readDraft` and `writeDraft` itself.
+//
 // Storage can be unavailable or throw (private mode, blocked site data, quota),
 // so every access is wrapped: a failure means no draft, never a broken field.
 
@@ -21,7 +23,8 @@ type DraftElement = HTMLInputElement | HTMLTextAreaElement
 
 const keyOf = (id: string) => `cofacts.draft.${id}`
 
-function readDraft(id: string): string {
+/** Browser only. '' when there is no draft, or storage is blocked. */
+export function readDraft(id: string): string {
   try {
     return sessionStorage.getItem(keyOf(id)) ?? ''
   } catch {
@@ -29,7 +32,8 @@ function readDraft(id: string): string {
   }
 }
 
-function writeDraft(id: string, value: string) {
+/** An empty value removes the draft. */
+export function writeDraft(id: string, value: string) {
   try {
     if (value) sessionStorage.setItem(keyOf(id), value)
     else sessionStorage.removeItem(keyOf(id))

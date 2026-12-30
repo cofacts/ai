@@ -17,7 +17,6 @@ import {
 import { ArticleListFilters } from './-components/ArticleListFilters'
 import { CommentList } from './-components/CommentList'
 import { ReplyList } from './-components/ReplyList'
-import { ReplyVotes } from './-components/ReplyVotes'
 import { USER_REPLY_SORT_LABELS } from './-lib'
 import { topicsQuery } from './-topics.functions'
 import {
@@ -37,6 +36,7 @@ import type {
 import type { UserPageUser } from './-user.functions'
 import type { UserPageSearch, UserTab } from '@/lib/search-params'
 import type { Locale } from '@/lib/i18n/locale'
+import { ReplyVotes } from '@/components/ReplyVotes'
 import { UserAvatar } from '@/components/UserAvatar'
 import { getI18n } from '@/lib/i18n/i18n'
 import { getPageTitle } from '@/lib/i18n/pageMeta'
@@ -197,7 +197,7 @@ export function UserPage({
 
   return (
     <main className="flex w-full flex-1 flex-col bg-surface-raised md:py-spacing-4">
-      <div className="mx-auto flex w-full max-w-[1040px] flex-col px-spacing-20 md:gap-spacing-4 md:px-0">
+      <div className="mx-auto flex w-full max-w-[1080px] flex-col px-spacing-20 md:gap-spacing-4">
         <div className="flex items-center gap-spacing-16 pt-spacing-24 pb-spacing-16 md:gap-spacing-24 md:pt-spacing-48 md:pb-spacing-20">
           <UserAvatar user={{ ...user, name }} size={80} level={user.level} />
           <div className="flex min-w-0 flex-col gap-spacing-8">

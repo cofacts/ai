@@ -14,7 +14,6 @@ import {
 import { ArticleList } from './-components/ArticleList'
 import { ArticleListFilters } from './-components/ArticleListFilters'
 import { ReplyList } from './-components/ReplyList'
-import { ReplyVotes } from './-components/ReplyVotes'
 import {
   SEARCH_STATUSES,
   needsVisitor,
@@ -28,6 +27,7 @@ import type {
   SearchPageSearch,
   SearchType,
 } from '@/lib/search-params'
+import { ReplyVotes } from '@/components/ReplyVotes'
 import { getPageMeta } from '@/lib/i18n/pageMeta'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'
@@ -366,7 +366,7 @@ function SearchPage() {
   return (
     // Desktop: 4px between the page's sections, as /articles.
     <main className="flex w-full flex-1 flex-col bg-surface-raised md:py-spacing-4">
-      <div className="mx-auto flex w-full max-w-[1040px] flex-col px-spacing-20 md:gap-spacing-4 md:px-0">
+      <div className="mx-auto flex w-full max-w-[1080px] flex-col px-spacing-20 md:gap-spacing-4">
         <h1 className="pt-spacing-24 pb-spacing-16 text-type-heading-m text-text-primary md:pt-spacing-48 md:pb-spacing-20">
           {t`Search results`}
         </h1>

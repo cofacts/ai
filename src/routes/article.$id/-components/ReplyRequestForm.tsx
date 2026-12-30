@@ -19,6 +19,8 @@ export type ReplyRequestFormProps = {
   > | null
   /** The user's own 補充, if any: the form starts with it and 送出 updates it. */
   ownReason?: string | null
+  /** Text that is not saved yet, e.g. kept while logging in again. Shown instead of `ownReason`. */
+  draft?: string | null
   /** Saves the reason. Rejecting shows 送出失敗. */
   onSubmit: (reason: string) => Promise<void>
   onLogin: () => void
@@ -42,6 +44,7 @@ function countCharacters(text: string) {
 export function ReplyRequestForm({
   user,
   ownReason,
+  draft,
   onSubmit,
   onLogin,
   className,
@@ -52,15 +55,16 @@ export function ReplyRequestForm({
   const countId = `${id}-count`
   const errorId = `${id}-error`
 
-  const [reason, setReason] = useState(ownReason ?? '')
+  const [reason, setReason] = useState(draft ?? ownReason ?? '')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState<string | null>(null)
 
   // The own 補充 arrives with GetArticle, e.g. after login or after saving: show it.
   useEffect(() => {
-    if (ownReason) setReason(ownReason)
-  }, [ownReason])
+    const text = draft ?? ownReason
+    if (text) setReason(text)
+  }, [draft, ownReason])
 
   const hint = (
     <p

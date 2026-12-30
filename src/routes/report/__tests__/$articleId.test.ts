@@ -20,7 +20,7 @@ afterEach(() => {
 })
 
 describe('getReportOutcomeArticle', () => {
-  test('returns the article with a link on the matching site', async () => {
+  test('returns the article with a URL on the matching site for the AI chat', async () => {
     mockedExec.mockResolvedValueOnce({ GetArticle: { id: 'a1' } })
 
     const outcome = await getReportOutcomeArticle({ data: 'a1' })
