@@ -37,11 +37,6 @@ import {
   articleRelatedQuery,
   voteAiReply,
 } from './-related.functions'
-import {
-  clearReplyRequestDraft,
-  loadReplyRequestDraft,
-  saveReplyRequestDraft,
-} from './-replyRequestDraft'
 import { saveReplyRequest, voteReplyRequest } from './-replyRequests.functions'
 import {
   ARTICLE_SECTION_IDS,
@@ -80,6 +75,11 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { DialogCloseButton } from '@/components/DialogCloseButton'
 import { LicenseNotice } from '@/components/LicenseNotice'
+import {
+  clearSessionStorageDraft,
+  readDraft,
+  writeDraft,
+} from '@/hooks/useSessionStorageDraft'
 import { useAuth } from '@/lib/auth'
 import { isAuthExpiredError } from '@/lib/authExpired'
 import { countCitations } from '@/lib/citations'
@@ -1104,20 +1104,24 @@ function ReplyRequestsPanel({
     onError: () => setStatusMessage('沒有成功，請稍後再試。'),
   })
 
+  // A 補充 that could not be sent because the session had expired. Logging in leaves the page,
+  // so the text waits in sessionStorage until the visitor is back.
+  const draftId = `reply-request.${articleId}`
   const [draft, setDraft] = useState<string | null>(null)
-  useEffect(() => setDraft(loadReplyRequestDraft(articleId)), [articleId])
+  // null, not '', when there is none, so the form falls back to the saved 補充.
+  useEffect(() => setDraft(readDraft(draftId) || null), [draftId])
   // A mutation, so an expired session reaches the router's handler, which opens the login dialog.
   const save = useMutation({
     mutationFn: (reason: string) =>
       saveReplyRequest({ data: { articleId, reason } }),
     onSuccess: async () => {
-      clearReplyRequestDraft(articleId)
+      clearSessionStorageDraft(draftId)
       // First the saved 補充, then drop the draft, so the form never goes back to the old text.
       await refresh()
       setDraft(null)
     },
     onError: (error, reason) => {
-      if (isAuthExpiredError(error)) saveReplyRequestDraft(articleId, reason)
+      if (isAuthExpiredError(error)) writeDraft(draftId, reason)
     },
   })
 
