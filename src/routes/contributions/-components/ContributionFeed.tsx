@@ -20,9 +20,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-/** Pages not yet migrated to this app (kb doc §2.2); switch to local paths when they land. */
-const articleHref = (id: string) => `https://cofacts.tw/article/${id}`
-const replyHref = (id: string) => `https://cofacts.tw/reply/${id}`
+const articleHref = (id: string) => `/article/${id}`
+const replyHref = (id: string) => `/reply/${id}`
 
 type Filter = 'all' | ContributionKind | 'task'
 
