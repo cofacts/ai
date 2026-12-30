@@ -1,48 +1,47 @@
-// The contribution heatmap's calendar. rumors-api counts contributions per UTC day, from the Sunday
-// on or before 365 days ago until now, so the grid is laid out in UTC over the same days.
+// The contribution heatmap's days and colour scale. rumors-api counts contributions per UTC day,
+// from the Sunday on or before 365 days ago until now.
 
 export type Contribution = { date: string; count: number }
-
-export type ContributionDay = Contribution & { level: number }
-
-const DAY_MS = 86_400_000
 
 /** Colour steps above zero. */
 export const CONTRIBUTION_LEVELS = 4
 
 /**
- * The days up to `now` in weeks of seven, Sunday first; the last week stops at today. The colour
- * scale tops out at the busiest day, held between 8 and 20 as on rumors-site: a quiet year does
- * not paint one contribution dark, and one huge day does not pale the rest.
+ * Every day of that range, those without contributions included. Each date is local midnight of
+ * the UTC day's year, month and day, because the calendar reads dates in local time.
  */
-export function contributionWeeks(
+export function contributionDays(
   contributions: ReadonlyArray<Contribution>,
   now: Date,
-): Array<Array<ContributionDay>> {
+) {
   const counts = new Map(contributions.map((c) => [c.date, c.count]))
-  const today = Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate(),
-  )
-  const yearAgo = today - 365 * DAY_MS
-  const start = yearAgo - new Date(yearAgo).getUTCDay() * DAY_MS
-  const max = Math.min(Math.max(8, ...counts.values()), 20)
+  const year = now.getUTCFullYear()
+  const month = now.getUTCMonth()
+  const today = now.getUTCDate()
+  const yearAgo = new Date(year, month, today - 365)
 
-  const weeks: Array<Array<ContributionDay>> = []
-  for (let time = start; time <= today; time += DAY_MS) {
-    const date = new Date(time).toISOString().slice(0, 10)
-    const count = counts.get(date) ?? 0
-    // The first day is a Sunday, so a week is there before any day goes into it.
-    if (new Date(time).getUTCDay() === 0) weeks.push([])
-    weeks.at(-1)!.push({
-      date,
-      count,
-      level: Math.min(
-        Math.ceil((count / max) * CONTRIBUTION_LEVELS),
-        CONTRIBUTION_LEVELS,
-      ),
-    })
+  const days: Array<{ date: Date; day: string; count: number }> = []
+  for (let offset = -365 - yearAgo.getDay(); offset <= 0; offset++) {
+    const date = new Date(year, month, today + offset)
+    const day = [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, '0'),
+      String(date.getDate()).padStart(2, '0'),
+    ].join('-')
+    days.push({ date, day, count: counts.get(day) ?? 0 })
   }
-  return weeks
+  return days
+}
+
+/**
+ * The colour step of a day. The scale tops out at the busiest day, held between 8 and 20 as on
+ * rumors-site: a quiet year does not paint one contribution dark, and one huge day does not pale
+ * the rest.
+ */
+export function contributionLevel(count: number, busiest: number) {
+  const max = Math.min(Math.max(8, busiest), 20)
+  return Math.min(
+    Math.ceil((count / max) * CONTRIBUTION_LEVELS),
+    CONTRIBUTION_LEVELS,
+  )
 }

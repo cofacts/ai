@@ -1,16 +1,17 @@
-import { useCallback, useMemo } from 'react'
+import { cloneElement, useMemo, useState } from 'react'
 import { msg, plural } from '@lingui/core/macro'
 import { Plural, useLingui } from '@lingui/react/macro'
+import CalendarHeatmap from 'react-calendar-heatmap'
 
-import { CONTRIBUTION_LEVELS, contributionWeeks } from '../-contributions'
+import {
+  CONTRIBUTION_LEVELS,
+  contributionDays,
+  contributionLevel,
+} from '../-contributions'
 import type { Contribution } from '../-contributions'
+import { Button } from '@/components/ui/button'
 import { useLocale } from '@/lib/i18n/useLocale'
 import { cn } from '@/lib/utils'
-
-const CELL = 10
-const STEP = 12
-/** Room for the month names above the grid. */
-const TOP = 16
 
 const LEVEL_FILL = [
   'fill-surface-selected',
@@ -20,8 +21,22 @@ const LEVEL_FILL = [
   'fill-chart-series-1',
 ]
 
+// rumors-site's adjustments to the library's drawing, in the SVG's own units (it scales with the
+// card): 9px squares, and where the grid and the names sit.
+const CALENDAR_CLASS = cn(
+  '[&_text]:fill-text-secondary [&_text]:text-[length:10px]',
+  '[&_rect]:h-[9px] [&_rect]:w-[9px]',
+  '[&_.react-calendar-heatmap-all-weeks]:[transform:translate(28px,20px)]',
+  '[&_.react-calendar-heatmap-weekday-labels]:[transform:translate(5px,20px)]',
+  '[&_.react-calendar-heatmap-month-labels]:[transform:translate(30px,5px)]',
+)
+
 const dayLabel = (count: number) =>
   msg`${plural(count, { one: '# contribution', other: '# contributions' })}`
+
+type Labels = React.ComponentProps<typeof CalendarHeatmap<Date>>
+type MonthLabels = Labels['monthLabels']
+type WeekdayLabels = Labels['weekdayLabels']
 
 export type ContributionChartProps = {
   contributions: ReadonlyArray<Contribution>
@@ -36,103 +51,119 @@ export function ContributionChart({
 }: ContributionChartProps) {
   const { t } = useLingui()
   const locale = useLocale()
-  const weeks = useMemo(
-    () => contributionWeeks(contributions, new Date(now)),
+  const [open, setOpen] = useState(true)
+  const days = useMemo(
+    () => contributionDays(contributions, new Date(now)),
     [contributions, now],
   )
-  const total = weeks.flat().reduce((sum, day) => sum + day.count, 0)
-  const month = new Intl.DateTimeFormat(locale, {
-    month: 'short',
-    timeZone: 'UTC',
-  })
-  // Narrow screens scroll sideways; start at the newest week.
-  const showLatest = useCallback((node: HTMLDivElement | null) => {
-    if (node) node.scrollLeft = node.scrollWidth
-  }, [])
-  const summary = (
-    <Plural
-      value={total}
-      one="# contribution in the last year"
-      other="# contributions in the last year"
-    />
+  const total = days.reduce((sum, day) => sum + day.count, 0)
+  const busiest = Math.max(0, ...days.map((day) => day.count))
+
+  const month = new Intl.DateTimeFormat(locale, { month: 'short' })
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' })
+  const first = days[0]!.date
+  const dayBefore = new Date(
+    first.getFullYear(),
+    first.getMonth(),
+    first.getDate() - 1,
   )
-  const width = weeks.length * STEP
+  // The width of the library's drawing, so the legend scales the same as the calendar.
+  const width = Math.ceil(days.length / 7) * 11 + 29
+  const legend = width - 24 - LEVEL_FILL.length * 11
 
   return (
     <section
       aria-labelledby="contribution-chart-title"
-      className="flex flex-col gap-spacing-8 rounded-radius-5 bg-surface-base p-spacing-16"
+      className="rounded-radius-5 bg-surface-base px-spacing-16"
     >
-      <h2
-        id="contribution-chart-title"
-        className="text-type-ui-m-bold text-text-primary"
-      >
-        {summary}
-      </h2>
       <div
-        ref={showLatest}
-        // Focusable, so the keyboard can scroll it.
-        tabIndex={0}
-        role="group"
-        aria-label={t`Contribution calendar`}
-        className="overflow-x-auto"
+        className={cn(
+          'flex items-center justify-between gap-spacing-8 py-spacing-12',
+          open && 'border-b border-border-strong',
+        )}
       >
-        <svg
-          width={width}
-          height={TOP + 7 * STEP}
-          className="mx-auto block"
-          role="img"
-          aria-labelledby="contribution-chart-title"
+        <h2
+          id="contribution-chart-title"
+          className="text-type-ui-m-bold text-text-primary"
         >
-          {weeks.map((week, x) => {
-            const first = week.find((day) => day.date.endsWith('-01'))
-            return (
-              <g key={x} transform={`translate(${x * STEP}, 0)`}>
-                {/* The last two columns have no room for a name. */}
-                {first && x < weeks.length - 2 && (
-                  <text
-                    y={10}
-                    className="fill-text-secondary text-type-caption"
-                  >
-                    {month.format(new Date(first.date))}
-                  </text>
-                )}
-                {week.map((day, y) => (
-                  <rect
-                    key={day.date}
-                    y={TOP + y * STEP}
-                    width={CELL}
-                    height={CELL}
-                    rx={1}
-                    className={LEVEL_FILL[day.level]}
-                  >
-                    <title>{`${day.date}: ${t(dayLabel(day.count))}`}</title>
-                  </rect>
-                ))}
-              </g>
-            )
-          })}
-        </svg>
+          <Plural
+            value={total}
+            one="# contribution in the last year"
+            other="# contributions in the last year"
+          />
+        </h2>
+        <Button
+          variant="outline"
+          size="icon-touch"
+          iconStart={open ? 'keyboard_arrow_down' : 'keyboard_arrow_up'}
+          aria-label={t`Contribution calendar`}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="border-0"
+        />
       </div>
-      <div
-        aria-hidden="true"
-        className="flex items-center justify-end gap-spacing-4 text-type-caption text-text-secondary"
-      >
-        <span>{t({ message: 'Less', context: 'contribution scale' })}</span>
-        <svg width={(CONTRIBUTION_LEVELS + 1) * STEP} height={CELL}>
-          {LEVEL_FILL.map((fill, i) => (
-            <rect
-              key={fill}
-              x={i * STEP}
-              width={CELL}
-              height={CELL}
-              rx={1}
-              className={cn(fill)}
+      {open && (
+        <div className="py-spacing-8">
+          <div className={CALENDAR_CLASS}>
+            <CalendarHeatmap
+              // The library draws from the day after `startDate`.
+              startDate={dayBefore}
+              endDate={days.at(-1)!.date}
+              values={days}
+              showWeekdayLabels
+              // January is month 0; 2026 is only a year to format them in.
+              monthLabels={
+                Array.from({ length: 12 }, (_, i) =>
+                  month.format(new Date(2026, i, 1)),
+                ) as MonthLabels
+              }
+              // 4 January 2026 is a Sunday.
+              weekdayLabels={
+                Array.from({ length: 7 }, (_, i) =>
+                  weekday.format(new Date(2026, 0, 4 + i)),
+                ) as WeekdayLabels
+              }
+              classForValue={(value) =>
+                LEVEL_FILL[contributionLevel(value?.count ?? 0, busiest)]!
+              }
+              transformDayElement={(element, value) =>
+                cloneElement(
+                  element as React.ReactElement<React.SVGProps<SVGRectElement>>,
+                  { rx: 1 },
+                  value && (
+                    <title>{`${value.day}: ${t(dayLabel(value.count))}`}</title>
+                  ),
+                )
+              }
             />
-          ))}
-        </svg>
-        <span>{t({ message: 'More', context: 'contribution scale' })}</span>
-      </div>
+          </div>
+          <svg
+            viewBox={`0 0 ${width} 11`}
+            className="block h-auto w-full [&_text]:fill-text-secondary [&_text]:text-[length:10px]"
+            aria-hidden="true"
+          >
+            <g transform={`translate(${legend}, 0)`}>
+              <text x={-4} y={9} textAnchor="end">
+                {t({ message: 'Less', context: 'contribution scale' })}
+              </text>
+              {Array.from({ length: CONTRIBUTION_LEVELS + 1 }, (_, i) => (
+                <rect
+                  key={i}
+                  x={i * 11}
+                  y={1}
+                  width={9}
+                  height={9}
+                  rx={1}
+                  className={LEVEL_FILL[i]}
+                />
+              ))}
+              <text x={LEVEL_FILL.length * 11 + 2} y={9}>
+                {t({ message: 'More', context: 'contribution scale' })}
+              </text>
+            </g>
+          </svg>
+        </div>
+      )}
     </section>
   )
 }

@@ -1,4 +1,4 @@
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, within } from 'storybook/test'
 
 import { ContributionChart } from './ContributionChart'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
@@ -27,13 +27,22 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const total = contributions.reduce((sum, c) => sum + c.count, 0)
-    await expect(canvas.getByRole('img')).toHaveAccessibleName(
-      `最近一年共做出 ${total} 次貢獻`,
-    )
+    await expect(
+      canvas.getByRole('heading', { name: `最近一年共做出 ${total} 次貢獻` }),
+    ).toBeVisible()
     // Each day's square says its date and count.
     await expect(
       canvas.getByText('2026-12-30: 做出 1 次貢獻'),
     ).toBeInTheDocument()
+    for (const day of ['週一', '週三', '週五'])
+      await expect(canvas.getByText(day)).toBeVisible()
+
+    const toggle = canvas.getByRole('button', { name: '貢獻日曆' })
+    await userEvent.click(toggle)
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(canvas.queryByText('週一')).toBeNull()
+    await userEvent.click(toggle)
+    await expect(canvas.getByText('週一')).toBeVisible()
   },
 }
 
