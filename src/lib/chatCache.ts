@@ -1,7 +1,9 @@
 import { handleAuthExpired } from './authExpired'
 import { sseFrames } from './sse'
 import { UPLOAD_FILENAME_PREFIX } from './adk'
+import { formatEditedDraftPart, parseEditedDraftPart } from './factCheckDraft'
 import { restoreDraft } from './chatDraft'
+import type { DraftFields } from './factCheckDraft'
 import type { SseFrame } from './sse'
 import type { QueryClient } from '@tanstack/react-query'
 import type { AdkEvent, AdkPart, ChatMessage, ToolInvocation } from './adk'
@@ -18,6 +20,11 @@ export interface ChatSessionState {
   error: string | null
   toolInvocations: Record<string, ToolInvocation>
   lastReplyDraftId: string | null
+  /**
+   * The user's edits that were sent to the AI with a chat message, by the draft they were based
+   * on; the latest one wins (see `factCheckDraft.ts`). Rebuilt from the user events in `rebuildChatState`.
+   */
+  sentDraftEdits: Record<string, DraftFields>
   /**
    * The session's complete (non-partial) events, as the session API returns
    * them, plus those of runs watched to the end. The screen is computed from
@@ -60,11 +67,25 @@ export const INITIAL_CHAT_STATE: ChatSessionState = {
   error: null,
   toolInvocations: {},
   lastReplyDraftId: null,
+  sentDraftEdits: {},
   historyEvents: [],
   live: null,
   notice: null,
   interrupted: false,
   stopping: false,
+}
+
+/** Records the draft edits that `parts` carries, keeping the latest per draft. */
+function recordSentDraftEdits(
+  sent: Record<string, DraftFields>,
+  parts: Array<AdkPart>,
+): Record<string, DraftFields> {
+  let next = sent
+  for (const p of parts) {
+    const edited = p.text ? parseEditedDraftPart(p.text) : null
+    if (edited) next = { ...next, [edited.basedOn]: edited.fields }
+  }
+  return next
 }
 
 export function chatCacheKey(): readonly ['chat']
@@ -239,9 +260,11 @@ export function sendChatMessage(
   sessionId: string,
   text: string,
   files: Array<File> = [],
+  /** The user's unsent edits to the latest draft, sent along for the AI to revise from. */
+  editedDraft?: { draftId: string; fields: DraftFields },
 ): Promise<boolean> {
   return trackSend(queryClient, sessionId, () =>
-    buildAndSend(queryClient, sessionId, text, files),
+    buildAndSend(queryClient, sessionId, text, files, editedDraft),
   )
 }
 
@@ -250,6 +273,7 @@ async function buildAndSend(
   sessionId: string,
   text: string,
   files: Array<File>,
+  editedDraft?: { draftId: string; fields: DraftFields },
 ): Promise<boolean> {
   // Before any async work, so that components mounting during file reading
   // (e.g. after navigate()) don't see isStreaming:false and trigger other
@@ -260,6 +284,11 @@ async function buildAndSend(
   // part per attachment.
   const parts: Array<AdkPart> = []
   if (text) parts.push({ text })
+  if (editedDraft) {
+    parts.push({
+      text: formatEditedDraftPart(editedDraft.draftId, editedDraft.fields),
+    })
+  }
   if (files.length > 0) {
     try {
       parts.push(...(await Promise.all(files.map(fileToInlineDataPart))))
@@ -962,6 +991,7 @@ export function applyEventToState(
       ...prev,
       toolInvocations,
       lastReplyDraftId,
+      sentDraftEdits: recordSentDraftEdits(prev.sentDraftEdits, userParts),
       messages: [
         ...prev.messages,
         {

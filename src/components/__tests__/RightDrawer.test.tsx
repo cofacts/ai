@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RightDrawer } from '../RightDrawer'
+import type { DraftPanelContext } from '../FactCheckDraftPanel'
 import type { ToolInvocation } from '@/lib/adk'
 
 afterEach(cleanup)
@@ -46,6 +47,8 @@ test('links the message and similar ones to their pages on this site', () => {
             resp: { article_id: 'a1', article },
           } as unknown as ToolInvocation
         }
+        // Only the draft panel reads it, and this isn't a draft.
+        draftContext={{} as DraftPanelContext}
       />
     </QueryClientProvider>,
   )
