@@ -11,3 +11,6 @@ src/styles/tokens.generated.ts
 src/components/logo-paths.ts
 # Copied byte for byte from rumors-site, so the user agreement stays the text Cofacts published.
 LEGAL.md
+
+# Generated offline by adk/scripts/build_source_ratings.py; preserve deterministic bytes.
+adk/cofacts_ai/source_ratings/zh_wikipedia.json

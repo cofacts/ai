@@ -507,6 +507,8 @@ def draft_factcheck_response(
     """
     import re
 
+    from .source_reliability import is_wikipedia_evidence
+
     VALID_CLASSIFICATIONS = {"RUMOR", "NOT_RUMOR", "OPINIONATED", "NOT_ARTICLE"}
     if classification not in VALID_CLASSIFICATIONS:
         return {
@@ -558,6 +560,7 @@ def draft_factcheck_response(
         malformed = []
         unconfirmed = []
         not_in_references = []
+        wikipedia_support = []
         for entry in claim_sources:
             if not isinstance(entry, dict):
                 malformed.append(str(entry))
@@ -571,6 +574,8 @@ def draft_factcheck_response(
                 unconfirmed.append(claim)
             if url not in reference_urls:
                 not_in_references.append(url)
+            if is_wikipedia_evidence(url):
+                wikipedia_support.append(url)
 
         if malformed:
             return {
@@ -599,6 +604,18 @@ def draft_factcheck_response(
                     "(URL + one-line summary) to references so the citation is visible, then "
                     "call draft_factcheck_response again: "
                     + "; ".join(not_in_references)
+                ),
+            }
+
+        if wikipedia_support:
+            return {
+                "success": False,
+                "text": (
+                    "Wikipedia cannot be factual support in claim_sources. It may remain a "
+                    "research lead or the statement being checked. Follow an original source "
+                    "and verify the same claim against that exact URL with the verifier, "
+                    "or drop/narrow the unsupported claim before calling draft_factcheck_response again: "
+                    + "; ".join(dict.fromkeys(wikipedia_support))
                 ),
             }
 

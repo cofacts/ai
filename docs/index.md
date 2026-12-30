@@ -219,3 +219,21 @@ without them the buttons are hidden.
 `src/lib/adk.ts` (`AllTools`, the frontend's tool-name → args/response map) must be kept in
 **strict sync** with `adk/cofacts_ai/tools.py` and `agent.py`. Changing a tool's shape means
 changing both.
+
+### Source-quality hints (Cofacts #170)
+
+Investigator and verifier preserve the existing grounded `{content, sources}`
+response and may attach a compact advisory `reliability_hint` to a listed
+source. The writer receives the hint alongside its URL; it does not change
+whether the verifier found that the article actually supports a claim.
+Unknown domains remain unrated; topic-specific or conflicting ratings require
+context. The pinned, separately licensed data and manual update procedure are
+documented in [source_ratings/README.md](../adk/cofacts_ai/source_ratings/README.md).
+No additional model requests or live source-rating API calls are made.
+
+The existing `draft_factcheck_response` per-claim gate now rejects direct
+Wikipedia URLs used as factual `claim_sources[].source_url` (rather than every
+mention or reference). It allows Wikipedia as the subject or a research lead;
+the writer must verify a primary source independently or narrow the claim.
+This is a draft-validation rule, not an assertion that Wikipedia is always
+wrong, and it does not attempt to resolve short links or grade unknown sites.

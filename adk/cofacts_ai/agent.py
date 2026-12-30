@@ -53,6 +53,7 @@ from .resolved_pages import (
     inject_resolved_url_content,
 )
 from .session_title import generate_session_title
+from .source_reliability import annotate_source_reliability
 from .tools import (
     draft_factcheck_response,
     get_single_cofacts_article,
@@ -153,6 +154,7 @@ async def append_grounding_sources(
     ]
 
     # ── B: Write back as JSON so writer's after_tool_callback gets structured output
+    annotate_source_reliability(sources_list)
     response_dict: dict = {"content": content, "sources": sources_list}
 
     # Embed the search-widget HTML so after_tool can persist it as an artifact
@@ -236,6 +238,7 @@ async def append_verifier_sources(
     if not content.strip():
         return None
 
+    annotate_source_reliability(sources_list)
     serialized = json.dumps(
         {"content": content, "sources": sources_list},
         ensure_ascii=False,
