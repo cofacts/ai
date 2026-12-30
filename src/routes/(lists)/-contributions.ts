@@ -1,5 +1,5 @@
-// The contribution heatmap's days and colour scale. rumors-api counts contributions per UTC day,
-// from the Sunday on or before 365 days ago until now.
+// The contribution heatmap's days and colour scale. rumors-api counts contributions per
+// Taiwan day, from the Sunday on or before 365 days ago until now.
 
 export type Contribution = { date: string; count: number }
 
@@ -8,16 +8,18 @@ export const CONTRIBUTION_LEVELS = 4
 
 /**
  * Every day of that range, those without contributions included. Each date is local midnight of
- * the UTC day's year, month and day, because the calendar reads dates in local time.
+ * the Taiwan day's year, month and day, because the calendar reads dates in local time.
  */
 export function contributionDays(
   contributions: ReadonlyArray<Contribution>,
   now: Date,
 ) {
   const counts = new Map(contributions.map((c) => [c.date, c.count]))
-  const year = now.getUTCFullYear()
-  const month = now.getUTCMonth()
-  const today = now.getUTCDate()
+  // Taiwan is UTC+8 all year, so the UTC fields of a time 8 hours later are Taiwan's.
+  const taiwan = new Date(now.getTime() + 8 * 3_600_000)
+  const year = taiwan.getUTCFullYear()
+  const month = taiwan.getUTCMonth()
+  const today = taiwan.getUTCDate()
   const yearAgo = new Date(year, month, today - 365)
 
   const days: Array<{ date: Date; day: string; count: number }> = []
