@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, fn, waitFor, within } from 'storybook/test'
 
 import { BadgeDialog } from './BadgeDialog'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
@@ -15,7 +15,7 @@ const meta = {
   tags: ['not-in-penpot'],
   args: {
     open: true,
-    onOpenChange: () => {},
+    onOpenChange: fn(),
     badgeName: '認證查核者',
     badge: {
       name: '認證查核者',
