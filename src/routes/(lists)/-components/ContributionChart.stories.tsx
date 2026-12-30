@@ -1,4 +1,4 @@
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
 
 import { ContributionChart } from './ContributionChart'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
@@ -31,7 +31,7 @@ export const Default: Story = {
       canvas.getByRole('heading', { name: `最近一年共做出 ${total} 次貢獻` }),
     ).toBeVisible()
     // Pointing at a day's square shows its date and count.
-    const square = canvas.getByRole('img', {
+    const square = canvas.getByRole('gridcell', {
       name: '2026-12-30: 做出 1 次貢獻',
     })
     const page = within(canvasElement.ownerDocument.body)
@@ -45,6 +45,42 @@ export const Default: Story = {
     )
     for (const day of ['週一', '週三', '週五'])
       await expect(canvas.getByText(day)).toBeVisible()
+
+    // One tab stop for the year, on the latest day; the arrow keys move from there.
+    const cells = canvas.getAllByRole('gridcell')
+    await expect(cells.filter((cell) => cell.tabIndex === 0)).toEqual([square])
+    square.focus()
+    await userEvent.keyboard('{ArrowUp}')
+    const dayBefore = canvas.getByRole('gridcell', { name: /^2026-12-29:/ })
+    await expect(dayBefore).toHaveFocus()
+    await userEvent.keyboard('{ArrowLeft}')
+    const weekBefore = canvas.getByRole('gridcell', { name: /^2026-12-22:/ })
+    await expect(weekBefore).toHaveFocus()
+    await expect(await page.findByText(/^2026-12-22:/)).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(page.queryByText(/^2026-12-22:/)).toBeNull())
+    weekBefore.blur()
+
+    // A finger passing over a day, as when scrolling, shows nothing. A tap does.
+    await fireEvent.pointerOver(square, { pointerType: 'touch' })
+    await expect(page.queryByText('2026-12-30: 做出 1 次貢獻')).toBeNull()
+
+    // Still one tab stop after the arrows start from a day that was clicked.
+    await userEvent.click(dayBefore)
+    await userEvent.keyboard('{ArrowUp}')
+    await expect(cells.filter((cell) => cell.tabIndex === 0)).toHaveLength(1)
+
+    // Alt, Ctrl and Cmd belong to the browser, such as Alt+Left to go back.
+    const focused = canvasElement.ownerDocument.activeElement
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+      const notCancelled = await fireEvent.keyDown(focused!, {
+        key: 'ArrowLeft',
+        [modifier]: true,
+      })
+      await expect(notCancelled).toBe(true)
+    }
+    await expect(focused).toHaveFocus()
+    ;(focused as SVGElement).blur()
 
     const toggle = canvas.getByRole('button', { name: '貢獻日曆' })
     await userEvent.click(toggle)
@@ -75,7 +111,7 @@ export const Narrow: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const scroller = canvas.getByRole('group', { name: /貢獻/ })
+    const scroller = canvas.getByRole('grid').closest('.overflow-x-auto')!
     // Too narrow for the year: it scrolls, and opens on the latest weeks.
     await expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth)
     await expect(scroller.scrollLeft).toBeGreaterThan(0)
