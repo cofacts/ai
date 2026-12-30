@@ -1,5 +1,5 @@
 import type { ProposalDraft } from './ProposalDraftPanel'
-import type { ProcessStage } from './ProposalProcess'
+import type { AgentReview, ProcessItem } from './ProposalProcess'
 import type { ProposalSession } from './ProposalSessionList'
 import type { PastedMessage } from './ProposalEntry'
 
@@ -45,82 +45,126 @@ export const draft: ProposalDraft = {
     '看到「某制度要停了」的訊息，可以先到主管機關（這裡是衛福部）的新聞稿查證；也留意截圖上的日期，舊新聞常被重新轉傳。',
 }
 
-/** 假資料：一輪查核的過程（第 4 項）。 */
-export const stagesDone: Array<ProcessStage> = [
+/**
+ * 假資料：一輪查核的過程（第 4 項，12/23 會議後改為中文與工具混排）。
+ * 標題、摘要、交辦內容都是暫填的文字；工具順序參考現行的 get_single_cofacts_article → investigator →
+ * verifier → 4 位 proofreader，實際步驟待 Johnson 對照現行流程修正。
+ */
+const agentsDone: Array<AgentReview> = [
   {
-    id: 'read',
-    label: '讀取訊息',
+    party: 'kmt',
+    label: '國民黨支持者觀點',
     status: 'done',
-    detail: '讀取 Cofacts 上的這則訊息：說健保明年起停辦，附了一張新聞截圖。',
+    summary: '「政府財務黑洞」容易被讀成指責執政黨，建議改成中性描述。',
+    toolCallId: 'tool-kmt',
   },
   {
-    id: 'search',
-    label: '找資料',
+    party: 'dpp',
+    label: '民進黨支持者觀點',
     status: 'done',
-    detail:
-      '搜尋衛福部、健保署的公告與近期新聞，找到 4 筆相關資料；截圖出自 2016 年的報導。',
-    sources: draft.evidence.map(({ title, url }) => ({ title, url })),
+    summary: '沒有看到偏頗的用詞。',
+    toolCallId: 'tool-dpp',
   },
   {
-    id: 'verify',
-    label: '檢查來源',
+    party: 'tpp',
+    label: '民眾黨支持者觀點',
     status: 'done',
-    detail: '逐條確認每個說法都有來源支持；官方公告與財務報告可以直接引用。',
-    actions: [
-      { label: '逐條比對結果', icon: 'fact_check', toolCallId: 'tool-verify' },
-    ],
+    summary: '建議補上費率調整的機制，避免讀者以為不會漲保費。',
+    toolCallId: 'tool-tpp',
   },
   {
-    id: 'agents',
-    label: '請 4 位代理人檢視',
+    party: 'minor',
+    label: '小黨支持者觀點',
     status: 'done',
-    beta: true,
-    detail:
-      '從四種政治立場常見的論點檢視草稿，調整了兩處可能被讀成偏頗的用詞。',
-    actions: [
-      {
-        label: '國民黨支持者觀點',
-        party: 'kmt',
-        toolCallId: 'tool-kmt',
-      },
-      {
-        label: '民進黨支持者觀點',
-        party: 'dpp',
-        toolCallId: 'tool-dpp',
-      },
-      {
-        label: '民眾黨支持者觀點',
-        party: 'tpp',
-        toolCallId: 'tool-tpp',
-      },
-      {
-        label: '小黨支持者觀點',
-        party: 'minor',
-        toolCallId: 'tool-minor',
-      },
-    ],
-  },
-  {
-    id: 'draft',
-    label: '撰寫草稿',
-    status: 'done',
-    detail: '依查核結果寫成草稿，分類為「含有不實訊息」。',
+    summary: '沒有看到偏頗的用詞。',
+    toolCallId: 'tool-minor',
   },
 ]
 
-/** 同一輪，進行到「請代理人檢視」。 */
-export const stagesActive: Array<ProcessStage> = stagesDone.map((s, i) =>
-  i < 3
-    ? s
-    : i === 3
-      ? {
-          ...s,
-          status: 'active',
-          detail: undefined,
-          actions: s.actions?.slice(0, 2),
-        }
-      : { ...s, status: 'pending', detail: undefined },
+export const processDone: Array<ProcessItem> = [
+  {
+    kind: 'text',
+    id: 't1',
+    text: '這則訊息說健保明年起停辦。我先讀取 Cofacts 上的原始訊息，再找官方資料確認。',
+  },
+  {
+    kind: 'tool',
+    id: 'read',
+    status: 'done',
+    title: '讀取 Cofacts 上的這則訊息',
+    summary: '一段文字加一張新聞截圖，已有 12 人回報。',
+  },
+  {
+    kind: 'tool',
+    id: 'search',
+    status: 'done',
+    icon: 'search',
+    title: '請 AI 查核員找衛福部、健保署的公告與近期新聞',
+    summary: '找到 4 筆資料；截圖出自 2016 年的報導。',
+    instruction:
+      'Search for official statements from the Ministry of Health and Welfare (衛福部) and the National Health Insurance Administration (健保署) about whether NHI will be discontinued next year. Also find the original news article shown in the screenshot and its publish date.',
+    sources: draft.evidence.map(({ title, url }) => ({ title, url })),
+    toolCallId: 'tool-search',
+  },
+  {
+    kind: 'text',
+    id: 't2',
+    text: '找到的資料都指出健保沒有要停辦，截圖是舊新聞。接著逐條確認每個說法都有來源。',
+  },
+  {
+    kind: 'tool',
+    id: 'verify',
+    status: 'done',
+    icon: 'fact_check',
+    title: '請 AI 查核員逐條比對草稿裡的說法和來源',
+    summary: '4 個說法都有來源支持；官方公告與財報可以直接引用。',
+    instruction:
+      'Claims:\n1. 健保明年不會停辦\n2. 截圖新聞出自 2016 年\n3. 安全準備金約 1.5 個月\n4. 低於 1 個月才需調整費率\nURLs: 4 筆（見上一步）',
+    toolCallId: 'tool-verify',
+  },
+  {
+    kind: 'text',
+    id: 't3',
+    text: '草稿寫好了。請 4 位代理人從不同立場檢視，看有沒有容易被讀成偏頗的用詞。',
+  },
+  {
+    kind: 'tool',
+    id: 'agents',
+    status: 'done',
+    beta: true,
+    title: '請 4 位代理人從不同政治立場檢視草稿',
+    summary: '4 位都看完了，依建議調整了兩處用詞。',
+    agents: agentsDone,
+  },
+]
+
+/** 英文 thinking（暫填）。AI 還在跑時只顯示最新一句。 */
+export const thinkingDone: Array<string> = [
+  'The user wants to fact-check a message claiming NHI will be discontinued next year. Let me read the article first.',
+  'The message includes a screenshot of a news article. I need to find official statements and the original article date.',
+  'The investigator found the MOHW clarification and the 2016 article. Now I should verify each claim against the sources.',
+  'All claims are supported. Drafting the response, then sending it to the proofreaders.',
+  'Two proofreaders suggested wording changes. Revising the draft accordingly.',
+]
+
+/** 同一輪，進行到代理人檢視：2 位看完、2 位還在看。 */
+export const processActive: Array<ProcessItem> = processDone.map((item) =>
+  item.kind === 'tool' && item.id === 'agents'
+    ? {
+        ...item,
+        status: 'active',
+        summary: undefined,
+        agents: agentsDone.map((a, i) =>
+          i < 2 ? a : { ...a, status: 'active', summary: undefined },
+        ),
+      }
+    : item,
 )
+
+export const thinkingActive: Array<string> = [
+  ...thinkingDone.slice(0, 4),
+  'Waiting for proofreader_tpp and proofreader_minor_parties to finish their review…',
+]
 
 /** 假資料：使用者貼上的那則 Cofacts 訊息（第 5 項）。 */
 export const article: PastedMessage = {

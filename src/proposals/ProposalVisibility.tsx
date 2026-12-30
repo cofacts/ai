@@ -1,6 +1,9 @@
 /**
  * [提案] 使用者研究（2026-12）第 8 項：公開範圍由使用者自選。
  *
+ * 暫緩（12/23 會議）：對話是否公開、公開範圍切換先不做，頁面預覽與入口已不再使用這個元件；
+ * 保留在 Storybook 供日後參考。
+ *
  * Checkers wanted to read others' AI chats but worried about their own being read. One setting
  * for the whole account, at the bottom of the check list (查核紀錄): 公開 shows other checkers
  * the chats with the user's name, 匿名 shows them without it. Switching to 公開 asks first in a

@@ -6,12 +6,7 @@ import { ProposalDraftPanel } from './ProposalDraftPanel'
 import { ProposalProcess } from './ProposalProcess'
 import { ProposalArticleContext, ProposalWelcome } from './ProposalEntry'
 import { ProposalSessionList } from './ProposalSessionList'
-import {
-  ProposalVisibility,
-  ProposalVisibilityNote,
-} from './ProposalVisibility'
-import { article, draft, sessions, stagesDone } from './fixtures'
-import type { Visibility } from './ProposalVisibility'
+import { article, draft, processDone, sessions, thinkingDone } from './fixtures'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import type { ChatMessage } from '@/lib/adk'
 import { SiteNav } from '@/components/SiteNav'
@@ -61,16 +56,6 @@ function ProposalPage({
 }) {
   const [open, setOpen] = useState(drawerOpen)
   const [empty, setEmpty] = useState(startEmpty)
-  const [visibility, setVisibility] = useState<Visibility>('anonymous')
-  const [visibilityOpen, setVisibilityOpen] = useState(false)
-  const visibilitySetting = (
-    <ProposalVisibility
-      value={visibility}
-      onChange={setVisibility}
-      open={visibilityOpen}
-      onOpenChange={setVisibilityOpen}
-    />
-  )
   return (
     <QueryClientProvider client={new QueryClient()}>
       <div className="flex h-screen flex-col bg-surface-base">
@@ -78,34 +63,25 @@ function ProposalPage({
         <main className="flex min-h-0 flex-1 overflow-hidden">
           {/* Item 7: the check list, desktop only as in the app (phones open it from a button). */}
           <div className="hidden md:flex">
-            <ProposalSessionList
-              sessions={sessions}
-              activeId="s1"
-              footer={visibilitySetting}
-            />
+            <ProposalSessionList sessions={sessions} activeId="s1" />
           </div>
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             {empty ? (
               <ProposalWelcome
                 article={article}
                 onSend={() => setEmpty(false)}
-                note={
-                  <ProposalVisibilityNote
-                    value={visibility}
-                    onOpen={() => setVisibilityOpen(true)}
-                  />
-                }
               />
             ) : (
               <>
-                {/* The chat, built from proposal pieces: the process block (item 4) replaces the
+                {/* The chat, built from proposal pieces: Chinese text and tool items (item 4) replace the
                 agent's running text and English tool badges. */}
                 <div className="flex-1 space-y-spacing-16 overflow-y-auto p-spacing-16 md:p-spacing-24">
                   <UserMessage message={userMessage} />
                   {/* Item 5: the message being checked comes first. */}
                   <ProposalArticleContext message={article} />
                   <ProposalProcess
-                    stages={stagesDone}
+                    items={processDone}
+                    thinking={thinkingDone}
                     onOpenTool={(id) => id === DRAFT_ID && setOpen(true)}
                   />
                   <AgentMessage
@@ -158,7 +134,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '**提案，全部是假資料。** 把提案放回對話頁裡看：左邊是對話（第 5 項原始訊息卡、第 4 項 AI 過程），右邊是草稿抽屜（第 1–3 項）。FromEntry 從入口開始（第 5 項）。左側是查核紀錄（第 7 項），底部是公開範圍設定（第 8 項）。',
+          '**提案，全部是假資料。** 把提案放回對話頁裡看：左邊是對話（第 5 項原始訊息卡、第 4 項 AI 過程），右邊是草稿抽屜（第 1–3 項）。FromEntry 從入口開始（第 5 項）。左側是查核紀錄（第 7 項）。公開範圍（第 8 項）已暫緩，不在這裡。',
       },
     },
   },

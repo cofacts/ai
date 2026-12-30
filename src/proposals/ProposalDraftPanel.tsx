@@ -280,6 +280,13 @@ export function ProposalDraftPanel({
   const [submitted, setSubmitted] = useState(false)
   const [step, setStep] = useState<'edit' | 'preview'>(initialStep)
   const [showErrors, setShowErrors] = useState(false)
+  // 12/23（暫定）：出處的排版在預覽步驟用一個大輸入框改，不在第 1 步切換模式。
+  // `base` is the text made from the sources when the user started editing; if the sources
+  // change after that (返回編輯), the box starts over from them.
+  const [refEdit, setRefEdit] = useState<{ base: string; text: string } | null>(
+    null,
+  )
+  const referencesId = useId()
   // Moving to step 2 moves focus to its heading, so keyboard and screen-reader users land there.
   const previewHeadingRef = useRef<HTMLHeadingElement>(null)
   const movedToPreview = useRef(false)
@@ -338,6 +345,11 @@ export function ProposalDraftPanel({
 
   const problem = conclusion.trim() ? null : '查核草稿不能是空白'
   const references = lines.map((l) => l.text.trim()).filter(Boolean)
+  const generatedReferences = references.join('\n\n')
+  const referencesStale =
+    refEdit !== null && refEdit.base !== generatedReferences
+  const referencesText =
+    refEdit && !referencesStale ? refEdit.text : generatedReferences
 
   // Step 2: only what goes to Cofacts, then the check and 送出. 返回編輯 goes back to step 1
   // with everything kept.
@@ -377,20 +389,35 @@ export function ProposalDraftPanel({
               {conclusion}
             </p>
             <div className="space-y-spacing-8 border-t border-border-subtle pt-spacing-12">
-              <h3 className="text-type-ui-xs-bold text-text-tertiary">出處</h3>
-              {references.length ? (
-                <ul className="space-y-spacing-8 text-type-caption text-text-secondary">
-                  {references.map((ref, i) => (
-                    <li key={i} className="whitespace-pre-wrap break-all">
-                      {ref}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-type-caption text-text-tertiary">
-                  （沒有佐證）
+              <label
+                htmlFor={referencesId}
+                className="block text-type-ui-xs-bold text-text-tertiary"
+              >
+                出處
+              </label>
+              <p className="text-type-caption text-text-tertiary">
+                可以直接調整順序、分組或加小標題，送出的就是這裡的文字。
+              </p>
+              {referencesStale && (
+                <p
+                  role="status"
+                  className="text-type-caption text-text-secondary"
+                >
+                  佐證有變動，出處已依佐證重新整理。
                 </p>
               )}
+              <Textarea
+                id={referencesId}
+                value={referencesText}
+                onChange={(e) =>
+                  setRefEdit({
+                    base: generatedReferences,
+                    text: e.target.value,
+                  })
+                }
+                placeholder="（沒有佐證）"
+                className="min-h-[12rem] w-full bg-surface-base text-type-caption"
+              />
             </div>
           </article>
         </div>

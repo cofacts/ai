@@ -4,7 +4,8 @@
  * Checkers found past checks by the message's topic, but the list showed AI-made titles and
  * mixed sent and unsent checks. Here each check is titled with the message's own title (cut to
  * one line; for an image, video or audio message, or one that is only a link, the topic the AI
- * summarised, with an icon for the kind), the date moves to the second line, an unsent
+ * summarised), the kind's icon and the date sit on the second line (12/23: the first line is
+ * all text), an unsent
  * check says 還沒送出, and a search box filters by title.
  *
  * Same frame as Sidebar (256px, 新查核任務, 查核紀錄), fake data only; it doesn't navigate.
@@ -60,7 +61,16 @@ function SessionItem({
           : 'text-text-secondary hover:bg-surface-raised',
       )}
     >
-      <span className="flex min-w-0 items-center gap-spacing-4">
+      {/* 12/23: the first line is all text; the type icon moves to the second line. */}
+      <span
+        className={cn(
+          'min-w-0 truncate text-type-body-s',
+          !active && 'text-text-primary',
+        )}
+      >
+        {session.title}
+      </span>
+      <span className="flex min-w-0 items-center gap-spacing-8 text-type-ui-xs">
         {session.kind && (
           <span title={KINDS[session.kind].label} className="flex shrink-0">
             <MaterialIcon
@@ -72,16 +82,6 @@ function SessionItem({
             <span className="sr-only">{KINDS[session.kind].label}：</span>
           </span>
         )}
-        <span
-          className={cn(
-            'min-w-0 truncate text-type-body-s',
-            !active && 'text-text-primary',
-          )}
-        >
-          {session.title}
-        </span>
-      </span>
-      <span className="flex min-w-0 items-center gap-spacing-8 text-type-ui-xs">
         <span className={cn(!active && 'text-text-secondary')}>
           {session.dateLabel}
         </span>

@@ -1,15 +1,18 @@
 /**
- * [提案] 使用者研究（2026-12）第 4 項：AI 過程只顯示中文階段摘要，各階段明確分隔。
+ * [提案] 使用者研究（2026-12）第 4 項，依 12/23 會議調整：AI 過程改成中文與工具項目混排。
  *
- * Today each agent message shows the writer's long running text and English tool names
- * (`investigator`, `proofreader_kmt`…), and checkers skip it. Here one turn's process is one
- * block, always open (the stages are short enough): each stage is one row with its state, one
- * sentence on what the AI did, and buttons for what can be looked at (the sources, each agent),
- * which open the full output in the right drawer. The AI's closing message and the draft button
- * stay outside the block.
+ * - 沒有「AI 查核過程」外框與表頭：writer 每一輪的中文輸出照常是一段文字，中間穿插可點的工具項目。
+ * - 工具項目的標題是一句描述（方案 B：呼叫工具前，由 writer 先寫出「為什麼要做這一步」），
+ *   下方一句結果摘要。資料來源與「查看完整結果」（開右側 side panel）直接顯示，不收合；
+ *   交辦給查核員的完整指令收在標題的展開裡。標題不需要事後更新。
+ * - 英文 thinking 一閃即過：AI 還在跑時只顯示最新一句；跑完全部收起，只留一個中文按鈕可展開。
+ * - 4 位代理人各自一列、各自一句摘要（不做合併摘要），標「此為測試功能」。
  *
- * Fake data only. To make it real, stages come from the turn's tool calls (see
- * `STAGE_OF_TOOL`), and each stage's sentence from the writer's text between them.
+ * Fake data only; every sentence in the fixtures is a placeholder. To make it real (Johnson):
+ * - 標題 ← writer 呼叫工具前產生的理由（方案 B，需改 prompt）。
+ * - 摘要 ← 各工具的 output 摘一句；verifier 有時中文有時英文。
+ * - 交辦內容 ← writer 給 investigator／verifier 的 input（原文照放）。
+ * - thinking ← writer 每輪的英文文字；中文文字 ← 該輪真正的輸出。
  */
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { MaterialSymbol } from '@/components/icons/material-symbols'
@@ -18,28 +21,18 @@ import { Button } from '@/components/ui/button'
 import { MaterialIcon } from '@/components/icons/MaterialIcon'
 import { cn } from '@/lib/utils'
 
-/** How the writer's tools map to the stages shown here. */
-export const STAGE_OF_TOOL: Record<string, string> = {
-  get_single_cofacts_article: '讀取訊息',
-  investigator: '找資料',
-  verifier: '檢查來源',
-  proofreader_kmt: '請代理人檢視',
-  proofreader_dpp: '請代理人檢視',
-  proofreader_tpp: '請代理人檢視',
-  proofreader_minor_parties: '請代理人檢視',
-  draft_factcheck_response: '撰寫草稿',
-}
+/** The writer's tools today, for reference when wiring this up. */
+export const CURRENT_TOOLS = [
+  'get_single_cofacts_article',
+  'investigator',
+  'verifier',
+  'proofreader_kmt',
+  'proofreader_dpp',
+  'proofreader_tpp',
+  'proofreader_minor_parties',
+] as const
 
-export type StageStatus = 'done' | 'active' | 'pending'
-
-/** Something in a stage the user can open: the sources found, one agent's review… */
-export interface StageAction {
-  label: string
-  toolCallId: string
-  icon?: MaterialSymbol
-  /** An agent's party, shown as a colored dot (`party-*` tokens) before the label. */
-  party?: Party
-}
+export type ToolStatus = 'done' | 'active'
 
 export type Party = 'kmt' | 'dpp' | 'tpp' | 'minor'
 
@@ -51,29 +44,54 @@ const PARTY_DOT: Record<Party, string> = {
   minor: 'bg-party-minor',
 }
 
-/** A source the AI found, listed on the stage. */
-export interface StageSource {
+/** A source the AI found, listed in the tool's details. */
+export interface ToolSource {
   title: string
   url: string
 }
 
-export interface ProcessStage {
-  id: string
-  /** Chinese, short: 「找資料」「請 4 位代理人檢視」. */
+/** One agent's review, shown as its own row with its own summary. */
+export interface AgentReview {
+  party: Party
+  /** 「國民黨支持者觀點」…（措辭待團隊決定）. */
   label: string
-  status: StageStatus
-  /** One sentence on what the AI did in this stage. */
-  detail?: string
-  /** Shown as buttons on the stage, once it has started. */
-  actions?: Array<StageAction>
-  /** The sources found in this stage, each listed as a link. */
-  sources?: Array<StageSource>
-  /** Marks a stage as a test feature (the agents). */
+  status: ToolStatus
+  /** One sentence from this agent's output. */
+  summary?: string
+  toolCallId: string
+}
+
+/** The writer's Chinese output for one turn, shown as plain text between the tools. */
+export interface ProcessText {
+  kind: 'text'
+  id: string
+  text: string
+}
+
+/** One tool call. */
+export interface ProcessTool {
+  kind: 'tool'
+  id: string
+  status: ToolStatus
+  icon?: MaterialSymbol
+  /** 方案 B: why the writer calls this tool, written before the call. */
+  title: string
+  /** One sentence on the result, once done: 「4 筆都有來源支持」. */
+  summary?: string
+  /** What the writer handed to the sub-agent, as is. In the details. */
+  instruction?: string
+  sources?: Array<ToolSource>
+  /** Opens the full input／output in the side panel. */
+  toolCallId?: string
+  agents?: Array<AgentReview>
+  /** Marks a test feature (the agents). */
   beta?: boolean
 }
 
-/** The stage's state, as an icon plus screen-reader text (R1: not color alone). */
-function StageMark({ status }: { status: StageStatus }) {
+export type ProcessItem = ProcessText | ProcessTool
+
+/** The tool's state, as an icon (R1: the summary text says it too). */
+function StatusMark({ status }: { status: ToolStatus }) {
   if (status === 'done')
     return (
       <MaterialIcon
@@ -83,23 +101,22 @@ function StageMark({ status }: { status: StageStatus }) {
         aria-hidden="true"
       />
     )
-  if (status === 'active')
-    return (
-      <span
-        className={cn(styles.typing, 'flex w-[20px] shrink-0 justify-center')}
-        aria-hidden="true"
-      >
-        <span />
-        <span />
-        <span />
-      </span>
-    )
+  return <Typing />
+}
+
+function Typing({ className }: { className?: string }) {
   return (
     <span
-      className="flex size-[20px] shrink-0 items-center justify-center"
+      className={cn(
+        styles.typing,
+        'flex h-[20px] w-[20px] shrink-0 items-center justify-center',
+        className,
+      )}
       aria-hidden="true"
     >
-      <span className="size-spacing-8 rounded-full border border-border-control" />
+      <span />
+      <span />
+      <span />
     </span>
   )
 }
@@ -113,11 +130,10 @@ function domainOf(url: string) {
 }
 
 /**
- * The sources of a stage. Collapsed (default) they stay on one line and fade out at the right
- * edge when they don't fit; 「全部 N 筆」 on the next line wraps them to show all. The button only shows when
- * something is cut off.
+ * The sources of a tool. Collapsed they stay on one line and fade out at the right edge when
+ * they don't fit; 「全部 N 筆」 wraps them to show all. The button only shows when something is cut off.
  */
-function SourceList({ sources }: { sources: Array<StageSource> }) {
+function SourceList({ sources }: { sources: Array<ToolSource> }) {
   const listRef = useRef<HTMLUListElement>(null)
   const listId = useId()
   const [open, setOpen] = useState(false)
@@ -190,131 +206,257 @@ function SourceList({ sources }: { sources: Array<StageSource> }) {
   )
 }
 
-const STATUS_TEXT: Record<StageStatus, string> = {
-  done: '完成',
-  active: '進行中',
-  pending: '尚未開始',
+function BetaTag() {
+  return (
+    <span className="shrink-0 rounded-radius-5 bg-surface-accent-subtle px-spacing-4 py-spacing-2 text-type-ui-xs text-text-on-accent">
+      此為測試功能
+    </span>
+  )
+}
+
+function AgentRows({
+  agents,
+  onOpenTool,
+}: {
+  agents: Array<AgentReview>
+  onOpenTool?: (toolCallId: string) => void
+}) {
+  return (
+    <ul className="space-y-spacing-8">
+      {agents.map((agent) => (
+        <li key={agent.toolCallId} className="flex items-start gap-spacing-8">
+          {/* Decorative: the label names the party. */}
+          <span
+            aria-hidden="true"
+            className={cn(
+              'mt-[5px] size-spacing-12 shrink-0 rounded-full',
+              PARTY_DOT[agent.party],
+            )}
+          />
+          <div className="min-w-0 flex-1">
+            <p className="text-type-ui-xs-bold text-text-primary">
+              {agent.label}
+            </p>
+            {agent.status === 'done' ? (
+              <p className="text-type-caption text-text-secondary">
+                {agent.summary}
+              </p>
+            ) : (
+              <p className="flex items-center gap-spacing-4 text-type-caption text-text-tertiary">
+                <Typing className="w-auto" />
+                檢視中
+              </p>
+            )}
+          </div>
+          {agent.status === 'done' && (
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={`查看${agent.label}的完整意見`}
+              onClick={() => onOpenTool?.(agent.toolCallId)}
+            >
+              查看
+            </Button>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function ToolItem({
+  tool,
+  onOpenTool,
+}: {
+  tool: ProcessTool
+  onOpenTool?: (toolCallId: string) => void
+}) {
+  const detailsId = useId()
+  const [open, setOpen] = useState(false)
+  const done = tool.status === 'done'
+  // Only the instruction folds; sources and the full result stay visible (12/30).
+  const hasDetails = !!tool.instruction
+  const hasBody =
+    !!tool.agents?.length ||
+    (done && !!tool.sources?.length) ||
+    (done && !!tool.toolCallId)
+
+  const header = (
+    <>
+      <StatusMark status={tool.status} />
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-spacing-8">
+          <span className="text-type-ui-s-bold text-text-primary">
+            {tool.title}
+          </span>
+          {tool.beta && <BetaTag />}
+        </span>
+        {/* 12/30: the result is what people read, so 14px, set a little apart from the title. */}
+        <span className="mt-spacing-4 block text-type-body-s text-text-secondary">
+          {done ? tool.summary : '進行中…'}
+        </span>
+      </span>
+    </>
+  )
+
+  return (
+    <li className="rounded-radius-10 border border-border-subtle bg-surface-raised">
+      {hasDetails ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={detailsId}
+          onClick={() => setOpen(!open)}
+          className="flex w-full items-start gap-spacing-8 p-spacing-12 text-left"
+        >
+          {header}
+          <MaterialIcon
+            name={open ? 'keyboard_arrow_up' : 'keyboard_arrow_down'}
+            size={20}
+            className="shrink-0 text-text-tertiary"
+            aria-hidden="true"
+          />
+        </button>
+      ) : (
+        <div className="flex items-start gap-spacing-8 p-spacing-12">
+          {header}
+        </div>
+      )}
+
+      {hasDetails && open && (
+        <div
+          id={detailsId}
+          className="space-y-spacing-4 px-spacing-12 pb-spacing-12 pl-[40px]"
+        >
+          <p className="text-type-ui-xs-bold text-text-secondary">交辦內容</p>
+          <p className="whitespace-pre-line text-type-caption text-text-secondary">
+            {tool.instruction}
+          </p>
+        </div>
+      )}
+
+      {hasBody && (
+        <div className="space-y-spacing-12 px-spacing-12 pb-spacing-12 pl-[40px]">
+          {tool.agents && tool.agents.length > 0 && (
+            <AgentRows agents={tool.agents} onOpenTool={onOpenTool} />
+          )}
+          {done && tool.sources && tool.sources.length > 0 && (
+            <SourceList sources={tool.sources} />
+          )}
+          {done && tool.toolCallId && (
+            <Button
+              variant="outline"
+              size="sm"
+              iconStart={tool.icon ?? 'side_navigation'}
+              onClick={() => onOpenTool?.(tool.toolCallId!)}
+            >
+              查看完整結果
+            </Button>
+          )}
+        </div>
+      )}
+    </li>
+  )
+}
+
+/** The English thinking, folded once the AI is done. A Chinese button says it can be opened. */
+function ThinkingLog({ lines }: { lines: Array<string> }) {
+  const listId = useId()
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="space-y-spacing-8">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen(!open)}
+        className="flex items-center gap-spacing-4 text-type-ui-xs text-text-secondary hover:text-text-primary"
+      >
+        <MaterialIcon name="smart_toy" size={16} aria-hidden="true" />
+        {open ? '收合 AI 思考過程' : 'AI 思考過程（英文）'}
+        <MaterialIcon
+          name={open ? 'keyboard_arrow_up' : 'keyboard_arrow_down'}
+          size={16}
+          aria-hidden="true"
+        />
+      </button>
+      {open && (
+        <ol
+          id={listId}
+          lang="en"
+          className="space-y-spacing-4 border-l-2 border-border-subtle pl-spacing-12 text-type-caption text-text-tertiary"
+        >
+          {lines.map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </ol>
+      )}
+    </div>
+  )
 }
 
 export function ProposalProcess({
-  stages,
+  items,
+  thinking = [],
   onOpenTool,
 }: {
-  stages: Array<ProcessStage>
+  items: Array<ProcessItem>
+  /** The writer's English text, in order. Only the latest line shows while the AI is working. */
+  thinking?: Array<string>
   onOpenTool?: (toolCallId: string) => void
 }) {
-  const titleId = useId()
-  const active = stages.find((s) => s.status === 'active')
-  const doneCount = stages.filter((s) => s.status === 'done').length
-  const summary = active
-    ? `${active.label}中…`
-    : doneCount === stages.length
-      ? `已完成 ${stages.length} 個階段`
-      : `已完成 ${doneCount}／${stages.length} 個階段`
+  const running = items.some(
+    (item) =>
+      item.kind === 'tool' &&
+      (item.status === 'active' ||
+        item.agents?.some((a) => a.status === 'active')),
+  )
+  const latest = thinking.at(-1)
+
+  // Consecutive tools sit in one list, text breaks the list.
+  const groups: Array<ProcessText | Array<ProcessTool>> = []
+  for (const item of items) {
+    if (item.kind === 'text') groups.push(item)
+    else {
+      const last = groups.at(-1)
+      if (Array.isArray(last)) last.push(item)
+      else groups.push([item])
+    }
+  }
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="w-full rounded-radius-10 border border-border-subtle bg-surface-raised"
-    >
-      <div className="flex items-center gap-spacing-8 p-spacing-12">
-        <MaterialIcon
-          name="smart_toy"
-          size={20}
-          className="shrink-0 text-text-tertiary"
-          aria-hidden="true"
-        />
-        <h2 id={titleId} className="text-type-heading-xs text-text-primary">
-          AI 查核過程
-        </h2>
-        <span
-          className="min-w-0 truncate text-type-ui-xs text-text-secondary"
-          aria-live="polite"
-        >
-          {summary}
-        </span>
-      </div>
+    <div className="w-full space-y-spacing-12">
+      {!running && thinking.length > 0 && <ThinkingLog lines={thinking} />}
 
-      {/* One row per stage, divided by lines. */}
-      <ol className="border-t border-border-subtle">
-        {stages.map((stage, i) => {
-          const started = stage.status !== 'pending'
-          return (
-            <li
-              key={stage.id}
-              className={cn(
-                'flex gap-spacing-8 p-spacing-12',
-                i > 0 && 'border-t border-border-subtle',
-              )}
-            >
-              <StageMark status={stage.status} />
-              <div className="min-w-0 flex-1 space-y-spacing-8">
-                {/* min-h matches the 20px state icon, so the label centres on it. */}
-                <div className="flex min-h-[20px] flex-wrap items-center gap-spacing-8">
-                  <h3
-                    className={cn(
-                      'text-type-ui-s-bold',
-                      started ? 'text-text-primary' : 'text-text-tertiary',
-                    )}
-                  >
-                    {stage.label}
-                    <span className="sr-only">
-                      ：{STATUS_TEXT[stage.status]}
-                    </span>
-                  </h3>
-                  {stage.beta && (
-                    <span className="rounded-radius-5 bg-surface-accent-subtle px-spacing-4 py-spacing-2 text-type-ui-xs text-text-on-accent">
-                      此為測試功能
-                    </span>
-                  )}
-                </div>
-                {stage.detail && (
-                  <p className="text-type-caption text-text-secondary">
-                    {stage.detail}
-                  </p>
-                )}
-                {started && stage.sources && stage.sources.length > 0 && (
-                  <SourceList sources={stage.sources} />
-                )}
-                {started && stage.actions && stage.actions.length > 0 && (
-                  <div className="flex flex-wrap gap-spacing-8">
-                    {stage.actions.map((action) =>
-                      action.party ? (
-                        <Button
-                          key={action.toolCallId}
-                          variant="outline"
-                          size="sm"
-                          onClick={() => onOpenTool?.(action.toolCallId)}
-                        >
-                          {/* Decorative: the label names the party. */}
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              'size-spacing-12 shrink-0 rounded-full',
-                              PARTY_DOT[action.party],
-                            )}
-                          />
-                          {action.label}
-                        </Button>
-                      ) : (
-                        <Button
-                          key={action.toolCallId}
-                          variant="outline"
-                          size="sm"
-                          iconStart={action.icon}
-                          onClick={() => onOpenTool?.(action.toolCallId)}
-                        >
-                          {action.label}
-                        </Button>
-                      ),
-                    )}
-                  </div>
-                )}
-              </div>
-            </li>
-          )
-        })}
-      </ol>
-    </section>
+      {groups.map((group, i) =>
+        Array.isArray(group) ? (
+          <ul key={`tools-${i}`} className="space-y-spacing-8">
+            {group.map((tool) => (
+              <ToolItem key={tool.id} tool={tool} onOpenTool={onOpenTool} />
+            ))}
+          </ul>
+        ) : (
+          <p
+            key={group.id}
+            className="whitespace-pre-line text-type-body-m text-text-primary"
+          >
+            {group.text}
+          </p>
+        ),
+      )}
+
+      {/* 稍縱即逝：只顯示最新一句英文，讓人知道 AI 還在工作。螢幕閱讀器只聽到中文狀態。 */}
+      {running && latest && (
+        <p className="flex min-w-0 items-center gap-spacing-4 text-type-caption text-text-tertiary">
+          <Typing />
+          <span key={latest} lang="en" className="min-w-0 truncate">
+            {latest}
+          </span>
+          <span className="sr-only" aria-live="polite">
+            AI 處理中
+          </span>
+        </p>
+      )}
+    </div>
   )
 }

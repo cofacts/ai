@@ -73,11 +73,23 @@ export const AllChecked: Story = {
   },
 }
 
-/** 第 2 步：預覽送出內容。 */
+/** 第 2 步：預覽送出內容。出處是一個大輸入框，可以調整順序、分組（12/23 暫定）。 */
 export const Preview: Story = {
   args: {
     initialStep: 'preview',
     initialChecked: ['blog', 'news', 'mohw', 'nhi'],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const refs = canvas.getByRole('textbox', { name: '出處' })
+    await expect((refs as HTMLTextAreaElement).value).toContain(
+      'https://www.mohw.gov.tw/cp-example.html',
+    )
+    await userEvent.type(refs, '【官方澄清】{Enter}', {
+      initialSelectionStart: 0,
+      initialSelectionEnd: 0,
+    })
+    await expect((refs as HTMLTextAreaElement).value).toMatch(/^【官方澄清】/)
   },
 }
 
