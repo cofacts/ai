@@ -20,8 +20,8 @@ because its answers would need the same handling:
 - **A query that is wrong must not look right.** Most mistakes come back as an error,
   but OpenFun ignores some conditions and answers as if they were not there, e.g. with
   the whole table. A fact-checker would read that total as a finding. We do not list
-  which conditions those are. We compare OpenFun's answers: with and without each
-  condition, and an aggregation with a lookup.
+  which conditions those are. We compare OpenFun's answers: a query, and each of its
+  conditions on a field, with the whole dataset, and an aggregation with a lookup.
 - **What was queried must reach the verifier and the reader without the model
   retyping it.** ``build_open_data_response`` assembles ``sources`` and
   ``query_records`` from the tool results in the session.
@@ -174,7 +174,6 @@ def _parse_answer(text: str, key: str) -> dict[str, Any]:
 
 # `key=value` or `field>=value`, as OpenFun's guides write them.
 _CONDITION_RE = re.compile(r"(.+?)(>=|<=|>|<|=)(.*)", re.DOTALL)
-_FIELD_SEARCH_RE = re.compile(r"q\[(.+)\]")
 
 # Fields and number of records by slug, with the time they were fetched.
 _table_cache: dict[str, tuple[float, dict[str, dict], Optional[int]]] = {}
@@ -223,30 +222,35 @@ async def _get_table(slug: str) -> tuple[dict[str, dict], Optional[int]]:
     return fields, size
 
 
-async def _note_idle_conditions(
+async def _note_ignored_conditions(
     slug: str,
     conditions: list[tuple[str, str, str]],
     total: int,
+    size: Optional[int],
     fields: dict[str, dict],
 ) -> list[str]:
-    """A note for each condition without which the total stays the same, as when OpenFun
-    ignores it. A single condition is `_note_whole_table`'s."""
-    if not total or sum(key != "per_page" for key, _, _ in conditions) < 2:
+    """A note for each condition on a field that selects nothing when it is alone, as
+    when OpenFun ignores it. `_note_whole_table` covers a query that selects nothing."""
+    if size is None or total == size:
         return []
-    # `sort=x` and the like never change a total. They are no fields, and use `=`.
-    filters = [c for c in conditions if c[0] in fields or c[1] != "="]
+    others = [c for c in conditions if c[0] != "per_page"]
+    # `sort=x` and the like are no fields. Of those we cannot tell, only a comparison
+    # is surely a condition.
+    filters = [c for c in others if c[0] in fields or c[1] != "="]
+    if len(others) < 2:
+        return []
 
     async def note(condition: tuple[str, str, str]) -> list[str]:
         text = "".join(condition)
         try:
-            without = await _count(slug, [c for c in conditions if c is not condition])
+            alone = await _count(slug, [condition])
         except OpenDataError:
             return [f"Could not check whether OpenFun applied `{text}`."]
-        if without != total:
+        if alone != size:
             return []
         return [
-            f"Without `{text}` the total is {total} as well. Either every such record "
-            "meets it, or OpenFun ignored it."
+            f"`{text}` alone matches every record of the dataset. If it was to select "
+            "some, OpenFun ignored it, and the total is not an answer."
         ]
 
     return [
@@ -482,46 +486,6 @@ def _note_whole_table(
     ]
 
 
-async def _note_whole_value_matches(
-    slug: str, conditions: list[tuple[str, str, str]], answer: dict[str, Any]
-) -> list[str]:
-    """Notes for each `q[field]=value` that may have missed records.
-
-    On some text fields it finds a part of the value, on others only the whole
-    value, and nothing in the schema tells which: `q[營業人名稱]=全聯` finds one
-    company, `q=全聯` finds 1,801. So unless a record shows that a part is enough,
-    search every field as well and report a larger total.
-    """
-    notes = []
-    if any(key == "q" for key, _, _ in conditions):
-        return notes
-    for condition in conditions:
-        key, _, value = condition
-        field_search = _FIELD_SEARCH_RE.fullmatch(key)
-        if not field_search:
-            continue
-        found = [
-            record.get(field_search.group(1)) for record in answer.get("records") or []
-        ]
-        if any(isinstance(text, str) and value in text != value for text in found):
-            continue
-        anywhere = [("q", "=", value) if c is condition else c for c in conditions]
-        try:
-            total = await _count(slug, anywhere)
-        except OpenDataError:
-            notes.append(
-                f"`{key}={value}` may have missed records: the search of every field "
-                "that would show it failed."
-            )
-            continue
-        if total > answer["total"]:
-            notes.append(
-                f"`{key}={value}` matched {answer['total']} records, but "
-                f"`q={value}`, which searches every field, matches {total}."
-            )
-    return notes
-
-
 async def _count_per_group(
     slug: str,
     group_by: str,
@@ -536,8 +500,7 @@ async def _count_per_group(
         raise OpenDataError(
             f"OpenFun's aggregation ignored a condition, and `{group_by}` has "
             f"{groups} groups, of which at most {_MAX_COUNTED_GROUPS} "
-            "can be counted without it. Add an exact condition, or group by a wider "
-            "field."
+            "can be counted without it."
         )
     limit = asyncio.Semaphore(_PARALLEL_COUNTS)
 
@@ -566,7 +529,7 @@ async def query_records(
     describes an API of its own, use call_dataset_api.
 
     Args:
-        slug: The dataset's slug.
+        slug: The dataset's full slug.
         params: The query string as the dataset's guide writes it, without
             URL-encoding. Write a `&` inside a value as `%26`.
         group_by: Count the matching records per value of this field instead of
@@ -596,8 +559,9 @@ async def query_records(
         conditions.append(("per_page", "=", "10"))
     answer = await _look_up(slug, conditions)
     notes = _note_whole_table(conditions, answer["total"], size)
-    notes += await _note_idle_conditions(slug, conditions, answer["total"], fields)
-    notes += await _note_whole_value_matches(slug, conditions, answer)
+    notes += await _note_ignored_conditions(
+        slug, conditions, answer["total"], size, fields
+    )
     result = _data_result(
         slug,
         f"{slug} records: {params}",
@@ -646,7 +610,7 @@ async def _group_records(
                 raise OpenDataError(
                     f"The aggregation covered {answer['total_records']} records, but "
                     f"a lookup with the same conditions finds {total}, so one of them "
-                    "ignored some. Leave out `value_field`, or change the conditions."
+                    "ignored some."
                 )
             answer = await _count_per_group(slug, group_by, conditions, total, answer)
             counted = sum(group["stats"]["count"] for group in answer["groups"])
@@ -656,8 +620,7 @@ async def _group_records(
                     f"no `{group_by}` or several."
                 )
         notes += _note_whole_table(conditions, total, size)
-        notes += await _note_idle_conditions(slug, conditions, total, fields)
-        notes += await _note_whole_value_matches(slug, conditions, {"total": total})
+        notes += await _note_ignored_conditions(slug, conditions, total, size, fields)
     listed, groups = len(answer.get("groups") or []), answer.get("total_groups", 0)
     if listed < groups:
         notes.append(f"Only {listed} of the {groups} groups are listed.")
@@ -669,7 +632,7 @@ async def call_dataset_api(slug: str, url: str, json_body: str = "") -> dict[str
     """Call an endpoint of a dataset whose guide describes an API of its own.
 
     Args:
-        slug: The dataset's slug.
+        slug: The dataset's full slug.
         url: The endpoint's full address, as the guide writes it.
         json_body: For endpoints that take a POST, the body as JSON text.
 

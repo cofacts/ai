@@ -110,8 +110,8 @@ state. The verifier's instruction forbids describing media that was not actually
 `ai_open_data` (`adk/cofacts_ai/open_data.py`) queries OpenFun's REST API. It learns how from
 the documents OpenFun writes for LLMs (`llms.txt` and a guide per dataset); neither its prompt, its
 tools' descriptions nor our code repeats them or adds search tips. OpenFun ignores some conditions and
-answers as if they were not there, so the tools compare its answers (with and without a condition, an
-aggregation with a lookup) and add a note or an error. The model picks the address of
+answers as if they were not there, so the tools compare its answers (a condition alone with the whole
+dataset, an aggregation with a lookup) and add a note or an error. The model picks the address of
 some calls, so those calls, which carry the token, are limited to OpenFun's API domains
 (`_API_HOST_SUFFIXES`). The agent's `sources` and `query_records` (each query with the data it
 returned) are built by code from the tool results. `sources` has the pages the agent's report

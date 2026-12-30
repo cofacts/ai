@@ -39,8 +39,9 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
   groups with one lookup each when that happens, and to one tool for lookups and counts instead of
   two.
 - [A company that seemed not to exist — `a56da6e4`](https://langfuse.cofacts.tw/project/cmm0emerr0001qi07eugd0760/sessions/a56da6e4-e660-4bd1-a11b-fddb8335b581) —
-  on 營業人名稱, OpenFun's search within one field finds only the complete name, so 台灣積體電路製造
-  returned zero records. Led to a second, wider search whose larger total is reported in a note.
+  the agent searched within the field 營業人名稱, which finds only the complete name, so
+  台灣積體電路製造 returned zero records. The dataset's guide says to use a general search for names.
+  Led to having the agent read a guide before it queries, rather than to a check in our code.
 
 ## Decision Drivers
 
@@ -106,8 +107,8 @@ trust the answer. [`../index.md`](../index.md) describes how it works now.
   picks. Neither the prompt nor the tool descriptions add search tips, not even plausible ones: a tip
   that is right for one dataset is wrong for another. Our code knows only what serves every dataset:
   where the documents, the search and the records are. Its checks compare one answer of OpenFun with
-  another (the size of the whole dataset, the same query without one of its conditions, a lookup with
-  the conditions of an aggregation), so they stop applying, rather than break, when OpenFun starts to
+  another (the size of the whole dataset, one condition on a field alone, a lookup with the
+  conditions of an aggregation), so they stop applying, rather than break, when OpenFun starts to
   handle a mistake itself. A link to a record's page stays in the report if its address is in the data, or is one the guide
   gives with the values of a record filled in.
 - **Token.** Calls whose address the model picks go only to `*.openfun.app` and `*.govapi.tw`,
@@ -164,13 +165,14 @@ input token than Gemini 3 Flash.
   can fix it.
 - Good, because the investigator and its prompt are unchanged.
 - Good, because a dataset OpenFun adds or changes needs no change here.
-- Bad, because every request spends a call on reading `llms.txt`, and a lookup with several
-  conditions one short request more for each.
+- Bad, because every request spends a call on reading `llms.txt`, and a query with several
+  conditions one short request more for each that is on a field.
 - Bad, because the queries of a dataset with an API of its own are not checked, beyond passing on
   the warnings in its answer. The Legislative Yuan's refuses or warns of a condition it does not
   know, but a wrong one elsewhere can go unnoticed. Procurement matches every tender when a name is
   quoted, which its guide does not say.
-- Bad, because a wrong value can still go unnoticed: `資本額>=1億` finds every company that has a
+- Bad, because a wrong value, or a search of one field that finds only complete names, can still go
+  unnoticed if the agent does not follow the guide: `資本額>=1億` finds every company that has a
   資本額.
 - Bad, because many sources can only link to the dataset's page, not to the exact record.
 - Bad, because cross-checking a record against other sources can still take minutes.
