@@ -38,6 +38,7 @@ const meta = {
       availableAvatarTypes: [...SAMPLE_OPTIONS.availableAvatarTypes],
     },
     userName: 'Alice',
+    currentAvatarUrl: SAMPLE_AVATAR_SVG,
     loading: false,
     loadError: false,
     submitting: false,
@@ -87,6 +88,32 @@ export const OtherAvatarTypes: Story = {
     const facebookTab = within(dialog).getByRole('tab', { name: 'Facebook' })
     await expect(facebookTab).toHaveAttribute('aria-disabled', 'true')
 
+    await userEvent.click(within(dialog).getByRole('tab', { name: 'Github' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: '送出' }))
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      avatarType: 'Github',
+      avatarData: null,
+    })
+  },
+}
+
+export const ExistingAvatarWithoutType: Story = {
+  args: {
+    options: {
+      ...SAMPLE_OPTIONS,
+      availableAvatarTypes: [...SAMPLE_OPTIONS.availableAvatarTypes],
+      avatarType: null,
+      avatarData: null,
+    },
+  },
+  play: async ({ userEvent, args }) => {
+    const dialog = await body.findByRole('dialog', { name: '編輯個人頭像' })
+    await expect(
+      within(dialog).getByRole('img', { name: 'Alice' }),
+    ).toHaveAttribute('src', SAMPLE_AVATAR_SVG)
+    await expect(
+      within(dialog).getByRole('button', { name: '送出' }),
+    ).toBeDisabled()
     await userEvent.click(within(dialog).getByRole('tab', { name: 'Github' }))
     await userEvent.click(within(dialog).getByRole('button', { name: '送出' }))
     await expect(args.onSubmit).toHaveBeenCalledWith({

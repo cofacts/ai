@@ -213,7 +213,7 @@ export const getSelfAvatarOptions = createServerFn({ method: 'GET' }).handler(
     return {
       id: user.id,
       availableAvatarTypes,
-      avatarType: user.avatarType ?? ('OpenPeeps' as AvatarType),
+      avatarType: user.avatarType ?? null,
       avatarData: user.avatarData ?? null,
       previews,
     }

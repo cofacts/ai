@@ -7,6 +7,7 @@ import {
   notFound,
   redirect,
   useNavigate,
+  useRouter,
 } from '@tanstack/react-router'
 import {
   keepPreviousData,
@@ -213,6 +214,7 @@ export function UserPage({
   const { user: me } = useAuth()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const router = useRouter()
   const isSelf = Boolean(me && me.id === user.id)
   const name = user.name || t`Anonymous user`
   const [badgeOpen, setBadgeOpen] = useState(false)
@@ -293,6 +295,8 @@ export function UserPage({
         return
       }
       queryClient.setQueryData(currentUserKey, updatedUser)
+      // The route head uses loader data, so refresh it after updating the user cache.
+      void router.invalidate()
     },
     onError: (err) => {
       if (isAuthExpiredError(err)) {
@@ -552,6 +556,7 @@ export function UserPage({
                 }}
                 options={avatarOptions.data}
                 userName={name}
+                currentAvatarUrl={user.avatarUrl}
                 loading={avatarOptions.isPending}
                 loadError={avatarOptions.isError}
                 submitting={updateAvatarMutation.isPending}

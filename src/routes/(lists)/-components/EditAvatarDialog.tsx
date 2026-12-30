@@ -25,6 +25,7 @@ type EditAvatarDialogProps = {
   onOpenChange: (open: boolean) => void
   options: SelfAvatarOptions | null | undefined
   userName: string
+  currentAvatarUrl: string | null
   loading?: boolean
   loadError?: boolean
   submitting?: boolean
@@ -41,6 +42,7 @@ export function EditAvatarDialog({
   onOpenChange,
   options,
   userName,
+  currentAvatarUrl,
   loading = false,
   loadError = false,
   submitting = false,
@@ -69,6 +71,7 @@ export function EditAvatarDialog({
               key={options.id}
               options={options}
               userName={userName}
+              currentAvatarUrl={currentAvatarUrl}
               submitting={submitting}
               saveError={saveError}
               onCancel={() => onOpenChange(false)}
@@ -84,6 +87,7 @@ export function EditAvatarDialog({
 function EditAvatarForm({
   options,
   userName,
+  currentAvatarUrl,
   submitting,
   saveError,
   onCancel,
@@ -91,27 +95,37 @@ function EditAvatarForm({
 }: {
   options: SelfAvatarOptions
   userName: string
+  currentAvatarUrl: string | null
   submitting: boolean
   saveError: string | null
   onCancel: () => void
   onSubmit: (values: EditAvatarValues) => void
 }) {
   const { t } = useLingui()
-  const [avatarType, setAvatarType] = useState<AvatarType>(options.avatarType)
+  const [avatarType, setAvatarType] = useState<AvatarType | null>(
+    options.avatarType,
+  )
   const [avatarData, setAvatarData] = useState<OpenPeepsAvatarData>(
     () =>
       sanitizeOpenPeepsData(options.avatarData) ??
-      generateRandomOpenPeepsAvatar(),
+      (options.avatarType === 'OpenPeeps'
+        ? {}
+        : generateRandomOpenPeepsAvatar()),
   )
 
   const previewUrl =
-    avatarType === 'OpenPeeps' ? null : (options.previews[avatarType] ?? null)
+    avatarType === null
+      ? currentAvatarUrl
+      : avatarType === 'OpenPeeps'
+        ? null
+        : (options.previews[avatarType] ?? null)
 
   return (
     <form
       className="flex min-h-0 flex-1 flex-col gap-spacing-16"
       onSubmit={(event) => {
         event.preventDefault()
+        if (!avatarType) return
         onSubmit({
           avatarType,
           avatarData: avatarType === 'OpenPeeps' ? avatarData : null,
@@ -175,7 +189,7 @@ function EditAvatarForm({
         <Button type="button" variant="outline" onClick={onCancel}>
           {t`Cancel`}
         </Button>
-        <Button type="submit" disabled={submitting}>
+        <Button type="submit" disabled={submitting || !avatarType}>
           {t`Submit`}
         </Button>
       </div>

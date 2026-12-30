@@ -247,6 +247,21 @@ describe('updateUserProfile', () => {
 })
 
 describe('getSelfAvatarOptions', () => {
+  it('preserves a missing avatar type instead of replacing the current avatar', async () => {
+    exec.mockResolvedValue({
+      GetUser: {
+        id: 'u1',
+        email: null,
+        facebookId: null,
+        githubId: null,
+        availableAvatarTypes: ['OpenPeeps'],
+        avatarType: null,
+        avatarData: null,
+      },
+    })
+    expect(await getSelfAvatarOptions()).toMatchObject({ avatarType: null })
+  })
+
   it('computes preview URLs server-side without exposing email or provider ids', async () => {
     exec.mockResolvedValue({
       GetUser: {
