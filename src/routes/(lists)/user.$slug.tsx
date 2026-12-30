@@ -228,7 +228,7 @@ export function UserPage({
                       alt=""
                       width={24}
                       height={24}
-                      className="h-6 w-6 shrink-0 object-contain"
+                      className="size-spacing-24 shrink-0 object-contain"
                     />
                   )}
                   {user.majorBadgeName && <span>{user.majorBadgeName}</span>}
@@ -241,7 +241,7 @@ export function UserPage({
                       alt=""
                       width={24}
                       height={24}
-                      className="h-6 w-6 shrink-0 object-contain"
+                      className="size-spacing-24 shrink-0 object-contain"
                     />
                   )}
                   {user.majorBadgeName && <span>{user.majorBadgeName}</span>}
