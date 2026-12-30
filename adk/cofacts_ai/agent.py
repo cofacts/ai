@@ -946,7 +946,8 @@ ai_writer = LlmAgent(
     Instead, **cite the tool result you want them to read**. When a tool result comes back with a
     `cite_as` field such as `[^{AI_VERIFIER_NAME}-ygxikp2o]`, writing that exact string anywhere in a
     sub-agent's `request` makes the full text of that result appear at the top of the request, inside
-    a block tagged with the same id:
+    a block tagged with the same id (only a large search result is shortened there, as it is for
+    you; to pass on a whole message, cite its `get_single_cofacts_article` result):
 
     ```
     <{AI_VERIFIER_NAME}-ygxikp2o>

@@ -45,6 +45,7 @@ from .agent_names import (
     AI_PROOFREADER_NAMES,
     AI_VERIFIER_NAME,
 )
+from .cofacts_results import trim_cofacts_result
 from .tools import draft_factcheck_response, get_single_cofacts_article
 
 _DRAFT_TOOL_NAME = draft_factcheck_response.__name__
@@ -265,10 +266,14 @@ def _citable_index(tool_context: CallbackContext) -> _CitableIndex:
                     # uncitable cancels the call and tells the writer to re-run
                     # the tool, which is the real fix.
                     continue
-                # Some other tool's structured payload. Quoting it whole beats
-                # refusing to resolve an id we handed out ourselves.
+                # Some other tool's structured payload. Quoting it beats
+                # refusing to resolve an id we handed out ourselves. A search
+                # result is cut to size, as it is for the writer, but without
+                # the note: it names a tool the sub-agents don't have.
+                shown = trim_cofacts_result(fr.name, response)
+                hidden = (*_CITATION_FIELDS, "trimmed")
                 blocks[cite_id] = json.dumps(
-                    {k: v for k, v in response.items() if k not in _CITATION_FIELDS},
+                    {k: v for k, v in shown.items() if k not in hidden},
                     ensure_ascii=False,
                 )
     return _CitableIndex(blocks, called, responded)
