@@ -1518,6 +1518,10 @@ msgstr "回報可疑訊息"
 msgid "Report this comment"
 msgstr "檢舉這則補充"
 
+#: src/routes/article.$id/-components/ArticleQuickNav.tsx
+msgid "Report this message"
+msgstr "檢舉這則訊息"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Report this reason (opens in a new tab)"
 msgstr "檢舉這則理由（另開新分頁）"

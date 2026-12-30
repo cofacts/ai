@@ -1516,6 +1516,10 @@ msgstr "怪しい情報を報告"
 msgid "Report this comment"
 msgstr "このコメントを通報する"
 
+#: src/routes/article.$id/-components/ArticleQuickNav.tsx
+msgid "Report this message"
+msgstr "この情報を通報する"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Report this reason (opens in a new tab)"
 msgstr "この理由を通報する（新しいタブで開きます）"

@@ -344,13 +344,15 @@ function ArticlePage() {
   const { user, login } = useAuth()
   const location = useLocation()
   const replySubmitted = useReplySubmittedNotice(article.id)
+  const authorId = article.user?.id
 
   return (
     // Penpot MessagePage-1440: 快速索引 on the left, the message in the middle and
     // 訊息組合 / 相似可疑訊息 on the right. Below xl the right column moves under
-    // the middle one; on mobile everything is one column. Its bottom padding
+    // the middle one; on mobile everything is one column, with no top padding, so
+    // 快速索引's row starts where it sticks, under the site nav. The bottom padding
     // there keeps the end of the page clear of the floating reply button.
-    <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-spacing-32 px-spacing-20 pt-spacing-32 pb-[96px] lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-x-spacing-20 lg:px-spacing-48 lg:pb-spacing-32 xl:grid-cols-[238px_minmax(0,1fr)_298px] xl:px-spacing-64">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-spacing-32 px-spacing-20 pb-[96px] lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-x-spacing-20 lg:px-spacing-48 lg:py-spacing-32 xl:grid-cols-[238px_minmax(0,1fr)_298px] xl:px-spacing-64">
       {/* The design shows no page title; the h1 is for screen readers and outlines. */}
       <h1 className="sr-only">可疑訊息</h1>
 
@@ -358,6 +360,17 @@ function ArticlePage() {
       <ArticleQuickNav
         items={quickNavItems}
         replyHref={newReplyHref(article.id)}
+        onReport={
+          authorId && canReportAbuse(user?.id, authorId)
+            ? () =>
+                openSpamReport({
+                  itemType: 'article',
+                  itemId: article.id,
+                  userId: authorId,
+                  pageUrl: pageUrl(),
+                })
+            : undefined
+        }
         className="lg:row-span-2"
       />
 
@@ -397,10 +410,7 @@ function ArticlePage() {
           />
           {/* Under the 補充, right above the replies, where a new reply shows up
               (rumors-site's 我要查核闢謠 sits there too). */}
-          <ArticleActionsPanel
-            articleId={article.id}
-            authorId={article.user?.id}
-          />
+          <ArticleActionsPanel articleId={article.id} />
         </ArticleSection>
 
         {/* Above the banner, not under it: the replies hang from the banner with no gap. */}
@@ -1006,15 +1016,8 @@ function openSpamReport(item: Parameters<typeof getSpamReportUrl>[0]) {
   window.open(getSpamReportUrl(item), '_blank', 'noopener,noreferrer')
 }
 
-/** 我要回應此訊息, 分享 and 檢舉 for the message (rumors-site; not in Penpot). */
-function ArticleActionsPanel({
-  articleId,
-  authorId,
-}: {
-  articleId: string
-  authorId: string | null | undefined
-}) {
-  const { user } = useAuth()
+/** 我要回應此訊息 and 分享 for the message. */
+function ArticleActionsPanel({ articleId }: { articleId: string }) {
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
 
   const share = async () => {
@@ -1038,17 +1041,6 @@ function ArticleActionsPanel({
     <ArticleActions
       replyHref={newReplyHref(articleId)}
       onShare={() => void share()}
-      onReport={
-        authorId && canReportAbuse(user?.id, authorId)
-          ? () =>
-              openSpamReport({
-                itemType: 'article',
-                itemId: articleId,
-                userId: authorId,
-                pageUrl: pageUrl(),
-              })
-          : undefined
-      }
       statusMessage={statusMessage}
     />
   )

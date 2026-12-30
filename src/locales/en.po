@@ -1513,6 +1513,10 @@ msgstr "Report a suspicious message"
 msgid "Report this comment"
 msgstr "Report this comment"
 
+#: src/routes/article.$id/-components/ArticleQuickNav.tsx
+msgid "Report this message"
+msgstr "Report this message"
+
 #: src/components/ReplyFeedback.tsx
 msgid "Report this reason (opens in a new tab)"
 msgstr "Report this reason (opens in a new tab)"
