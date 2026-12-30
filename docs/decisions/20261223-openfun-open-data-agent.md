@@ -41,7 +41,7 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
 - [A company that seemed not to exist — `a56da6e4`](https://langfuse.cofacts.tw/project/cmm0emerr0001qi07eugd0760/sessions/a56da6e4-e660-4bd1-a11b-fddb8335b581) —
   the agent searched within the field 營業人名稱, which finds only the complete name, so
   台灣積體電路製造 returned zero records. The dataset's guide says to use a general search for names.
-  Led to having the agent read a guide before it queries, rather than to a check in our code.
+  Shows why the agent has to follow the guide: our code does not repeat such rules.
 
 ## Decision Drivers
 
@@ -109,8 +109,8 @@ trust the answer. [`../index.md`](../index.md) describes how it works now.
   where the documents, the search and the records are. Its checks compare one answer of OpenFun with
   another (the size of the whole dataset, one condition on a field alone, a lookup with the
   conditions of an aggregation), so they stop applying, rather than break, when OpenFun starts to
-  handle a mistake itself. A link to a record's page stays in the report if its address is in the data, or is one the guide
-  gives with the values of a record filled in.
+  handle a mistake itself. A link to a record's page stays in the report if its address is in the
+  data, or is one the guide gives with the values of a record filled in.
 - **Token.** Calls whose address the model picks go only to `*.openfun.app` and `*.govapi.tw`,
   over https and without following redirects. `data.openfun.tw`, which also serves the sign-in and
   token pages, is only called with URLs that our code builds.
