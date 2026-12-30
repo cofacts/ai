@@ -4,12 +4,8 @@
 import { createServerFn } from '@tanstack/react-start'
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
-import {
-  MAX_BIO_LENGTH,
-  MAX_KEY_LENGTH,
-  userCommentsFilter,
-  userRepliesVariables,
-} from './-lib'
+import { userCommentsFilter, userRepliesVariables } from './-lib'
+import { MAX_BIO_LENGTH, MAX_KEY_LENGTH } from './-user.limits'
 import type { UserPageSearch } from '@/lib/search-params'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'

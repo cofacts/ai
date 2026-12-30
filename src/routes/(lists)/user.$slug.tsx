@@ -23,7 +23,7 @@ import { BadgeDialog } from './-components/BadgeDialog'
 import { CommentList } from './-components/CommentList'
 import { EditProfileDialog } from './-components/EditProfileDialog'
 import { ReplyList } from './-components/ReplyList'
-import { MAX_KEY_LENGTH, USER_REPLY_SORT_LABELS } from './-lib'
+import { USER_REPLY_SORT_LABELS } from './-lib'
 import { topicsQuery } from './-topics.functions'
 import {
   badgeQuery,
@@ -35,6 +35,7 @@ import {
   userRepliesQuery,
   userReplyCountQuery,
 } from './-user.functions'
+import { MAX_KEY_LENGTH } from './-user.limits'
 import type { ReactNode } from 'react'
 import type { QueryClient } from '@tanstack/react-query'
 import type {

@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 
-import { MAX_BIO_LENGTH, MAX_KEY_LENGTH } from '../-lib'
+import { MAX_BIO_LENGTH, MAX_KEY_LENGTH } from '../-user.limits'
 import { DialogCloseButton } from '@/components/DialogCloseButton'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'

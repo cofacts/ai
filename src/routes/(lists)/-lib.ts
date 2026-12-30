@@ -50,10 +50,6 @@ const MEDIA_TYPE_ENUM: Record<MediaType, ArticleTypeEnum> = {
   audio: 'AUDIO',
 }
 
-// rumors-api ids and slugs are short text; anything longer is not one. Names share the limit.
-export const MAX_KEY_LENGTH = 256
-export const MAX_BIO_LENGTH = 2000
-
 /** 排序 on any list page. */
 export type ListSort = ArticleSort | UserReplySort
 
