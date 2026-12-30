@@ -44,6 +44,15 @@ function TriggeredEditProfile(
   )
 }
 
+// The dialog takes the focus a moment after it opens, which would undo a focus moved before that.
+const findFocusedDialog = async () => {
+  const dialog = await body.findByRole('dialog', { name: '編輯個人資料' })
+  await waitFor(() =>
+    expect(dialog.contains(document.activeElement)).toBe(true),
+  )
+  return dialog
+}
+
 export const Default: Story = {
   render: (args) => <TriggeredEditProfile {...args} />,
   play: async ({ canvas, userEvent, args }) => {
@@ -91,7 +100,7 @@ export const SlugError: Story = {
 
 export const BlankName: Story = {
   play: async ({ userEvent, args }) => {
-    const dialog = await body.findByRole('dialog', { name: '編輯個人資料' })
+    const dialog = await findFocusedDialog()
     const nameInput = within(dialog).getByLabelText('顯示名稱')
     await userEvent.clear(nameInput)
     await userEvent.type(nameInput, '   ')
@@ -107,7 +116,7 @@ export const BlankName: Story = {
 
 export const ClearedBio: Story = {
   play: async ({ userEvent, args }) => {
-    const dialog = await body.findByRole('dialog', { name: '編輯個人資料' })
+    const dialog = await findFocusedDialog()
     const bioInput = within(dialog).getByLabelText('自我介紹')
     await userEvent.clear(bioInput)
     await userEvent.click(within(dialog).getByRole('button', { name: '送出' }))
