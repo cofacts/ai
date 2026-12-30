@@ -49,6 +49,7 @@ import { Button } from '@/components/ui/button'
 import { SuspiciousMessageCard } from '@/components/SuspiciousMessageCard'
 import { clearSessionStorageDraft } from '@/hooks/useSessionStorageDraft'
 import { useAuth } from '@/lib/auth'
+import { invalidateContributions } from '@/lib/contributionCache'
 import { resolveAdkUserIdOrThrow } from '@/server/adkUser'
 import { cofactsExec } from '@/server/cofacts.server'
 import { graphql } from '@/server/gql'
@@ -313,8 +314,10 @@ function ReportCheckPage() {
     refetchOnWindowFocus: false,
   })
 
-  // The search counts and the article lists change with every write here.
+  // The search counts, the article lists and the reporter's contributions change with every write
+  // here.
   function invalidateAfterWrite(articleId: string) {
+    invalidateContributions(queryClient, user?.id)
     void queryClient.invalidateQueries({ queryKey: ['ListArticles'] })
     // Stale only: refetched on the next visit, not right before leaving.
     void queryClient.invalidateQueries({
