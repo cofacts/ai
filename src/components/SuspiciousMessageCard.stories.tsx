@@ -35,15 +35,15 @@ export default meta
 // args from meta's partial args collapses that union to `never`.
 type Story = StoryObj<typeof SuspiciousMessageCard>
 
-/** Carousel form: the whole card links out. */
+/** Carousel form: the whole card is a link. */
 export const Link: Story = {
-  args: { href: 'https://cofacts.tw/article/example', factCheckCount: 1 },
+  args: { href: '/article/example', factCheckCount: 1 },
 }
 
 /** Candidate form, nobody has answered yet: picking sends a +1. */
 export const CandidateUnanswered: Story = {
   args: {
-    viewHref: 'https://cofacts.tw/article/example',
+    viewHref: '/article/example',
     onSelect: fn(),
     communityDemandCount: 2,
   },
@@ -51,7 +51,7 @@ export const CandidateUnanswered: Story = {
 
 export const CandidateAnswered: Story = {
   args: {
-    viewHref: 'https://cofacts.tw/article/example',
+    viewHref: '/article/example',
     onSelect: fn(),
     factCheckCount: 1,
     communityDemandCount: 5,
@@ -61,7 +61,7 @@ export const CandidateAnswered: Story = {
 /** While the page is acting on a pick, so it can't be repeated. */
 export const CandidateBusy: Story = {
   args: {
-    viewHref: 'https://cofacts.tw/article/example',
+    viewHref: '/article/example',
     onSelect: fn(),
     disabled: true,
   },
@@ -72,7 +72,7 @@ export const NoText: Story = {
   args: {
     text: null,
     articleType: 'IMAGE',
-    viewHref: 'https://cofacts.tw/article/example',
+    viewHref: '/article/example',
     onSelect: fn(),
   },
 }
@@ -81,7 +81,7 @@ export const NoText: Story = {
 export const LongLink: Story = {
   args: {
     text: 'https://www.facebook.com/share/p/1HSNRpimmH1HSNRpimmH1HSNRpimmH1HSNRpimmH1HSNRpimmH/?mibextid=wwXIfr',
-    viewHref: 'https://cofacts.tw/article/example',
+    viewHref: '/article/example',
     onSelect: fn(),
   },
 }
@@ -91,7 +91,7 @@ export const CandidateLinkWithTitle: Story = {
   args: {
     text: 'https://x.com/atensnut/status/2120196706352390258?a=fC7jzydZO9v08-5ETgU&s=46影片',
     linkTitle: 'Juanita Broaddrick (@atensnut) on X',
-    viewHref: 'https://cofacts.tw/article/example',
+    viewHref: '/article/example',
     onSelect: fn(),
     communityDemandCount: 1,
   },

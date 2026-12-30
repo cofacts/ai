@@ -51,7 +51,6 @@ import { clearSessionStorageDraft } from '@/hooks/useSessionStorageDraft'
 import { useAuth } from '@/lib/auth'
 import { resolveAdkUserIdOrThrow } from '@/server/adkUser'
 import { cofactsExec } from '@/server/cofacts.server'
-import { getArticleUrl } from '@/server/cofactsSite'
 import { graphql } from '@/server/gql'
 
 declare module '@tanstack/react-router' {
@@ -92,11 +91,6 @@ const CANDIDATE_LIMIT = 6
 export type SearchCandidate = NonNullable<
   NonNullable<SearchSuspiciousMessagesQuery['ListArticles']>['edges']
 >[number] & {
-  /**
-   * Where a human reads this article. Computed on the server because the site
-   * base is server-only. Lets the reporter look before picking: picking is a +1.
-   */
-  articleUrl: string
   /**
    * Its text is the searched link, once both are normalised by `sameLink`: the
    * same message. Mirrors rumors-line-bot's identical-message handling (hide
@@ -178,7 +172,6 @@ export const searchSuspiciousMessages = createServerFn({ method: 'POST' })
     return (data.ListArticles?.edges ?? [])
       .map((edge) => ({
         ...edge,
-        articleUrl: getArticleUrl(edge.node.id),
         identical: sameLink(edge.node.text ?? '') === searched,
         similarity: stringSimilarity.compareTwoStrings(
           (edge.node.text ?? '').replace(/\s/g, ''),
@@ -508,7 +501,8 @@ function CandidateView({
           articleType={candidate.node.articleType}
           factCheckCount={candidate.node.replyCount}
           communityDemandCount={candidate.node.replyRequestCount}
-          viewHref={candidate.articleUrl}
+          // Lets the reporter look before picking: picking is a +1.
+          viewHref={`/article/${candidate.node.id}`}
           onSelect={() => onPick(candidate)}
           // A second tap would race the first: a second +1, or a +1 landing
           // on one article while 都不是 files another.
