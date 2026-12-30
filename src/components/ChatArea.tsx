@@ -6,6 +6,9 @@ import { ChatInput } from './ChatInput'
 import styles from './ChatArea.module.css'
 import type { ChatMessage } from '@/lib/adk'
 
+/** How close to the end still counts as being there. */
+const NEAR_BOTTOM_PX = 48
+
 interface ChatAreaProps {
   messages: Array<ChatMessage>
   isStreaming: boolean
@@ -14,6 +17,8 @@ interface ChatAreaProps {
   onSendMessage: (text: string, files: Array<File>) => void | Promise<boolean>
   onStop?: () => void
   sessionId?: string
+  /** Goes up each time the last question is asked again, to scroll to it. */
+  retryCount?: number
   focusedToolCallId?: string | null
   onToolBadgeClick?: (id: string) => void
 }
@@ -25,23 +30,55 @@ export function ChatArea({
   onSendMessage,
   onStop,
   sessionId,
+  retryCount,
   focusedToolCallId,
   onToolBadgeClick,
 }: ChatAreaProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  // Auto-scroll to bottom on new messages
+  // Follow new output, unless the reader scrolled up to read something.
+  const following = useRef(true)
+  const lastScrollTop = useRef(0)
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const { scrollTop, scrollHeight, clientHeight } = e.currentTarget
+    const toEnd = scrollHeight - scrollTop - clientHeight
+    if (scrollTop < lastScrollTop.current && toEnd > 1) {
+      // Even a few pixels up, or the next update would undo a slow scroll.
+      // Content that gets shorter also lowers scrollTop, but stays at the end.
+      following.current = false
+    } else if (toEnd < NEAR_BOTTOM_PX) {
+      following.current = true
+    }
+    // Otherwise unchanged: output that arrives between our own scroll and this
+    // event also leaves the end out of reach.
+    lastScrollTop.current = scrollTop
+  }
+
+  // Before the effect below, so that another session opens at its end and a
+  // question asked again is in view.
   useEffect(() => {
-    if (scrollRef.current) {
+    following.current = true
+    lastScrollTop.current = 0
+  }, [sessionId, retryCount])
+
+  useEffect(() => {
+    if (scrollRef.current && following.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight
     }
-  }, [messages])
+  }, [messages, sessionId])
+
+  const handleSend = (text: string, files: Array<File>) => {
+    following.current = true
+    return onSendMessage(text, files)
+  }
 
   return (
     <>
       {/* Messages area */}
       <div
         ref={scrollRef}
+        onScroll={handleScroll}
         className="flex-1 overflow-y-auto p-spacing-16 md:p-spacing-24 [scrollbar-gutter:stable] pb-0"
       >
         {messages.map((msg, index) => {
@@ -94,7 +131,7 @@ export function ChatArea({
 
       {/* Input area */}
       <ChatInput
-        onSend={onSendMessage}
+        onSend={handleSend}
         onStop={onStop}
         isStreaming={isStreaming}
         isStopping={isStopping}

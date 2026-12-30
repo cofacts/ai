@@ -682,6 +682,7 @@ msgid "Fact-checking ecosystem"
 msgstr "事實查核生態系"
 
 #: src/components/ReplyFeedback.tsx
+#: src/components/Sidebar.tsx
 msgid "Failed to load."
 msgstr "載入失敗。"
 
@@ -1449,6 +1450,10 @@ msgstr "資料佐證"
 msgid "Remove the topic {title}"
 msgstr "取消主題「{title}」"
 
+#: src/components/Sidebar.tsx
+msgid "Rename"
+msgstr "重新命名"
+
 #. placeholder {0}: formatDate(created, new Date(now), locale)
 #: src/components/FactCheckReply.tsx
 #: src/routes/reply.$id/index.tsx
@@ -1544,6 +1549,7 @@ msgid "Restore this reply"
 msgstr "恢復這則回應"
 
 #: src/components/ReplyFeedback.tsx
+#: src/components/Sidebar.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"

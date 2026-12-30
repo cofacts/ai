@@ -37,3 +37,16 @@ describe('UserMessage attachments', () => {
     expect(screen.getByTitle('a.png')).toBeTruthy()
   })
 })
+
+test('text is shown as typed, with its URLs linked', () => {
+  const text = '第一行\n* 第二行 **注意**\n見https://a.org/x，謝謝'
+  const { container } = render(
+    <UserMessage
+      message={{ role: 'user', parts: [{ text }] } as unknown as ChatMessage}
+    />,
+  )
+  const shown = container.querySelector('p')!
+  expect(shown.textContent).toBe(text)
+  expect(shown.className).toContain('whitespace-pre-wrap')
+  expect(screen.getByRole('link').getAttribute('href')).toBe('https://a.org/x')
+})

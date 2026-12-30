@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
+import { ChatMarkdown } from './ChatMarkdown'
 import { SearchSuggestions } from './SearchSuggestions'
 import styles from './RightDrawer.module.css'
 import { FactCheckReplyCard } from './FactCheckReplyCard'
@@ -177,7 +176,7 @@ function ToolErrorSection({ message }: { message: string }) {
 function MarkdownSection({ content }: { content: string }) {
   return (
     <div className="prose prose-sm max-w-none prose-p:my-[6px] text-type-body-s text-text-primary">
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+      <ChatMarkdown>{content}</ChatMarkdown>
     </div>
   )
 }
