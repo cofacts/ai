@@ -120,9 +120,8 @@ callback.
 
 The Cofacts tools return similar messages unchanged. The writer treats them as leads. For
 a link-only message without an informative preview, it asks the verifier to read or watch
-the original URL before comparing candidates. If the claim remains unclear, the writer
-asks for evidence and verifies it before drafting. For a confirmed duplicate with replies,
-it fetches the message by ID for the full references. Its `cite_as` shares only the message
+the original URL before comparing candidates. For a confirmed duplicate with replies, it
+fetches the message by ID for the full references. Its `cite_as` shares only the message
 text. These decisions follow writer instructions, with no filtering in the retrieval tools.
 
 ## Frontend design system
