@@ -35,6 +35,7 @@ const closingMessage = {
 } as unknown as ChatMessage
 
 const user = {
+  id: 'user-1',
   name: 'Jack5566',
   avatarUrl: 'https://www.gravatar.com/avatar/?d=identicon',
   avatarType: 'Gravatar',

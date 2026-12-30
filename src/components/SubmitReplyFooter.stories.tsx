@@ -48,7 +48,9 @@ export const Default: Story = {
       name: /用.Jack5566.的身份送出查核回應/,
     })
     await expect(submit).toBeDisabled()
-    await userEvent.click(canvas.getByText('內容由 AI 協助產出，我已檢查過並以自己的名義送出'))
+    await userEvent.click(
+      canvas.getByText('內容由 AI 協助產出，我已檢查過並以自己的名義送出'),
+    )
     await expect(submit).toBeEnabled()
     await userEvent.click(submit)
     await expect(args.onSubmit).toHaveBeenCalledTimes(1)
@@ -84,7 +86,9 @@ export const LongName: Story = {
     const button = canvas.getByRole('button', {
       name: /用.一個非常非常非常長的使用者暱稱.的身份送出查核回應/,
     })
-    await userEvent.click(canvas.getByText('內容由 AI 協助產出，我已檢查過並以自己的名義送出'))
+    await userEvent.click(
+      canvas.getByText('內容由 AI 協助產出，我已檢查過並以自己的名義送出'),
+    )
     const label = button.querySelector('span.flex')
     await expect(label).not.toBeNull()
     // Nothing spills out of the button.
@@ -144,7 +148,9 @@ export const AlreadyReplied: Story = {
       name: /以.Jack5566.的身份再次送出新回應/,
     })
     await expect(submit).toBeDisabled()
-    await userEvent.click(canvas.getByText('內容由 AI 協助產出，我已檢查過並以自己的名義送出'))
+    await userEvent.click(
+      canvas.getByText('內容由 AI 協助產出，我已檢查過並以自己的名義送出'),
+    )
     await expect(submit).toBeEnabled()
   },
 }
