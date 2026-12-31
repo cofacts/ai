@@ -547,6 +547,10 @@ msgstr "複製"
 msgid "Copy this list's RSS URL"
 msgstr "複製這個列表的 RSS URL"
 
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgid "Could not load the contribution calendar."
+msgstr "無法載入貢獻日曆。"
+
 #: src/routes/(home)/-components/SectionArticles.tsx
 msgid "Could not load the messages."
 msgstr "無法載入訊息。"
@@ -1157,6 +1161,7 @@ msgstr "查看更多"
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/BadgeDialog.tsx
 #: src/routes/(lists)/-components/CommentList.tsx
+#: src/routes/(lists)/-components/ContributionChart.tsx
 #: src/routes/(lists)/-components/EditAvatarDialog.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
@@ -1670,6 +1675,7 @@ msgstr "恢復這則回應"
 
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
+#: src/routes/(lists)/-components/ContributionChart.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"
 msgstr "重試"

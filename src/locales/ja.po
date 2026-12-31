@@ -546,6 +546,10 @@ msgstr "コピー"
 msgid "Copy this list's RSS URL"
 msgstr "このリストの RSS URL をコピー"
 
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgid "Could not load the contribution calendar."
+msgstr "貢献カレンダーを読み込めませんでした。"
+
 #: src/routes/(home)/-components/SectionArticles.tsx
 msgid "Could not load the messages."
 msgstr "情報を読み込めませんでした。"
@@ -1155,6 +1159,7 @@ msgstr "もっと見る"
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/BadgeDialog.tsx
 #: src/routes/(lists)/-components/CommentList.tsx
+#: src/routes/(lists)/-components/ContributionChart.tsx
 #: src/routes/(lists)/-components/EditAvatarDialog.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
@@ -1668,6 +1673,7 @@ msgstr "このリプライを復元する"
 
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
+#: src/routes/(lists)/-components/ContributionChart.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"
 msgstr "再試行"

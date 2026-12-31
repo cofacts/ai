@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import { msg, plural } from '@lingui/core/macro'
 import { Plural, useLingui } from '@lingui/react/macro'
 import { Tooltip } from '@base-ui/react/tooltip'
@@ -9,6 +9,7 @@ import {
   contributionLevel,
 } from '../-contributions'
 import type { Contribution } from '../-contributions'
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useLocale } from '@/lib/i18n/useLocale'
 import { cn } from '@/lib/utils'
@@ -31,6 +32,8 @@ const GRID_X = 28
 const GRID_Y = 20
 const HEIGHT = 120
 const LEGEND_WIDTH = 120
+// A year covers 53 weeks, or 54 when 365 days ago is a Saturday.
+const USUAL_WEEKS = 53
 const TEXT_CLASS = '[&_text]:fill-text-secondary [&_text]:text-[length:10px]'
 
 /** Opens a scrolling calendar on the latest weeks. */
@@ -169,39 +172,152 @@ const CalendarGrid = memo(function CalendarGrid({
   )
 })
 
-export type ContributionChartProps = {
-  contributions: ReadonlyArray<Contribution>
-  /** The time the counts were read, as an ISO string. */
-  now: string
-}
+/** The drawing's width. A column of room to spare after the last week. */
+const drawingWidth = (weeks: number) => GRID_X + weeks * STEP + 1
 
-/** A year of a user's contributions, one square a day, as on rumors-site's profile page. */
-export function ContributionChart({
-  contributions,
-  now,
-}: ContributionChartProps) {
+/** `units` of a drawing `width` wide as CSS, at the calendar's own scale. */
+const scaled = (units: number, width: number) =>
+  `max(${(units / width) * 100}%, ${units * MIN_SCALE}px)`
+
+/** The calendar under the header: the squares, the weekday names and the legend. */
+function Calendar({ days }: { days: Days }) {
   const { t } = useLingui()
   const locale = useLocale()
-  const [open, setOpen] = useState(true)
   // One tooltip for the whole year, moved to the square pointed at.
   const [pointed, setPointed] = useState<SVGRectElement>()
-  const days = useMemo(
-    () => contributionDays(contributions, new Date(now)),
-    [contributions, now],
-  )
-  const total = days.reduce((sum, day) => sum + day.count, 0)
   const busiest = Math.max(0, ...days.map((day) => day.count))
 
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' })
   // The days start on a Sunday, so every seven are one column.
-  const weeks = Math.ceil(days.length / 7)
-  // A column of room to spare after the last week.
-  const width = GRID_X + weeks * STEP + 1
+  const width = drawingWidth(Math.ceil(days.length / 7))
   const legend = width - 24 - LEVEL_FILL.length * STEP
   const pointedDay = pointed && days[Number(pointed.dataset.index)]
-  /** `units` of the drawing as CSS, at the calendar's own scale. */
-  const scaled = (units: number) =>
-    `max(${(units / width) * 100}%, ${units * MIN_SCALE}px)`
+
+  return (
+    <>
+      <div className="relative">
+        <div
+          ref={scrollToEnd}
+          className="overflow-x-auto"
+          // Scrolling to a focused square keeps it clear of the weekday names.
+          style={{ scrollPaddingLeft: GRID_X * MIN_SCALE }}
+        >
+          <CalendarGrid
+            days={days}
+            busiest={busiest}
+            width={width}
+            onPoint={setPointed}
+          />
+        </div>
+        <svg
+          viewBox={`0 0 ${GRID_X} ${HEIGHT}`}
+          style={{ width: scaled(GRID_X, width) }}
+          className={cn(
+            'pointer-events-none absolute top-0 left-0 h-auto bg-surface-base',
+            TEXT_CLASS,
+          )}
+          aria-hidden="true"
+        >
+          {/* Monday, Wednesday and Friday, apart from the grid so that they stay put while it
+              scrolls. 4 January 2026 is a Sunday. */}
+          {[1, 3, 5].map((day) => (
+            <text key={day} x={5} y={GRID_Y + 10 + day * STEP}>
+              {weekday.format(new Date(2026, 0, 4 + day))}
+            </text>
+          ))}
+        </svg>
+      </div>
+      <Tooltip.Root
+        open={!!pointed}
+        onOpenChange={(next) => {
+          if (!next) setPointed(undefined)
+        }}
+      >
+        <Tooltip.Portal>
+          <Tooltip.Positioner anchor={pointed} sideOffset={8} className="z-50">
+            <Tooltip.Popup className="rounded-radius-5 bg-surface-dark px-spacing-8 py-spacing-4 text-type-ui-s text-text-on-dark">
+              {pointedDay &&
+                `${pointedDay.day}: ${t(dayLabel(pointedDay.count))}`}
+            </Tooltip.Popup>
+          </Tooltip.Positioner>
+        </Tooltip.Portal>
+      </Tooltip.Root>
+      <svg
+        viewBox={`${width - LEGEND_WIDTH} 0 ${LEGEND_WIDTH} ${STEP}`}
+        style={{ width: scaled(LEGEND_WIDTH, width) }}
+        className={cn('ml-auto block h-auto', TEXT_CLASS)}
+        aria-hidden="true"
+      >
+        <g transform={`translate(${legend}, 0)`}>
+          <text x={-4} y={9} textAnchor="end">
+            {t({ message: 'Less', context: 'contribution scale' })}
+          </text>
+          {Array.from({ length: CONTRIBUTION_LEVELS + 1 }, (_, i) => (
+            <rect
+              key={i}
+              x={i * STEP}
+              y={1}
+              width={SQUARE}
+              height={SQUARE}
+              rx={1}
+              className={LEVEL_FILL[i]}
+            />
+          ))}
+          <text x={LEVEL_FILL.length * STEP + 2} y={9}>
+            {t({ message: 'More', context: 'contribution scale' })}
+          </text>
+        </g>
+      </svg>
+    </>
+  )
+}
+
+/** Takes the calendar's height at every width, so that nothing below moves when it arrives. */
+function CalendarPlaceholder({ children }: { children: ReactNode }) {
+  const width = drawingWidth(USUAL_WEEKS)
+  return (
+    <div className="relative">
+      <div className="overflow-hidden" aria-hidden="true">
+        <svg
+          viewBox={`0 0 ${width} ${HEIGHT}`}
+          style={{ minWidth: width * MIN_SCALE }}
+          className="block h-auto w-full"
+        />
+        <svg
+          viewBox={`0 0 ${LEGEND_WIDTH} ${STEP}`}
+          style={{ width: scaled(LEGEND_WIDTH, width) }}
+          className="block h-auto"
+        />
+      </div>
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-spacing-8">
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export type ContributionChartProps = {
+  /** Undefined until loaded. `now` is the time the counts were read, as an ISO string. */
+  data: { contributions: ReadonlyArray<Contribution>; now: string } | undefined
+  /** Shown only without data: counts read earlier stay when loading them again fails. */
+  isError: boolean
+  onRetry: () => void
+}
+
+/** A year of a user's contributions, one square a day, as on rumors-site's profile page. */
+export function ContributionChart({
+  data,
+  isError,
+  onRetry,
+}: ContributionChartProps) {
+  const { t } = useLingui()
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const [open, setOpen] = useState(true)
+  const days = useMemo(
+    () => data && contributionDays(data.contributions, new Date(data.now)),
+    [data],
+  )
+  const total = days?.reduce((sum, day) => sum + day.count, 0)
 
   return (
     <section
@@ -215,14 +331,20 @@ export function ContributionChart({
         )}
       >
         <h2
+          ref={headingRef}
           id="contribution-chart-title"
+          tabIndex={-1}
           className="text-type-ui-s-bold text-text-primary"
         >
-          <Plural
-            value={total}
-            one="# contribution in the last year"
-            other="# contributions in the last year"
-          />
+          {total === undefined ? (
+            t`Contribution calendar`
+          ) : (
+            <Plural
+              value={total}
+              one="# contribution in the last year"
+              other="# contributions in the last year"
+            />
+          )}
         </h2>
         <Button
           variant="outline"
@@ -230,92 +352,45 @@ export function ContributionChart({
           iconStart={open ? 'keyboard_arrow_down' : 'keyboard_arrow_up'}
           aria-label={t`Contribution calendar`}
           aria-expanded={open}
-          onClick={() => {
-            setPointed(undefined)
-            setOpen(!open)
-          }}
+          onClick={() => setOpen(!open)}
           className="border-0"
         />
       </div>
       {open && (
         <div className="py-spacing-8 select-none">
-          <div className="relative">
-            <div
-              ref={scrollToEnd}
-              className="overflow-x-auto"
-              // Scrolling to a focused square keeps it clear of the weekday names.
-              style={{ scrollPaddingLeft: GRID_X * MIN_SCALE }}
-            >
-              <CalendarGrid
-                days={days}
-                busiest={busiest}
-                width={width}
-                onPoint={setPointed}
-              />
-            </div>
-            <svg
-              viewBox={`0 0 ${GRID_X} ${HEIGHT}`}
-              style={{ width: scaled(GRID_X) }}
-              className={cn(
-                'pointer-events-none absolute top-0 left-0 h-auto bg-surface-base',
-                TEXT_CLASS,
+          {days ? (
+            <Calendar days={days} />
+          ) : (
+            <CalendarPlaceholder>
+              {isError ? (
+                <>
+                  <p
+                    role="alert"
+                    className="text-type-body-m text-text-primary"
+                  >
+                    {t`Could not load the contribution calendar.`}
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      // The button goes away while the calendar loads, and would take the focus along.
+                      headingRef.current?.focus({ preventScroll: true })
+                      onRetry()
+                    }}
+                  >
+                    {t`Retry`}
+                  </Button>
+                </>
+              ) : (
+                <p
+                  role="status"
+                  className="text-type-body-m text-text-secondary"
+                >
+                  {t`Loading…`}
+                </p>
               )}
-              aria-hidden="true"
-            >
-              {/* Monday, Wednesday and Friday, apart from the grid so that they stay put while it
-                  scrolls. 4 January 2026 is a Sunday. */}
-              {[1, 3, 5].map((day) => (
-                <text key={day} x={5} y={GRID_Y + 10 + day * STEP}>
-                  {weekday.format(new Date(2026, 0, 4 + day))}
-                </text>
-              ))}
-            </svg>
-          </div>
-          <Tooltip.Root
-            open={!!pointed}
-            onOpenChange={(next) => {
-              if (!next) setPointed(undefined)
-            }}
-          >
-            <Tooltip.Portal>
-              <Tooltip.Positioner
-                anchor={pointed}
-                sideOffset={8}
-                className="z-50"
-              >
-                <Tooltip.Popup className="rounded-radius-5 bg-surface-dark px-spacing-8 py-spacing-4 text-type-ui-s text-text-on-dark">
-                  {pointedDay &&
-                    `${pointedDay.day}: ${t(dayLabel(pointedDay.count))}`}
-                </Tooltip.Popup>
-              </Tooltip.Positioner>
-            </Tooltip.Portal>
-          </Tooltip.Root>
-          <svg
-            viewBox={`${width - LEGEND_WIDTH} 0 ${LEGEND_WIDTH} ${STEP}`}
-            style={{ width: scaled(LEGEND_WIDTH) }}
-            className={cn('ml-auto block h-auto', TEXT_CLASS)}
-            aria-hidden="true"
-          >
-            <g transform={`translate(${legend}, 0)`}>
-              <text x={-4} y={9} textAnchor="end">
-                {t({ message: 'Less', context: 'contribution scale' })}
-              </text>
-              {Array.from({ length: CONTRIBUTION_LEVELS + 1 }, (_, i) => (
-                <rect
-                  key={i}
-                  x={i * STEP}
-                  y={1}
-                  width={SQUARE}
-                  height={SQUARE}
-                  rx={1}
-                  className={LEVEL_FILL[i]}
-                />
-              ))}
-              <text x={LEVEL_FILL.length * STEP + 2} y={9}>
-                {t({ message: 'More', context: 'contribution scale' })}
-              </text>
-            </g>
-          </svg>
+            </CalendarPlaceholder>
+          )}
         </div>
       )}
     </section>

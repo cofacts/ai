@@ -231,7 +231,7 @@ export function UserPage({
   const [avatarSaveError, setAvatarSaveError] = useState<string | null>(null)
 
   // Below the header and not needed for the page: loaded in the browser.
-  const contributions = useQuery(userContributionsQuery(user.id)).data
+  const contributions = useQuery(userContributionsQuery(user.id))
   const badgeDetail = useQuery({
     ...badgeQuery(user.majorBadgeId ?? ''),
     enabled: badgeOpen && hasMajorBadge,
@@ -474,11 +474,13 @@ export function UserPage({
           </div>
         </div>
 
-        {contributions && (
-          <div className="pb-spacing-16 md:pb-spacing-12">
-            <ContributionChart {...contributions} />
-          </div>
-        )}
+        <div className="pb-spacing-16 md:pb-spacing-12">
+          <ContributionChart
+            data={contributions.data}
+            isError={contributions.isError}
+            onRetry={() => void contributions.refetch()}
+          />
+        </div>
 
         {/* Links, not a tablist: each tab is its own URL with its own list. */}
         <nav

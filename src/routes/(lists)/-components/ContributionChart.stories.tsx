@@ -1,4 +1,11 @@
-import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
+import {
+  expect,
+  fireEvent,
+  fn,
+  userEvent,
+  waitFor,
+  within,
+} from 'storybook/test'
 
 import { ContributionChart } from './ContributionChart'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
@@ -17,7 +24,7 @@ const meta = {
   title: 'lists/ContributionChart',
   component: ContributionChart,
   tags: ['not-in-penpot'],
-  args: { contributions, now: NOW },
+  args: { data: { contributions, now: NOW }, isError: false, onRetry: fn() },
 } satisfies Meta<typeof ContributionChart>
 
 export default meta
@@ -92,12 +99,62 @@ export const Default: Story = {
 }
 
 export const Empty: Story = {
-  args: { contributions: [] },
+  args: { data: { contributions: [], now: NOW } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
       canvas.getByRole('heading', { name: '最近一年共做出 0 次貢獻' }),
     ).toBeVisible()
+  },
+}
+
+export const Loading: Story = {
+  args: { data: undefined },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole('status')).toHaveTextContent('載入中…')
+  },
+}
+
+export const Failed: Story = {
+  args: { data: undefined, isError: true },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole('alert')).toHaveTextContent(
+      '無法載入貢獻日曆。',
+    )
+    await userEvent.click(canvas.getByRole('button', { name: '重試' }))
+    await expect(args.onRetry).toHaveBeenCalledOnce()
+    // The button goes away while the calendar loads: the focus waits on the title.
+    await expect(canvas.getByRole('heading')).toHaveFocus()
+  },
+}
+
+/** Every state takes the same height, so the page below stays put when the calendar arrives. */
+export const SameHeight: Story = {
+  render: (args) => (
+    <>
+      {[343, 720, 1000].map((width) => (
+        <div key={width} data-testid={width} style={{ width }}>
+          <ContributionChart {...args} />
+          <ContributionChart {...args} data={undefined} />
+          <ContributionChart {...args} data={undefined} isError />
+        </div>
+      ))}
+    </>
+  ),
+  // The three share the title's id, which a page has once.
+  parameters: { a11y: { test: 'off' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    for (const width of [343, 720, 1000]) {
+      const [loaded, ...others] = Array.from(
+        canvas.getByTestId(String(width)).children,
+        (chart) => chart.getBoundingClientRect().height,
+      )
+      for (const height of others)
+        await expect(Math.abs(height - loaded!)).toBeLessThan(1)
+    }
   },
 }
 

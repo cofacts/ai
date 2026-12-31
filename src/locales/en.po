@@ -542,6 +542,10 @@ msgstr "Copy"
 msgid "Copy this list's RSS URL"
 msgstr "Copy this list's RSS URL"
 
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgid "Could not load the contribution calendar."
+msgstr "Could not load the contribution calendar."
+
 #: src/routes/(home)/-components/SectionArticles.tsx
 msgid "Could not load the messages."
 msgstr "Could not load the messages."
@@ -1152,6 +1156,7 @@ msgstr "Load More"
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/BadgeDialog.tsx
 #: src/routes/(lists)/-components/CommentList.tsx
+#: src/routes/(lists)/-components/ContributionChart.tsx
 #: src/routes/(lists)/-components/EditAvatarDialog.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
@@ -1665,6 +1670,7 @@ msgstr "Restore this reply"
 
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
+#: src/routes/(lists)/-components/ContributionChart.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"
 msgstr "Retry"

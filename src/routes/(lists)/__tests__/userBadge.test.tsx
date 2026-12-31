@@ -113,7 +113,10 @@ const user: UserPageUser = {
   majorBadgeImageUrl: 'https://example.com/badge.png',
 }
 
-function setup(overrides: Partial<UserPageUser> = {}) {
+function setup(
+  overrides: Partial<UserPageUser> = {},
+  { contributionsLoaded = true } = {},
+) {
   const search = userPageSearchSchema.parse({ tab: 'comments' })
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -129,10 +132,11 @@ function setup(overrides: Partial<UserPageUser> = {}) {
     ],
     pageParams: [undefined],
   })
-  client.setQueryData(userContributionsQuery(user.id).queryKey, {
-    contributions: [],
-    now: '2026-01-01T00:00:00Z',
-  })
+  if (contributionsLoaded)
+    client.setQueryData(userContributionsQuery(user.id).queryKey, {
+      contributions: [],
+      now: '2026-01-01T00:00:00Z',
+    })
   render(
     <I18nProvider i18n={i18n}>
       <QueryClientProvider client={client}>
@@ -199,5 +203,24 @@ describe('user major badge', () => {
     })
     expect(screen.queryByRole('button', { name: '認證查核者' })).toBeNull()
     expect(exec).not.toHaveBeenCalled()
+  })
+})
+
+describe('contribution calendar', () => {
+  it('holds its place while loading, says when it failed, and loads on retry', async () => {
+    exec.mockRejectedValueOnce(new Error('offline'))
+    setup({}, { contributionsLoaded: false })
+    const calendar = screen.getByRole('region', { name: '貢獻日曆' })
+    expect(within(calendar).getByRole('status').textContent).toBe('載入中…')
+    expect((await within(calendar).findByRole('alert')).textContent).toBe(
+      '無法載入貢獻日曆。',
+    )
+
+    exec.mockResolvedValueOnce({
+      GetUser: { contributions: [{ date: '2026-01-01', count: 2 }] },
+    })
+    fireEvent.click(within(calendar).getByRole('button', { name: '重試' }))
+    expect(await within(calendar).findByRole('grid')).toBeTruthy()
+    expect(within(calendar).queryByRole('alert')).toBeNull()
   })
 })
