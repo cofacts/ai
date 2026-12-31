@@ -80,7 +80,9 @@ Key decisions:
 1. **`inject_youtube_filedata` as a `before_model_callback`** on `ai_verifier` and
    `ai_investigator`. It scans the user messages for YouTube URLs and appends a single
    `Part(file_data=FileData(file_uri=<url>, mime_type="video/webm"))` for the first URL of the
-   latest message that has one — Vertex supports only one YouTube video per request. The
+   latest message that has one — Vertex supports only one YouTube video per request. A URL the
+   writer wrote itself beats one inside a tool result it cites; a cited one is used only when
+   the writer wrote none. The
    original URL text is left untouched so `url_context` still fetches page metadata; when other
    YouTube URLs are present a `[SYSTEM]` notice enumerates the ones NOT loaded so the model
    knows to examine them in separate requests.

@@ -190,7 +190,9 @@ YouTube URLs are pre-fetched too. The video page's title and description are met
 verifier needs, and its prompt already asks for them. Pre-fetching also lists the video in
 `sources` deterministically: `url_context` grounded YouTube in only 3 of 8 sampled production
 verifier calls. `inject_youtube_filedata` still hands Gemini the video itself as `FileData`.
-Cofacts media needs no rule: the writer forwards it as `gs://`, which extraction does not match.
+It prefers a video the writer wrote and falls back to a cited one only when there is none.
+Cofacts media needs no rule here: the writer forwards it as `gs://`, which extraction does not
+match, and `inject_cofacts_media_filedata` skips hoisted blocks too.
 Extraction is CJK-aware.
 
 #### ② The artifact store is the fetch cache

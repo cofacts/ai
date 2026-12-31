@@ -33,16 +33,19 @@ _ARTICLE_TYPE_MIME = {
 # Matches a Cofacts media reference in free text — a gs:// URI or a GCS HTTPS
 # URL (signed or not) for the cofacts-media-collection bucket. Used to spot the
 # media URL the writer forwards to the verifier in a plain-text instruction.
+# These URLs are plain ASCII, so only those characters are matched: brackets, a
+# backtick, or Chinese text, which has no space before it, end the URL.
 _COFACTS_MEDIA_URL_RE = re.compile(
-    r"gs://cofacts-media-collection/[^\s\"'<>]+"
+    r"gs://cofacts-media-collection/[A-Za-z0-9_\-.~/%+=]+"
     r"|https?://(?:storage\.googleapis\.com/cofacts-media-collection"
-    r"|cofacts-media-collection\.storage\.googleapis\.com)/[^\s\"'<>]+"
+    r"|cofacts-media-collection\.storage\.googleapis\.com)"
+    r"/[A-Za-z0-9_\-.~/%+=?&;:]+"
 )
 
-# Punctuation that commonly trails a URL in prose (sentence end, wrapping
-# parens/quotes) and is not part of the URL itself. Stripped from matches —
-# a gs:// path has no query string to absorb a stray char.
-_URL_TRAILING_PUNCT = ".,;:!?)]}>\"'"
+# Sentence punctuation the pattern above can match at the end of a URL but that
+# is not part of it. Stripped from matches — a gs:// path has no query string to
+# absorb a stray char.
+_URL_TRAILING_PUNCT = ".;:?"
 
 # Artifact-name prefix the frontend gives chat uploads (UPLOAD_FILENAME_PREFIX
 # in src/lib/adk.ts); no other artifact of the session is ever attached.
@@ -159,7 +162,14 @@ async def inject_cofacts_media_filedata(
     inject_youtube_filedata for YouTube URLs. A chat upload's ``gs://`` URI is
     attached the same way when it is the canonical URI of one of the calling
     session's uploads (see ``_session_uploads``).
+
+    Only what the writer itself wrote counts. A cited search result can carry the
+    media of dozens of other articles; it is context to read, not media to watch.
     """
+    # Imported here because writer_citations imports tools, which imports this
+    # module.
+    from .writer_citations import strip_hoisted_blocks
+
     try:
         # Seed with media already attached anywhere in the request so we never
         # inject a duplicate FileData for the same object.
@@ -170,7 +180,14 @@ async def inject_cofacts_media_filedata(
             if p.file_data and p.file_data.file_uri
         }
         user_contents = [
-            (content.parts, [part.text for part in content.parts if part.text])
+            (
+                content.parts,
+                [
+                    strip_hoisted_blocks(part.text)
+                    for part in content.parts
+                    if part.text
+                ],
+            )
             for content in llm_request.contents
             if content.role == "user" and content.parts
         ]

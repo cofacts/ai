@@ -15,6 +15,7 @@ here cover what that one request does not construct.
 
 from typing import Optional, cast
 
+import pytest
 from google.adk.agents.callback_context import CallbackContext
 from google.adk.artifacts.base_artifact_service import ArtifactVersion
 from google.adk.models.llm_request import LlmRequest
@@ -186,3 +187,27 @@ async def test_lookup_failure_skips_uploads_but_keeps_cofacts_media():
     assert [f.file_uri for f in files] == [
         "gs://cofacts-media-collection/production/image/abc/original"
     ]
+
+
+MEDIA = "gs://cofacts-media-collection/production/video"
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["看 {}，並描述", "看{}並描述", "看（{}）", "watch ({}).", "`{}`", "[影片]({})"],
+)
+async def test_text_around_a_media_url_is_not_part_of_it(text):
+    uri = f"{MEDIA}/a-1_b/original"
+    https = uri.replace("gs://", "https://storage.googleapis.com/")
+    for url in [uri, https, f"{https}?X-Goog-Credential=a%40b&X-Goog-Expires=1"]:
+        [file_data] = await run(text.format(url))
+        assert file_data.file_uri == uri
+
+
+async def test_media_and_uploads_in_a_cited_block_are_not_attached():
+    text = (
+        f"<adk-1>\n{MEDIA}/x/original {MEDIA}/y/original {UPLOAD_URI}\n</adk-1>\n\n"
+        f"依據 [^adk-1]，請觀看 {MEDIA}/z/original"
+    )
+    [file_data] = await run(text)
+    assert file_data.file_uri == f"{MEDIA}/z/original"

@@ -71,7 +71,11 @@ from .tools import (
     search_image_web,
 )
 from .url_resolver.client import ResolveStatus
-from .writer_citations import attach_citation, resolve_citations
+from .writer_citations import (
+    attach_citation,
+    resolve_citations,
+    strip_hoisted_blocks,
+)
 from .writer_request import prepare_writer_request
 
 load_dotenv()
@@ -253,9 +257,28 @@ async def append_verifier_sources(
     return _set_text_content(llm_response, serialized)
 
 
+# YouTube URLs are plain ASCII, so only those characters are matched. Anything
+# else ends the URL: brackets, a backtick, or Chinese text, which has no space
+# before it. `id` is the video id, the same for every way to link to a video.
 _YOUTUBE_URL_RE = re.compile(
-    r"https?://(?:www\.)?(?:youtube\.com/(?:watch\?[^\s\"'<>]*v=|shorts/|live/|embed/|v/)|youtu\.be/)[^\s\"'<>]+"
+    r"https?://(?:(?:www|m|music)\.)?"
+    r"(?:youtube\.com/(?:watch\?(?:[A-Za-z0-9_\-./=&%#+]*&)?v=|shorts/|live/|embed/|v/)"
+    r"|youtu\.be/)"
+    r"(?P<id>[A-Za-z0-9_-]+)[A-Za-z0-9_\-./?=&%#+]*"
 )
+
+
+def _youtube_urls(text: str) -> dict[str, str]:
+    """``{video id: URL}`` of the YouTube videos linked in ``text``, in order.
+
+    Mobile and YouTube Music links are rewritten to www.youtube.com, the host
+    Gemini documents.
+    """
+    urls: dict[str, str] = {}
+    for match in _YOUTUBE_URL_RE.finditer(text):
+        url = re.sub(r"//(?:m|music)\.", "//www.", match.group(0).rstrip(".?"))
+        urls.setdefault(match.group("id"), url)
+    return urls
 
 
 def inject_youtube_filedata(
@@ -264,11 +287,15 @@ def inject_youtube_filedata(
     """Before-model callback for ai_investigator and ai_verifier.
 
     Vertex AI supports only one YouTube video URL per request, so this
-    appends a single FileData part for the first YouTube URL of the latest
-    user message that has one. Latest wins because the most recent message
-    is the current task: if this callback ever runs on an agent with real
-    multi-turn history, picking the earliest URL would pin every request to
-    the first video ever mentioned, even after the user moves on to another.
+    appends a single FileData part for the first YouTube URL the writer wrote
+    in the latest user message that has one. The blocks `resolve_citations`
+    hoisted into the request come first in the text but are context, so a video
+    linked in one is used only when the writer wrote no YouTube URL at all, e.g.
+    when it cites an article and asks about "the video in it". Latest wins
+    because the most recent message is the current task: if this callback ever
+    runs on an agent with real multi-turn history, picking the earliest URL
+    would pin every request to the first video ever mentioned, even after the
+    user moves on to another.
     (Today each AgentTool call starts a fresh single-message session, so
     latest vs. earliest makes no difference yet.)
     When other URLs are present, a [SYSTEM] text part lists them so the model
@@ -285,25 +312,26 @@ def inject_youtube_filedata(
       YouTube URL per request.)
     """
     try:
-        seen = {}  # dict as ordered set, so the notice lists URLs in order
-        chosen_content = None
-        chosen_url = None
+        seen: dict[str, str] = {}  # video id -> URL, in order, for the notice
+        written = None  # (content, video id, URL) in the writer's own words
+        cited = None  # the same, from anywhere in the message
         for content in llm_request.contents:
             if content.role != "user" or not content.parts:
                 continue
-            youtube_urls = []
-            for part in content.parts:
-                if part.text:
-                    youtube_urls.extend(_YOUTUBE_URL_RE.findall(part.text))
-            if not youtube_urls:
-                continue
+            texts = [part.text for part in content.parts if part.text]
+            all_urls = _youtube_urls("\n".join(texts))
+            own_urls = _youtube_urls("\n".join(map(strip_hoisted_blocks, texts)))
             # First URL of the latest user message with a YouTube URL wins.
-            chosen_content = content
-            chosen_url = youtube_urls[0]
-            for url in youtube_urls:
-                seen[url] = True
-        if chosen_content is None:
+            if own_urls:
+                written = (content, *next(iter(own_urls.items())))
+            if all_urls:
+                cited = (content, *next(iter(all_urls.items())))
+            for video_id, url in all_urls.items():
+                seen.setdefault(video_id, url)
+        chosen = written or cited
+        if chosen is None:
             return None
+        chosen_content, chosen_id, chosen_url = chosen
         # chosen_content is only set for contents with truthy .parts
         parts = chosen_content.parts
         assert parts is not None
@@ -318,7 +346,7 @@ def inject_youtube_filedata(
                 )
             )
         )
-        skipped = [url for url in seen if url != chosen_url]
+        skipped = [url for video_id, url in seen.items() if video_id != chosen_id]
         if skipped:
             parts.append(
                 genai_types.Part(
