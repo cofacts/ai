@@ -1,13 +1,32 @@
+import { useRef, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 
 import feature1Img from '../-images/feature-1.webp'
 import feature2Img from '../-images/feature-2.webp'
 import feature3Img from '../-images/feature-3.webp'
 import feature4Img from '../-images/feature-4.webp'
+import { SECTION_Y } from './layout'
+import { cn } from '@/lib/utils'
 
 /** The four features on the dark band (rumors-site LandingPage/SectionFeature). */
 export function SectionFeature() {
   const { t } = useLingui()
+  // Phones: which feature the sideways row shows, for the dots under it.
+  const rowRef = useRef<HTMLDivElement>(null)
+  const [current, setCurrent] = useState(0)
+  const cardStep = () => {
+    const first = rowRef.current?.querySelector('li')
+    const second = first?.nextElementSibling
+    return first && second instanceof HTMLElement
+      ? second.offsetLeft - first.offsetLeft
+      : 1
+  }
+  const updateCurrent = () => {
+    const row = rowRef.current
+    if (row) setCurrent(Math.round(row.scrollLeft / cardStep()))
+  }
+  const scrollToFeature = (index: number) =>
+    rowRef.current?.scrollTo({ left: index * cardStep(), behavior: 'smooth' })
   const features = [
     {
       image: feature1Img,
@@ -33,31 +52,67 @@ export function SectionFeature() {
   return (
     <section
       data-surface="dark"
-      className="bg-surface-dark px-[35px] py-[30px] text-text-on-dark min-[960px]:px-[55px] min-[960px]:pt-[87px] min-[960px]:pb-[65px]"
+      className={cn(
+        SECTION_Y,
+        'bg-surface-dark px-[35px] text-text-on-dark min-[960px]:px-[55px]',
+      )}
     >
-      <ul className="mx-auto flex max-w-[1075px] flex-wrap justify-between">
-        {features.map(({ image, title, content }) => (
-          <li
+      {/* On phones the features scroll sideways, one and a bit at a time. Focusable, so the
+          row can be scrolled with the keyboard. */}
+      <div
+        ref={rowRef}
+        onScroll={updateCurrent}
+        role="region"
+        aria-label={t`Cofacts features`}
+        tabIndex={0}
+        className="-mx-[35px] snap-x snap-mandatory scroll-px-[35px] overflow-x-auto [scrollbar-width:none] min-[960px]:mx-0 min-[960px]:overflow-visible [&::-webkit-scrollbar]:hidden"
+      >
+        <ul className="flex w-max gap-spacing-32 px-[35px] min-[960px]:mx-auto min-[960px]:w-auto min-[960px]:max-w-[1075px] min-[960px]:justify-between min-[960px]:gap-0 min-[960px]:px-0">
+          {features.map(({ image, title, content }) => (
+            <li
+              key={image}
+              className="flex w-[260px] shrink-0 snap-start flex-col items-center min-[960px]:w-[calc(25%-25px)] min-[1280px]:w-[calc(25%-40px)]"
+            >
+              <img
+                src={image}
+                alt=""
+                width={160}
+                height={160}
+                loading="lazy"
+                className="mb-spacing-12 w-full max-w-[110px] min-[960px]:mb-[36px] min-[960px]:max-w-[160px]"
+              />
+              <h3 className="mb-spacing-12 text-center text-type-heading-s min-[960px]:mb-spacing-20 min-[960px]:text-type-heading-m">
+                {title}
+              </h3>
+              <p className="text-justify text-type-body-s min-[960px]:text-type-body-l">
+                {content}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {/* Phones only: where the row is, and a way to move it without swiping. */}
+      <div className="mt-spacing-24 flex justify-center min-[960px]:hidden">
+        {features.map(({ image, title }, index) => (
+          <button
             key={image}
-            className="my-[30px] flex w-[calc(50%-20px)] flex-col items-center min-[960px]:my-0 min-[960px]:w-[calc(25%-25px)] min-[1280px]:w-[calc(25%-40px)]"
+            type="button"
+            aria-label={title}
+            aria-current={index === current ? 'true' : undefined}
+            onClick={() => scrollToFeature(index)}
+            className="flex size-[32px] items-center justify-center"
           >
-            <img
-              src={image}
-              alt=""
-              width={160}
-              height={160}
-              loading="lazy"
-              className="mb-spacing-12 w-full max-w-[110px] min-[960px]:mb-[36px] min-[960px]:max-w-[160px]"
+            <span
+              className={cn(
+                'size-[8px] rounded-full',
+                index === current
+                  ? 'bg-surface-accent'
+                  : 'bg-border-on-dark-strong',
+              )}
             />
-            <h3 className="mb-spacing-12 text-center text-type-heading-m font-normal min-[960px]:mb-[23px]">
-              {title}
-            </h3>
-            <p className="text-justify text-type-body-s min-[960px]:text-type-body-l">
-              {content}
-            </p>
-          </li>
+          </button>
         ))}
-      </ul>
+      </div>
     </section>
   )
 }

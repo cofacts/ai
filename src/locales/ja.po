@@ -330,6 +330,10 @@ msgstr "Cofacts 開発者向けページとシステム構成"
 msgid "Cofacts fact-checking chatbot, combating misinformation by yourself!"
 msgstr "Cofacts 検証チャットボット・デマの見分け方を自分の手に！"
 
+#: src/routes/(home)/-components/SectionFeature.tsx
+msgid "Cofacts features"
+msgstr "Cofacts の特長"
+
 #: src/routes/impact/-content.ts
 msgid "Cofacts has categorized misinformation via topics automatically, making different expertise focus on their professional fields. Such as COVID-19, Vaccine related, propaganda, public policy, or fraud, these could be categorized by Artificial Intelligence."
 msgstr "誤情報を「トピック」ごとに自動で分類し、専門の異なる編集者がそれぞれ得意な分野に集中できるようにします。新しく報告された情報が交通法規、政治、COVID-19、無料スタンプ詐欺のどれに関するものかは、AI が見分けます。"
@@ -357,8 +361,8 @@ msgstr "Cofactsは、クラウドソーシングとチャットボットを活�
 
 #: src/routes/(home)/-components/SectionHow.tsx
 msgctxt "landing page"
-msgid "Cofacts is building a community where everyone plays a part in fact-checking."
-msgstr "Cofacts デマ探偵隊は、みんなでお互いのデマ検証チャットボットになることを願っています。"
+msgid "Cofacts is building a community where everyone plays a part in fact-checking. You can make a difference in others' lives through your contributions to the fact-checking repository."
+msgstr "Cofacts デマ探偵隊は、みんなでお互いのデマ検証チャットボットになることを願っています。デマ情報を検証するとき、出てきたリプライをデータベースに入れると、より多くの人のためになれます。"
 
 #: src/routes/(guide)/about.tsx
 msgid "Cofacts is committed to providing a simple solution to help frontline who suffering from misinformation, and news media workers, media literacy educators and journalists focus on their profession."
@@ -2126,11 +2130,6 @@ msgstr "検証済みのデマの一覧を見られます。チャットボット
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "You can help others troubled by fake news by supplementing checking materials, voting good to evaluate responses and showing your support for efforts in tackling misinformation."
 msgstr "検証資料の補足や、「役に立った」の評価、間違いの情報に向き合う取り組みへの応援を通じて、困っている他の人を助けられます。"
-
-#: src/routes/(home)/-components/SectionHow.tsx
-msgctxt "landing page"
-msgid "You can make a difference in others' lives through your contributions to the fact-checking repository."
-msgstr "デマ情報を検証するとき、出てきたリプライをデータベースに入れると、より多くの人のためになれます。"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "You can paste it in the search box and always get relevant materials."

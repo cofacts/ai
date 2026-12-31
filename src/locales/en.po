@@ -329,6 +329,10 @@ msgstr "Cofacts developer entry page and system diagram"
 msgid "Cofacts fact-checking chatbot, combating misinformation by yourself!"
 msgstr "Cofacts fact-checking chatbot, combating misinformation by yourself!"
 
+#: src/routes/(home)/-components/SectionFeature.tsx
+msgid "Cofacts features"
+msgstr "Cofacts features"
+
 #: src/routes/impact/-content.ts
 msgid "Cofacts has categorized misinformation via topics automatically, making different expertise focus on their professional fields. Such as COVID-19, Vaccine related, propaganda, public policy, or fraud, these could be categorized by Artificial Intelligence."
 msgstr "Cofacts has categorized misinformation via topics automatically, making different expertise focus on their professional fields. Such as COVID-19, Vaccine related, propaganda, public policy, or fraud, these could be categorized by Artificial Intelligence."
@@ -356,8 +360,8 @@ msgstr "Cofacts is an information checking platform operated through crowd colla
 
 #: src/routes/(home)/-components/SectionHow.tsx
 msgctxt "landing page"
-msgid "Cofacts is building a community where everyone plays a part in fact-checking."
-msgstr "Cofacts is building a community where everyone plays a part in fact-checking."
+msgid "Cofacts is building a community where everyone plays a part in fact-checking. You can make a difference in others' lives through your contributions to the fact-checking repository."
+msgstr "Cofacts is building a community where everyone plays a part in fact-checking. You can make a difference in others' lives through your contributions to the fact-checking repository."
 
 #: src/routes/(guide)/about.tsx
 msgid "Cofacts is committed to providing a simple solution to help frontline who suffering from misinformation, and news media workers, media literacy educators and journalists focus on their profession."
@@ -2120,11 +2124,6 @@ msgstr "You can access the list of rumours that have already been checked, and t
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "You can help others troubled by fake news by supplementing checking materials, voting good to evaluate responses and showing your support for efforts in tackling misinformation."
 msgstr "You can help others troubled by fake news by supplementing checking materials, voting good to evaluate responses and showing your support for efforts in tackling misinformation."
-
-#: src/routes/(home)/-components/SectionHow.tsx
-msgctxt "landing page"
-msgid "You can make a difference in others' lives through your contributions to the fact-checking repository."
-msgstr "You can make a difference in others' lives through your contributions to the fact-checking repository."
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "You can paste it in the search box and always get relevant materials."

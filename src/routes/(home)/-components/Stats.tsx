@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import styles from '../-home.module.css'
 import statsImg from '../-images/stats.webp'
 import { useInView } from './useInView'
+import { SECTION_Y } from './layout'
 import { cn } from '@/lib/utils'
 
 /**
@@ -35,10 +36,10 @@ export function Stats() {
     'relative w-1/2 p-spacing-20 text-center text-type-body-s font-normal text-text-primary min-[960px]:w-1/4 min-[960px]:px-[27px] min-[960px]:py-0 min-[960px]:text-type-heading-m'
 
   return (
-    <section className="bg-surface-base pt-[50px] pb-[60px] min-[1280px]:pt-[70px] min-[1280px]:pb-[90px]">
+    <section className={cn(SECTION_Y, 'bg-surface-base')}>
       <div className="mb-[35px] flex flex-col items-center min-[960px]:mb-[60px]">
         <div className="mb-spacing-20 text-center text-text-primary min-[960px]:-mb-[100px] min-[960px]:[:lang(en)_&]:max-w-[500px]">
-          <h2 className="mt-spacing-24 mb-spacing-24 text-type-heading-m min-[960px]:mt-[48px] min-[960px]:mb-[45px] min-[960px]:text-type-heading-xl">
+          <h2 className="mb-spacing-8 text-type-heading-m min-[960px]:mb-spacing-12 min-[960px]:text-type-heading-xl">
             {t({
               context: 'landing page',
               message: 'Fact Checker Daily Statistics',

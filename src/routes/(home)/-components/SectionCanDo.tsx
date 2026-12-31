@@ -3,7 +3,9 @@ import { Link } from '@tanstack/react-router'
 import { useLingui } from '@lingui/react/macro'
 
 import lineQrcodeImg from '../-images/line-qrcode.webp'
+import { SECTION_Y } from './layout'
 import { NAV_LINKS } from '@/components/SiteNav'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { textFieldFocusClassName } from '@/components/ui/input'
 import { useLocale } from '@/lib/i18n/useLocale'
 import { MAX_KEYWORD_LENGTH } from '@/lib/search-params'
@@ -14,12 +16,12 @@ import { cn } from '@/lib/utils'
 const KEYWORDS_ZH = ['武漢肺炎', '輕鬆賺錢', '抗癌']
 const KEYWORDS_EN = ['COVID-19', 'Donald Trump', 'China']
 
+// The two cards share the width of the 大家都想知道 list below (SectionArticles).
+const WIDTH = 'mx-auto w-full max-w-[1200px] min-[1280px]:w-[80%]'
 const CARD =
-  'flex w-full max-w-[330px] shrink-0 flex-col items-center rounded-[8px] min-[960px]:w-[calc(50%-30px)] min-[960px]:max-w-[460px] min-[1280px]:max-w-[480px]'
-const CARD_TEXT =
-  'text-type-heading-m font-normal whitespace-pre-line min-[960px]:text-type-heading-l'
-const PILL =
-  'mt-spacing-16 h-[40px] w-[165px] rounded-full border-[3px] border-current text-type-heading-s font-normal min-[960px]:mt-auto min-[960px]:h-auto min-[960px]:w-[230px] min-[960px]:py-spacing-8 min-[960px]:text-type-heading-m'
+  'flex w-full flex-1 flex-col gap-spacing-16 rounded-radius-10 border border-border-on-dark p-spacing-24 min-[960px]:p-spacing-32'
+const CARD_TITLE =
+  'text-type-heading-s text-text-on-dark min-[960px]:text-type-heading-m'
 
 /** 你可以這麼做 (rumors-site LandingPage/SectionCanDo and InputBox). */
 export function SectionCanDo() {
@@ -52,33 +54,36 @@ export function SectionCanDo() {
   return (
     <section
       data-surface="dark"
-      className="bg-surface-dark px-[22px] py-[22px] text-text-on-dark min-[960px]:px-spacing-24 min-[960px]:pt-[45px] min-[960px]:pb-[68px]"
+      className={cn(
+        SECTION_Y,
+        'bg-surface-dark px-spacing-16 text-text-on-dark min-[960px]:px-[30px]',
+      )}
     >
-      <h2 className="mx-auto mb-[19px] max-w-[1050px] text-center text-type-heading-l min-[960px]:mb-[21px] min-[960px]:pl-spacing-20 min-[960px]:text-left min-[960px]:text-type-heading-xl">
+      <h2
+        className={cn(
+          WIDTH,
+          'mb-spacing-16 text-center text-type-heading-m min-[960px]:mb-spacing-24 min-[960px]:text-type-heading-xl',
+        )}
+      >
         {t({ context: 'landing page', message: 'Give it a try:' })}
       </h2>
-      <div className="mx-auto flex max-w-[1050px] flex-col items-center min-[960px]:flex-row min-[960px]:items-stretch min-[960px]:justify-between">
+      <div
+        className={cn(
+          WIDTH,
+          'flex flex-col items-stretch gap-spacing-12 min-[960px]:flex-row min-[960px]:gap-spacing-24',
+        )}
+      >
         {/* A GET form, so it works before hydration. It goes where the nav's search goes,
             with rumors-site's type=messages. */}
-        <form
-          role="search"
-          action={NAV_LINKS.search.href}
-          className={cn(
-            CARD,
-            'bg-surface-accent px-[15px] pt-spacing-12 pb-[18px] text-text-on-accent min-[960px]:px-[22px] min-[960px]:pt-spacing-32 min-[960px]:pb-[40px] min-[1280px]:px-spacing-32',
-          )}
-        >
-          <label
-            htmlFor="landing-search"
-            className={cn(CARD_TEXT, 'self-center min-[960px]:self-start')}
-          >
+        <form role="search" action={NAV_LINKS.search.href} className={CARD}>
+          <label htmlFor="landing-search" className={CARD_TITLE}>
             {t({
               context: 'landing page',
               message: 'Paste a suspicious text message below',
             })}
           </label>
           <input type="hidden" name="type" value="messages" />
-          <div className="relative mt-[10px] w-full rounded-[8px] bg-surface-base p-spacing-8 min-[960px]:p-spacing-12">
+          <div className="relative w-full rounded-radius-5 bg-surface-base p-spacing-8 min-[960px]:p-spacing-12">
             <textarea
               ref={textRef}
               id="landing-search"
@@ -88,14 +93,14 @@ export function SectionCanDo() {
               maxLength={MAX_KEYWORD_LENGTH}
               className={cn(
                 textFieldFocusClassName,
-                'mb-spacing-4 w-full resize-none rounded-radius-5 bg-transparent text-type-heading-s font-normal text-text-primary min-[960px]:text-type-heading-m',
+                'mb-spacing-4 w-full resize-none rounded-radius-5 bg-transparent text-type-body-l text-text-primary',
               )}
             />
             {/* 8px larger on every side, so the scrolling row doesn't cut off a focus ring. */}
             <ul
               ref={rowRef}
               onScroll={updateFade}
-              className="-m-spacing-8 flex scroll-px-spacing-8 scroll-pr-[66px] gap-[6px] overflow-auto p-spacing-8"
+              className="-m-spacing-8 flex scroll-px-spacing-8 scroll-pr-[66px] gap-spacing-8 overflow-auto p-spacing-8"
             >
               {keywords.map((keyword) => (
                 <li key={keyword}>
@@ -109,7 +114,10 @@ export function SectionCanDo() {
                         inline: 'nearest',
                       })
                     }
-                    className="rounded-full border-2 border-border-subtle px-[18px] pt-[2px] pb-spacing-4 text-type-heading-s font-normal whitespace-nowrap text-text-secondary min-[960px]:text-type-heading-m"
+                    className={buttonVariants({
+                      variant: 'outline',
+                      size: 'sm',
+                    })}
                   >
                     {keyword}
                   </button>
@@ -119,51 +127,45 @@ export function SectionCanDo() {
             {hasMore && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute right-0 bottom-spacing-8 h-[50px] w-[66px] bg-linear-to-l from-surface-base from-27% to-transparent min-[960px]:bottom-spacing-12"
+                className="pointer-events-none absolute right-0 bottom-spacing-8 h-[44px] w-[66px] bg-linear-to-l from-surface-base from-27% to-transparent min-[960px]:bottom-spacing-12"
               />
             )}
           </div>
-          <button type="submit" className={PILL}>
+          <Button type="submit" size="lg" className="mt-auto w-full">
             {t({ context: 'landing page', message: 'Search' })}
-          </button>
+          </Button>
         </form>
-        <p
-          className={cn(
-            CARD_TEXT,
-            'my-spacing-12 self-center min-[960px]:my-0',
-          )}
-        >
+        <p className="self-center text-type-heading-s">
           {t({ context: 'landing page', message: 'or' })}
         </p>
-        <div
-          className={cn(
-            CARD,
-            'bg-surface-line px-[15px] pt-[17px] pb-[18px] text-text-on-line min-[960px]:px-[26px] min-[960px]:pt-spacing-24 min-[960px]:pb-[40px] min-[1280px]:px-[38px]',
-          )}
-        >
-          <div className="flex w-full items-center justify-between">
+        <div className={CARD}>
+          <div className="flex items-center gap-spacing-16 min-[960px]:gap-spacing-24">
+            {/* The QR code carries the LINE logo; white behind it so it scans on the dark card. */}
             <img
               src={lineQrcodeImg}
               alt={t`LINE QR code of Cofacts`}
               width={172}
               height={172}
               loading="lazy"
-              className="mr-[10px] w-[124px] min-[960px]:w-[172px]"
+              className="w-[112px] shrink-0 rounded-radius-5 bg-surface-base p-spacing-4 min-[960px]:w-[148px]"
             />
-            <h3 className={CARD_TEXT}>
+            <h3 className={cn(CARD_TITLE, 'min-[960px]:whitespace-pre-line')}>
               {t({
                 context: 'landing page',
                 message: 'Send hoax message to Cofacts via the LINE app',
               })}
             </h3>
           </div>
-          <p className="my-spacing-16 text-type-body-s min-[960px]:my-spacing-32 min-[960px]:px-[14px] min-[960px]:text-type-body-l">
+          <p className="text-type-body-s text-text-on-dark">
             {t`Search by ID “@cofacts” or scan the QR Code above to follow Cofacts LINE account. Forward suspicious text to it, the chatbot will help you check the credibility of the text!`}
           </p>
           <Link
             to="/tutorial"
             search={{ tab: 'check-rumors' }}
-            className={cn(PILL, 'flex items-center justify-center')}
+            className={cn(
+              buttonVariants({ variant: 'on-dark', size: 'lg' }),
+              'mt-auto w-full',
+            )}
           >
             {t`Tutorial`}
           </Link>

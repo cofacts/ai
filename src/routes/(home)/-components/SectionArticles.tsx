@@ -4,9 +4,11 @@ import { useLingui } from '@lingui/react/macro'
 
 import leftImg from '../-images/article-left.webp'
 import rightImg from '../-images/article-right.webp'
+import { SECTION_Y } from './layout'
 import type { LandingArticles } from '../-articles.functions'
 import { DisputedMessage } from '@/components/DisputedMessage'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 /**
  * 大家都想知道 (rumors-site LandingPage/SectionArticles): the newest messages reported three times
@@ -28,11 +30,16 @@ export function SectionArticles({
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   return (
-    <section className="overflow-hidden bg-surface-base min-[960px]:bg-surface-accent-subtle min-[960px]:px-[30px] min-[960px]:py-[60px]">
+    <section
+      className={cn(
+        SECTION_Y,
+        'overflow-hidden bg-surface-base min-[960px]:bg-surface-accent-subtle min-[960px]:px-[30px]',
+      )}
+    >
       <h2
         ref={headingRef}
         tabIndex={-1}
-        className="mx-auto mt-spacing-16 mb-spacing-4 text-center text-type-heading-m text-text-primary min-[960px]:mb-[26px] min-[960px]:w-[80%] min-[960px]:max-w-[1200px] min-[960px]:text-left min-[960px]:text-type-heading-xl min-[960px]:max-[1280px]:w-full min-[960px]:max-[1280px]:pl-[40px]"
+        className="mx-auto mb-spacing-24 text-center text-type-heading-m text-text-primary min-[960px]:text-type-heading-xl"
       >
         {t({ context: 'landing page', message: 'Everyone wants to know...' })}
       </h2>
@@ -91,7 +98,7 @@ export function SectionArticles({
           width={372}
           height={430}
           loading="lazy"
-          className="pointer-events-none absolute -bottom-[75px] -left-[55px] w-[295px] max-[959px]:hidden min-[1280px]:-bottom-[100px] min-[1280px]:-left-[180px] min-[1280px]:w-auto"
+          className="pointer-events-none absolute -bottom-[52px] -left-[38px] w-[206px] max-[959px]:hidden min-[1280px]:-bottom-[70px] min-[1280px]:-left-[126px] min-[1280px]:w-[260px]"
         />
         <img
           src={rightImg}
@@ -99,7 +106,7 @@ export function SectionArticles({
           width={322}
           height={268}
           loading="lazy"
-          className="pointer-events-none absolute -top-[140px] -right-[30px] w-[255px] max-[959px]:hidden min-[1280px]:-top-[120px] min-[1280px]:-right-[160px] min-[1280px]:w-auto"
+          className="pointer-events-none absolute -top-[98px] -right-[21px] w-[178px] max-[959px]:hidden min-[1280px]:-top-[84px] min-[1280px]:-right-[112px] min-[1280px]:w-[225px]"
         />
       </div>
     </section>
