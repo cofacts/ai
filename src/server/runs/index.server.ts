@@ -4,6 +4,7 @@
  */
 import { createMiddleware } from '@tanstack/react-start'
 import { RunBusUnavailable, getRunBus } from './runBus.server'
+import { runSseFetch } from './runSseFetch.server'
 import type { AdkAccess } from './adk.server'
 import type { RunBus } from './runBus.server'
 import { ADK_APP_NAME, adkClient } from '@/lib/adkClient'
@@ -14,7 +15,7 @@ const ADK_BASE_URL = process.env.ADK_URL || 'http://localhost:8000'
 
 const adkAccess = (): AdkAccess => ({
   runSse: ({ userId, sessionId, newMessage, token, signal }) =>
-    fetch(`${ADK_BASE_URL}/run_sse`, {
+    runSseFetch(`${ADK_BASE_URL}/run_sse`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
