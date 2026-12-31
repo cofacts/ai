@@ -389,8 +389,28 @@ ai_investigator = LlmAgent(
 )
 
 
-# AI Open Data - looks up Taiwanese public records. See open_data.py for how a
-# query is checked and how its answer reaches the verifier.
+def handle_writer_tool_error(
+    tool: BaseTool,
+    args: dict,
+    tool_context: Any,
+    error: Exception,
+) -> Optional[dict]:
+    """on_tool_error_callback for ai_writer and ai_open_data.
+
+    Catches any exception thrown by a tool so the turn does not crash.
+    Returns a structured error dict the model can read and react to.
+    """
+    return {
+        "error": type(error).__name__,
+        "message": (
+            f"[SYSTEM] Tool '{tool.name}' failed with {type(error).__name__}: {error}. "
+            "Please note this failure and continue with available information."
+        ),
+    }
+
+
+# AI Open Data - looks up Taiwanese public records. See open_data.py for what it may
+# request and how an answer reaches the verifier.
 ai_open_data = LlmAgent(
     name=AI_OPEN_DATA_NAME,
     model=Claude(model="claude-haiku-5-5", max_tokens=16000),
@@ -402,6 +422,7 @@ ai_open_data = LlmAgent(
     # Caching, and tool results without \uXXXX escapes, as for the writer.
     before_model_callback=prepare_writer_request,
     before_tool_callback=limit_tool_calls,
+    on_tool_error_callback=handle_writer_tool_error,
     after_model_callback=build_open_data_response,
     instruction=f"""
     You look up facts in 歐噴資料庫 (OpenFun), a collection of Taiwanese public datasets, for
@@ -440,7 +461,8 @@ _VERIFIER_OPEN_DATA_INSTRUCTION = (
     f"""
     ## Open-data query records
     A cited `{AI_OPEN_DATA_NAME}` block ends with `[OPEN DATA RECORD n]` parts: each is a query the
-    system ran on a public database, with the data exactly as it came back. Judge claims about that
+    system ran on a public database, with the data as it came back. DATA that is cut or left out
+    does not show that something is missing. Judge claims about that
     data from these records, not from the report above them, which a model wrote. A record supports a
     claim only if its DATA contains the value and its QUERY's conditions match what the claim is
     about. Name the record and the page the report links for it as the source, and quote the value
@@ -920,26 +942,6 @@ async def _normalized_response(
             return None
 
     return None
-
-
-def handle_writer_tool_error(
-    tool: BaseTool,
-    args: dict,
-    tool_context: Any,
-    error: Exception,
-) -> Optional[dict]:
-    """on_tool_error_callback for ai_writer.
-
-    Catches any exception thrown by a tool so the writer turn does not crash.
-    Returns a structured error dict the writer can read and react to.
-    """
-    return {
-        "error": type(error).__name__,
-        "message": (
-            f"[SYSTEM] Tool '{tool.name}' failed with {type(error).__name__}: {error}. "
-            "Please note this failure and continue with available information."
-        ),
-    }
 
 
 # Main AI Writer - Orchestrator agent

@@ -74,6 +74,9 @@ async def test_long_answer_is_read_in_parts(openfun, monkeypatch):
     )
     rest = await fetch_openfun(RECORDS, start=10)
     assert (rest["data"], rest["cut"]) == ('發國際"}', "characters 10 to 15 of 15")
+    for start in (15, -5):
+        result = await fetch_openfun(RECORDS, start=start)
+        assert "15 characters" in result["error"]
 
 
 @pytest.mark.parametrize(
@@ -112,6 +115,7 @@ async def test_unreachable_server_is_an_error(monkeypatch):
         ("http://data.openfun.tw/llms.txt", ""),
         ("https://data.openfun.tw:8443/llms.txt", ""),
         ("/api/show/22099131", ""),
+        ("https://data.openfun.tw/llms.txt", "{}"),
         # The account and sign-in pages.
         ("https://data.openfun.tw/user", ""),
         ("https://data.openfun.tw/datasets/../User/tokens", ""),
@@ -192,6 +196,8 @@ GUIDE = f"""\
         ("https://data.openfun.tw/datasets/tw.gov.moj~ref~law", True),
         ("https://data.openfun.tw/datasets/tw.gov.moj~ref", False),
         ("http://pcc-api.openfun.app/api/tender?unit_id=1", False),
+        # Where the answer was cut.
+        ("https://ppg.ly.gov.tw/ppg/bills/2", False),
         (f"{JUDGMENT}TPDM%2C105%2C%E7%B0%A1%2C1581%2C20160629%2C1", True),
         # Not a judgment in the data.
         (f"{JUDGMENT}TPDM%2C105%2C%E7%B0%A1%2C1581%2C20160629%2C2", False),
@@ -223,4 +229,5 @@ def test_a_page_is_in_an_answer_or_as_a_document_says(url, known):
         "人類可在 https://data.openfun.tw/datasets/tw.gov.moj~ref~law 看到同份內容。",
     ]
     data = [open_data._dump(answer) for answer in answers]
+    data.append('[{"url":"https://ppg.ly.gov.tw/ppg/bills/2')
     assert open_data._is_known(url, documents, data) is known

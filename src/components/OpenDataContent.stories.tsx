@@ -26,7 +26,7 @@ const meta = {
         },
       ],
       query_records:
-        '[OPEN DATA RECORD 1]\nQUERY: aggregate tw.gov.cec~txn~candidates-votes\nRETRIEVED: 2026-12-23\nDATA: {"groups":[{"key":"候選人甲","sum":1200},{"key":"候選人乙","sum":900}]}',
+        '[OPEN DATA RECORD 1]\nQUERY: https://data.openfun.tw/api/v1/datasets/tw.gov.cec~txn~candidates-votes/agg?group_by=候選人&field=得票數\nRETRIEVED: 2026-12-23\nDATA: {"groups":[{"key":"候選人甲","sum":1200},{"key":"候選人乙","sum":900}]}',
     },
   },
   decorators: [

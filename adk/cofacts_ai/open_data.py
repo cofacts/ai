@@ -107,11 +107,13 @@ async def fetch_openfun(
     """
     try:
         address = httpx.URL(url)
-        body = json.loads(json_body) if json_body else None
+        body = json.loads(json_body or "null")
     except (httpx.InvalidURL, json.JSONDecodeError) as e:
         return {"error": f"Not requested: {e}"}
     if not _may_request(address, is_post=body is not None):
-        return {"error": f"Not requested: `{url}` is not an address of OpenFun's data."}
+        return {
+            "error": f"Not requested: this tool may not {'POST to' if body is not None else 'read'} `{url}`."
+        }
     token = os.environ.get("OPENFUN_TOKEN", "").strip()
     try:
         # Redirects are not followed, so the host we checked is the one we call.
@@ -142,7 +144,9 @@ async def fetch_openfun(
     except json.JSONDecodeError:
         kind, answer = "text", text
     # `query` is for `build_open_data_response`.
-    result = {"query": url + (f" {_dump(body)}" if json_body else "")}
+    result = {"query": url + (f" {_dump(body)}" if body is not None else "")}
+    if start and not 0 < start < len(text):
+        return {"error": f"The answer has {len(text)} characters, so none at {start}."}
     part = text[start : start + _MAX_ANSWER_CHARS]
     if len(part) == len(text):
         return {**result, kind: answer}
@@ -176,8 +180,12 @@ def _is_known(url: str, documents: list[str], data: list[str]) -> bool:
     document gives, filled in with values of one answer. `data` is JSON text."""
     if not url.startswith("https://"):
         return False
-    written = re.compile(re.escape(url) + r"(?!\.?[-\w/?#&=%~+:@{])")
-    if any(written.search(answer) for answer in documents + data):
+    # In data something follows an address, unless the answer was cut in the middle of it.
+    written = re.compile(re.escape(url) + r"(?!\.?[-\w/?#&=%~+:@{])[\s\S]")
+    if any(
+        written.search(answer)
+        for answer in [*(f"{text}\n" for text in documents), *data]
+    ):
         return True
     for address in _ADDRESS_RE.findall("\n".join(documents)):
         if "{" not in address:
@@ -239,9 +247,9 @@ def build_open_data_response(
     the pages the report links, without those that OpenFun's answers do not bear out.
     `query_records` is each query with the data it returned, taken from the tool results
     in the session, for the verifier to check the report against. A record header in the
-    report is removed, since only the records below may have it.
+    report is reworded, since only the records below may have it.
 
-    A report without a single successful query says so, because the model may
+    A report without any data, not even from a search, says so, because the model may
     then be speaking from its training data.
     """
     if llm_response.error_code:
@@ -271,7 +279,7 @@ def build_open_data_response(
         for answer in queries
     ]
     content, titles = _keep_links(content, lambda url: _is_known(url, documents, data))
-    content = re.sub(r"\[\s*OPEN DATA RECORD", "[", content, flags=re.IGNORECASE)
+    content = re.sub(r"OPEN\s+DATA\s+RECORD", "record", content, flags=re.IGNORECASE)
 
     now = datetime.now(_TAIPEI).strftime("%Y-%m-%d")
     records = []

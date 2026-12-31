@@ -20,7 +20,7 @@ through REST: Legislative Yuan records, procurement, candidates and judgments.
 OpenFun through its new MCP server. This record explains why
 [cofacts/ai#261](https://github.com/cofacts/ai/pull/261) does neither.
 
-Scope: a new ADK agent (`ai_open_data`) and its tools, what the verifier receives from it, a view
+Scope: a new ADK agent (`ai_open_data`) and its tool, what the verifier receives from it, a view
 in the chat drawer, and one more secret (`OPENFUN_TOKEN`) in deployment. Without the secret the
 agent is not mounted.
 
@@ -171,6 +171,8 @@ input token than Gemini 3 Flash.
   still answered with the whole table, without a warning, when a condition compared a text field
   exactly or an aggregation had a range. The four tools noted these. Procurement matches every tender
   when a company name is quoted, which its guide does not say.
+- Bad, because the warning on a report without data only covers a lookup that got no data at all; a
+  search that found datasets counts as data.
 - Bad, because many sources can only link to the dataset's page, not to the exact record.
 - Bad, because cross-checking a record against other sources can still take minutes.
 - Bad, because `OPENFUN_TOKEN` is set in two places: a GitHub secret for Cloud Run, and the
@@ -181,7 +183,7 @@ input token than Gemini 3 Flash.
 - `test_open_data.py` checks the requests we send against canned OpenFun answers, and that an
   address outside the allowed domains gets no request.
 - `test_open_data_round_trip.py` runs writer → `open_data` → verifier with scripted models: only
-  the verifier receives the records, and the pages in `sources` come only from tool results.
+  the verifier receives the records, and the pages in `sources` are in the tool results or follow from them.
 - The preview trials are in
   [this comment on #261](https://github.com/cofacts/ai/pull/261#issuecomment-7962007882).
 

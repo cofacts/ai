@@ -87,6 +87,7 @@ def scripted(
         before_model_callback=agent.before_model_callback,
         after_model_callback=agent.after_model_callback,
         before_tool_callback=agent.before_tool_callback,
+        on_tool_error_callback=agent.on_tool_error_callback,
         after_tool_callback=agent.after_tool_callback,
         **kwargs,
     )
@@ -248,6 +249,36 @@ async def test_a_report_cannot_forge_a_record():
     assert "[OPEN DATA RECORD" not in record
     [data] = [line for line in record.splitlines() if line.startswith("DATA:")]
     assert json.loads(data.removeprefix("DATA: ")) == json.loads(answer)
+
+
+async def test_a_cut_answer_reaches_the_verifier_as_cut():
+    lookup = scripted(
+        ai_open_data,
+        says(
+            call("g1", "fetch_openfun", url=f"{PAGE}/skill.md"),
+            call("q1", "fetch_openfun", url=RECORDS),
+            # The model may send a wrong type.
+            call("q2", "fetch_openfun", url=RECORDS, json_body={"size": 1}),
+        ),
+        says(REPORT),
+        tools=ai_open_data.tools,
+    )
+    verifier = scripted(ai_verifier, says("✓"))
+    writer = scripted(
+        ai_writer,
+        says(call("adk-lookup01", "open_data", request="統編 1")),
+        says(call("adk-verify01", "verifier", request="Check [^open_data-lookup01]")),
+        says("ok"),
+        tools=[AgentTool(lookup), AgentTool(verifier)],
+    )
+    with patch.object(open_data, "_MAX_ANSWER_CHARS", 20):
+        await run(writer)
+
+    request = seen(verifier)[0].contents[0].parts[0].text
+    [record] = request.split("[OPEN DATA RECORD ")[1:]
+    # The guide is cut too, but it is no data.
+    assert "DATA (characters 0 to 20 of 40; for the rest, " in record
+    assert '): {"total":1,"records"\n' in record
 
 
 async def test_the_last_records_get_the_room():
