@@ -24,7 +24,11 @@ from google.adk.agents.callback_context import CallbackContext
 from google.adk.models.llm_response import LlmResponse
 from google.genai import types as genai_types
 
-from cofacts_ai.agent import append_verifier_sources
+from cofacts_ai.agent import (
+    _RECITATION_RETRY_TEXT,
+    _TRUNCATED_REPORT_TEXT,
+    append_verifier_sources,
+)
 from cofacts_ai.resolved_pages import RESOLVED_META_STATE_KEY
 
 
@@ -184,3 +188,27 @@ class TestAppendVerifierSources:
 
         payload = json.loads(text)
         assert payload["content"] == "✓ Supported: ..."
+
+    async def test_a_report_blocked_midway_is_not_passed_on(self):
+        response = make_response("**Claim 1** ✓ Supp")
+        response.finish_reason = genai_types.FinishReason.RECITATION
+        result = await append_verifier_sources(make_context(), response)
+        assert result and result.content and result.content.parts
+        assert result.content.parts[0].text == _RECITATION_RETRY_TEXT
+
+    async def test_a_fully_blocked_report_says_why(self):
+        response = LlmResponse(error_code="RECITATION")
+        result = await append_verifier_sources(make_context(), response)
+        assert result and result.content and result.content.parts
+        assert result.content.parts[0].text == _RECITATION_RETRY_TEXT
+
+    async def test_a_report_cut_off_at_the_output_limit_says_so(self):
+        import json
+
+        response = make_response("**Claim 1** ✓ Supported")
+        response.finish_reason = genai_types.FinishReason.MAX_TOKENS
+        result = await append_verifier_sources(make_context(), response)
+        assert result and result.content and result.content.parts
+        content = json.loads(result.content.parts[0].text or "")["content"]
+        assert content.startswith("**Claim 1** ✓ Supported")
+        assert content.endswith(_TRUNCATED_REPORT_TEXT)
