@@ -49,7 +49,9 @@ export function AgentMessage({
                 key={i}
                 className="prose prose-sm max-w-none prose-p:my-spacing-8"
               >
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                <ReactMarkdown
+                  remarkPlugins={[[remarkGfm, { singleTilde: false }]]}
+                >
                   {part.text}
                 </ReactMarkdown>
               </div>

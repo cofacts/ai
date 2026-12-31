@@ -146,6 +146,10 @@ msgstr "検証が終わったら、推奨フォーマットに沿って読みや
 msgid "AI automatic categorisation"
 msgstr "AI 自動分類"
 
+#: src/components/RightDrawer.tsx
+msgid "AI public data researcher"
+msgstr "AI 公共データ調査員"
+
 #: src/routes/impact/-content.ts
 msgid "AI tagging"
 msgstr "AI タグ付け"
@@ -541,6 +545,11 @@ msgstr "期間を指定"
 #: src/routes/impact/-content.ts
 msgid "Data"
 msgstr "データ"
+
+#. placeholder {0}: report.sources.length
+#: src/components/RightDrawer.tsx
+msgid "Data sources ({0})"
+msgstr "データの出典（{0}）"
 
 #: src/routes/impact/-components/SectionSponsor.tsx
 msgid "Dcard"
@@ -1087,6 +1096,14 @@ msgctxt "landing page"
 msgid "Look mom, it's me!"
 msgstr "お母さん！私はここだよ！"
 
+#: src/components/RightDrawer.tsx
+msgid "Looking up public data…"
+msgstr "公共データを検索しています…"
+
+#: src/components/RightDrawer.tsx
+msgid "Lookup result"
+msgstr "調査結果"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Marked as"
 msgstr "このように認定されます"
@@ -1401,6 +1418,10 @@ msgstr "調査報道の記者や研究者が分析に使えるオープンデー
 #: src/routes/impact/-content.ts
 msgid "Provides teaching resources of development, focuses on open source sharing, assists in the development of chatbots, interacts with international communities and helps with technical support."
 msgstr "開発の教材を提供し、オープンソースで共有し、チャットボットの開発を支援しながら、海外と交流し技術面でも協力します。"
+
+#: src/components/RightDrawer.tsx
+msgid "Queries and raw data"
+msgstr "検索条件と元データ"
 
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Quick setup"
@@ -2090,6 +2111,10 @@ msgstr "Cofactsのコアバリューは？"
 msgctxt "Tutorial"
 msgid "What is Cofacts?"
 msgstr "Cofactsとは？"
+
+#: src/components/RightDrawer.tsx
+msgid "What to look up"
+msgstr "調べる内容"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "When receiving a suspicious message on your PC, search on the Cofacts website."
