@@ -693,6 +693,7 @@ msgstr "Fact-checking ecosystem"
 msgid "Failed to load."
 msgstr "Failed to load."
 
+#: src/components/FeedbackButtons.tsx
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to send. Please try again later."
 msgstr "Failed to send. Please try again later."

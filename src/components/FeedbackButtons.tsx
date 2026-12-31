@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useLingui } from '@lingui/react/macro'
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
 import { FeedbackPopoverContent } from './FeedbackPopoverContent'
+import type { FeedbackScore } from '@/server/feedbackScores.functions'
 import { useAuth } from '@/lib/auth'
 import {
   getFeedbackForTrace,
@@ -14,43 +16,74 @@ interface FeedbackButtonsProps {
 }
 
 export function FeedbackButtons({ traceId }: FeedbackButtonsProps) {
+  const { t } = useLingui()
   const { user } = useAuth()
-  const [feedbackGiven, setFeedbackGiven] = useState<1 | -1 | null>(null)
+  const queryClient = useQueryClient()
   const [isPopoverOpen, setIsPopoverOpen] = useState(false)
+  // The vote the popover asks about. Kept apart from the vote itself, so that a
+  // vote that fails to send doesn't change the form under the user.
+  const [formVote, setFormVote] = useState<1 | -1>(1)
 
-  const { data: persistedFeedback } = useQuery({
-    queryKey: ['feedback', traceId, user?.id ?? null],
+  const queryKey = ['feedback', traceId, user?.id ?? null]
+  const { data: feedback } = useQuery({
+    queryKey,
     queryFn: () => getFeedbackForTrace({ data: traceId }),
     enabled: !!user,
     staleTime: Infinity,
   })
+  const feedbackGiven = feedback?.value ?? null
 
-  useEffect(() => {
-    if (persistedFeedback) setFeedbackGiven(persistedFeedback.value)
-  }, [persistedFeedback])
+  // What the server has, to go back to when sending fails: a vote and its
+  // comment can both be on their way.
+  const saved = useRef<FeedbackScore | undefined>(undefined)
+  const sending = useRef(0)
 
   const submitFeedback = useMutation({
+    // One at a time, so that the last one sent is the one that stays.
+    scope: { id: `feedback-${traceId}` },
     mutationFn: (input: { value: 1 | -1 | 0; comment?: string }) =>
       submitFeedbackForTrace({ data: { traceId, ...input } }),
+    onMutate: async ({ value, comment }) => {
+      const isFirst = sending.current++ === 0
+      // A slow answer must not overwrite the vote.
+      await queryClient.cancelQueries({ queryKey, exact: true })
+      const before = queryClient.getQueryData<FeedbackScore>(queryKey)
+      if (isFirst) saved.current = before
+      const next: FeedbackScore = {
+        value: value === 0 ? null : value,
+        comment: comment ?? before?.comment ?? null,
+      }
+      queryClient.setQueryData(queryKey, next)
+      return next
+    },
+    onSuccess: (_data, _input, next) => {
+      saved.current = next
+    },
+    onError: () => {
+      // Whatever is sent after this one decides what is shown.
+      if (sending.current > 1) return
+      if (saved.current) queryClient.setQueryData(queryKey, saved.current)
+      else void queryClient.resetQueries({ queryKey, exact: true })
+    },
+    onSettled: () => {
+      sending.current--
+    },
   })
 
   const handleFeedback = (value: 1 | -1) => {
-    const next = feedbackGiven === value ? null : value
-    setFeedbackGiven(next)
-
-    if (next === null) {
+    if (feedbackGiven === value) {
       setIsPopoverOpen(false)
       submitFeedback.mutate({ value: 0, comment: '' })
     } else {
+      setFormVote(value)
       setIsPopoverOpen(true)
-      submitFeedback.mutate({ value: next })
+      submitFeedback.mutate({ value })
     }
   }
 
   const handleCommentSubmit = (comment: string) => {
     setIsPopoverOpen(false)
-    if (feedbackGiven === null) return
-    submitFeedback.mutate({ value: feedbackGiven, comment })
+    submitFeedback.mutate({ value: formVote, comment })
   }
 
   return (
@@ -99,11 +132,16 @@ export function FeedbackButtons({ traceId }: FeedbackButtonsProps) {
         </div>
         <PopoverContent align="start">
           <FeedbackPopoverContent
-            isPositive={feedbackGiven === 1}
+            isPositive={formVote === 1}
             onSubmit={handleCommentSubmit}
           />
         </PopoverContent>
       </Popover>
+      {submitFeedback.isError && (
+        <p role="alert" className="text-type-caption text-status-incorrect">
+          {t`Failed to send. Please try again later.`}
+        </p>
+      )}
     </div>
   )
 }

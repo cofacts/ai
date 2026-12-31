@@ -699,6 +699,7 @@ msgstr "事實查核生態系"
 msgid "Failed to load."
 msgstr "載入失敗。"
 
+#: src/components/FeedbackButtons.tsx
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to send. Please try again later."
 msgstr "送出失敗，請稍後再試。"

@@ -697,6 +697,7 @@ msgstr "ファクトチェックのエコシステム"
 msgid "Failed to load."
 msgstr "読み込めませんでした。"
 
+#: src/components/FeedbackButtons.tsx
 #: src/components/ReplyFeedback.tsx
 msgid "Failed to send. Please try again later."
 msgstr "送信できませんでした。しばらくしてからもう一度お試しください。"
