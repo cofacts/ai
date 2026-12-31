@@ -1,48 +1,37 @@
 """
-歐噴資料庫 (OpenFun, data.openfun.tw) tools for ai_open_data.
+歐噴資料庫 (OpenFun, data.openfun.tw) for ai_open_data.
 
 OpenFun puts a few thousand Taiwanese public datasets -- company registrations,
 election results, Legislative Yuan records, government procurement, court
-judgments, laws, official statistics -- behind one REST API, plus a handful of
-APIs on hosts of their own. ai_open_data queries them so that their bulky answers
-(a dataset's guide alone can be 25K characters) stay out of the writer's context.
+judgments, laws, official statistics -- behind REST APIs. ai_open_data queries them
+so that their bulky answers stay out of the writer's context.
 
-How to use OpenFun is OpenFun's to say, and it does so in documents written for LLMs:
-an introduction (llms.txt) and a guide per dataset. The agent reads those. **Nothing
-they say is repeated here, in a tool's description or in the agent's prompt**, such as a
-dataset's name, fields, search syntax or page addresses, or we would break when they
-change it. Nor do we add search tips of our own: a rule that is right for one dataset
-("quote the search term") returned the wrong records on another.
+How to use OpenFun is OpenFun's to say, and it does so in documents written for coding
+agents: an introduction (llms.txt) and a guide per dataset. Those agents only need curl,
+so ours gets one tool, which requests an address and returns what is there, a part at a
+time if it is long. **Nothing the documents say is repeated here, in the tool's
+description or in the agent's prompt**, such as a dataset's name, fields, search syntax
+or page addresses, or we would break when they change it. Nor do we add search tips of
+our own: a rule that is right for one dataset ("quote the search term") returned the
+wrong records on another.
 
-OpenFun also has an MCP server with much the same tools. We do not use it,
-because its answers would need the same handling:
+Two things are left for code, because a model must not be trusted with them:
 
-- **A query that is wrong must not look right.** Most mistakes come back as an error,
-  but OpenFun ignores some conditions and answers as if they were not there, e.g. with
-  the whole table. A fact-checker would read that total as a finding. We do not list
-  which conditions those are. We compare OpenFun's answers: a query, and each of its
-  conditions on a field, with the whole dataset, and an aggregation with a lookup.
-- **What was queried must reach the verifier and the reader without the model
-  retyping it.** ``build_open_data_response`` assembles ``sources`` and
-  ``query_records`` from the tool results in the session.
-
-The model chooses the address ``call_dataset_api`` calls, and what it reads
-includes messages anyone can submit. The token therefore only goes to OpenFun's
-own API hosts; see ``_is_api_host``.
+- **The token.** The model chooses the address, and what it reads includes messages
+  anyone can submit. The token only goes to OpenFun; see ``_may_request``.
+- **What was queried.** ``build_open_data_response`` passes each query and its answer
+  to the verifier, and keeps only the links that OpenFun's answers bear out.
 
 ``OPENFUN_TOKEN`` turns the agent on; see ``open_data_enabled``.
 """
 
-import asyncio
-import functools
 import json
 import logging
 import os
 import re
-import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Optional
-from urllib.parse import quote, unquote
+from urllib.parse import unquote
 
 import httpx
 from google.adk.agents.callback_context import CallbackContext
@@ -52,32 +41,22 @@ from google.genai import types as genai_types
 
 logger = logging.getLogger(__name__)
 
-_API = "https://data.openfun.tw/api/v1"
-_DATASET_PAGE = "https://data.openfun.tw/datasets/"
-_INTRODUCTION = "https://data.openfun.tw/llms.txt"
+INTRODUCTION_URL = "https://data.openfun.tw/llms.txt"
 
-# Where OpenFun serves the `~api~` datasets: the Legislative Yuan and local councils
-# under govapi.tw, everything else under openfun.app. data.openfun.tw is left out:
-# only our own code builds its URLs, so the model cannot reach the sign-in and
-# token endpoints there.
+# The website, with the documents, the search and most datasets, and the APIs that some
+# datasets have of their own.
+_WEBSITE_SUFFIX = ".openfun.tw"
 _API_HOST_SUFFIXES = (".openfun.app", ".govapi.tw")
-_CALL_TIMEOUT_SECONDS = 60
+_TIMEOUT_SECONDS = 60
 
-# Characters, not tokens. A result is what one tool call may add to
-# ai_open_data's context; OpenFun's own guides advise 20KB per answer. A guide is
-# allowed more because it is read once and useless when cut.
-_MAX_RESULT_CHARS = 20_000
-_MAX_GUIDE_CHARS = 40_000
+# Characters, not tokens. What one call may add to ai_open_data's context; the longest
+# guides are about 25K.
+_MAX_ANSWER_CHARS = 30_000
 # All query records of one ai_open_data call, i.e. what citing it adds to the
 # verifier's request.
 _MAX_RECORDS_CHARS = 60_000
 # A lookup takes about five calls (introduction, search, guide, one or two queries).
 _MAX_TOOL_CALLS = 20
-# Datasets a search describes; the titles of the others are listed.
-_MAX_DATASETS = 10
-# Groups counted one lookup each, when OpenFun's aggregation cannot do it.
-_MAX_COUNTED_GROUPS = 40
-_PARALLEL_COUNTS = 5
 
 _TAIPEI = timezone(timedelta(hours=8))
 
@@ -88,602 +67,90 @@ def open_data_enabled() -> bool:
     return bool(os.environ.get("OPENFUN_TOKEN", "").strip())
 
 
-class OpenDataError(Exception):
-    """A query that must not be read as an answer. The message is for the model."""
+# ── The tool ─────────────────────────────────────────────────────────────────
 
 
-# ── Transport ────────────────────────────────────────────────────────────────
-
-
-def _is_api_host(url: httpx.URL) -> bool:
+def _may_request(url: httpx.URL, is_post: bool) -> bool:
+    """Whether `url` may get our token. The website also has account and sign-in pages,
+    which are not for the model."""
+    if url.scheme != "https" or url.port is not None:
+        return False
+    if url.host.endswith(_API_HOST_SUFFIXES):
+        return True
     return (
-        url.scheme == "https"
-        and url.port is None
-        and url.host.endswith(_API_HOST_SUFFIXES)
+        url.host.endswith(_WEBSITE_SUFFIX)
+        and not is_post
+        and not {"auth", "user"} & set(url.path.lower().split("/"))
     )
-
-
-async def _fetch(url: str | httpx.URL, json_body: Any = None) -> str:
-    """GETs, or POSTs `json_body`, with our token: `url` must be OpenFun's."""
-    token = os.environ.get("OPENFUN_TOKEN", "").strip()
-    try:
-        # Redirects are not followed, so the host we checked is the one we call.
-        async with httpx.AsyncClient(
-            timeout=_CALL_TIMEOUT_SECONDS, follow_redirects=False
-        ) as client:
-            response = await client.request(
-                "GET" if json_body is None else "POST",
-                url,
-                json=json_body,
-                headers={"Authorization": f"Bearer {token}"},
-            )
-    except httpx.HTTPError as e:
-        logger.exception("OpenFun request failed: %s", url)
-        raise OpenDataError(
-            f"Could not reach OpenFun ({type(e).__name__}). This says nothing "
-            "about the data. Retry once, then report that the lookup failed."
-        ) from e
-    if not response.is_success:
-        raise OpenDataError(
-            f"OpenFun answered HTTP {response.status_code}: {response.text[:500]}"
-        )
-    return response.text
-
-
-def _segment(name: str) -> str:
-    """`name`, which the model wrote, as one segment of a data.openfun.tw path.
-    Rejects `..`, which would lead out of `/datasets/`."""
-    if not re.match(r"\w", name):
-        raise OpenDataError(f"`{name}` is not the name of a dataset or a guide.")
-    return quote(name, safe="~")
-
-
-def _dataset_url(slug: str, endpoint: str, conditions: list[tuple[str, str, str]]):
-    """`conditions` in OpenFun's syntax: `a=1`, `b>=2`, `c>3`, percent-encoded."""
-    pairs = []
-    for key, operator, value in conditions:
-        if operator.endswith("="):
-            name = quote(key + operator[:-1], safe="")
-            pairs.append(f"{name}={quote(value, safe='')}")
-        else:
-            pairs.append(quote(key + operator + value, safe=""))
-    path = f"{_API}/datasets/{_segment(slug)}/{endpoint}"
-    return f"{path}?{'&'.join(pairs)}"
-
-
-def _parse_json(text: str) -> Any:
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        raise OpenDataError(
-            "The answer is not JSON, so the call failed even if it looks like it "
-            f"succeeded. It starts with: {text[:300]}"
-        ) from None
-
-
-def _parse_answer(text: str, key: str) -> dict[str, Any]:
-    """An answer of data.openfun.tw, which must have `key`: without it, an error
-    sent with HTTP 200 would read as "no records"."""
-    answer = _parse_json(text)
-    if not isinstance(answer, dict) or answer.get(key) is None:
-        raise OpenDataError(f"OpenFun's answer has no `{key}`: {text[:300]}")
-    return answer
-
-
-# ── Conditions ───────────────────────────────────────────────────────────────
-
-# `key=value` or `field>=value`, as OpenFun's guides write them.
-_CONDITION_RE = re.compile(r"(.+?)(>=|<=|>|<|=)(.*)", re.DOTALL)
-
-# Fields and number of records by slug, with the time they were fetched.
-_table_cache: dict[str, tuple[float, dict[str, dict], Optional[int]]] = {}
-_TABLE_TTL_SECONDS = 3600
-
-
-def _parse_conditions(params: str) -> list[tuple[str, str, str]]:
-    """`a=1&b>=2` as `[("a", "=", "1"), ("b", ">=", "2")]`."""
-    conditions = []
-    for pair in params.strip().lstrip("?").split("&"):
-        if not pair:
-            continue
-        match = _CONDITION_RE.fullmatch(unquote(pair))
-        if not match:
-            # Syntax we do not know is OpenFun's to accept or refuse.
-            conditions.append((unquote(pair), "", ""))
-            continue
-        key, operator, value = match.groups()
-        conditions.append((key.strip(), operator, value.strip()))
-    return conditions
-
-
-def _flatten_schema(schema: list[dict]) -> dict[str, dict]:
-    fields = {}
-    for field in schema:
-        fields[field["name"]] = field
-        for child in field.get("children") or []:
-            fields[f"{field['name']}.{child['name']}"] = child
-    return fields
-
-
-async def _get_table(slug: str) -> tuple[dict[str, dict], Optional[int]]:
-    """The dataset's fields and number of records. Nothing if OpenFun's answer does not
-    show them, because they only serve to explain the data and to catch mistakes."""
-    cached = _table_cache.get(slug)
-    if cached and time.monotonic() - cached[0] < _TABLE_TTL_SECONDS:
-        return cached[1:]
-    text = await _fetch(_dataset_url(slug, "records", [("per_page", "=", "1")]))
-    try:
-        answer = json.loads(text)
-        fields, size = _flatten_schema(answer["schema"]), answer.get("total")
-    except (ValueError, KeyError, TypeError, AttributeError):
-        logger.warning("OpenFun sent no schema we can read for %s", slug)
-        return {}, None
-    _table_cache[slug] = (time.monotonic(), fields, size)
-    return fields, size
-
-
-async def _note_ignored_conditions(
-    slug: str,
-    conditions: list[tuple[str, str, str]],
-    total: int,
-    size: Optional[int],
-    fields: dict[str, dict],
-) -> list[str]:
-    """A note for each condition on a field that selects nothing when it is alone, as
-    when OpenFun ignores it. `_note_whole_table` covers a query that selects nothing."""
-    if size is None or total == size:
-        return []
-    others = [c for c in conditions if c[0] != "per_page"]
-    # `sort=x` and the like are no fields. Of those we cannot tell, only a comparison
-    # is surely a condition.
-    filters = [c for c in others if c[0] in fields or c[1] != "="]
-    if len(others) < 2:
-        return []
-
-    async def note(condition: tuple[str, str, str]) -> list[str]:
-        text = "".join(condition)
-        try:
-            alone = await _count(slug, [condition])
-        except OpenDataError:
-            return [f"Could not check whether OpenFun applied `{text}`."]
-        if alone != size:
-            return []
-        return [
-            f"`{text}` alone matches every record of the dataset. If it was to select "
-            "some, OpenFun ignored it, and the total is not an answer."
-        ]
-
-    return [
-        text for notes in await asyncio.gather(*map(note, filters)) for text in notes
-    ]
-
-
-# ── Results ──────────────────────────────────────────────────────────────────
 
 
 def _dump(data: Any) -> str:
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
 
-def _shorten_strings(data: Any, limit: int) -> Any:
-    if isinstance(data, str) and len(data) > limit:
-        return f"{data[:limit]}…[cut, {len(data)} characters in full]"
-    if isinstance(data, list):
-        return [_shorten_strings(item, limit) for item in data]
-    if isinstance(data, dict):
-        return {key: _shorten_strings(value, limit) for key, value in data.items()}
-    return data
-
-
-def _row_lists(data: Any, depth: int = 3) -> list[list]:
-    """The lists of objects in an answer, whatever the API calls them (`records`,
-    `hits.hits`, `aggregations.x.buckets`). Lists inside a row are not looked at."""
-    if isinstance(data, list):
-        return [data] if data and isinstance(data[0], dict) else []
-    if not isinstance(data, dict) or not depth:
-        return []
-    return [rows for value in data.values() for rows in _row_lists(value, depth - 1)]
-
-
-def _fit(data: Any, limit: int = _MAX_RESULT_CHARS) -> tuple[Any, list[str]]:
-    """`data` cut to `limit` characters by dropping whole rows, then long texts,
-    with notes that say so. Edits `data`'s rows in place."""
-    notes = []
-    rows = max(_row_lists(data), key=lambda rows: len(_dump(rows)), default=None)
-    if rows and len(_dump(data)) > limit:
-        returned = len(rows)
-        while len(rows) > 1 and len(_dump(data)) > limit:
-            del rows[max(1, len(rows) * 3 // 4) :]
-        if len(rows) < returned:
-            notes.append(
-                f"Too long: only the first {len(rows)} of the {returned} rows on "
-                "this page are shown. Ask for fewer fields or rows."
-            )
-    if len(_dump(data)) > limit:
-        data = _shorten_strings(data, 2_000)
-        notes.append("Too long: long texts are cut.")
-    if len(_dump(data)) > limit:
-        raise OpenDataError(
-            f"The answer is over {limit} characters even after cutting. Ask for "
-            "fewer fields, or for a narrower endpoint."
-        )
-    return data, notes
-
-
-def _data_result(
-    slug: str, query: str, data: Any, notes: Optional[list[str]] = None
+async def fetch_openfun(
+    url: str, json_body: str = "", start: int = 0
 ) -> dict[str, Any]:
-    data, cut_notes = _fit(data)
-    return {
-        "query": query,
-        "notes": (notes or []) + cut_notes,
-        "data": data,
-        "dataset": {
-            "title": f"歐噴資料庫 {slug}",
-            "url": f"{_DATASET_PAGE}{_segment(slug)}",
-        },
-    }
+    """Request an address of OpenFun: a document, a search, or data.
 
-
-def _as_tool(call):
-    """Hands an OpenDataError to the model as the tool's result."""
-
-    # `wraps` keeps the signature and docstring ADK builds the declaration from.
-    @functools.wraps(call)
-    async def run(*args, **kwargs) -> dict[str, Any]:
-        try:
-            return await call(*args, **kwargs)
-        except OpenDataError as e:
-            return {"error": str(e)}
-
-    return run
-
-
-# ── Tools ────────────────────────────────────────────────────────────────────
-
-
-@_as_tool
-async def search_datasets(keyword: str) -> dict[str, Any]:
-    """Find datasets, and the companies, agencies, people or cases in them, by keyword.
+    OpenFun's documents are written for programs that sign in by themselves. Skip what
+    they say about that: the access token is added for you.
 
     Args:
-        keyword: What to look for.
+        url: The full address. Chinese needs no URL-encoding.
+        json_body: For an address that takes a POST, the body as JSON text.
+        start: Where to read on in an answer that was cut.
 
     Returns:
-        `datasets` (slug, title, description), `other_titles` (datasets further down;
-        search for a title to get its slug) and `entities` (which dataset holds a
-        record with that name).
-    """
-    answer = _parse_answer(
-        await _fetch(f"{_API}/search?q={quote(keyword, safe='')}&per_dataset=3"),
-        "datasets",
-    )
-    datasets = [
-        d
-        for d in answer.get("datasets", {}).get("results", [])
-        # `agent` datasets are downloads and foreign APIs OpenFun cannot query.
-        if d.get("mcp") != "agent"
-    ]
-    return {
-        "datasets": [
-            {
-                "slug": d.get("slug"),
-                "title": d.get("title"),
-                "description": (d.get("description") or "")[:120],
-            }
-            for d in datasets[:_MAX_DATASETS]
-        ],
-        "other_titles": [d.get("title") for d in datasets[_MAX_DATASETS:]],
-        "entities": [
-            {
-                "slug": g.get("dataset_slug"),
-                "title": g.get("dataset_title"),
-                "matches": g.get("total"),
-                "examples": [
-                    {"id": e.get("entity_id"), "name": (e.get("name") or "")[:100]}
-                    for e in g.get("entities", [])
-                ],
-            }
-            for g in answer.get("entities", {}).get("groups", [])
-        ],
-    }
-
-
-_GUIDE_BLOCK_RE = re.compile(r"^```(\w*).*?^```[ \t]*\n?", re.DOTALL | re.MULTILINE)
-_GUIDE_TOKEN_RE = re.compile(
-    r"""[ \t]*(?:-H|--header)[ \t]+(["'])Authorization:.*?\1(?:[ \t]*\\\n[ \t]*)?"""
-)
-_SCRIPT_LANGUAGES = frozenset({"python", "py", "javascript", "js"})
-
-
-def _trim_guide(text: str) -> str:
-    """`text` without what it says only to programs that make their own requests:
-    how to sign in, scripts over the records API, and in each example the token
-    header and the address `query_records` builds."""
-
-    def trim(match: re.Match) -> str:
-        block, language = match.group(), match[1]
-        if "/auth/device" in block or "/auth/token" in block:
-            return ""
-        # A script may be the only example of an API of the dataset's own.
-        if language in _SCRIPT_LANGUAGES and _API in block:
-            return ""
-        return _GUIDE_TOKEN_RE.sub(" ", block)
-
-    return _GUIDE_BLOCK_RE.sub(trim, text).replace(f"{_API}/datasets/", "")
-
-
-@_as_tool
-async def read_dataset_guide(slug: str = "", doc: str = "") -> dict[str, Any]:
-    """Read OpenFun's own introduction, or the guide of one dataset.
-
-    They are written for other programs too: skip anything about tokens, sign-in or
-    asking the user to register, because access is already set up. An example address
-    that starts with a slug is for query_records.
-
-    Args:
-        slug: The dataset's slug. Leave it out for the introduction.
-        doc: A sub-document that the guide names.
-
-    Returns:
-        `guide`, the text.
-    """
-    if slug:
-        address = f"{_DATASET_PAGE}{_segment(slug)}/{_segment(doc or 'skill.md')}"
-    else:
-        address = _INTRODUCTION
-    text = await _fetch(address)
-    if text.lstrip().lower().startswith(("<!doctype", "<html")):
-        raise OpenDataError(f"There is no guide at {address}.")
-    text = _trim_guide(text)
-    if len(text) > _MAX_GUIDE_CHARS:
-        text = f"{text[:_MAX_GUIDE_CHARS]}\n[cut, {len(text)} characters in full]"
-    return {"guide": text}
-
-
-async def _look_up(slug: str, conditions: list[tuple[str, str, str]]) -> dict[str, Any]:
-    return _parse_answer(
-        await _fetch(
-            _dataset_url(slug, "records", [*conditions, ("schema", "=", "0")])
-        ),
-        "total",
-    )
-
-
-async def _look_up_one_row(
-    slug: str, conditions: list[tuple[str, str, str]]
-) -> dict[str, Any]:
-    others = [c for c in conditions if c[0] != "per_page"]
-    return await _look_up(slug, [*others, ("per_page", "=", "1")])
-
-
-async def _count(slug: str, conditions: list[tuple[str, str, str]]) -> int:
-    return (await _look_up_one_row(slug, conditions))["total"]
-
-
-def _note_whole_table(
-    conditions: list[tuple[str, str, str]], total: int, size: Optional[int]
-) -> list[str]:
-    """A note if `conditions` left out no record, as when OpenFun ignores them."""
-    if all(key == "per_page" for key, _, _ in conditions):
-        return []
-    if size is None:
-        return [
-            "Could not check whether OpenFun applied the conditions. If it ignored "
-            f"them, {total} is the size of the whole dataset."
-        ]
-    if total != size:
-        return []
-    return [
-        f"{total} is every record of the dataset. If `params` was to select some, "
-        "OpenFun ignored it, and this is not an answer."
-    ]
-
-
-async def _count_per_group(
-    slug: str,
-    group_by: str,
-    conditions: list[tuple[str, str, str]],
-    total: int,
-    answer: dict[str, Any],
-) -> tuple[dict[str, Any], list[str]]:
-    """`answer`, an aggregation that ignored some of `conditions`, with its groups
-    counted again by one lookup each, and OpenFun's warnings about those. Ignoring a
-    condition only adds groups."""
-    keys = [group["key"] for group in answer.get("groups") or []]
-    if (groups := answer.get("total_groups", len(keys))) > _MAX_COUNTED_GROUPS:
-        raise OpenDataError(
-            f"OpenFun's aggregation ignored a condition, and `{group_by}` has "
-            f"{groups} groups, of which at most {_MAX_COUNTED_GROUPS} "
-            "can be counted without it."
-        )
-    limit = asyncio.Semaphore(_PARALLEL_COUNTS)
-
-    async def look_up(key: Any) -> dict[str, Any]:
-        async with limit:
-            return await _look_up_one_row(
-                slug, [*conditions, (group_by, "=", str(key))]
-            )
-
-    lookups = await asyncio.gather(*map(look_up, keys))
-    counts = [lookup["total"] for lookup in lookups]
-    warnings = [text for lookup in lookups for text in lookup.get("warnings") or []]
-    counted = sorted(zip(keys, counts), key=lambda pair: -pair[1])
-    counted = [
-        {"key": key, "stats": {"count": found}} for key, found in counted if found
-    ]
-    return {
-        "total_records": total,
-        "group_by": group_by,
-        "total_groups": len(counted),
-        "groups": counted,
-    }, warnings
-
-
-@_as_tool
-async def query_records(
-    slug: str, params: str, group_by: str = "", value_field: str = ""
-) -> dict[str, Any]:
-    """Look up records of a dataset, or count them per group. For a dataset whose guide
-    describes an API of its own, use call_dataset_api.
-
-    Args:
-        slug: The dataset's full slug.
-        params: The query string as the dataset's guide writes it, without
-            URL-encoding. Write a `&` inside a value as `%26`.
-        group_by: Count the matching records per value of this field instead of
-            listing them.
-        value_field: With `group_by`, a number field to sum and average per group.
-
-    Returns:
-        `data.total` is the number of matching records, `data.records` this page of
-        them. `fields` explains field names that are only codes. With `group_by`,
-        `data.total_records` matching records in `data.total_groups` groups.
-    """
-    conditions = [c for c in _parse_conditions(params) if c[0] != "schema"]
-    keys = {key for key, _, _ in conditions}
-    if "group_by" in keys:
-        raise OpenDataError(
-            "Pass a guide's `group_by=` and `field=` as the arguments `group_by` and "
-            "`value_field`, not in `params`."
-        )
-    if value_field and not group_by:
-        raise OpenDataError("`value_field` needs `group_by`.")
-    fields, size = await _get_table(slug)
-    if group_by:
-        return await _group_records(
-            slug, params, conditions, fields, size, group_by, value_field
-        )
-    if "per_page" not in keys:
-        conditions.append(("per_page", "=", "10"))
-    answer = await _look_up(slug, conditions)
-    notes = _note_whole_table(conditions, answer["total"], size)
-    notes += await _note_ignored_conditions(
-        slug, conditions, answer["total"], size, fields
-    )
-    result = _data_result(
-        slug,
-        f"{slug} records: {params}",
-        {"total": answer.get("total"), "records": answer.get("records") or []},
-        [*(answer.get("warnings") or []), *notes],
-    )
-    # e.g. SEGIS statistics name their columns FLD01..FLD71.
-    shown = {key for record in result["data"]["records"] for key in record}
-    labels = {
-        name: "，".join(
-            text for text in (field.get("label"), field.get("description")) if text
-        )
-        for name, field in fields.items()
-        if name in shown and field.get("label")
-    }
-    if labels:
-        result["data"]["fields"] = labels
-    return result
-
-
-async def _group_records(
-    slug: str,
-    params: str,
-    conditions: list[tuple[str, str, str]],
-    fields: dict[str, dict],
-    size: Optional[int],
-    group_by: str,
-    value_field: str,
-) -> dict[str, Any]:
-    grouping = [("group_by", "=", group_by)]
-    query = f"{slug} grouped by {group_by}"
-    if value_field:
-        grouping.append(("field", "=", value_field))
-        query += f", {value_field}"
-    answer = _parse_answer(
-        await _fetch(_dataset_url(slug, "agg", grouping + conditions)),
-        "total_records",
-    )
-    notes = []
-    if conditions:
-        # An aggregation never says that it ignored a condition; a lookup with the
-        # same conditions shows it.
-        lookup = await _look_up_one_row(slug, conditions)
-        total = lookup["total"]
-        notes += lookup.get("warnings") or []
-        if total != answer["total_records"]:
-            if value_field or total > answer["total_records"]:
-                raise OpenDataError(
-                    f"The aggregation covered {answer['total_records']} records, but "
-                    f"a lookup with the same conditions finds {total}, so one of them "
-                    "ignored some."
-                )
-            answer, warnings = await _count_per_group(
-                slug, group_by, conditions, total, answer
-            )
-            notes += warnings
-            counted = sum(group["stats"]["count"] for group in answer["groups"])
-            if counted != total:
-                notes.append(
-                    f"The groups add up to {counted}, not {total}: some records have "
-                    f"no `{group_by}` or several."
-                )
-        notes += _note_whole_table(conditions, total, size)
-        notes += await _note_ignored_conditions(slug, conditions, total, size, fields)
-    listed, groups = len(answer.get("groups") or []), answer.get("total_groups", 0)
-    if listed < groups:
-        notes.append(f"Only {listed} of the {groups} groups are listed.")
-    # Every lookup repeats the warnings about `conditions`.
-    notes = list(dict.fromkeys(notes))
-    return _data_result(slug, f"{query}: {params or 'no conditions'}", answer, notes)
-
-
-@_as_tool
-async def call_dataset_api(slug: str, url: str, json_body: str = "") -> dict[str, Any]:
-    """Call an endpoint of a dataset whose guide describes an API of its own.
-
-    Args:
-        slug: The dataset's full slug.
-        url: The endpoint's full address, as the guide writes it.
-        json_body: For endpoints that take a POST, the body as JSON text.
-
-    Returns:
-        `data`, the endpoint's answer.
+        `data`, a JSON answer, or `text`, a document. `cut` says which part it is, if
+        the answer is too long to show whole.
     """
     try:
         address = httpx.URL(url)
-    except httpx.InvalidURL as e:
-        raise OpenDataError(f"Not a valid address: {e}") from None
-    if address.host == httpx.URL(_API).host:
-        raise OpenDataError(
-            "Not called: for records on this host use query_records, with the "
-            "dataset's slug and only the query string, not an address."
-        )
-    if not _is_api_host(address):
-        raise OpenDataError(
-            f"`{url}` is not on one of OpenFun's API hosts, so it was not called. "
-            "Take the base URL from the dataset's guide. A dataset served by "
-            "another site cannot be queried here."
-        )
+        body = json.loads(json_body) if json_body else None
+    except (httpx.InvalidURL, json.JSONDecodeError) as e:
+        return {"error": f"Not requested: {e}"}
+    if not _may_request(address, is_post=body is not None):
+        return {"error": f"Not requested: `{url}` is not an address of OpenFun's data."}
+    token = os.environ.get("OPENFUN_TOKEN", "").strip()
     try:
-        post = json.loads(json_body) if json_body else None
-    except json.JSONDecodeError as e:
-        raise OpenDataError(f"Not called: `json_body` is not JSON: {e}") from None
-    body = await _fetch(address, post)
-    answer = _parse_json(body)
-    if isinstance(answer, dict) and answer.get("error"):
-        raise OpenDataError(f"The API answered with an error: {body[:500]}")
-    query = url + (f" {json_body}" if json_body else "")
-    warnings = answer.get("warnings") if isinstance(answer, dict) else None
-    notes = list(map(str, warnings)) if isinstance(warnings, list) else []
-    return _data_result(slug, query, answer, notes)
+        # Redirects are not followed, so the host we checked is the one we call.
+        async with httpx.AsyncClient(
+            timeout=_TIMEOUT_SECONDS, follow_redirects=False
+        ) as client:
+            response = await client.request(
+                "GET" if body is None else "POST",
+                address,
+                json=body,
+                headers={"Authorization": f"Bearer {token}"},
+            )
+    except httpx.HTTPError as e:
+        logger.exception("OpenFun request failed: %s", url)
+        return {
+            "error": f"Could not reach OpenFun ({type(e).__name__}). This says nothing "
+            "about the data. Retry once, then report that the lookup failed."
+        }
+    text = response.text
+    if not response.is_success:
+        return {"error": f"HTTP {response.status_code}: {text[:2_000]}"}
+    if text.lstrip()[:9].lower().startswith(("<!doctype", "<html")):
+        return {"error": "This is a web page, not a document or data."}
 
-
-OPEN_DATA_TOOLS = [
-    search_datasets,
-    read_dataset_guide,
-    query_records,
-    call_dataset_api,
-]
-# The tools whose results are data, as opposed to directions to it.
-_DATA_TOOL_NAMES = frozenset(
-    tool.__name__ for tool in (query_records, call_dataset_api)
-)
+    try:
+        answer = json.loads(text)
+        kind, text = "data", _dump(answer)
+    except json.JSONDecodeError:
+        kind, answer = "text", text
+    # `query` is for `build_open_data_response`.
+    result = {"query": url + (f" {_dump(body)}" if json_body else "")}
+    part = text[start : start + _MAX_ANSWER_CHARS]
+    if len(part) == len(text):
+        return {**result, kind: answer}
+    end = start + len(part)
+    cut = f"characters {start} to {end} of {len(text)}"
+    if end < len(text):
+        cut += f"; for the rest, ask for less or read on with start={end}"
+    return {**result, "cut": cut, kind: part}
 
 
 # ── Agent callbacks ──────────────────────────────────────────────────────────
@@ -698,50 +165,31 @@ _ADDRESS_RE = re.compile(r"https://[\w.-]+/(?:[!#-&(-;=?-_a-z~]|\{[^{}\n]*\})*")
 _PLACEHOLDER_RE = re.compile(r"\{[^{}\n]*\}")
 
 
-def _page_patterns(guide: str) -> list[re.Pattern]:
-    """The forms of a page's address that `guide` gives, matching the filled-in fields
-    as groups."""
-    return [
-        re.compile("(.+?)".join(map(re.escape, _PLACEHOLDER_RE.split(address))))
-        for found in _ADDRESS_RE.findall(guide)
-        if "{" in (address := found.rstrip(").,;]"))
-    ]
+def _has_value(answer: str, value: str) -> bool:
+    """Whether `value` is a whole value, text or number, in `answer`, a JSON text."""
+    value = re.escape(value)
+    return bool(re.search(rf'[:\[,]"{value}"[,}}\]]|[:\[]{value}[,}}\]]', answer))
 
 
-def _records(data: Any) -> list[set[str]]:
-    """The values of each object in `data`, as text. An object in a list is a record of
-    its own; what is in no list goes together."""
-    outside: set[str] = set()
-    records = [outside]
-
-    def collect(value: Any, record: set[str]) -> None:
-        if isinstance(value, dict):
-            for item in value.values():
-                collect(item, record)
-        elif isinstance(value, list):
-            for item in value:
-                if isinstance(item, dict):
-                    records.append(set())
-                    collect(item, records[-1])
-                else:
-                    collect(item, record)
-        elif value is not None:
-            record.add(str(value))
-
-    collect(data, outside)
-    return records
-
-
-def _is_page_of(url: str, records: list[set[str]], patterns: list[re.Pattern]) -> bool:
-    """Whether `url` is in one of `records`, or is an address that a guide gives, filled
-    in with the values of one."""
+def _is_known(url: str, documents: list[str], data: list[str]) -> bool:
+    """Whether `url` is written in one of OpenFun's answers, or is an address that a
+    document gives, filled in with values of one answer. `data` is JSON text."""
     if not url.startswith("https://"):
         return False
-    pages = [{url}]
-    for pattern in patterns:
-        if match := pattern.fullmatch(url):
-            pages.append({unquote(value) for value in match.groups()})
-    return any(page <= record for page in pages for record in records)
+    written = re.compile(re.escape(url) + r"(?!\.?[-\w/?#&=%~+:@{])")
+    if any(written.search(answer) for answer in documents + data):
+        return True
+    for address in _ADDRESS_RE.findall("\n".join(documents)):
+        if "{" not in address:
+            continue
+        parts = _PLACEHOLDER_RE.split(address.rstrip(").,;]"))
+        match = re.fullmatch("(.+?)".join(map(re.escape, parts)), url)
+        if match and any(
+            all(_has_value(answer, unquote(value)) for value in match.groups())
+            for answer in data
+        ):
+            return True
+    return False
 
 
 def _keep_links(text: str, is_known: Callable[[str], bool]) -> tuple[str, dict]:
@@ -787,14 +235,11 @@ def build_open_data_response(
 ) -> Optional[LlmResponse]:
     """After-model callback for ai_open_data.
 
-    Turns its final report into JSON {content, sources, query_records}. Both
-    lists come from the tool results in the session, never from the model, but for the
-    titles of the pages it links: `sources` is where a reader can look, and `query_records` is each query with
-    the data it returned, for the verifier to check the report against.
-
-    The report links the records' pages it relies on. A link stays only if its address
-    is in the data, or is one that a dataset's guide gives with the values of a record
-    filled in. A record header is removed too, since only the records below may have it.
+    Turns its final report into JSON {content, sources, query_records}. `sources` is
+    the pages the report links, without those that OpenFun's answers do not bear out.
+    `query_records` is each query with the data it returned, taken from the tool results
+    in the session, for the verifier to check the report against. A record header in the
+    report is removed, since only the records below may have it.
 
     A report without a single successful query says so, because the model may
     then be speaking from its training data.
@@ -813,56 +258,35 @@ def build_open_data_response(
         problem = "[SYSTEM] The report was cut off, so its end is missing."
 
     answers = [
-        (answer.name, answer.response)
+        answer.response
         for event in callback_context.session.events
         for answer in event.get_function_responses()
-        if answer.response and "error" not in answer.response
+        if answer.response
     ]
-    results = [answer for name, answer in answers if name in _DATA_TOOL_NAMES]
-    data = [_records(result["data"]) for result in results]
-    patterns = [
-        pattern
-        for name, answer in answers
-        if name == read_dataset_guide.__name__
-        for pattern in _page_patterns(answer["guide"])
+    documents = [answer["text"] for answer in answers if "text" in answer]
+    queries = [answer for answer in answers if "data" in answer]
+    # A part of a long answer is already text.
+    data = [
+        found if isinstance(found := answer["data"], str) else _dump(found)
+        for answer in queries
     ]
-    datasets = {result["dataset"]["url"] for result in results}
-    content, titles = _keep_links(
-        content,
-        lambda url: (
-            url in datasets or any(_is_page_of(url, found, patterns) for found in data)
-        ),
-    )
+    content, titles = _keep_links(content, lambda url: _is_known(url, documents, data))
     content = re.sub(r"\[\s*OPEN DATA RECORD", "[", content, flags=re.IGNORECASE)
 
-    sources: dict[str, dict[str, str]] = {}
+    now = datetime.now(_TAIPEI).strftime("%Y-%m-%d")
     records = []
     room = _MAX_RECORDS_CHARS
-    now = datetime.now(_TAIPEI).strftime("%Y-%m-%d")
-    for number, (result, found) in enumerate(zip(results, data), 1):
-        used = [
-            {"title": title, "url": url}
-            for url, title in titles.items()
-            if _is_page_of(url, found, patterns)
-        ]
-        used.append(result["dataset"])
-        for source in used:
-            sources.setdefault(source["url"], source)
-        lines = [
-            f"[OPEN DATA RECORD {number}]",
-            # On one line, so that a condition cannot add a DATA line.
-            f"QUERY: {' '.join(result['query'].split())}",
-            f"RETRIEVED: {now}",
-            "SOURCES: " + " ".join(source["url"] for source in used),
-            *(f"NOTE: {' '.join(note.split())}" for note in result["notes"]),
-            f"DATA: {_dump(result['data'])}",
-        ]
-        records.append(lines)
     # The last queries are usually the narrowest, so they get the room first.
-    for lines in reversed(records):
-        if sum(map(len, lines)) > room:
-            lines[-1] = "DATA: left out, too long in total"
-        room -= sum(map(len, lines))
+    for number, answer in reversed(list(enumerate(queries, 1))):
+        cut = f" ({answer['cut']})" if "cut" in answer else ""
+        found = data[number - 1]
+        if len(found) > room:
+            found = "left out, too long in total"
+        room -= len(found)
+        records.append(
+            f"[OPEN DATA RECORD {number}]\nQUERY: {answer['query']}\n"
+            f"RETRIEVED: {now}\nDATA{cut}: {found}"
+        )
 
     if not records:
         content = (
@@ -873,8 +297,8 @@ def build_open_data_response(
         content = f"{problem}\n\n{content}"
     response = {
         "content": content,
-        "sources": list(sources.values()),
-        "query_records": "\n\n".join("\n".join(lines) for lines in records),
+        "sources": [{"title": title, "url": url} for url, title in titles.items()],
+        "query_records": "\n\n".join(reversed(records)),
     }
     llm_response.content = genai_types.Content(
         role="model",

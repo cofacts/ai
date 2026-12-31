@@ -107,18 +107,17 @@ session. So a `gs://` string for another session or bucket is never attached (th
 service agent can read every bucket in the project), and nothing is passed through session
 state. The verifier's instruction forbids describing media that was not actually attached.
 
-`ai_open_data` (`adk/cofacts_ai/open_data.py`) queries OpenFun's REST API. It learns how from
-the documents OpenFun writes for LLMs (`llms.txt` and a guide per dataset); neither its prompt, its
-tools' descriptions nor our code repeats them or adds search tips. OpenFun ignores some conditions and
-answers as if they were not there, so the tools compare its answers (a condition alone with the whole
-dataset, an aggregation with a lookup) and add a note or an error. The model picks the address of
-some calls, so those calls, which carry the token, are limited to OpenFun's API domains
-(`_API_HOST_SUFFIXES`). The agent's `sources` and `query_records` (each query with the data it
-returned) are built by code from the tool results. `sources` has the pages the agent's report
-links; a link is kept only if its address is in the data, or is one that a dataset's guide gives,
-filled in with the values of a record. `query_records` never reaches the writer's
-model: when the writer cites an `open_data` result to the verifier, `writer_citations.py`
-appends the records, so the verifier checks the claims against the data itself.
+`ai_open_data` (`adk/cofacts_ai/open_data.py`) queries OpenFun's REST API. OpenFun documents it for
+coding agents, which need no more than curl (`llms.txt` and a guide per dataset), so the agent has
+one tool, `fetch_openfun`: it requests the address the model gives and returns the answer, a part at
+a time if it is long. Neither the prompt, the tool's description nor our code repeats the documents
+or adds search tips. The tool adds the token, so it only requests OpenFun's domains, and not its
+account and sign-in pages (`_may_request`). The agent's `query_records` (each query with the data it
+returned) is built by code from the tool results, and its `sources` are the pages its report links.
+A link is kept only if its address is in one of OpenFun's answers, or is one that a guide gives,
+filled in with values of an answer. `query_records` never reaches the writer's model: when the
+writer cites an `open_data` result to the verifier, `writer_citations.py` appends the records, so
+the verifier checks the claims against the data itself.
 
 Each `AgentTool` call is a **fresh, stateless, single-message session** — a sub-agent sees only
 that call's `request` string. So every tool result is stamped with a footnote id (`cite_as`, e.g.

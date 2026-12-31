@@ -35,9 +35,8 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
   the report links, and to giving no advice of our own on how to search.
 - [Retries on an ignored range — `585ec6f7`](https://langfuse.cofacts.tw/project/cmm0emerr0001qi07eugd0760/sessions/585ec6f7-773f-4c9c-a7c1-73d98ac09d7e) —
   OpenFun's aggregation ignores a condition such as 資本額 ≥ 1 億. The check after the call caught
-  it, but the model kept retrying: five of its six aggregations failed. Led to counting the
-  groups with one lookup each when that happens, and to one tool for lookups and counts instead of
-  two.
+  it, but the model kept retrying: five of its six aggregations failed. One of the reasons to stop
+  wrapping OpenFun's endpoints in tools of our own.
 - [A company that seemed not to exist — `a56da6e4`](https://langfuse.cofacts.tw/project/cmm0emerr0001qi07eugd0760/sessions/a56da6e4-e660-4bd1-a11b-fddb8335b581) —
   the agent searched within the field 營業人名稱, which finds only the complete name, so
   台灣積體電路製造 returned zero records. The dataset's guide says to use a general search for names.
@@ -52,7 +51,7 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
   guide per dataset. A copy of it in our code or prompts breaks when they change it. Within a week
   of our first version, the Legislative Yuan API began to reject conditions it does not know.
 - **The answers are long.** One can be 30 KB or more, and a dataset guide up to 25K characters.
-- **The token must not leave OpenFun.** The model picks the address of some calls, and what it
+- **The token must not leave OpenFun.** The model picks the address of a call, and what it
   reads includes messages anyone can submit to Cofacts.
 - **The verifier must be able to check the finding** without trusting the model that reported it
   ([source-integrity contract](20260515-agent-source-integrity-contract.md)).
@@ -67,7 +66,9 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
 **How it reaches OpenFun**
 
 - OpenFun's MCP server, through ADK's `McpToolset` or the `mcp` SDK.
-- OpenFun's REST API, through four tools of our own. _Chosen._
+- OpenFun's REST API, through four tools of our own (search, read a guide, query or count records,
+  call a dataset's own API), which compared OpenFun's answers to catch a condition it ignored.
+- OpenFun's REST API, through one tool that requests any of its addresses. _Chosen._
 
 **Who knows how to query a dataset**
 
@@ -78,7 +79,7 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
 **How the token is contained**
 
 - List every API host.
-- Allow OpenFun's API domains by suffix. _Chosen._
+- Allow OpenFun's domains by suffix. _Chosen._
 
 **Which model**
 
@@ -92,28 +93,29 @@ All from the `preview` environment on 2026-12-23. The table under "Which model" 
 
 ## Decision Outcome
 
-Chosen: `ai_open_data`, a separate agent on Claude Haiku 5.5 with four REST tools (search, read a
-guide, query or count records, call a dataset's own API) that check what they can of a query before they
-trust the answer. [`../index.md`](../index.md) describes how it works now.
+Chosen: `ai_open_data`, a separate agent on Claude Haiku 5.5 with one tool that sends a request to
+OpenFun and cuts a long answer into parts. [`../index.md`](../index.md) describes how it works now.
 
 - **Separate agent.** `google_search` cannot share an agent with function tools, the
   investigator's callback expects grounding metadata, and OpenFun's answers would crowd out its
   search results. The writer sees only the report.
-- **REST.** We first built it on the MCP server. Every MCP tool still had to be wrapped to check
-  conditions and trim answers, so MCP was only one more hop and one more dependency. ADK's
-  `McpToolset` also closes a shared connection when one `AgentTool` call ends, while another may
-  still be using it.
+- **REST.** We first built it on the MCP server. Its answers still had to be cut and recorded for the
+  verifier, so MCP was only one more hop and one more dependency. ADK's `McpToolset` also closes a
+  shared connection when one `AgentTool` call ends, while another may still be using it.
+- **One tool.** OpenFun writes its documents for coding agents, which use curl for everything: the
+  documents, the search and the data. With four tools, the model had to take an example address of a
+  guide apart into our arguments, and it picked the wrong tool or passed only a path. With one, it
+  does what the guide shows. Reading on in a long answer takes the place of a coding agent's file
+  tools. The wrapping was also most of an 880-line module that knew OpenFun's endpoints and answers;
+  the rest is 300 lines.
 - **OpenFun's documents.** The agent starts with `llms.txt`, then reads the guide of the dataset it
-  picks. Neither the prompt nor the tool descriptions add search tips, not even plausible ones: a tip
-  that is right for one dataset is wrong for another. Our code knows only what serves every dataset:
-  where the documents, the search and the records are. Its checks compare one answer of OpenFun with
-  another (the size of the whole dataset, one condition on a field alone, a lookup with the
-  conditions of an aggregation), so they stop applying, rather than break, when OpenFun starts to
-  handle a mistake itself. A link to a record's page stays in the report if its address is in the
-  data, or is one the guide gives with the values of a record filled in.
-- **Token.** Calls whose address the model picks go only to `*.openfun.app` and `*.govapi.tw`,
-  over https and without following redirects. `data.openfun.tw`, which also serves the sign-in and
-  token pages, is only called with URLs that our code builds.
+  picks. Neither the prompt nor the tool's description adds search tips, not even plausible ones: a
+  tip that is right for one dataset is wrong for another. A link to a record's page stays in the
+  report if its address is in an answer, or is one the guide gives with values of an answer filled
+  in.
+- **Token.** Requests go only to `*.openfun.tw`, `*.openfun.app` and `*.govapi.tw`, over https and
+  without following redirects. On the website, `*.openfun.tw`, only GET is allowed, and not the
+  account and sign-in pages.
 - **Verification.** Code, not the model, builds `sources` and `query_records` (each query with the
   data it returned). Citing the result to the verifier appends the records, so the verifier checks
   claims against the data. The writer's model never sees them.
@@ -161,19 +163,14 @@ input token than Gemini 3 Flash.
 ### Consequences
 
 - Good, because claims about public records can be checked against the record itself.
-- Good, because a query of which OpenFun ignored a part mostly fails or carries a note, and the model
-  can fix it.
 - Good, because the investigator and its prompt are unchanged.
 - Good, because a dataset OpenFun adds or changes needs no change here.
-- Bad, because every request spends a call on reading `llms.txt`, and a query with several
-  conditions one short request more for each that is on a field.
-- Bad, because the queries of a dataset with an API of its own are not checked, beyond passing on
-  the warnings in its answer. The Legislative Yuan's refuses or warns of a condition it does not
-  know, but a wrong one elsewhere can go unnoticed. Procurement matches every tender when a name is
-  quoted, which its guide does not say.
-- Bad, because a wrong value, or a search of one field that finds only complete names, can still go
-  unnoticed if the agent does not follow the guide: `資本額>=1億` finds every company that has a
-  資本額.
+- Bad, because every request spends a call on reading `llms.txt`, and the documents also have parts
+  for other programs, such as how to sign in.
+- Bad, because nothing but the models notices a condition that OpenFun ignored. On 2026-12-31 it
+  still answered with the whole table, without a warning, when a condition compared a text field
+  exactly or an aggregation had a range. The four tools noted these. Procurement matches every tender
+  when a company name is quoted, which its guide does not say.
 - Bad, because many sources can only link to the dataset's page, not to the exact record.
 - Bad, because cross-checking a record against other sources can still take minutes.
 - Bad, because `OPENFUN_TOKEN` is set in two places: a GitHub secret for Cloud Run, and the
