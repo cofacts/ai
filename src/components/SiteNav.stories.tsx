@@ -94,13 +94,16 @@ export const MobileMenuLoggedIn: Story = {
 
 /**
  * While the mobile menu is open, nothing else can take focus: the page under it, the logo and
- * the search button are inert, so Tab only reaches the close button and the menu items.
+ * the search button are inert, so Tab only reaches the close button and the menu items. The nav
+ * is in a div of its own, as in __root.
  */
 export const MobileMenuMakesRestInert: Story = {
   ...Mobile,
   render: (args) => (
     <>
-      <SiteNav {...args} />
+      <div>
+        <SiteNav {...args} />
+      </div>
       <main className="p-spacing-20">
         <a href="#after-nav">Content under the menu</a>
       </main>
@@ -120,7 +123,7 @@ export const MobileMenuMakesRestInert: Story = {
     await expect(logo).toHaveAttribute('inert')
     await expect(search).toHaveAttribute('inert')
 
-    // Tab around twice: focus only ever lands on the close button or a menu item.
+    // Tab past the last item: focus never leaves the menu.
     const links = within(nav).getAllByRole('link').length
     for (let i = 0; i < 2 * (links + 4); i++) {
       await userEvent.tab()

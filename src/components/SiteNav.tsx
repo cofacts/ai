@@ -104,10 +104,17 @@ export function SiteNav({
     if (!menuOpen) return
     firstItemRef.current?.focus()
 
-    const header = headerRef.current
-    const rest = Array.from(header?.parentElement?.children ?? []).filter(
-      (el): el is HTMLElement => el instanceof HTMLElement && el !== header,
-    )
+    // Everything beside the header and beside each element around it: __root wraps the nav in its
+    // own div, so the page is not the header's sibling. Not <body>'s own children: dialogs and
+    // other portals are there, and they show above the menu.
+    const rest: Array<HTMLElement> = []
+    let inner: Element | null = headerRef.current
+    while (inner && inner.parentElement !== document.body) {
+      for (const el of inner.parentElement?.children ?? []) {
+        if (el !== inner && el instanceof HTMLElement) rest.push(el)
+      }
+      inner = inner.parentElement
+    }
     const wasInert = rest.map((el) => el.inert)
     rest.forEach((el) => (el.inert = true))
 
