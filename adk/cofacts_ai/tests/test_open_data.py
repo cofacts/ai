@@ -166,8 +166,7 @@ class TestQueryRecords:
         self, openfun, extra, warning, group_by
     ):
         def answer(url):
-            alone = "&" not in url.split("?")[1].replace("&per_page=1&schema=0", "")
-            total = 5 if alone else 1
+            total = 1 if extra in url else 5
             return {"total": total, "total_records": total, "warnings": [warning]}
 
         openfun.answers = answer
@@ -318,6 +317,16 @@ class TestGroupedRecords:
             COMPANIES, "資本額>=100", "營業地址.縣市"
         )
         assert "add up to 3, not 100" in result["notes"][0]
+
+    async def test_warnings_of_the_group_counts_are_noted_once(self, openfun):
+        groups = [{"key": "65000"}, {"key": "63000"}]
+        warning = "未知查詢參數：營業地址.縣市（已忽略）"
+        counted = {"total": 100, "warnings": [warning]}
+        openfun.answers = [self.ignoring(2, groups), {"total": 100}, counted]
+        result = await open_data.query_records(
+            COMPANIES, "資本額>=100", "營業地址.縣市"
+        )
+        assert result["notes"].count(warning) == 1
 
     async def test_too_many_groups_to_count_is_an_error(self, openfun):
         openfun.answers = [self.ignoring(368, []), {"total": 9}]

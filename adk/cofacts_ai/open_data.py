@@ -486,9 +486,10 @@ async def _count_per_group(
     conditions: list[tuple[str, str, str]],
     total: int,
     answer: dict[str, Any],
-) -> dict[str, Any]:
+) -> tuple[dict[str, Any], list[str]]:
     """`answer`, an aggregation that ignored some of `conditions`, with its groups
-    counted again by one lookup each. Ignoring a condition only adds groups."""
+    counted again by one lookup each, and OpenFun's warnings about those. Ignoring a
+    condition only adds groups."""
     keys = [group["key"] for group in answer.get("groups") or []]
     if (groups := answer.get("total_groups", len(keys))) > _MAX_COUNTED_GROUPS:
         raise OpenDataError(
@@ -498,11 +499,15 @@ async def _count_per_group(
         )
     limit = asyncio.Semaphore(_PARALLEL_COUNTS)
 
-    async def count(key: Any) -> int:
+    async def look_up(key: Any) -> dict[str, Any]:
         async with limit:
-            return await _count(slug, [*conditions, (group_by, "=", str(key))])
+            return await _look_up_one_row(
+                slug, [*conditions, (group_by, "=", str(key))]
+            )
 
-    counts = await asyncio.gather(*map(count, keys))
+    lookups = await asyncio.gather(*map(look_up, keys))
+    counts = [lookup["total"] for lookup in lookups]
+    warnings = [text for lookup in lookups for text in lookup.get("warnings") or []]
     counted = sorted(zip(keys, counts), key=lambda pair: -pair[1])
     counted = [
         {"key": key, "stats": {"count": found}} for key, found in counted if found
@@ -512,7 +517,7 @@ async def _count_per_group(
         "group_by": group_by,
         "total_groups": len(counted),
         "groups": counted,
-    }
+    }, warnings
 
 
 @_as_tool
@@ -608,7 +613,10 @@ async def _group_records(
                     f"a lookup with the same conditions finds {total}, so one of them "
                     "ignored some."
                 )
-            answer = await _count_per_group(slug, group_by, conditions, total, answer)
+            answer, warnings = await _count_per_group(
+                slug, group_by, conditions, total, answer
+            )
+            notes += warnings
             counted = sum(group["stats"]["count"] for group in answer["groups"])
             if counted != total:
                 notes.append(
@@ -620,6 +628,8 @@ async def _group_records(
     listed, groups = len(answer.get("groups") or []), answer.get("total_groups", 0)
     if listed < groups:
         notes.append(f"Only {listed} of the {groups} groups are listed.")
+    # Every lookup repeats the warnings about `conditions`.
+    notes = list(dict.fromkeys(notes))
     return _data_result(slug, f"{query}: {params or 'no conditions'}", answer, notes)
 
 
