@@ -442,29 +442,23 @@ async def read_dataset_guide(slug: str = "", doc: str = "") -> dict[str, Any]:
 
 
 async def _look_up(slug: str, conditions: list[tuple[str, str, str]]) -> dict[str, Any]:
-    answer = _parse_answer(
+    return _parse_answer(
         await _fetch(
             _dataset_url(slug, "records", [*conditions, ("schema", "=", "0")])
         ),
         "total",
     )
-    # OpenFun names a condition it ignored in a warning.
-    names = "|".join(re.escape(key) for key, _, _ in conditions if key != "per_page")
-    ignored = [
-        warning
-        for warning in answer.get("warnings") or []
-        if names and re.search(rf"(?<!\w)(?:{names})(?!\w)", warning)
-    ]
-    if ignored:
-        raise OpenDataError(
-            f"OpenFun ignored a condition, so the total is not an answer: {ignored}"
-        )
-    return answer
+
+
+async def _look_up_one_row(
+    slug: str, conditions: list[tuple[str, str, str]]
+) -> dict[str, Any]:
+    others = [c for c in conditions if c[0] != "per_page"]
+    return await _look_up(slug, [*others, ("per_page", "=", "1")])
 
 
 async def _count(slug: str, conditions: list[tuple[str, str, str]]) -> int:
-    one_row = [c for c in conditions if c[0] != "per_page"] + [("per_page", "=", "1")]
-    return (await _look_up(slug, one_row))["total"]
+    return (await _look_up_one_row(slug, conditions))["total"]
 
 
 def _note_whole_table(
@@ -604,7 +598,9 @@ async def _group_records(
     if conditions:
         # An aggregation never says that it ignored a condition; a lookup with the
         # same conditions shows it.
-        total = await _count(slug, conditions)
+        lookup = await _look_up_one_row(slug, conditions)
+        total = lookup["total"]
+        notes += lookup.get("warnings") or []
         if total != answer["total_records"]:
             if value_field or total > answer["total_records"]:
                 raise OpenDataError(

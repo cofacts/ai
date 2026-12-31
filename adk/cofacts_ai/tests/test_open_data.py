@@ -151,27 +151,31 @@ class TestQueryRecords:
         assert all("Could not check" in note for note in result["notes"])
         assert len(result["notes"]) == 2
 
-    async def test_ignored_condition_reported_by_openfun_is_an_error(self, openfun):
-        openfun.answers = [
-            {
-                "total": 1734021,
-                "records": [COMPANY],
-                "warnings": ["未知查詢參數：負責人（已忽略，請確認欄位名稱）"],
-            }
-        ]
-        result = await open_data.query_records(COMPANIES, "負責人=王小明")
-        assert "ignored a condition" in result["error"]
+    @pytest.mark.parametrize(
+        "extra, warning",
+        [
+            ("負責人=王小明", "未知查詢參數：負責人（已忽略，請確認欄位名稱）"),
+            (
+                "cols=營業地址.縣市",
+                "cols 只接受頂層欄位，不支援 營業地址.縣市（已忽略）",
+            ),
+        ],
+    )
+    @pytest.mark.parametrize("group_by", ["", "組織別名稱"])
+    async def test_warnings_are_passed_on_with_the_answer(
+        self, openfun, extra, warning, group_by
+    ):
+        def answer(url):
+            alone = "&" not in url.split("?")[1].replace("&per_page=1&schema=0", "")
+            total = 5 if alone else 1
+            return {"total": total, "total_records": total, "warnings": [warning]}
 
-    async def test_other_warnings_are_passed_on(self, openfun):
-        warning = "未知欄位：統一編號代碼（已忽略）"
-        openfun.answers = [
-            {"total": 1, "records": [COMPANY], "warnings": [warning]},
-            {"total": 5},
-        ]
+        openfun.answers = answer
         result = await open_data.query_records(
-            COMPANIES, "統一編號=90124122&cols=統一編號代碼"
+            COMPANIES, f"統一編號=90124122&{extra}", group_by
         )
         assert result["notes"] == [warning]
+        assert "error" not in result
 
     @pytest.mark.parametrize("schema", [None, ["x"], {"統一編號": "keyword"}])
     async def test_works_without_a_schema_it_can_read(
