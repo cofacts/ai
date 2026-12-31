@@ -83,6 +83,16 @@ export const Default: Story = {
     ).toEqual(['# 保健秘訣、食品安全', '# 政治、政黨'])
     if (!health || !mine) return
 
+    // 看範例, in both lists, opens /articles filtered by that category.
+    for (const [name, id] of [
+      ['保健秘訣、食品安全', 'c-health'],
+      ['有意義但不是闢謠的資訊', 'c-other'],
+    ]) {
+      await expect(
+        dialog.getByRole('link', { name: new RegExp(`^看範例\\s*：${name}$`) }),
+      ).toHaveAttribute('href', `/articles?topic=${id}`)
+    }
+
     // Counts, not shares.
     await expect(
       health.getByRole('button', { name: /^同意/ }),
