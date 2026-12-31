@@ -51,7 +51,8 @@ unchanged.
 
 Chosen option: 5, because it is the smallest change that gives the writer the date of the
 moment without touching anything Claude has cached. The date is stored with the message, so an
-earlier turn never changes. The ADK side keeps no date logic at all.
+earlier turn never changes. The ADK side keeps no date logic at all (since 2026-12-23 it does for the
+proofreaders, see More Information).
 
 `sendChatMessage` appends `[SYSTEM] This message was sent at <Date.prototype.toString()>.` to the
 parts it sends, e.g. `… sent at Tue Dec 08 2026 01:52:52 GMT+0800 (台北標準時間).` The clock and
@@ -71,7 +72,7 @@ instruction just loses its date; it does not explain the note, which the model r
   bytes for that turn, so the prompt cache and the replayed thinking blocks stay valid.
 - Neutral, because sub-agents get no date of their own. Each AgentTool call is a fresh session
   that sees only the writer's request; when a date matters to a sub-agent, the writer is expected
-  to put it in the request.
+  to put it in the request. Since 2026-12-23 the proofreaders do get one, see More Information.
 - Neutral, because the date comes from the user's clock, so a wrong computer clock gives a wrong
   date.
 - Bad, because a client that is not the chat UI (an experiment script, an eval) sends no date
@@ -131,3 +132,7 @@ See Decision Outcome.
   [#226](https://github.com/cofacts/ai/pull/226).
 - Revisit if sub-agents keep misjudging dates because the writer does not pass the date on, or if
   something other than the chat UI becomes a main client of the writer.
+- 2026-12-23: the proofreaders did keep misjudging dates
+  ([#255](https://github.com/cofacts/ai/issues/255)), so they now get today's date in Taiwan from a
+  before-model callback (`append_today` in `adk/cofacts_ai/agent.py`). Each proofreader call is a
+  new one-message session on Gemini, so this changes no cached turn.
