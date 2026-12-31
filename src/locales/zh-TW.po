@@ -4,6 +4,7 @@ msgstr ""
 "Language: zh-TW\n"
 
 #: src/components/HyperlinkPreview.tsx
+#: src/routes/(lists)/-components/BadgeDialog.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 #: src/routes/article.$id/-components/ReplyForm.tsx
@@ -619,6 +620,10 @@ msgstr "電子郵件訂閱"
 msgid "Enhance accuracy of your checking progress with the filter"
 msgstr "可疑訊息直接找，加上篩選更精確"
 
+#: src/routes/(lists)/-components/BadgeDialog.tsx
+msgid "Error loading badge details"
+msgstr "無法載入徽章說明，請稍後再試。"
+
 #: src/routes/impact/-content.ts
 msgid "Establish the fact-checking platform, develop chatbots, and create technological tools to solve problems."
 msgstr "建立事實查核平台、開發聊天機器人，創造科技工具解決問題。"
@@ -1062,6 +1067,7 @@ msgstr "查看更多"
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/BadgeDialog.tsx
 #: src/routes/(lists)/-components/CommentList.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx

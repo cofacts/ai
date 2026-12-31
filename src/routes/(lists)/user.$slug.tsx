@@ -15,12 +15,14 @@ import {
 } from '@tanstack/react-query'
 
 import { ArticleListFilters } from './-components/ArticleListFilters'
+import { BadgeDialog } from './-components/BadgeDialog'
 import { CommentList } from './-components/CommentList'
 import { ReplyList } from './-components/ReplyList'
 import { USER_REPLY_SORT_LABELS } from './-lib'
 import { topicsQuery } from './-topics.functions'
 import {
   MAX_KEY_LENGTH,
+  badgeQuery,
   userCommentsQuery,
   userQuery,
   userRepliesQuery,
@@ -38,6 +40,7 @@ import type { UserPageSearch, UserTab } from '@/lib/search-params'
 import type { Locale } from '@/lib/i18n/locale'
 import { ReplyVotes } from '@/components/ReplyVotes'
 import { UserAvatar } from '@/components/UserAvatar'
+import { Button } from '@/components/ui/button'
 import { getI18n } from '@/lib/i18n/i18n'
 import { getPageTitle } from '@/lib/i18n/pageMeta'
 import {
@@ -190,6 +193,12 @@ export function UserPage({
 }) {
   const { t } = useLingui()
   const name = user.name || t`Anonymous user`
+  const [badgeOpen, setBadgeOpen] = useState(false)
+  const hasMajorBadge = Boolean(user.majorBadgeId && user.majorBadgeName)
+  const badgeDetail = useQuery({
+    ...badgeQuery(user.majorBadgeId ?? ''),
+    enabled: badgeOpen && hasMajorBadge,
+  })
   const tabLabels: Record<UserTab, string> = {
     replies: t`Replied messages`,
     comments: t`Comments`,
@@ -204,6 +213,25 @@ export function UserPage({
             <h1 className="text-type-heading-m wrap-anywhere text-text-primary">
               {name}
             </h1>
+            {hasMajorBadge && (
+              <Button
+                variant="outline"
+                size="md"
+                onClick={() => setBadgeOpen(true)}
+                className="w-fit max-w-full gap-spacing-8 bg-surface-base px-spacing-12"
+              >
+                {user.majorBadgeImageUrl && (
+                  <img
+                    src={user.majorBadgeImageUrl}
+                    alt=""
+                    width={24}
+                    height={24}
+                    className="size-spacing-24 shrink-0 object-contain"
+                  />
+                )}
+                <span className="min-w-0 truncate">{user.majorBadgeName}</span>
+              </Button>
+            )}
             {user.isChatbotUser ? (
               // In place of the bio, as on rumors-site.
               <p className="text-type-body-m text-text-secondary">
@@ -269,6 +297,16 @@ export function UserPage({
           />
         )}
       </div>
+      {hasMajorBadge && (
+        <BadgeDialog
+          open={badgeOpen}
+          onOpenChange={setBadgeOpen}
+          badgeName={user.majorBadgeName ?? ''}
+          badge={badgeDetail.data}
+          loading={badgeDetail.isPending}
+          error={badgeDetail.isError}
+        />
+      )}
     </main>
   )
 }

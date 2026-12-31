@@ -4,6 +4,7 @@ msgstr ""
 "Language: ja\n"
 
 #: src/components/HyperlinkPreview.tsx
+#: src/routes/(lists)/-components/BadgeDialog.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 #: src/routes/article.$id/-components/ReplyForm.tsx
@@ -618,6 +619,10 @@ msgstr "eマガを申し込む"
 msgid "Enhance accuracy of your checking progress with the filter"
 msgstr "フィルターを活用して検証をさらに正確に"
 
+#: src/routes/(lists)/-components/BadgeDialog.tsx
+msgid "Error loading badge details"
+msgstr "バッジの詳細を読み込めませんでした。"
+
 #: src/routes/impact/-content.ts
 msgid "Establish the fact-checking platform, develop chatbots, and create technological tools to solve problems."
 msgstr "ファクトチェックのプラットフォームを作り、チャットボットを開発し、技術で問題を解決するツールを生み出します。"
@@ -1060,6 +1065,7 @@ msgstr "もっと見る"
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/ArticleList.tsx
+#: src/routes/(lists)/-components/BadgeDialog.tsx
 #: src/routes/(lists)/-components/CommentList.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
