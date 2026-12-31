@@ -240,7 +240,8 @@ async def search_cofacts_database(
       `fetchedAt` (`status`/`error` say whether that crawl succeeded). Treat a summary
       as evidence of what the page said *then*, not now
     - bundledMessages: Messages reported together, indicating they were shared as a set
-    - relatedArticles: Similar messages that may have existing fact-checks
+    - relatedArticles: Leads only. Establish the original claim independently before
+      comparing candidates. Scores rank matches within this result only.
     - stats: Actual traffic/popularity data (views, visits) - use this for current hotness metrics
 
     Args:
@@ -360,7 +361,14 @@ async def get_single_cofacts_article(
     The article ID can be used to construct Cofacts URLs: https://cofacts.tw/article/{article_id}
 
     The result carries a `cite_as` id — cite it to let a sub-agent read the suspicious
-    message in full instead of retyping or paraphrasing it.
+    message text only. To have the verifier read a link, write its URL in the request.
+
+    Treat relatedArticles as leads. Scores rank candidates within this result only.
+    For a link-only message without a readable title or summary, give the verifier
+    the original URL explicitly before comparing candidates. Never infer the
+    original claim or entities from a candidate or its replies. For a confirmed
+    duplicate with factCheckCount > 0, fetch its node.id once to review full replies
+    and references. Do not follow further matches. The nested node has no cite_as.
 
     Args:
         article_id: The Cofacts article ID to retrieve

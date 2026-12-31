@@ -118,6 +118,12 @@ callback.
 [writer on Claude Haiku](decisions/20261021-writer-on-claude-haiku.md),
 [auth token via ContextVar](decisions/20260603-auth-token-contextvar.md).
 
+The Cofacts tools return similar messages unchanged. The writer treats them as leads. For
+a link-only message without an informative preview, it asks the verifier to read or watch
+the original URL before comparing candidates. For a confirmed duplicate with replies, it
+fetches the message by ID for the full references. Its `cite_as` shares only the message
+text. These decisions follow writer instructions, with no filtering in the retrieval tools.
+
 ## Frontend design system
 
 The design lives in code: Storybook is the reference for components and the PR preview for
