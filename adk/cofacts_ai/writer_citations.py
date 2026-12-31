@@ -258,9 +258,18 @@ def _citable_index(tool_context: CallbackContext) -> _CitableIndex:
                 # the rest of the payload -- existing fact-check responses, reply
                 # counts, popularity -- would prime a proofreader with other
                 # people's verdicts on the very thing we ask it to judge.
-                article_text = (response.get("article") or {}).get("text")
+                article = response.get("article") or {}
+                article_text = article.get("text")
                 if isinstance(article_text, str) and article_text.strip():
                     blocks[cite_id] = article_text
+                elif "text" in article:
+                    # A photo without words, or a recording not transcribed yet.
+                    # Fetching it again returns the same, so refusing the
+                    # citation would leave the writer no way to make the call.
+                    # The attachment is left out: only the writer's own text
+                    # may ask a sub-agent to open media.
+                    kind = article.get("articleType") or "Cofacts"
+                    blocks[cite_id] = f"[This {kind} message has no text.]"
                 continue
 
             for key in _BODY_KEYS:

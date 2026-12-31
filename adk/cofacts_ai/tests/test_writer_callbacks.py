@@ -187,6 +187,25 @@ class TestAfterToolInvestigator:
         assert kwargs["artifact"].inline_data.mime_type == "text/html"
         assert kwargs["artifact"].inline_data.data == b"<div>widget</div>"
 
+    async def test_a_failed_widget_save_keeps_the_research(self):
+        tool_context = make_tool_context(function_call_id="fc-42")
+        save_artifact = cast(AsyncMock, tool_context.save_artifact)
+        save_artifact.side_effect = RuntimeError("503 from GCS")
+
+        result = await after_tool(
+            tool=make_tool(AI_INVESTIGATOR_NAME),
+            args={},
+            tool_context=tool_context,
+            tool_response=json.dumps(
+                {"content": "x", "sources": [], "_search_widget_html": "<div/>"}
+            ),
+        )
+
+        save_artifact.assert_awaited_once()
+        assert result == cited(
+            AI_INVESTIGATOR_NAME, {"content": "x", "sources": []}, "fc-42"
+        )
+
     async def test_widget_html_present_but_no_function_call_id_skips_artifact_save(
         self,
     ):
