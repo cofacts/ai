@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
  * outside the row: in the panel on desktop, floating at the bottom right on mobile
  * (the 開發 Note's 左下 is a slip; the designer, cofacts/ai#241). ArticleActions has
  * the same button above the replies; both say the same, as they go to the same page.
+ * Dark in both themes, which sets it apart from the page's cards.
  * The flag, 檢舉, is beside that button on desktop and at the end of the row on mobile.
  */
 export function ArticleQuickNav({
@@ -34,7 +35,7 @@ export function ArticleQuickNav({
   const reportButton = (buttonClassName: string) =>
     onReport && (
       <Button
-        variant="outline"
+        variant="on-dark"
         aria-label={t`Report this message`}
         title={t`Report this message`}
         className={cn('size-[36px] p-spacing-8', buttonClassName)}
@@ -45,16 +46,17 @@ export function ArticleQuickNav({
     )
   return (
     <div
+      data-surface="dark"
       className={cn(
-        'sticky top-[60px] z-20 lg:top-[88px] lg:self-start',
+        'sticky top-[60px] z-20 lg:top-[88px] lg:self-start lg:rounded-radius-10 lg:bg-surface-dark lg:p-spacing-20',
         className,
       )}
     >
       {/* Desktop only: the mobile row has no heading in Penpot. */}
-      <h2 className="mb-spacing-8 hidden text-type-ui-m font-semibold text-text-primary lg:block">
+      <h2 className="mb-spacing-8 hidden border-b border-border-control pb-spacing-16 text-type-ui-m-bold text-text-on-dark lg:block">
         快速索引
       </h2>
-      <div className="-mx-spacing-20 flex items-center gap-spacing-20 overflow-x-auto overscroll-x-contain border-b border-border-subtle bg-surface-base px-spacing-20 lg:mx-0 lg:block lg:overflow-visible lg:border-b-0 lg:px-0">
+      <div className="-mx-spacing-20 flex items-center gap-spacing-20 overflow-x-auto overscroll-x-contain border-b border-border-on-dark bg-surface-dark px-spacing-20 lg:mx-0 lg:block lg:overflow-visible lg:border-b-0 lg:px-0">
         <nav aria-label="本頁索引">
           <ul className="flex gap-spacing-20 lg:flex-col lg:gap-spacing-4">
             {items.map((item) => (
@@ -64,7 +66,7 @@ export function ArticleQuickNav({
               >
                 <a
                   href={`#${item.id}`}
-                  className="flex min-h-[44px] items-center text-type-ui-m whitespace-nowrap text-text-secondary hover:text-text-primary lg:min-h-[36px]"
+                  className="flex min-h-[44px] items-center text-type-ui-m whitespace-nowrap text-text-on-dark hover:underline lg:min-h-[36px]"
                 >
                   {item.label}
                 </a>
@@ -74,7 +76,7 @@ export function ArticleQuickNav({
         </nav>
         {reportButton('lg:hidden')}
       </div>
-      <div className="flex flex-wrap gap-spacing-8 lg:mt-spacing-16">
+      <div className="flex flex-wrap gap-spacing-8 lg:mt-spacing-8 lg:border-t lg:border-dashed lg:border-border-control lg:pt-spacing-16">
         <Link
           to={replyHref}
           className={cn(

@@ -1,4 +1,4 @@
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 
 import { ArticleActions } from './ArticleActions'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
@@ -11,13 +11,12 @@ const meta = {
     docs: {
       description: {
         component:
-          '**Not in Penpot.** 我要回應此訊息 and 分享 for the message, under the 補充 and right above the replies on /article/:id, ported from rumors-site so the new site loses nothing. The designer settled the place on cofacts/ai#241.',
+          '**Not in Penpot.** 我要回應此訊息 for the message, under its card and right above the replies on /article/:id. The designer settled the place on cofacts/ai#241.',
       },
     },
   },
   args: {
     replyHref: '/article/a1/reply/new',
-    onShare: fn(),
   },
 } satisfies Meta<typeof ArticleActions>
 
@@ -25,21 +24,10 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
-  play: async ({ canvasElement, args }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
       canvas.getByRole('link', { name: '我要回應此訊息' }),
     ).toHaveAttribute('href', '/article/a1/reply/new')
-    await userEvent.click(canvas.getByRole('button', { name: '分享' }))
-    await expect(args.onShare).toHaveBeenCalled()
-  },
-}
-
-/** After 分享, the result is announced. */
-export const Shared: Story = {
-  args: { statusMessage: '已複製這則訊息的連結。' },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(canvas.getByRole('status')).toHaveTextContent('已複製')
   },
 }

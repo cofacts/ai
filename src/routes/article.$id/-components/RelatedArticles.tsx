@@ -49,9 +49,7 @@ export function RelatedArticles({
   return (
     <div
       className={cn(
-        // Penpot draws it on the grey page; on today's white page, an outline
-        // makes it a card (see AiAnalysisPanel).
-        'flex flex-col gap-spacing-12 rounded-radius-10 border border-border-subtle bg-surface-base p-spacing-20 md:p-spacing-32',
+        'flex flex-col gap-spacing-12 rounded-radius-10 bg-surface-base p-spacing-20 md:p-spacing-32',
         className,
       )}
     >

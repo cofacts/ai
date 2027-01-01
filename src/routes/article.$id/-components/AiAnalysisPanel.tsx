@@ -67,9 +67,7 @@ export function AiAnalysisPanel({
       aria-labelledby={headingId}
       // Clears the sticky site nav, plus the 本頁索引 row on mobile (ArticleSection).
       className={cn(
-        // The page is still white (surface-base) where Penpot's is grey, so the
-        // card gets an outline to read as one.
-        'flex scroll-mt-[124px] flex-col gap-spacing-20 rounded-radius-10 border border-border-subtle bg-surface-base p-spacing-20 md:p-spacing-32 lg:scroll-mt-[88px]',
+        'flex scroll-mt-[124px] flex-col gap-spacing-20 rounded-radius-10 bg-surface-base p-spacing-20 md:p-spacing-32 lg:scroll-mt-[88px]',
         className,
       )}
     >
