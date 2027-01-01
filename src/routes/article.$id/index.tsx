@@ -85,6 +85,7 @@ import {
   writeDraft,
 } from '@/hooks/useSessionStorageDraft'
 import { countCitations } from '@/lib/citations'
+import { getSiteName } from '@/lib/i18n/pageMeta'
 import { getPageOrigin } from '@/lib/pageOrigin'
 import { replyShareText, shareOrCopy } from '@/lib/replyShare'
 import { canReportAbuse, getSpamReportUrl } from '@/lib/spamReport'
@@ -315,6 +316,7 @@ export const Route = createFileRoute('/article/$id/')({
       imageUrl: `${url}/og.png?v=${version}`,
       replyTypeCounts: ogReplyTypeCounts(replyTypes),
       blocked: article.status === 'BLOCKED',
+      siteName: getSiteName(context.locale),
       // Taken once, on the server for the first render, so the server and the
       // browser write 「3 小時前」 alike (FactCheckReply `now`).
       now: new Date().toISOString(),
