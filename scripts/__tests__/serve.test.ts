@@ -121,7 +121,8 @@ describe('scripts/serve.mjs', () => {
       const pids = await answeringPids(2)
 
       server.kill(signal)
-      const [code] = await once(server, 'exit')
+      // Not 'exit', which can come before the last output has been read.
+      const [code] = await once(server, 'close')
       expect(code).toBe(0)
       for (const pid of pids) expect(output).toContain(`SIGTERM ${pid}`)
       expect(output).not.toContain('starting another')

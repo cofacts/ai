@@ -4,8 +4,8 @@
 // Unset or 1: one process and no primary.
 //
 // Why not Nitro's index.mjs? In the version we use (3.0.1-alpha.2) it only forks the workers:
-// - It ignores SIGTERM as a container's PID 1, so `docker stop` kills the workers after 10 seconds
-//   and RunBus.shutdown() (src/server/runs/runBus.server.ts) never runs.
+// - It ignores SIGTERM as a container's PID 1, so the workers never start shutting down and
+//   `docker stop` kills them after 10 seconds.
 // - It doesn't replace a worker that dies (e.g. killed for memory). Node leaves that to the
 //   application: https://nodejs.org/api/cluster.html#event-exit
 // - It starts one worker per CPU when NITRO_CLUSTER_WORKERS is unset.
