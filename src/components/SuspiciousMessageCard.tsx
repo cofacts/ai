@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
  * anyone has answered it yet.
  *
  * Two callers, two behaviours. RightDrawer's "similar messages" carousel links
- * out to cofacts.tw (`href`: the whole card is a link). The report form asks
+ * to the message's page (`href`: the whole card is a link). The report form asks
  * "is this the one you saw?" and picking has a side effect (a +1 when nobody has
  * answered yet), so the card is not itself a button: it offers a link to read the
  * article (`viewHref`) next to an explicit pick button (`onSelect`).

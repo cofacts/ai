@@ -42,6 +42,7 @@ from google.adk.tools.base_tool import BaseTool
 
 from .agent_names import (
     AI_INVESTIGATOR_NAME,
+    AI_OPEN_DATA_NAME,
     AI_PROOFREADER_NAMES,
     AI_VERIFIER_NAME,
 )
@@ -56,6 +57,7 @@ _ARTICLE_TOOL_NAME = get_single_cofacts_article.__name__
 _CITING_TOOL_NAMES = (
     AI_INVESTIGATOR_NAME,
     AI_VERIFIER_NAME,
+    AI_OPEN_DATA_NAME,
     *AI_PROOFREADER_NAMES,
 )
 
@@ -88,6 +90,11 @@ _BODY_FROM_CALL = frozenset({_DRAFT_TOOL_NAME})
 # uncitable for exactly that reason -- see trace cdfa394f. Proofreaders always
 # use `result`.
 _BODY_KEYS = ("content", "result")
+
+# What `open_data` adds to its report: each query it ran with the data returned.
+# Quoted only to the verifier, which checks the report against it; the writer's
+# own model never sees it either (`writer_request.py`). It can be 60K characters.
+QUERY_RECORDS_FIELD = "query_records"
 
 # Never part of the quoted body: our own citation bookkeeping.
 _CITATION_FIELDS = ("cite_as", "cite_hint")
@@ -159,11 +166,13 @@ def attach_citation(
 class _CitableIndex(NamedTuple):
     """What one walk of the writer's event history found.
 
-    `blocks` is what can be cited; `called` and `responded` exist only so a
+    `blocks` is what can be cited; `query_records` is the data behind an
+    `open_data` block, by the same id; `called` and `responded` exist only so a
     failure can say what actually happened to an id instead of "no such thing".
     """
 
     blocks: dict
+    query_records: dict
     called: set
     responded: set
 
@@ -192,6 +201,7 @@ def _citable_index(tool_context: CallbackContext) -> _CitableIndex:
     has not.
     """
     blocks: dict = {}
+    query_records: dict = {}
     # Part id -> function_call, so a response can reach its own call arguments.
     calls: dict = {}
     called: set = set()
@@ -257,6 +267,8 @@ def _citable_index(tool_context: CallbackContext) -> _CitableIndex:
                 value = response.get(key)
                 if isinstance(value, str) and value.strip():
                     blocks[cite_id] = value
+                    if response.get(QUERY_RECORDS_FIELD):
+                        query_records[cite_id] = response[QUERY_RECORDS_FIELD]
                     break
             else:
                 if any(key in response for key in _BODY_KEYS):
@@ -271,7 +283,7 @@ def _citable_index(tool_context: CallbackContext) -> _CitableIndex:
                     {k: v for k, v in response.items() if k not in _CITATION_FIELDS},
                     ensure_ascii=False,
                 )
-    return _CitableIndex(blocks, called, responded)
+    return _CitableIndex(blocks, query_records, called, responded)
 
 
 def _render_block(cite_id: str, body: str) -> str:
@@ -358,8 +370,14 @@ def resolve_citations(
         # Blocks are keyed in conversation order, so iterating the index (not
         # the citations) yields 原文 -> 查證 -> 草稿 without a ranking rule, and
         # an id cited twice still produces one block.
+        def body(cite_id: str) -> str:
+            records = index.query_records.get(cite_id)
+            if records and tool.name == AI_VERIFIER_NAME:
+                return f"{index.blocks[cite_id]}\n\n{records}"
+            return index.blocks[cite_id]
+
         preamble = "\n\n".join(
-            _render_block(cite_id, index.blocks[cite_id])
+            _render_block(cite_id, body(cite_id))
             for cite_id in index.blocks
             if cite_id in cited
         )

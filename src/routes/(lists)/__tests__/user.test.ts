@@ -9,6 +9,7 @@ vi.mock('@/server/cofacts.server', () => ({ cofactsExec: vi.fn() }))
 
 const { cofactsExec } = await import('@/server/cofacts.server')
 const {
+  getBadge,
   getUser,
   listUserComments,
   listUserReplies,
@@ -102,8 +103,35 @@ describe('getUser', () => {
       id: 'u1',
       slug: null,
       isChatbotUser: false,
+      majorBadgeId: null,
+      majorBadgeName: null,
+      majorBadgeImageUrl: null,
     })
     expect(exec).toHaveBeenCalledWith(expect.anything(), { id: 'u1' })
+  })
+
+  it('maps major badge fields when present', async () => {
+    exec.mockResolvedValue({
+      GetUser: {
+        id: 'u1',
+        slug: 'alice',
+        name: 'Alice',
+        bio: null,
+        appId: null,
+        avatarUrl: null,
+        avatarType: null,
+        avatarData: null,
+        level: 3,
+        majorBadgeId: 'b1',
+        majorBadgeName: '認證查核者',
+        majorBadgeImageUrl: 'https://example.com/badge.png',
+      },
+    })
+    await expect(getUser({ data: { id: 'u1' } })).resolves.toMatchObject({
+      majorBadgeId: 'b1',
+      majorBadgeName: '認證查核者',
+      majorBadgeImageUrl: 'https://example.com/badge.png',
+    })
   })
 
   it('tells a user of the LINE bot', async () => {
@@ -113,6 +141,38 @@ describe('getUser', () => {
     await expect(getUser({ data: { id: 'u1' } })).resolves.toMatchObject({
       isChatbotUser: true,
     })
+  })
+})
+
+describe('getBadge', () => {
+  it('rejects an id that is not valid text', async () => {
+    await expect(getBadge({ data: { id: 3 } as never })).rejects.toThrow()
+    await expect(getBadge({ data: { id: '' } })).rejects.toThrow()
+    await expect(getBadge({ data: { id: 'x'.repeat(300) } })).rejects.toThrow()
+    expect(exec).not.toHaveBeenCalled()
+  })
+
+  it('returns mapped badge fields', async () => {
+    exec.mockResolvedValue({
+      GetBadge: {
+        id: 'b1',
+        name: '認證查核者',
+        description: '說明內容',
+        icon: 'https://example.com/badge.png',
+      },
+    })
+    await expect(getBadge({ data: { id: 'b1' } })).resolves.toEqual({
+      id: 'b1',
+      name: '認證查核者',
+      description: '說明內容',
+      icon: 'https://example.com/badge.png',
+    })
+    expect(exec).toHaveBeenCalledWith(expect.anything(), { id: 'b1' })
+  })
+
+  it('returns null when the badge does not exist', async () => {
+    exec.mockResolvedValue({ GetBadge: null })
+    await expect(getBadge({ data: { id: 'missing' } })).resolves.toBeNull()
   })
 })
 
@@ -171,6 +231,32 @@ describe('listUserReplies', () => {
     expect(page.items[0]?.replies.map((r) => r.id)).toEqual(['r2'])
     // A short page is the last one.
     expect(page.nextCursor).toBeUndefined()
+  })
+
+  it('passes on the thumbnail of a video, or null before it has one', async () => {
+    const video = (id: string, attachmentUrl: string | null) => ({
+      cursor: `c-${id}`,
+      node: {
+        id,
+        text: 'text',
+        articleType: 'VIDEO',
+        createdAt: '2026-12-01T00:00:00Z',
+        replyRequestCount: 2,
+        attachmentUrl,
+        articleReplies: [reply(`r-${id}`, 'u1')],
+      },
+    })
+    exec.mockResolvedValue({
+      ListArticles: {
+        totalCount: 2,
+        edges: [video('a', 'https://example.com/a.jpg'), video('b', null)],
+      },
+    })
+    const page = await listUserReplies({ data: { userId: 'u1', search: {} } })
+    expect(page.items.map((i) => i.thumbnailUrl)).toEqual([
+      'https://example.com/a.jpg',
+      null,
+    ])
   })
 
   it('needs a user id', async () => {
@@ -232,6 +318,33 @@ describe('listUserComments', () => {
           thumbnailUrl: 'https://example.com/a1.jpg',
         },
       },
+    ])
+  })
+})
+
+describe('listUserComments thumbnails', () => {
+  it('passes on the thumbnail of a video, or null before it has one', async () => {
+    const comment = (id: string, attachmentUrl: string | null) => ({
+      cursor: `c-${id}`,
+      node: {
+        id: `rr-${id}`,
+        reason: 'why',
+        createdAt: '2026-12-01T00:00:00Z',
+        article: { id, articleType: 'VIDEO', replyCount: 0, attachmentUrl },
+      },
+    })
+    exec.mockResolvedValue({
+      ListReplyRequests: {
+        totalCount: 2,
+        edges: [comment('a', 'https://example.com/a.jpg'), comment('b', null)],
+      },
+    })
+    const page = await listUserComments({
+      data: { userId: 'u1', search: { tab: 'comments' } },
+    })
+    expect(page.items.map((i) => i.article.thumbnailUrl)).toEqual([
+      'https://example.com/a.jpg',
+      null,
     ])
   })
 })

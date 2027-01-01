@@ -55,6 +55,9 @@ export const getUser = createServerFn({ method: 'GET' })
             avatarType
             avatarData
             level
+            majorBadgeId
+            majorBadgeName
+            majorBadgeImageUrl
           }
         }
       `),
@@ -73,10 +76,44 @@ export const getUser = createServerFn({ method: 'GET' })
       avatarType: user.avatarType ?? null,
       avatarData: user.avatarData ?? null,
       level: user.level,
+      majorBadgeId: user.majorBadgeId ?? null,
+      majorBadgeName: user.majorBadgeName ?? null,
+      majorBadgeImageUrl: user.majorBadgeImageUrl ?? null,
     }
   })
 
 export type UserPageUser = NonNullable<Awaited<ReturnType<typeof getUser>>>
+
+/** A badge's details by id, or `null` when there is none. */
+export const getBadge = createServerFn({ method: 'GET' })
+  .validator((input: { id: string }) => {
+    const { id } = (input as { id?: unknown } | null | undefined) ?? {}
+    return { id: readText(id, 'id') }
+  })
+  .handler(async ({ data }) => {
+    const { GetBadge: badge } = await cofactsExec(
+      graphql(`
+        query GetBadge($id: String!) {
+          GetBadge(id: $id) {
+            id
+            name
+            description
+            icon
+          }
+        }
+      `),
+      data,
+    )
+    if (!badge) return null
+    return {
+      id: badge.id ?? data.id,
+      name: badge.name ?? null,
+      description: badge.description ?? null,
+      icon: badge.icon ?? null,
+    }
+  })
+
+export type UserBadge = NonNullable<Awaited<ReturnType<typeof getBadge>>>
 
 const readList = (input: unknown) => {
   const { userId, search, after } = (input ?? {}) as {
@@ -171,10 +208,8 @@ export const listUserReplies = createServerFn({ method: 'GET' })
         articleType: node.articleType,
         createdAt: node.createdAt ?? '',
         replyRequestCount: node.replyRequestCount ?? 0,
-        // Only IMAGE: for VIDEO it is still the whole video until rumors-api#326, and AUDIO
-        // has none.
-        thumbnailUrl:
-          node.articleType === 'IMAGE' ? (node.attachmentUrl ?? null) : null,
+        // A JPEG for IMAGE and VIDEO. Null for AUDIO, and for a VIDEO without one yet.
+        thumbnailUrl: node.attachmentUrl ?? null,
         replies: node.articleReplies.flatMap(
           ({ reply, user, ...articleReply }) =>
             reply && user
@@ -303,10 +338,7 @@ export const listUserComments = createServerFn({ method: 'GET' })
           createdAt: article.createdAt ?? '',
           replyRequestCount: article.replyRequestCount ?? 0,
           replyCount: article.replyCount,
-          thumbnailUrl:
-            article.articleType === 'IMAGE'
-              ? (article.attachmentUrl ?? null)
-              : null,
+          thumbnailUrl: article.attachmentUrl ?? null,
         },
       })),
       nextCursor:
@@ -322,6 +354,13 @@ export const userQuery = (key: UserKey) =>
     queryKey: ['GetUserPage', key],
     queryFn: () => getUser({ data: key }),
     staleTime: 60_000,
+  })
+
+export const badgeQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['GetBadge', id],
+    queryFn: () => getBadge({ data: { id } }),
+    staleTime: 5 * 60_000,
   })
 
 export const userRepliesQuery = (userId: string, search: UserPageSearch) =>

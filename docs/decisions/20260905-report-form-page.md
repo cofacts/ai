@@ -129,7 +129,7 @@ The flow follows the designer's Penpot boards (page "AI"), one route per screen:
   route is `ssr: false` with the same redirect. It shows 03-有文章且有查核回應 when the article
   has replies, 03-第一個發現他 when `created`, and otherwise 03-有文章但無回應 with the
   article's `replyRequestCount`, saying the +1 was added only for `requested`. From here:
-  與 Cofacts AI 討論, the article on cofacts.tw, and 再回報一則 (an empty `/report`).
+  與 Cofacts AI 討論, the article's page (`/article/:id`), and 再回報一則 (an empty `/report`).
 
 Every logged-out screen shows the sign-in prompt instead (01-回報可疑訊息-未登入). Each route
 keeps its server functions inline; the handlers with logic of their own are unit-tested in
@@ -270,9 +270,8 @@ itself.
   using the default threshold, the signed-out refusal that never reaches the API, the reason trimmed to `null`, and
   `reference` always being `URL`.
 - `src/server/__tests__/cofactsSite.test.ts` covers deriving the site host from the API host —
-  every deployment points at `dev-api.cofacts.tw`, so a `cofacts.tw` link would 404.
-- Not covered by tests: the outcome screens themselves. This repo has no React component test
-  harness, and standing one up was out of scope here.
+  staging points at `dev-api.cofacts.tw`, where a `cofacts.tw` link would 404.
+- Not covered by tests: the outcome screens themselves, apart from their links to the article.
 
 ## Pros and Cons of the Options
 

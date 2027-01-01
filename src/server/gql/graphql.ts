@@ -305,6 +305,22 @@ export type GetUserPageQuery = {
     avatarType: AvatarTypeEnum | null
     avatarData: string | null
     level: number
+    majorBadgeId: string | null
+    majorBadgeName: string | null
+    majorBadgeImageUrl: string | null
+  } | null
+}
+
+export type GetBadgeQueryVariables = Exact<{
+  id: string
+}>
+
+export type GetBadgeQuery = {
+  GetBadge: {
+    id: string | null
+    name: string | null
+    description: string | null
+    icon: string | null
   } | null
 }
 
@@ -750,7 +766,9 @@ export type GetArticleQuery = {
     createdAt: string | null
     replyRequestCount: number | null
     attachmentUrl: string | null
+    thumbnailUrl: string | null
     originalAttachmentUrl: string | null
+    attachmentMetadata: { width: number | null; height: number | null } | null
     hyperlinks: Array<{
       url: string | null
       title: string | null
@@ -856,7 +874,9 @@ export type GetArticleToReplyQuery = {
     text: string | null
     articleType: ArticleTypeEnum
     attachmentUrl: string | null
+    thumbnailUrl: string | null
     originalAttachmentUrl: string | null
+    attachmentMetadata: { width: number | null; height: number | null } | null
     hyperlinks: Array<{
       url: string | null
       title: string | null
@@ -997,42 +1017,6 @@ export type CreateArticleReportMutationVariables = Exact<{
 
 export type CreateArticleReportMutation = {
   CreateArticle: { id: string | null } | null
-}
-
-export type VoteArticleReplyMutationVariables = Exact<{
-  articleId: string
-  replyId: string
-  vote: FeedbackVote
-  comment?: string | null | undefined
-}>
-
-export type VoteArticleReplyMutation = {
-  CreateOrUpdateArticleReplyFeedback: { replyId: string } | null
-}
-
-export type ListArticleReplyFeedbacksQueryVariables = Exact<{
-  articleId: string
-  replyId: string
-}>
-
-export type ListArticleReplyFeedbacksQuery = {
-  ListArticleReplyFeedbacks: {
-    edges: Array<{
-      node: {
-        id: string
-        vote: FeedbackVote | null
-        comment: string | null
-        createdAt: string | null
-        user: {
-          id: string
-          name: string | null
-          avatarUrl: string | null
-          avatarType: AvatarTypeEnum | null
-          avatarData: string | null
-        } | null
-      }
-    }>
-  } | null
 }
 
 export type UpdateArticleReplyStatusMutationVariables = Exact<{
@@ -1412,6 +1396,18 @@ export const GetUserPageDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'avatarType' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'avatarData' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'level' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'majorBadgeId' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'majorBadgeName' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'majorBadgeImageUrl' },
+                },
               ],
             },
           },
@@ -1420,6 +1416,57 @@ export const GetUserPageDocument = {
     },
   ],
 } as unknown as DocumentNode<GetUserPageQuery, GetUserPageQueryVariables>
+export const GetBadgeDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetBadge' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'GetBadge' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'description' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'icon' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetBadgeQuery, GetBadgeQueryVariables>
 export const ListUserRepliesDocument = {
   kind: 'Document',
   definitions: [
@@ -4182,6 +4229,32 @@ export const GetArticleDocument = {
                 },
                 {
                   kind: 'Field',
+                  alias: { kind: 'Name', value: 'thumbnailUrl' },
+                  name: { kind: 'Name', value: 'attachmentUrl' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'variant' },
+                      value: { kind: 'EnumValue', value: 'THUMBNAIL' },
+                    },
+                  ],
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'attachmentMetadata' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'width' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'height' },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
                   alias: { kind: 'Name', value: 'originalAttachmentUrl' },
                   name: { kind: 'Name', value: 'attachmentUrl' },
                   arguments: [
@@ -4748,6 +4821,32 @@ export const GetArticleToReplyDocument = {
                       value: { kind: 'EnumValue', value: 'PREVIEW' },
                     },
                   ],
+                },
+                {
+                  kind: 'Field',
+                  alias: { kind: 'Name', value: 'thumbnailUrl' },
+                  name: { kind: 'Name', value: 'attachmentUrl' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'variant' },
+                      value: { kind: 'EnumValue', value: 'THUMBNAIL' },
+                    },
+                  ],
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'attachmentMetadata' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'width' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'height' },
+                      },
+                    ],
+                  },
                 },
                 {
                   kind: 'Field',
@@ -5695,277 +5794,6 @@ export const CreateArticleReportDocument = {
 } as unknown as DocumentNode<
   CreateArticleReportMutation,
   CreateArticleReportMutationVariables
->
-export const VoteArticleReplyDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'VoteArticleReply' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'articleId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'replyId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'vote' } },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'FeedbackVote' },
-            },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'comment' },
-          },
-          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'CreateOrUpdateArticleReplyFeedback' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'articleId' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'articleId' },
-                },
-              },
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'replyId' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'replyId' },
-                },
-              },
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'vote' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'vote' },
-                },
-              },
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'comment' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'comment' },
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'replyId' } },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  VoteArticleReplyMutation,
-  VoteArticleReplyMutationVariables
->
-export const ListArticleReplyFeedbacksDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'ListArticleReplyFeedbacks' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'articleId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'replyId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'String' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'ListArticleReplyFeedbacks' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'filter' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'articleId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'articleId' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'replyId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'replyId' },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'statuses' },
-                      value: {
-                        kind: 'ListValue',
-                        values: [{ kind: 'EnumValue', value: 'NORMAL' }],
-                      },
-                    },
-                  ],
-                },
-              },
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'first' },
-                value: { kind: 'IntValue', value: '1000' },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'edges' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'node' },
-                        selectionSet: {
-                          kind: 'SelectionSet',
-                          selections: [
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'id' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'vote' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'comment' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'createdAt' },
-                            },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'user' },
-                              selectionSet: {
-                                kind: 'SelectionSet',
-                                selections: [
-                                  {
-                                    kind: 'Field',
-                                    name: { kind: 'Name', value: 'id' },
-                                  },
-                                  {
-                                    kind: 'Field',
-                                    name: { kind: 'Name', value: 'name' },
-                                  },
-                                  {
-                                    kind: 'Field',
-                                    name: { kind: 'Name', value: 'avatarUrl' },
-                                  },
-                                  {
-                                    kind: 'Field',
-                                    name: { kind: 'Name', value: 'avatarType' },
-                                  },
-                                  {
-                                    kind: 'Field',
-                                    name: { kind: 'Name', value: 'avatarData' },
-                                  },
-                                ],
-                              },
-                            },
-                          ],
-                        },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  ListArticleReplyFeedbacksQuery,
-  ListArticleReplyFeedbacksQueryVariables
 >
 export const UpdateArticleReplyStatusDocument = {
   kind: 'Document',

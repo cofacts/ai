@@ -139,11 +139,6 @@ export function ReplyList({
                       key={reply.id}
                       {...reply}
                       now={now}
-                      feedback={{
-                        positiveCount: reply.positiveCount,
-                        negativeCount: reply.negativeCount,
-                        ownVote: reply.ownVote,
-                      }}
                       feedbackSlot={renderFeedback(item.id, reply)}
                       // One line between two replies, not two.
                       className={cn(i > 0 && 'border-t-0')}

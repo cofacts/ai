@@ -18,16 +18,12 @@ vi.mock('@/server/adkUser', () => ({ resolveAdkUserIdOrThrow: vi.fn() }))
 const mockedExec = vi.mocked(cofactsExec)
 const mockedAuth = vi.mocked(resolveAdkUserIdOrThrow)
 
-const originalEnv = { ...process.env }
-
 beforeEach(() => {
-  process.env.COFACTS_API_URL = 'https://dev-api.cofacts.tw'
   mockedAuth.mockResolvedValue('user-1')
 })
 
 afterEach(() => {
   vi.clearAllMocks()
-  process.env = { ...originalEnv }
 })
 
 /** The document and variables the handler handed to cofactsExec. */
@@ -56,18 +52,6 @@ describe('searchSuspiciousMessages', () => {
       like: 'https://www.facebook.com/share/p/1HSNRpimmH/',
       first: 6,
     })
-  })
-
-  test('gives each candidate the page where a human can read it', async () => {
-    // Picking a candidate is a +1, so the reporter has to be able to look first.
-    mockedExec.mockResolvedValueOnce({
-      ListArticles: { edges: [{ node: { id: 'a1', text: 'foo' } }] },
-    })
-
-    const [candidate] = await searchSuspiciousMessages({ data: 'foo' })
-
-    // dev-api.cofacts.tw -> dev.cofacts.tw, not cofacts.tw, which would 404.
-    expect(candidate?.articleUrl).toBe('https://dev.cofacts.tw/article/a1')
   })
 
   test('puts the identical message first, and only an exact match counts', async () => {

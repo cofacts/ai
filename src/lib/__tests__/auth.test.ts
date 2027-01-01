@@ -77,6 +77,20 @@ describe('clearUserScopedCache', () => {
       expect(queryClient.getQueryData([key, search])).toBeUndefined()
   })
 
+  test('loads /article/:id again without taking it off the screen', () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
+    })
+    queryClient.setQueryData(['GetArticle', 'a1'], { text: 'public' })
+
+    clearUserScopedCache(queryClient)
+
+    expect(queryClient.getQueryData(['GetArticle', 'a1'])).toBeDefined()
+    expect(queryClient.getQueryState(['GetArticle', 'a1'])?.isInvalidated).toBe(
+      true,
+    )
+  })
+
   test('resets /reply/:id, which holds a hidden reply for a logged-in visitor', () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },

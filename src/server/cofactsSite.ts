@@ -1,9 +1,9 @@
-// Where a Cofacts article can be read by a human.
+// The Cofacts website that goes with the API this deployment uses: for the RSS feed, which
+// this app does not serve, and for the article URL handed to the AI writer. Links to a page of
+// this app don't need it; they use the path (`/article/:id`).
 //
-// Every deployment currently points COFACTS_API_URL at dev-api.cofacts.tw, so an
-// article this app just created lives on dev.cofacts.tw. Handing that reporter a
-// cofacts.tw link would 404 — the one place a broken link is least affordable,
-// since we just asked them to trust us with something they found suspicious.
+// Staging points COFACTS_API_URL at dev-api.cofacts.tw, so an article created there exists on
+// dev.cofacts.tw and not on cofacts.tw.
 //
 // The site URL is derived from the API URL rather than hardcoded, so the two can
 // never drift apart:
@@ -43,7 +43,7 @@ export function getSiteBase(): string {
   return api.origin
 }
 
-/** Public URL of one Cofacts article — what we show and hand to the writer. */
+/** Full URL of one Cofacts article, to hand to the writer. */
 export function getArticleUrl(articleId: string): string {
   return `${getSiteBase()}/article/${articleId}`
 }

@@ -12,12 +12,12 @@ import {
 } from '@tanstack/react-query'
 import { ArticleListFilters } from './-components/ArticleListFilters'
 import { ReplyList } from './-components/ReplyList'
-import { ReplyVotes } from './-components/ReplyVotes'
 import { SubscribeMenu } from './-components/SubscribeMenu'
 import { REPLY_LIST_STATUSES, needsVisitor, replyListVariables } from './-lib'
 import { topicsQuery } from './-topics.functions'
 import type { FilterSearch } from './-components/ArticleListFilters'
 import type { ReplyListSearch } from '@/lib/search-params'
+import { ReplyVotes } from '@/components/ReplyVotes'
 import { getPageMeta } from '@/lib/i18n/pageMeta'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'
@@ -124,10 +124,8 @@ export const listReplies = createServerFn({ method: 'GET' })
         articleType: node.articleType,
         createdAt: node.createdAt ?? '',
         replyRequestCount: node.replyRequestCount ?? 0,
-        // Only IMAGE: for VIDEO it is still the whole video until rumors-api#326, and AUDIO
-        // has none.
-        thumbnailUrl:
-          node.articleType === 'IMAGE' ? (node.attachmentUrl ?? null) : null,
+        // A JPEG for IMAGE and VIDEO. Null for AUDIO, and for a VIDEO without one yet.
+        thumbnailUrl: node.attachmentUrl ?? null,
         replies: node.articleReplies
           .flatMap(({ reply, user, ...articleReply }) =>
             reply
@@ -273,7 +271,7 @@ function RepliesPage() {
   return (
     // Desktop: 4px between the page's sections (nav, title, filters, list, footer), as in Penpot.
     <main className="flex w-full flex-1 flex-col bg-surface-raised md:py-spacing-4">
-      <div className="mx-auto flex w-full max-w-[1040px] flex-col px-spacing-20 md:gap-spacing-4 md:px-0">
+      <div className="mx-auto flex w-full max-w-[1080px] flex-col px-spacing-20 md:gap-spacing-4">
         <div className="flex items-center justify-between gap-spacing-16 pt-spacing-24 pb-spacing-16 md:pt-spacing-48 md:pb-spacing-20">
           <h1 className="text-type-heading-m text-text-primary">
             {t({ message: 'Latest replies', context: 'page heading' })}
