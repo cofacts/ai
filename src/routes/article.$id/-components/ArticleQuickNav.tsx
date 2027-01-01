@@ -53,7 +53,7 @@ export function ArticleQuickNav({
       )}
     >
       {/* Desktop only: the mobile row has no heading in Penpot. */}
-      <h2 className="mb-spacing-8 hidden border-b border-border-on-dark pb-spacing-16 text-type-ui-m-bold text-text-on-dark lg:block">
+      <h2 className="mb-spacing-8 hidden border-b border-border-control pb-spacing-16 text-type-ui-m-bold text-text-on-dark lg:block">
         快速索引
       </h2>
       <div className="-mx-spacing-20 flex items-center gap-spacing-20 overflow-x-auto overscroll-x-contain border-b border-border-on-dark bg-surface-dark px-spacing-20 lg:mx-0 lg:block lg:overflow-visible lg:border-b-0 lg:px-0">
@@ -76,7 +76,7 @@ export function ArticleQuickNav({
         </nav>
         {reportButton('lg:hidden')}
       </div>
-      <div className="flex flex-wrap gap-spacing-8 lg:mt-spacing-8 lg:border-t lg:border-dashed lg:border-border-on-dark lg:pt-spacing-16">
+      <div className="flex flex-wrap gap-spacing-8 lg:mt-spacing-8 lg:border-t lg:border-dashed lg:border-border-control lg:pt-spacing-16">
         <Link
           to={replyHref}
           className={cn(

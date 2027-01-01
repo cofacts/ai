@@ -379,6 +379,8 @@ function ArticlePage() {
           <ArticleSection
             id={ARTICLE_SECTION_IDS.original}
             title="原始訊息"
+            // Not in Penpot, whose card starts with the ribbon; kept for screen readers.
+            headingClassName="sr-only"
             className="rounded-radius-10 bg-surface-base p-spacing-20 md:p-spacing-32"
           >
             <ArticleOriginal
@@ -420,7 +422,7 @@ function ArticlePage() {
           </ArticleSection>
 
           {/* Between the message and the replies, where a new reply shows up. */}
-          <ArticleActionsPanel articleId={article.id} />
+          <ArticleActions replyHref={newReplyHref(article.id)} />
 
           {/* Above the banner, not under it: the replies hang from the banner with no gap. */}
           {replySubmitted && <ReplySubmittedNotice />}
@@ -1015,7 +1017,7 @@ function ArticleReplyItem({
   )
 }
 
-/** The page's address without the #anchor, for 分享 and the 檢舉 form. */
+/** The page's address without the #anchor, for the 檢舉 form. */
 function pageUrl() {
   const url = new URL(window.location.href)
   url.hash = ''
@@ -1024,36 +1026,6 @@ function pageUrl() {
 
 function openSpamReport(item: Parameters<typeof getSpamReportUrl>[0]) {
   window.open(getSpamReportUrl(item), '_blank', 'noopener,noreferrer')
-}
-
-/** 我要回應此訊息 and 分享 for the message. */
-function ArticleActionsPanel({ articleId }: { articleId: string }) {
-  const [statusMessage, setStatusMessage] = useState<string | null>(null)
-
-  const share = async () => {
-    setStatusMessage(null)
-    const url = pageUrl()
-    try {
-      if (typeof navigator.share === 'function') {
-        await navigator.share({ url })
-      } else {
-        await navigator.clipboard.writeText(url)
-        setStatusMessage('已複製這則訊息的連結。')
-      }
-    } catch (error) {
-      // Closing the share sheet is not a failure.
-      if (error instanceof DOMException && error.name === 'AbortError') return
-      setStatusMessage('沒有成功，請稍後再試。')
-    }
-  }
-
-  return (
-    <ArticleActions
-      replyHref={newReplyHref(articleId)}
-      onShare={() => void share()}
-      statusMessage={statusMessage}
-    />
-  )
 }
 
 type ReplyRequestRows = NonNullable<
