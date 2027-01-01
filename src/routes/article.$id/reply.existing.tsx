@@ -97,7 +97,7 @@ type ReplySearch = { q: string; source: ReplySource }
 
 const SEARCH_SIZE = 25
 
-/** Best match first, by words, as rumors-site's 使用既有回應 and this site's /search do. */
+/** Best match first, as on /search: messages by words and meaning, replies by words only. */
 export const searchExistingReplies = createServerFn({ method: 'GET' })
   .validator((input: ReplySearch): ReplySearch => {
     // Checked at runtime: the RPC input comes from the browser, whatever the type says.
@@ -257,7 +257,8 @@ function ExistingReplyPage() {
     >
       <ExistingReplies
         replies={shown.data?.filter((reply) => !used.has(reply.id))}
-        failed={shown.isError}
+        // A refetch that fails keeps the list already on screen.
+        failed={shown.isLoadingError}
         onRetry={() => void shown.refetch()}
         search={search}
         onSearch={setSearch}

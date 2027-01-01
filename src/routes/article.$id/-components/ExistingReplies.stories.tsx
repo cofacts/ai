@@ -90,7 +90,7 @@ export const Default: Story = {
   },
 }
 
-/** Enter searches; 清除 goes back to the suggestions. */
+/** Enter searches, as does changing what to search in; 清除 goes back to the suggestions. */
 export const Search: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
@@ -99,6 +99,16 @@ export const Search: Story = {
     await expect(args.onSearch).toHaveBeenLastCalledWith({
       q: '疫苗',
       source: 'messages',
+    })
+    await userEvent.clear(box)
+    await userEvent.type(box, '口罩')
+    await userEvent.click(canvas.getByRole('combobox'))
+    await userEvent.click(
+      await screen.findByRole('option', { name: '全部回應' }),
+    )
+    await expect(args.onSearch).toHaveBeenLastCalledWith({
+      q: '口罩',
+      source: 'replies',
     })
     await userEvent.click(canvas.getByRole('button', { name: '清除' }))
     await expect(box).toHaveValue('')

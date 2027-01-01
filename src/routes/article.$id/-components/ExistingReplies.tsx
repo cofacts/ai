@@ -163,13 +163,14 @@ function SearchBar({
   const ref = useRef<HTMLInputElement>(null)
   const [initialQ] = useState(search.q)
   const [hasValue, setHasValue] = useState(search.q !== '')
+  const keyword = () => ref.current?.value.trim() ?? ''
   return (
     <form
       role="search"
       className="flex gap-spacing-12 md:w-[390px]"
       onSubmit={(event) => {
         event.preventDefault()
-        onSearch({ ...search, q: ref.current?.value.trim() ?? '' })
+        onSearch({ ...search, q: keyword() })
       }}
     >
       <Select
@@ -178,7 +179,7 @@ function SearchBar({
           value,
           label: t(SOURCE_LABEL[value]),
         }))}
-        onValueChange={(source) => source && onSearch({ ...search, source })}
+        onValueChange={(source) => source && onSearch({ q: keyword(), source })}
       >
         <SelectTrigger aria-label={t`Search in`} className="shrink-0">
           <SelectValue />
