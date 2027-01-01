@@ -730,6 +730,30 @@ export type GetArticleRelatedKnnQuery = {
   } | null
 }
 
+export type GetArticleToReplyQueryVariables = Exact<{
+  id: string
+}>
+
+export type GetArticleToReplyQuery = {
+  GetArticle: {
+    id: string
+    text: string | null
+    articleType: ArticleTypeEnum
+    attachmentUrl: string | null
+    thumbnailUrl: string | null
+    originalAttachmentUrl: string | null
+    attachmentMetadata: { width: number | null; height: number | null } | null
+    hyperlinks: Array<{
+      url: string | null
+      title: string | null
+      summary: string | null
+      topImageUrl: string | null
+    } | null> | null
+    articleReplies: Array<{ replyId: string }>
+    usedReplies: Array<{ replyId: string }>
+  } | null
+}
+
 export type SaveReplyRequestMutationVariables = Exact<{
   articleId: string
   reason: string
@@ -864,27 +888,116 @@ export type GetOgArticleQuery = {
   } | null
 }
 
-export type GetArticleToReplyQueryVariables = Exact<{
+export type GetReplySuggestionsQueryVariables = Exact<{
   id: string
 }>
 
-export type GetArticleToReplyQuery = {
+export type GetReplySuggestionsQuery = {
   GetArticle: {
+    id: string
+    cooccurrences: Array<{
+      articles: Array<{
+        articleReplies: Array<{
+          reply: { id: string; type: ReplyTypeEnum; text: string | null } | null
+          article: {
+            id: string
+            text: string | null
+            articleType: ArticleTypeEnum
+            status: ReplyRequestStatusEnum
+            thumbnailUrl: string | null
+          } | null
+        }>
+      }>
+    }> | null
+    relatedArticles: {
+      edges: Array<{
+        node: {
+          articleReplies: Array<{
+            reply: {
+              id: string
+              type: ReplyTypeEnum
+              text: string | null
+            } | null
+            article: {
+              id: string
+              text: string | null
+              articleType: ArticleTypeEnum
+              status: ReplyRequestStatusEnum
+              thumbnailUrl: string | null
+            } | null
+          }>
+        }
+      }>
+    }
+  } | null
+}
+
+export type ExistingReplyItemFragment = {
+  reply: { id: string; type: ReplyTypeEnum; text: string | null } | null
+  article: {
     id: string
     text: string | null
     articleType: ArticleTypeEnum
-    attachmentUrl: string | null
+    status: ReplyRequestStatusEnum
     thumbnailUrl: string | null
-    originalAttachmentUrl: string | null
-    attachmentMetadata: { width: number | null; height: number | null } | null
-    hyperlinks: Array<{
-      url: string | null
-      title: string | null
-      summary: string | null
-      topImageUrl: string | null
-    } | null> | null
-    articleReplies: Array<{ replyId: string }>
   } | null
+}
+
+export type ListRepliesToReuseQueryVariables = Exact<{
+  q: string
+  first: number
+}>
+
+export type ListRepliesToReuseQuery = {
+  ListReplies: {
+    edges: Array<{
+      node: {
+        articleReplies: Array<{
+          reply: { id: string; type: ReplyTypeEnum; text: string | null } | null
+          article: {
+            id: string
+            text: string | null
+            articleType: ArticleTypeEnum
+            status: ReplyRequestStatusEnum
+            thumbnailUrl: string | null
+          } | null
+        }>
+      }
+    }>
+  } | null
+}
+
+export type ListArticlesWithRepliesToReuseQueryVariables = Exact<{
+  q: string
+  first: number
+}>
+
+export type ListArticlesWithRepliesToReuseQuery = {
+  ListArticles: {
+    edges: Array<{
+      node: {
+        articleReplies: Array<{
+          reply: { id: string; type: ReplyTypeEnum; text: string | null } | null
+          article: {
+            id: string
+            text: string | null
+            articleType: ArticleTypeEnum
+            status: ReplyRequestStatusEnum
+            thumbnailUrl: string | null
+          } | null
+        }>
+      }
+    }>
+  } | null
+}
+
+export type ConnectReplyMutationVariables = Exact<{
+  articleId: string
+  replyId: string
+}>
+
+export type ConnectReplyMutation = {
+  CreateArticleReply: Array<{ replyId: string } | null> | null
 }
 
 export type CreateReplyMutationVariables = Exact<{
@@ -1119,6 +1232,61 @@ export const RelatedArticleItemFragmentDoc = {
     },
   ],
 } as unknown as DocumentNode<RelatedArticleItemFragment, unknown>
+export const ExistingReplyItemFragmentDoc = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'ExistingReplyItem' },
+      typeCondition: {
+        kind: 'NamedType',
+        name: { kind: 'Name', value: 'ArticleReply' },
+      },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'reply' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'type' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'text' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'article' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'text' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'articleType' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+                {
+                  kind: 'Field',
+                  alias: { kind: 'Name', value: 'thumbnailUrl' },
+                  name: { kind: 'Name', value: 'attachmentUrl' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'variant' },
+                      value: { kind: 'EnumValue', value: 'THUMBNAIL' },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<ExistingReplyItemFragment, unknown>
 export const ListArticlesDocument = {
   kind: 'Document',
   definitions: [
@@ -4010,6 +4178,178 @@ export const GetArticleRelatedKnnDocument = {
   GetArticleRelatedKnnQuery,
   GetArticleRelatedKnnQueryVariables
 >
+export const GetArticleToReplyDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetArticleToReply' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'GetArticle' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'text' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'articleType' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'attachmentUrl' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'variant' },
+                      value: { kind: 'EnumValue', value: 'PREVIEW' },
+                    },
+                  ],
+                },
+                {
+                  kind: 'Field',
+                  alias: { kind: 'Name', value: 'thumbnailUrl' },
+                  name: { kind: 'Name', value: 'attachmentUrl' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'variant' },
+                      value: { kind: 'EnumValue', value: 'THUMBNAIL' },
+                    },
+                  ],
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'attachmentMetadata' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'width' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'height' },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  alias: { kind: 'Name', value: 'originalAttachmentUrl' },
+                  name: { kind: 'Name', value: 'attachmentUrl' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'variant' },
+                      value: { kind: 'EnumValue', value: 'ORIGINAL' },
+                    },
+                  ],
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'hyperlinks' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'url' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'summary' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'topImageUrl' },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'articleReplies' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'statuses' },
+                      value: {
+                        kind: 'ListValue',
+                        values: [{ kind: 'EnumValue', value: 'NORMAL' }],
+                      },
+                    },
+                  ],
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'replyId' },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  alias: { kind: 'Name', value: 'usedReplies' },
+                  name: { kind: 'Name', value: 'articleReplies' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'statuses' },
+                      value: {
+                        kind: 'ListValue',
+                        values: [
+                          { kind: 'EnumValue', value: 'NORMAL' },
+                          { kind: 'EnumValue', value: 'DELETED' },
+                          { kind: 'EnumValue', value: 'BLOCKED' },
+                        ],
+                      },
+                    },
+                  ],
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'replyId' },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  GetArticleToReplyQuery,
+  GetArticleToReplyQueryVariables
+>
 export const SaveReplyRequestDocument = {
   kind: 'Document',
   definitions: [
@@ -4769,13 +5109,13 @@ export const GetOgArticleDocument = {
     },
   ],
 } as unknown as DocumentNode<GetOgArticleQuery, GetOgArticleQueryVariables>
-export const GetArticleToReplyDocument = {
+export const GetReplySuggestionsDocument = {
   kind: 'Document',
   definitions: [
     {
       kind: 'OperationDefinition',
       operation: 'query',
-      name: { kind: 'Name', value: 'GetArticleToReply' },
+      name: { kind: 'Name', value: 'GetReplySuggestions' },
       variableDefinitions: [
         {
           kind: 'VariableDefinition',
@@ -4809,19 +5149,184 @@ export const GetArticleToReplyDocument = {
               kind: 'SelectionSet',
               selections: [
                 { kind: 'Field', name: { kind: 'Name', value: 'id' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'text' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'articleType' } },
                 {
                   kind: 'Field',
-                  name: { kind: 'Name', value: 'attachmentUrl' },
+                  name: { kind: 'Name', value: 'cooccurrences' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'articles' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'articleReplies' },
+                              arguments: [
+                                {
+                                  kind: 'Argument',
+                                  name: { kind: 'Name', value: 'statuses' },
+                                  value: {
+                                    kind: 'ListValue',
+                                    values: [
+                                      { kind: 'EnumValue', value: 'NORMAL' },
+                                    ],
+                                  },
+                                },
+                              ],
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [
+                                  {
+                                    kind: 'FragmentSpread',
+                                    name: {
+                                      kind: 'Name',
+                                      value: 'ExistingReplyItem',
+                                    },
+                                  },
+                                ],
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'relatedArticles' },
                   arguments: [
                     {
                       kind: 'Argument',
-                      name: { kind: 'Name', value: 'variant' },
-                      value: { kind: 'EnumValue', value: 'PREVIEW' },
+                      name: { kind: 'Name', value: 'filter' },
+                      value: {
+                        kind: 'ObjectValue',
+                        fields: [
+                          {
+                            kind: 'ObjectField',
+                            name: { kind: 'Name', value: 'replyCount' },
+                            value: {
+                              kind: 'ObjectValue',
+                              fields: [
+                                {
+                                  kind: 'ObjectField',
+                                  name: { kind: 'Name', value: 'GTE' },
+                                  value: { kind: 'IntValue', value: '1' },
+                                },
+                              ],
+                            },
+                          },
+                          {
+                            kind: 'ObjectField',
+                            name: { kind: 'Name', value: 'embedding' },
+                            value: { kind: 'ObjectValue', fields: [] },
+                          },
+                        ],
+                      },
                     },
                   ],
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'edges' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'node' },
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [
+                                  {
+                                    kind: 'Field',
+                                    name: {
+                                      kind: 'Name',
+                                      value: 'articleReplies',
+                                    },
+                                    arguments: [
+                                      {
+                                        kind: 'Argument',
+                                        name: {
+                                          kind: 'Name',
+                                          value: 'statuses',
+                                        },
+                                        value: {
+                                          kind: 'ListValue',
+                                          values: [
+                                            {
+                                              kind: 'EnumValue',
+                                              value: 'NORMAL',
+                                            },
+                                          ],
+                                        },
+                                      },
+                                    ],
+                                    selectionSet: {
+                                      kind: 'SelectionSet',
+                                      selections: [
+                                        {
+                                          kind: 'FragmentSpread',
+                                          name: {
+                                            kind: 'Name',
+                                            value: 'ExistingReplyItem',
+                                          },
+                                        },
+                                      ],
+                                    },
+                                  },
+                                ],
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
                 },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'ExistingReplyItem' },
+      typeCondition: {
+        kind: 'NamedType',
+        name: { kind: 'Name', value: 'ArticleReply' },
+      },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'reply' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'type' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'text' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'article' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'text' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'articleType' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'status' } },
                 {
                   kind: 'Field',
                   alias: { kind: 'Name', value: 'thumbnailUrl' },
@@ -4834,70 +5339,163 @@ export const GetArticleToReplyDocument = {
                     },
                   ],
                 },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'attachmentMetadata' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'width' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'height' },
-                      },
-                    ],
-                  },
-                },
-                {
-                  kind: 'Field',
-                  alias: { kind: 'Name', value: 'originalAttachmentUrl' },
-                  name: { kind: 'Name', value: 'attachmentUrl' },
-                  arguments: [
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  GetReplySuggestionsQuery,
+  GetReplySuggestionsQueryVariables
+>
+export const ListRepliesToReuseDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'ListRepliesToReuse' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'q' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'first' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'ListReplies' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'filter' },
+                value: {
+                  kind: 'ObjectValue',
+                  fields: [
                     {
-                      kind: 'Argument',
-                      name: { kind: 'Name', value: 'variant' },
-                      value: { kind: 'EnumValue', value: 'ORIGINAL' },
-                    },
-                  ],
-                },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'hyperlinks' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'url' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'title' } },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'summary' },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'topImageUrl' },
-                      },
-                    ],
-                  },
-                },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'articleReplies' },
-                  arguments: [
-                    {
-                      kind: 'Argument',
-                      name: { kind: 'Name', value: 'statuses' },
+                      kind: 'ObjectField',
+                      name: { kind: 'Name', value: 'moreLikeThis' },
                       value: {
-                        kind: 'ListValue',
-                        values: [{ kind: 'EnumValue', value: 'NORMAL' }],
+                        kind: 'ObjectValue',
+                        fields: [
+                          {
+                            kind: 'ObjectField',
+                            name: { kind: 'Name', value: 'like' },
+                            value: {
+                              kind: 'Variable',
+                              name: { kind: 'Name', value: 'q' },
+                            },
+                          },
+                          {
+                            kind: 'ObjectField',
+                            name: { kind: 'Name', value: 'minimumShouldMatch' },
+                            value: {
+                              kind: 'StringValue',
+                              value: '1',
+                              block: false,
+                            },
+                          },
+                        ],
                       },
                     },
                   ],
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'orderBy' },
+                value: {
+                  kind: 'ListValue',
+                  values: [
+                    {
+                      kind: 'ObjectValue',
+                      fields: [
+                        {
+                          kind: 'ObjectField',
+                          name: { kind: 'Name', value: '_score' },
+                          value: { kind: 'EnumValue', value: 'DESC' },
+                        },
+                      ],
+                    },
+                  ],
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'first' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'first' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'edges' },
                   selectionSet: {
                     kind: 'SelectionSet',
                     selections: [
                       {
                         kind: 'Field',
-                        name: { kind: 'Name', value: 'replyId' },
+                        name: { kind: 'Name', value: 'node' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'articleReplies' },
+                              arguments: [
+                                {
+                                  kind: 'Argument',
+                                  name: { kind: 'Name', value: 'statuses' },
+                                  value: {
+                                    kind: 'ListValue',
+                                    values: [
+                                      { kind: 'EnumValue', value: 'NORMAL' },
+                                    ],
+                                  },
+                                },
+                              ],
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [
+                                  {
+                                    kind: 'FragmentSpread',
+                                    name: {
+                                      kind: 'Name',
+                                      value: 'ExistingReplyItem',
+                                    },
+                                  },
+                                ],
+                              },
+                            },
+                          ],
+                        },
                       },
                     ],
                   },
@@ -4908,10 +5506,366 @@ export const GetArticleToReplyDocument = {
         ],
       },
     },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'ExistingReplyItem' },
+      typeCondition: {
+        kind: 'NamedType',
+        name: { kind: 'Name', value: 'ArticleReply' },
+      },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'reply' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'type' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'text' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'article' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'text' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'articleType' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+                {
+                  kind: 'Field',
+                  alias: { kind: 'Name', value: 'thumbnailUrl' },
+                  name: { kind: 'Name', value: 'attachmentUrl' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'variant' },
+                      value: { kind: 'EnumValue', value: 'THUMBNAIL' },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
   ],
 } as unknown as DocumentNode<
-  GetArticleToReplyQuery,
-  GetArticleToReplyQueryVariables
+  ListRepliesToReuseQuery,
+  ListRepliesToReuseQueryVariables
+>
+export const ListArticlesWithRepliesToReuseDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'ListArticlesWithRepliesToReuse' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'q' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'first' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'ListArticles' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'filter' },
+                value: {
+                  kind: 'ObjectValue',
+                  fields: [
+                    {
+                      kind: 'ObjectField',
+                      name: { kind: 'Name', value: 'moreLikeThis' },
+                      value: {
+                        kind: 'ObjectValue',
+                        fields: [
+                          {
+                            kind: 'ObjectField',
+                            name: { kind: 'Name', value: 'like' },
+                            value: {
+                              kind: 'Variable',
+                              name: { kind: 'Name', value: 'q' },
+                            },
+                          },
+                          {
+                            kind: 'ObjectField',
+                            name: { kind: 'Name', value: 'minimumShouldMatch' },
+                            value: {
+                              kind: 'StringValue',
+                              value: '1',
+                              block: false,
+                            },
+                          },
+                        ],
+                      },
+                    },
+                    {
+                      kind: 'ObjectField',
+                      name: { kind: 'Name', value: 'embedding' },
+                      value: { kind: 'ObjectValue', fields: [] },
+                    },
+                    {
+                      kind: 'ObjectField',
+                      name: { kind: 'Name', value: 'replyCount' },
+                      value: {
+                        kind: 'ObjectValue',
+                        fields: [
+                          {
+                            kind: 'ObjectField',
+                            name: { kind: 'Name', value: 'GTE' },
+                            value: { kind: 'IntValue', value: '1' },
+                          },
+                        ],
+                      },
+                    },
+                  ],
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'orderBy' },
+                value: {
+                  kind: 'ListValue',
+                  values: [
+                    {
+                      kind: 'ObjectValue',
+                      fields: [
+                        {
+                          kind: 'ObjectField',
+                          name: { kind: 'Name', value: '_score' },
+                          value: { kind: 'EnumValue', value: 'DESC' },
+                        },
+                      ],
+                    },
+                  ],
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'first' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'first' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'edges' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'node' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'articleReplies' },
+                              arguments: [
+                                {
+                                  kind: 'Argument',
+                                  name: { kind: 'Name', value: 'statuses' },
+                                  value: {
+                                    kind: 'ListValue',
+                                    values: [
+                                      { kind: 'EnumValue', value: 'NORMAL' },
+                                    ],
+                                  },
+                                },
+                              ],
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [
+                                  {
+                                    kind: 'FragmentSpread',
+                                    name: {
+                                      kind: 'Name',
+                                      value: 'ExistingReplyItem',
+                                    },
+                                  },
+                                ],
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'ExistingReplyItem' },
+      typeCondition: {
+        kind: 'NamedType',
+        name: { kind: 'Name', value: 'ArticleReply' },
+      },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'reply' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'type' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'text' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'article' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'text' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'articleType' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+                {
+                  kind: 'Field',
+                  alias: { kind: 'Name', value: 'thumbnailUrl' },
+                  name: { kind: 'Name', value: 'attachmentUrl' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'variant' },
+                      value: { kind: 'EnumValue', value: 'THUMBNAIL' },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  ListArticlesWithRepliesToReuseQuery,
+  ListArticlesWithRepliesToReuseQueryVariables
+>
+export const ConnectReplyDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'ConnectReply' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'articleId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'replyId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'String' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'CreateArticleReply' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'articleId' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'articleId' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'replyId' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'replyId' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'replyId' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  ConnectReplyMutation,
+  ConnectReplyMutationVariables
 >
 export const CreateReplyDocument = {
   kind: 'Document',

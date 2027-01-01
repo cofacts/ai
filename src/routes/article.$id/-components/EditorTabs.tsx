@@ -18,8 +18,7 @@ export function EditorTabs({
   children,
 }: {
   selected: EditorTab
-  /** Where each tab goes; a tab without one is disabled. */
-  hrefs: Partial<Record<EditorTab, string>>
+  hrefs: Record<EditorTab, string>
   children: ReactNode
 }) {
   const { t } = useLingui()
@@ -34,21 +33,17 @@ export function EditorTabs({
         aria-label={t`How to reply`}
         className="gap-spacing-8 border-border-control"
       >
-        {tabs.map(({ value, label }) => {
-          const href = hrefs[value]
-          return (
-            <TabsTab
-              key={value}
-              value={value}
-              {...(href === undefined
-                ? { disabled: true }
-                : { nativeButton: false, render: <Link to={href} /> })}
-              className="mb-0 min-h-[44px] min-w-0 whitespace-normal text-center rounded-t-radius-5 border border-b-0 border-border-control px-spacing-12 py-spacing-12 text-type-ui-l text-text-primary data-active:border-transparent data-active:bg-surface-secondary data-active:text-type-ui-l data-active:text-text-on-secondary aria-disabled:pointer-events-none aria-disabled:opacity-50 md:flex-none md:px-spacing-20"
-            >
-              {label}
-            </TabsTab>
-          )
-        })}
+        {tabs.map(({ value, label }) => (
+          <TabsTab
+            key={value}
+            value={value}
+            nativeButton={false}
+            render={<Link to={hrefs[value]} />}
+            className="mb-0 min-h-[44px] min-w-0 whitespace-normal text-center rounded-t-radius-5 border border-b-0 border-border-control px-spacing-12 py-spacing-12 text-type-ui-l text-text-primary data-active:border-transparent data-active:bg-surface-secondary data-active:text-type-ui-l data-active:text-text-on-secondary md:flex-none md:px-spacing-20"
+          >
+            {label}
+          </TabsTab>
+        ))}
       </TabsList>
       <TabsPanel value={selected}>{children}</TabsPanel>
     </Tabs>
