@@ -1,13 +1,20 @@
-// Starts the built server (`NITRO_PRESET=node-cluster pnpm build`) in the frontend image.
+// The frontend image's entry point. It takes the place of `.output/server/index.mjs`, the cluster
+// primary that Nitro's node-cluster preset generates: it starts the built server (`worker.mjs`) in
+// NITRO_CLUSTER_WORKERS processes that share the port, so SSR can use more than one CPU core.
+// Unset or 1: one process and no primary.
 //
-// NITRO_CLUSTER_WORKERS=n runs n processes that share the port, so SSR can use more than one CPU
-// core. Unset or 1: one process and no primary.
+// Why not Nitro's index.mjs? In the version we use (3.0.1-alpha.2) it only forks the workers:
+// - It ignores SIGTERM as a container's PID 1, so `docker stop` kills the workers after 10 seconds
+//   and RunBus.shutdown() (src/server/runs/runBus.server.ts) never runs.
+// - It doesn't replace a worker that dies (e.g. killed for memory). Node leaves that to the
+//   application: https://nodejs.org/api/cluster.html#event-exit
+// - It starts one worker per CPU when NITRO_CLUSTER_WORKERS is unset.
 //
-// This replaces the `.output/server/index.mjs` that Nitro's node-cluster preset writes, which:
-// - starts one worker per CPU when NITRO_CLUSTER_WORKERS is unset,
-// - doesn't replace a worker that dies (e.g. killed for memory),
-// - ignores SIGTERM as a container's PID 1, so `docker stop` kills the workers after 10 seconds and
-//   RunBus.shutdown() (src/server/runs/runBus.server.ts) never runs.
+// Newer Nitro forwards the signals (https://github.com/nitrojs/nitro/pull/4724) but still doesn't
+// replace dead workers. After upgrading Nitro, check whether this file is still needed.
+//
+// Why not one process per container? That is the usual advice where an orchestrator balances the
+// load between containers. Our production is Docker Compose on one host, which has no load balancer.
 import cluster from 'node:cluster'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
