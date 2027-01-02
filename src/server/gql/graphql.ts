@@ -311,6 +311,57 @@ export type GetUserPageQuery = {
   } | null
 }
 
+export type UpdateUserProfileMutationVariables = Exact<{
+  name?: string | null | undefined
+  slug?: string | null | undefined
+  bio?: string | null | undefined
+}>
+
+export type UpdateUserProfileMutation = {
+  UpdateUser: {
+    id: string
+    slug: string | null
+    name: string | null
+    bio: string | null
+    appId: string | null
+    avatarUrl: string | null
+    avatarType: AvatarTypeEnum | null
+    avatarData: string | null
+    level: number
+    majorBadgeId: string | null
+    majorBadgeName: string | null
+    majorBadgeImageUrl: string | null
+  } | null
+}
+
+export type GetSelfAvatarOptionsQueryVariables = Exact<{ [key: string]: never }>
+
+export type GetSelfAvatarOptionsQuery = {
+  GetUser: {
+    id: string
+    email: string | null
+    facebookId: string | null
+    githubId: string | null
+    availableAvatarTypes: Array<string | null> | null
+    avatarType: AvatarTypeEnum | null
+    avatarData: string | null
+  } | null
+}
+
+export type UpdateUserAvatarMutationVariables = Exact<{
+  avatarType?: AvatarTypeEnum | null | undefined
+  avatarData?: string | null | undefined
+}>
+
+export type UpdateUserAvatarMutation = {
+  UpdateUser: {
+    id: string
+    avatarUrl: string | null
+    avatarType: AvatarTypeEnum | null
+    avatarData: string | null
+  } | null
+}
+
 export type GetBadgeQueryVariables = Exact<{
   id: string
 }>
@@ -1416,6 +1467,204 @@ export const GetUserPageDocument = {
     },
   ],
 } as unknown as DocumentNode<GetUserPageQuery, GetUserPageQueryVariables>
+export const UpdateUserProfileDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'UpdateUserProfile' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'name' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'slug' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'bio' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'UpdateUser' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'name' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'name' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'slug' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'slug' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'bio' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'bio' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'slug' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'bio' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'appId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'avatarUrl' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'avatarType' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'avatarData' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'level' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'majorBadgeId' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'majorBadgeName' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'majorBadgeImageUrl' },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  UpdateUserProfileMutation,
+  UpdateUserProfileMutationVariables
+>
+export const GetSelfAvatarOptionsDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetSelfAvatarOptions' },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'GetUser' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'email' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'facebookId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'githubId' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'availableAvatarTypes' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'avatarType' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'avatarData' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  GetSelfAvatarOptionsQuery,
+  GetSelfAvatarOptionsQueryVariables
+>
+export const UpdateUserAvatarDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'UpdateUserAvatar' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'avatarType' },
+          },
+          type: {
+            kind: 'NamedType',
+            name: { kind: 'Name', value: 'AvatarTypeEnum' },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'avatarData' },
+          },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'UpdateUser' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'avatarType' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'avatarType' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'avatarData' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'avatarData' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'avatarUrl' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'avatarType' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'avatarData' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  UpdateUserAvatarMutation,
+  UpdateUserAvatarMutationVariables
+>
 export const GetBadgeDocument = {
   kind: 'Document',
   definitions: [

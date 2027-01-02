@@ -30,7 +30,7 @@ import { LoginModal } from '@/components/LoginModal'
 
 export type { CofactsUser }
 
-const ME_QUERY_KEY = ['me'] as const
+export const ME_QUERY_KEY = ['me'] as const
 
 // Drop user-scoped caches so the previous user's session list and chat
 // messages cannot be read by an anonymous viewer in the same tab. Both
@@ -41,6 +41,7 @@ export function clearUserScopedCache(queryClient: QueryClient) {
   queryClient.removeQueries({ queryKey: ['sessions'] })
   queryClient.removeQueries({ queryKey: chatCacheKey() })
   queryClient.removeQueries({ queryKey: ['feedback'] })
+  queryClient.removeQueries({ queryKey: ['GetSelfAvatarOptions'] })
   // The message lists' keys hold only the search, but 我查核過的, 我沒查過的 and 我送出的 are
   // resolved from the session on the server, and /search finds by meaning only for a logged-in
   // visitor. Reset (not remove) them: a list on screen drops the previous user's data at once

@@ -13,17 +13,32 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react'
 import { I18nProvider } from '@lingui/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { I18n } from '@lingui/core'
+import type * as ReactRouter from '@tanstack/react-router'
 import type { UserPageUser } from '../-user.functions'
 import { getI18n } from '@/lib/i18n/i18n'
 import { userPageSearchSchema } from '@/lib/search-params'
 
 vi.mock('@tanstack/react-start', () => import('@/test/createServerFnMock'))
 vi.mock('@/server/cofacts.server', () => ({ cofactsExec: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  user: { value: null as null | { id: string } },
+  invalidate: vi.fn(),
+}))
+vi.mock('@/lib/auth', () => ({
+  ME_QUERY_KEY: ['me'],
+  useAuth: () => ({ user: mocks.user.value }),
+}))
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof ReactRouter>()),
+  useNavigate: () => vi.fn(),
+  useRouter: () => ({ invalidate: mocks.invalidate }),
+}))
 
 const { cofactsExec } = await import('@/server/cofacts.server')
 const { userCommentsQuery } = await import('../-user.functions')
@@ -36,6 +51,49 @@ beforeAll(async () => {
 })
 beforeEach(() => {
   exec.mockReset()
+  mocks.user.value = null
+  mocks.invalidate.mockReset()
+})
+
+describe('profile editing permissions', () => {
+  it('shows edit actions only on the signed-in user’s own page', () => {
+    mocks.user.value = { id: 'u1' }
+    setup()
+    expect(screen.getByRole('button', { name: '編輯' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '編輯個人頭像' })).toBeTruthy()
+  })
+
+  it('does not show edit actions on another user’s page', () => {
+    mocks.user.value = { id: 'u2' }
+    setup()
+    expect(screen.queryByRole('button', { name: '編輯' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '編輯個人頭像' })).toBeNull()
+  })
+
+  it('closes an unchanged profile without sending a mutation', async () => {
+    mocks.user.value = { id: 'u1' }
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: '編輯' }))
+    const dialog = await screen.findByRole('dialog', { name: '編輯個人資料' })
+    fireEvent.click(within(dialog).getByRole('button', { name: '送出' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: '編輯個人資料' })).toBeNull(),
+    )
+    expect(exec).not.toHaveBeenCalled()
+  })
+
+  it('refreshes route metadata after saving a changed name', async () => {
+    mocks.user.value = { id: 'u1' }
+    exec.mockResolvedValue({ UpdateUser: { ...user, name: 'Alicia' } })
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: '編輯' }))
+    const dialog = await screen.findByRole('dialog', { name: '編輯個人資料' })
+    fireEvent.change(within(dialog).getByLabelText('顯示名稱'), {
+      target: { value: 'Alicia' },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: '送出' }))
+    await waitFor(() => expect(mocks.invalidate).toHaveBeenCalledOnce())
+  })
 })
 afterEach(cleanup)
 

@@ -5,11 +5,13 @@ import { createServerFn } from '@tanstack/react-start'
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { userCommentsFilter, userRepliesVariables } from './-lib'
+import { MAX_BIO_LENGTH, MAX_KEY_LENGTH } from './-user.limits'
 import type { UserPageSearch } from '@/lib/search-params'
 import { graphql } from '@/server/gql'
 import { cofactsExec } from '@/server/cofacts.server'
 import { countCitations } from '@/lib/citations'
 import { seedArticleReplyVote } from '@/lib/articleReplyVote'
+import { sanitizeOpenPeepsData } from '@/lib/openPeeps'
 import { userPageSearchSchema } from '@/lib/search-params'
 
 /** Messages per page on the 查核回應 tab, as on rumors-site. */
@@ -17,9 +19,6 @@ export const REPLIES_PAGE_SIZE = 15
 
 /** Comments per page on the 回報補充 tab, as on rumors-site. */
 export const COMMENTS_PAGE_SIZE = 15
-
-// rumors-api ids and slugs are short text; anything else is not one.
-export const MAX_KEY_LENGTH = 256
 
 const readText = (value: unknown, name: string) => {
   if (typeof value !== 'string' || !value || value.length > MAX_KEY_LENGTH)
@@ -30,6 +29,44 @@ const readText = (value: unknown, name: string) => {
 }
 
 export type UserKey = { id: string } | { slug: string }
+
+export const AVATAR_TYPES = [
+  'OpenPeeps',
+  'Gravatar',
+  'Facebook',
+  'Github',
+] as const
+export type AvatarType = (typeof AVATAR_TYPES)[number]
+
+const normalizeUserPageUser = (user: {
+  id: string
+  slug?: string | null
+  name?: string | null
+  bio?: string | null
+  appId?: string | null
+  avatarUrl?: string | null
+  avatarType?: AvatarType | null
+  avatarData?: string | null
+  level: number
+  majorBadgeId?: string | null
+  majorBadgeName?: string | null
+  majorBadgeImageUrl?: string | null
+}) => ({
+  id: user.id,
+  // rumors-api gives '' or null to a user who has not picked one.
+  slug: user.slug || null,
+  name: user.name ?? null,
+  bio: user.bio ?? null,
+  // Came through the LINE bot: rumors-api made up the name and the avatar.
+  isChatbotUser: user.appId === 'RUMORS_LINE_BOT',
+  avatarUrl: user.avatarUrl ?? null,
+  avatarType: user.avatarType ?? null,
+  avatarData: user.avatarData ?? null,
+  level: user.level,
+  majorBadgeId: user.majorBadgeId ?? null,
+  majorBadgeName: user.majorBadgeName ?? null,
+  majorBadgeImageUrl: user.majorBadgeImageUrl ?? null,
+})
 
 /** A user by id or by slug, or `null` when there is none. */
 export const getUser = createServerFn({ method: 'GET' })
@@ -64,25 +101,172 @@ export const getUser = createServerFn({ method: 'GET' })
       data,
     )
     if (!user) return null
-    return {
-      id: user.id,
-      // rumors-api gives '' or null to a user who has not picked one.
-      slug: user.slug || null,
-      name: user.name ?? null,
-      bio: user.bio ?? null,
-      // Came through the LINE bot: rumors-api made up the name and the avatar.
-      isChatbotUser: user.appId === 'RUMORS_LINE_BOT',
-      avatarUrl: user.avatarUrl ?? null,
-      avatarType: user.avatarType ?? null,
-      avatarData: user.avatarData ?? null,
-      level: user.level,
-      majorBadgeId: user.majorBadgeId ?? null,
-      majorBadgeName: user.majorBadgeName ?? null,
-      majorBadgeImageUrl: user.majorBadgeImageUrl ?? null,
-    }
+    return normalizeUserPageUser(user)
   })
 
 export type UserPageUser = NonNullable<Awaited<ReturnType<typeof getUser>>>
+
+/**
+ * Updates the logged-in user's name, slug and bio. Leave `bio` out to keep it as it is; an empty
+ * string clears it.
+ */
+export const updateUserProfile = createServerFn({ method: 'POST' })
+  .validator((input: { name: string; slug: string; bio?: string }) => {
+    const { name, slug, bio } =
+      (input as
+        | { name?: unknown; slug?: unknown; bio?: unknown }
+        | null
+        | undefined) ?? {}
+    if (
+      typeof name !== 'string' ||
+      !name.trim() ||
+      name.length > MAX_KEY_LENGTH
+    )
+      throw new Error(
+        `name must be non-empty text of at most ${MAX_KEY_LENGTH} characters`,
+      )
+    if (typeof slug !== 'string' || slug.length > MAX_KEY_LENGTH)
+      throw new Error(
+        `slug must be text of at most ${MAX_KEY_LENGTH} characters`,
+      )
+    if (
+      bio !== undefined &&
+      (typeof bio !== 'string' || bio.length > MAX_BIO_LENGTH)
+    )
+      throw new Error(
+        `bio must be text of at most ${MAX_BIO_LENGTH} characters`,
+      )
+    return { name: name.trim(), slug, bio }
+  })
+  .handler(async ({ data }) => {
+    const { UpdateUser: user } = await cofactsExec(
+      graphql(`
+        mutation UpdateUserProfile($name: String, $slug: String, $bio: String) {
+          UpdateUser(name: $name, slug: $slug, bio: $bio) {
+            id
+            slug
+            name
+            bio
+            appId
+            avatarUrl
+            avatarType
+            avatarData
+            level
+            majorBadgeId
+            majorBadgeName
+            majorBadgeImageUrl
+          }
+        }
+      `),
+      data,
+    )
+    if (!user) throw new Error('Failed to update user profile')
+    return normalizeUserPageUser(user)
+  })
+
+const isAvatarType = (value: unknown): value is AvatarType =>
+  typeof value === 'string' &&
+  (AVATAR_TYPES as ReadonlyArray<string>).includes(value)
+
+/**
+ * Loads the logged-in user's avatar options and builds preview URLs on the server, so the raw
+ * email, Facebook id and GitHub id fields are not returned.
+ */
+export const getSelfAvatarOptions = createServerFn({ method: 'GET' }).handler(
+  async () => {
+    const { GetUser: user } = await cofactsExec(
+      graphql(`
+        query GetSelfAvatarOptions {
+          GetUser {
+            id
+            email
+            facebookId
+            githubId
+            availableAvatarTypes
+            avatarType
+            avatarData
+          }
+        }
+      `),
+    )
+    if (!user) return null
+    const { createHash } = await import('node:crypto')
+    const gravatarUrl = user.email
+      ? `https://www.gravatar.com/avatar/${createHash('md5').update(user.email.trim().toLowerCase()).digest('hex')}?s=100&d=identicon&r=g`
+      : 'https://www.gravatar.com/avatar/?s=100&d=mp'
+    const previews: Partial<Record<AvatarType, string>> = {
+      Gravatar: gravatarUrl,
+    }
+    if (user.facebookId) {
+      previews.Facebook = `https://graph.facebook.com/v9.0/${user.facebookId}/picture?height=100`
+    }
+    if (user.githubId) {
+      previews.Github = `https://avatars2.githubusercontent.com/u/${user.githubId}?s=100`
+    }
+    const availableAvatarTypes = (user.availableAvatarTypes ?? []).filter(
+      isAvatarType,
+    )
+    return {
+      id: user.id,
+      availableAvatarTypes,
+      avatarType: user.avatarType ?? null,
+      avatarData: user.avatarData ?? null,
+      previews,
+    }
+  },
+)
+
+export type SelfAvatarOptions = NonNullable<
+  Awaited<ReturnType<typeof getSelfAvatarOptions>>
+>
+
+/** Updates the logged-in user's avatar type and OpenPeeps data. */
+export const updateUserAvatar = createServerFn({ method: 'POST' })
+  .validator((input: { avatarType: AvatarType; avatarData: string | null }) => {
+    const { avatarType, avatarData } =
+      (input as
+        | { avatarType?: unknown; avatarData?: unknown }
+        | null
+        | undefined) ?? {}
+    if (!isAvatarType(avatarType)) {
+      throw new Error('Invalid avatarType')
+    }
+    if (avatarType === 'OpenPeeps') {
+      const sanitized = sanitizeOpenPeepsData(
+        typeof avatarData === 'string' ? avatarData : null,
+      )
+      if (!sanitized) {
+        throw new Error('Invalid avatarData')
+      }
+      return { avatarType, avatarData: JSON.stringify(sanitized) }
+    }
+    return { avatarType, avatarData: null }
+  })
+  .handler(async ({ data }) => {
+    const { UpdateUser: user } = await cofactsExec(
+      graphql(`
+        mutation UpdateUserAvatar(
+          $avatarType: AvatarTypeEnum
+          $avatarData: String
+        ) {
+          UpdateUser(avatarType: $avatarType, avatarData: $avatarData) {
+            id
+            avatarUrl
+            avatarType
+            avatarData
+          }
+        }
+      `),
+      data,
+    )
+    if (!user) throw new Error('Failed to update avatar')
+    return {
+      id: user.id,
+      avatarUrl: user.avatarUrl ?? null,
+      avatarType: user.avatarType ?? null,
+      avatarData: user.avatarData ?? null,
+    }
+  })
 
 /** A badge's details by id, or `null` when there is none. */
 export const getBadge = createServerFn({ method: 'GET' })
@@ -361,6 +545,13 @@ export const badgeQuery = (id: string) =>
     queryKey: ['GetBadge', id],
     queryFn: () => getBadge({ data: { id } }),
     staleTime: 5 * 60_000,
+  })
+
+export const selfAvatarOptionsQuery = (userId: string) =>
+  queryOptions({
+    queryKey: ['GetSelfAvatarOptions', userId],
+    queryFn: () => getSelfAvatarOptions(),
+    staleTime: 60_000,
   })
 
 export const userRepliesQuery = (userId: string, search: UserPageSearch) =>

@@ -26,6 +26,9 @@ describe('clearUserScopedCache', () => {
       value: 1,
       comment: 'nice',
     })
+    queryClient.setQueryData(['GetSelfAvatarOptions', 'user-1'], {
+      previews: { Gravatar: 'https://example.test/private-avatar' },
+    })
 
     clearUserScopedCache(queryClient)
 
@@ -33,6 +36,9 @@ describe('clearUserScopedCache', () => {
     expect(queryClient.getQueryData(['sessions'])).toBeUndefined()
     expect(queryClient.getQueryData(chatCacheKey('s1'))).toBeUndefined()
     expect(queryClient.getQueryData(chatCacheKey('s2'))).toBeUndefined()
+    expect(
+      queryClient.getQueryData(['GetSelfAvatarOptions', 'user-1']),
+    ).toBeUndefined()
     expect(
       queryClient.getQueryData(['feedback', 'trace-1', 'user-1']),
     ).toBeUndefined()
