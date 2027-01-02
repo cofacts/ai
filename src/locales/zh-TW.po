@@ -56,6 +56,10 @@ msgstr "{citationCount, plural, other {被引用 # 次以上}}"
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, other {被引用 # 次}}"
 
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "{count, plural, one {# reply} other {# replies}}"
+msgstr "{count, plural, other {# 則回應}}"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "{draftCount, plural, one {Show # result} other {Show # results}}"
 msgstr "{draftCount, plural, other {顯示 # 則結果}}"
@@ -160,9 +164,17 @@ msgctxt "Time range dropdown"
 msgid "All"
 msgstr "時間不限"
 
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "All messages"
+msgstr "全部訊息"
+
 #: src/routes/(guide)/about.tsx
 msgid "All of the source code and fact-checking replies are open and transparent to everyone. Cofacts encourage every citizen to contribute and collaborate; there would be no limit or qualification restriction in Cofacts fact-checking platform."
 msgstr "從平台的每一行程式碼，到查核回復都是公開平等給大眾，每一個人都可以貢獻，每一個人的查核意見也不受它限制。"
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "All replies"
+msgstr "全部回應"
 
 #: src/routes/impact/-content.ts
 msgid "An exclusive service keeps users from repeating requests and provides immediate information about false messages in the previous queries."
@@ -239,6 +251,10 @@ msgstr "查核闢謠"
 msgid "But less than {editorCount} active editors can help us respond each week."
 msgstr "每週僅 {editorCount} 名編輯上線闢謠"
 
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "Cancel"
+msgstr "取消"
+
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Cancel editing"
 msgstr "取消編輯"
@@ -266,6 +282,7 @@ msgstr "選擇主題"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 #: src/routes/(lists)/search.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Clear"
 msgstr "清除"
 
@@ -697,6 +714,7 @@ msgid "Fact-checking ecosystem"
 msgstr "事實查核生態系"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Failed to load."
 msgstr "載入失敗。"
 
@@ -1072,6 +1090,7 @@ msgstr "查看更多"
 #: src/routes/(lists)/-components/CommentList.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Loading…"
 msgstr "載入中…"
 
@@ -1091,7 +1110,7 @@ msgstr "登入網站 或在LINE 上瀏覽查核"
 msgid "Log in to view content"
 msgstr "登入後查看內容"
 
-#: src/routes/article.$id/reply.new.tsx
+#: src/routes/article.$id/-components/ReplyEditorLayout.tsx
 #: src/routes/reply.$id/index.tsx
 msgid "Login"
 msgstr "登入"
@@ -1104,6 +1123,10 @@ msgstr "尋找需要協助闢謠的可疑文章"
 msgctxt "landing page"
 msgid "Look mom, it's me!"
 msgstr "媽！我在這裡！"
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "Look up past replies"
+msgstr "參考過往回應"
 
 #: src/components/RightDrawer.tsx
 msgid "Looking up public data…"
@@ -1129,12 +1152,17 @@ msgstr "媒體識讀"
 msgid "Meet Cofacts editors: the need to keep fighting disinformation"
 msgstr "闢謠編輯現身：謠言不可能一下子就解決，要持續走下去"
 
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
+msgid "Message below was considered"
+msgstr "以下訊息被標示為"
+
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Message list"
 msgstr "訊息列表"
 
 #: src/routes/(lists)/search.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Message or words to search for"
 msgstr "要搜尋的訊息或關鍵字"
 
@@ -1222,9 +1250,17 @@ msgstr "還沒有人留下沒幫助的理由。"
 msgid "No preview"
 msgstr "無法預覽"
 
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "No related replies yet. Try searching for one."
+msgstr "還沒有相關的回應，可以用關鍵字搜尋。"
+
 #: src/routes/(lists)/user.$slug.tsx
 msgid "No replied messages."
 msgstr "還沒有查核回應。"
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "No replies found. Try other words."
+msgstr "找不到相關的回應，請換個關鍵字試試。"
 
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "No replies match these filters."
@@ -1388,7 +1424,7 @@ msgid "Please click \"Comment\", put the information and materials you have foun
 msgstr "請在「補充想法」貼上目前找到的資料，也簡短分享一下自己查不到的部分。\n"
 "在你送出補充之後，「回報數」會增加，吸引其他編輯點入訊息查看，從你分享的補充資料開始，接手你的查證喲！"
 
-#: src/routes/article.$id/reply.new.tsx
+#: src/routes/article.$id/-components/ReplyEditorLayout.tsx
 msgid "Please login first."
 msgstr "請先登入。"
 
@@ -1476,6 +1512,18 @@ msgstr "看看其他人怎麼想"
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "References"
 msgstr "資料佐證"
+
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
+msgid "Related article"
+msgstr "相關訊息原文"
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "Related messages and replies"
+msgstr "相關可疑訊息及回應"
+
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
+msgid "Related reply"
+msgstr "查核回應"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Remove the topic {title}"
@@ -1578,6 +1626,7 @@ msgstr "恢復這則回應"
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Retry"
 msgstr "重試"
 
@@ -1598,6 +1647,7 @@ msgid "Scan QR code to add @cofacts to contact"
 msgstr "掃描QR Code、加入好友@cofacts"
 
 #: src/routes/(lists)/search.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Search"
 msgstr "搜尋"
 
@@ -1611,6 +1661,7 @@ msgid "Search by ID “@cofacts” or scan the QR Code above to follow Cofacts L
 msgstr "ID 搜尋 @cofacts 或是掃描 QR Code 成為真的假的 Cofacts 的 LINE 好友後，轉傳可疑的謠言訊息給他，就可以讓機器人幫你查謠言囉！"
 
 #: src/routes/(lists)/search.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Search in"
 msgstr "搜尋範圍"
 
@@ -1863,6 +1914,10 @@ msgstr "送出文章的人在嘗試與機器人聊天。"
 msgid "The reply is used in the following messages"
 msgstr "此查核回應尚被用於以下的可疑訊息"
 
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "The reply will be public under this message right away, added in your name."
+msgstr "送出後，這則回應會以你的名義公開顯示在這則訊息下方。"
+
 #: src/routes/impact/-content.ts
 msgid "The site now has gamified features and it is nohow easier to see the contribution of each collaborator. We also now have data visualisation and the tools to see what material has been accessed by journalists and the process of verification for each article."
 msgstr "網站內有遊戲化機制，也能清楚看到協作者的產出與貢獻，資料視覺化，可以看到查核記者查過的所有資料，與審核文章的過程與次數。"
@@ -2001,8 +2056,18 @@ msgid "Use \"Comment\" function"
 msgstr "使用「補充想法」功能"
 
 #: src/routes/article.$id/-components/EditorTabs.tsx
+#: src/routes/article.$id/reply.existing.tsx
 msgid "Use existing replies"
 msgstr "使用既有回應"
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
+msgid "Use this reply"
+msgstr "直接用此回應"
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "Use this reply on this message?"
+msgstr "要把這則回應用在這則訊息嗎？"
 
 #: src/components/SiteFooter.tsx
 #: src/routes/terms.tsx
@@ -2042,6 +2107,10 @@ msgstr "影片訊息"
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Video: subscribe to {name} through IFTTT"
 msgstr "教學影片：用 IFTTT 訂閱到 {name}"
+
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
+msgid "View in new tab"
+msgstr "新分頁看原文"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Views in the past 30 days"
@@ -2206,6 +2275,7 @@ msgstr "你的補充"
 msgid "Your reply has been submitted."
 msgstr "已經送出回應。"
 
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Your reply was not submitted. Please try again later."
 msgstr "回應沒有送出，請稍後再試。"

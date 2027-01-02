@@ -44,13 +44,3 @@ export const ComposeSelected: Story = {
 }
 
 export const ExistingSelected: Story = { args: { selected: 'existing' } }
-
-/** Until /reply/existing is built (cofacts/ai#184, PR 7). */
-export const ExistingDisabled: Story = {
-  args: { hrefs: { new: HREFS.new } },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole('tab', { name: '使用既有回應' }),
-    ).toHaveAttribute('aria-disabled', 'true')
-  },
-}

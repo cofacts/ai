@@ -56,6 +56,10 @@ msgstr "{citationCount, plural, other {# 回以上引用されました}}"
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, other {# 回引用されました}}"
 
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "{count, plural, one {# reply} other {# replies}}"
+msgstr "{count, plural, other {# 件のリプライ}}"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "{draftCount, plural, one {Show # result} other {Show # results}}"
 msgstr "{draftCount, plural, other {# 件の結果を表示}}"
@@ -160,9 +164,17 @@ msgctxt "Time range dropdown"
 msgid "All"
 msgstr "全て"
 
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "All messages"
+msgstr "全ての情報"
+
 #: src/routes/(guide)/about.tsx
 msgid "All of the source code and fact-checking replies are open and transparent to everyone. Cofacts encourage every citizen to contribute and collaborate; there would be no limit or qualification restriction in Cofacts fact-checking platform."
 msgstr "ソースコードから検証リプライまで、すべてが公開され誰もが平等にアクセスできます。誰でも貢献でき、資格や制限もありません。"
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "All replies"
+msgstr "全てのリプライ"
 
 #: src/routes/impact/-content.ts
 msgid "An exclusive service keeps users from repeating requests and provides immediate information about false messages in the previous queries."
@@ -239,6 +251,10 @@ msgstr "デマを検証します"
 msgid "But less than {editorCount} active editors can help us respond each week."
 msgstr "每週 {editorCount} 名の編集者のみデマの検証をしています"
 
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "Cancel"
+msgstr "キャンセル"
+
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Cancel editing"
 msgstr "編集をやめる"
@@ -266,6 +282,7 @@ msgstr "トピックを選択"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 #: src/routes/(lists)/search.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Clear"
 msgstr "クリア"
 
@@ -695,6 +712,7 @@ msgid "Fact-checking ecosystem"
 msgstr "ファクトチェックのエコシステム"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Failed to load."
 msgstr "読み込めませんでした。"
 
@@ -1070,6 +1088,7 @@ msgstr "もっと見る"
 #: src/routes/(lists)/-components/CommentList.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Loading…"
 msgstr "読み込み中…"
 
@@ -1089,7 +1108,7 @@ msgstr "ウェブサイトにログイン、またはLINEで検証を閲覧"
 msgid "Log in to view content"
 msgstr "ログインすると内容が表示されます"
 
-#: src/routes/article.$id/reply.new.tsx
+#: src/routes/article.$id/-components/ReplyEditorLayout.tsx
 #: src/routes/reply.$id/index.tsx
 msgid "Login"
 msgstr "ログイン"
@@ -1102,6 +1121,10 @@ msgstr "検証が必要な疑わしい情報を探す"
 msgctxt "landing page"
 msgid "Look mom, it's me!"
 msgstr "お母さん！私はここだよ！"
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "Look up past replies"
+msgstr "過去のリプライを参照"
 
 #: src/components/RightDrawer.tsx
 msgid "Looking up public data…"
@@ -1127,12 +1150,17 @@ msgstr "メディアリテラシー"
 msgid "Meet Cofacts editors: the need to keep fighting disinformation"
 msgstr "Cofacts の編集者に聞く：デマとの戦いは続けていくもの"
 
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
+msgid "Message below was considered"
+msgstr "以下の情報の検証結果"
+
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Message list"
 msgstr "情報一覧"
 
 #: src/routes/(lists)/search.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Message or words to search for"
 msgstr "検索する情報またはキーワード"
 
@@ -1220,9 +1248,17 @@ msgstr "役に立たなかった理由はまだ寄せられていません。"
 msgid "No preview"
 msgstr "プレビューできません"
 
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "No related replies yet. Try searching for one."
+msgstr "関連するリプライはまだありません。キーワードで検索してみてください。"
+
 #: src/routes/(lists)/user.$slug.tsx
 msgid "No replied messages."
 msgstr "リプライした情報はまだありません。"
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "No replies found. Try other words."
+msgstr "リプライが見つかりませんでした。別のキーワードで試してください。"
 
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "No replies match these filters."
@@ -1386,7 +1422,7 @@ msgid "Please click \"Comment\", put the information and materials you have foun
 msgstr "「コメントする」を開き、これまでに見つけた資料を貼り付け、調べられなかった部分も簡単に共有してください。\n"
 "補足を送信すると「報告回数」が増え、他の編集者の目に留まりやすくなり、あなたの共有した資料から検証を引き継いでもらえます！"
 
-#: src/routes/article.$id/reply.new.tsx
+#: src/routes/article.$id/-components/ReplyEditorLayout.tsx
 msgid "Please login first."
 msgstr "ログインをお願いします。"
 
@@ -1474,6 +1510,18 @@ msgstr "既存の補足や資料を参考にする"
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "References"
 msgstr "情報源"
+
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
+msgid "Related article"
+msgstr "関連する情報の原文"
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "Related messages and replies"
+msgstr "関連する情報とリプライ"
+
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
+msgid "Related reply"
+msgstr "検証のリプライ"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Remove the topic {title}"
@@ -1576,6 +1624,7 @@ msgstr "このリプライを復元する"
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Retry"
 msgstr "再試行"
 
@@ -1596,6 +1645,7 @@ msgid "Scan QR code to add @cofacts to contact"
 msgstr "QRコードをスキャンして @cofacts を友だち追加"
 
 #: src/routes/(lists)/search.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Search"
 msgstr "検索"
 
@@ -1609,6 +1659,7 @@ msgid "Search by ID “@cofacts” or scan the QR Code above to follow Cofacts L
 msgstr "ID @cofacts で検索するか QR Code をスキャンして Cofacts の LINEアカウントを 追加すると、怪しい情報を送信したらチャットボットが検証してくれます！"
 
 #: src/routes/(lists)/search.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Search in"
 msgstr "検索対象"
 
@@ -1861,6 +1912,10 @@ msgstr "この情報を送った人は、チャットボットと雑談しよう
 msgid "The reply is used in the following messages"
 msgstr "このリプライは以下の情報検証にも使われています"
 
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "The reply will be public under this message right away, added in your name."
+msgstr "追加すると、このリプライはあなたの名前でこの情報の下にすぐ公開されます。"
+
 #: src/routes/impact/-content.ts
 msgid "The site now has gamified features and it is nohow easier to see the contribution of each collaborator. We also now have data visualisation and the tools to see what material has been accessed by journalists and the process of verification for each article."
 msgstr "サイトにはゲームの要素があり、協力者それぞれの成果と貢献がよく見えます。データの可視化で、記者が調べた資料や、記事が検証された過程と回数も確認できます。"
@@ -2000,8 +2055,18 @@ msgid "Use \"Comment\" function"
 msgstr "「コメントする」機能を使う"
 
 #: src/routes/article.$id/-components/EditorTabs.tsx
+#: src/routes/article.$id/reply.existing.tsx
 msgid "Use existing replies"
 msgstr "既存のリプライを利用する"
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
+msgid "Use this reply"
+msgstr "このリプライを使う"
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "Use this reply on this message?"
+msgstr "このリプライをこの情報に使いますか？"
 
 #: src/components/SiteFooter.tsx
 #: src/routes/terms.tsx
@@ -2040,6 +2105,10 @@ msgstr "動画"
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Video: subscribe to {name} through IFTTT"
 msgstr "動画：IFTTT で {name} に購読する方法"
+
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
+msgid "View in new tab"
+msgstr "新しいタブで原文を見る"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Views in the past 30 days"
@@ -2204,6 +2273,7 @@ msgstr "あなたの報告の補足"
 msgid "Your reply has been submitted."
 msgstr "リプライが送信されました"
 
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Your reply was not submitted. Please try again later."
 msgstr "リプライを送信できませんでした。しばらくしてからもう一度お試しください。"

@@ -284,6 +284,11 @@ export function newReplyHref(articleId: string) {
   return `/article/${encodeURIComponent(articleId)}/reply/new`
 }
 
+/** The full-page editor for reusing a reply on this message (reply.existing.tsx). */
+export function existingReplyHref(articleId: string) {
+  return `/article/${encodeURIComponent(articleId)}/reply/existing`
+}
+
 /**
  * Where 「與 Cofacts AI 討論」 goes: the AI fact-check page with this message
  * (Track 5 of cofacts/ai#184 reads `?article=`).

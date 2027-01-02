@@ -55,6 +55,10 @@ msgstr "{citationCount, plural, one {Used # time or more} other {Used # times or
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, one {Used # time} other {Used # times}}"
 
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "{count, plural, one {# reply} other {# replies}}"
+msgstr "{count, plural, one {# reply} other {# replies}}"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "{draftCount, plural, one {Show # result} other {Show # results}}"
 msgstr "{draftCount, plural, one {Show # result} other {Show # results}}"
@@ -159,9 +163,17 @@ msgctxt "Time range dropdown"
 msgid "All"
 msgstr "All"
 
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "All messages"
+msgstr "All messages"
+
 #: src/routes/(guide)/about.tsx
 msgid "All of the source code and fact-checking replies are open and transparent to everyone. Cofacts encourage every citizen to contribute and collaborate; there would be no limit or qualification restriction in Cofacts fact-checking platform."
 msgstr "All of the source code and fact-checking replies are open and transparent to everyone. Cofacts encourage every citizen to contribute and collaborate; there would be no limit or qualification restriction in Cofacts fact-checking platform."
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "All replies"
+msgstr "All replies"
 
 #: src/routes/impact/-content.ts
 msgid "An exclusive service keeps users from repeating requests and provides immediate information about false messages in the previous queries."
@@ -238,6 +250,10 @@ msgstr "Bust Hoaxes"
 msgid "But less than {editorCount} active editors can help us respond each week."
 msgstr "But less than {editorCount} active editors can help us respond each week."
 
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Cancel editing"
 msgstr "Cancel editing"
@@ -265,6 +281,7 @@ msgstr "Choose topics"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 #: src/routes/(lists)/search.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Clear"
 msgstr "Clear"
 
@@ -691,6 +708,7 @@ msgid "Fact-checking ecosystem"
 msgstr "Fact-checking ecosystem"
 
 #: src/components/ReplyFeedback.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Failed to load."
 msgstr "Failed to load."
 
@@ -1067,6 +1085,7 @@ msgstr "Load More"
 #: src/routes/(lists)/-components/CommentList.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Loading…"
 msgstr "Loading…"
 
@@ -1086,7 +1105,7 @@ msgstr "Log in to the website or browse and check on LINE"
 msgid "Log in to view content"
 msgstr "Log in to view content"
 
-#: src/routes/article.$id/reply.new.tsx
+#: src/routes/article.$id/-components/ReplyEditorLayout.tsx
 #: src/routes/reply.$id/index.tsx
 msgid "Login"
 msgstr "Login"
@@ -1099,6 +1118,10 @@ msgstr "Look for suspicious articles that may require further fact-checking"
 msgctxt "landing page"
 msgid "Look mom, it's me!"
 msgstr "Look mom, it's me!"
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "Look up past replies"
+msgstr "Look up past replies"
 
 #: src/components/RightDrawer.tsx
 msgid "Looking up public data…"
@@ -1124,12 +1147,17 @@ msgstr "Media Literacy"
 msgid "Meet Cofacts editors: the need to keep fighting disinformation"
 msgstr "Meet Cofacts editors: the need to keep fighting disinformation"
 
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
+msgid "Message below was considered"
+msgstr "The message below was marked as"
+
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "Message list"
 msgstr "Message list"
 
 #: src/routes/(lists)/search.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Message or words to search for"
 msgstr "Message or words to search for"
 
@@ -1217,9 +1245,17 @@ msgstr "No one has said why it is not helpful yet."
 msgid "No preview"
 msgstr "No preview"
 
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "No related replies yet. Try searching for one."
+msgstr "No related replies yet. Try searching for one."
+
 #: src/routes/(lists)/user.$slug.tsx
 msgid "No replied messages."
 msgstr "No replied messages."
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "No replies found. Try other words."
+msgstr "No replies found. Try other words."
 
 #: src/routes/(lists)/-components/ReplyList.tsx
 msgid "No replies match these filters."
@@ -1383,7 +1419,7 @@ msgid "Please click \"Comment\", put the information and materials you have foun
 msgstr "Please click \"Comment\", put the information and materials you have found so far there, and briefly share the parts you could not find.\n"
 "The \"Response Count\" will increase after you send the supplement then attract other editors to view, so the community members can start from the supplementary materials you shared to finish remaining fact-checking process!"
 
-#: src/routes/article.$id/reply.new.tsx
+#: src/routes/article.$id/-components/ReplyEditorLayout.tsx
 msgid "Please login first."
 msgstr "Please login first."
 
@@ -1471,6 +1507,18 @@ msgstr "Refer to the existing resources"
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "References"
 msgstr "References"
+
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
+msgid "Related article"
+msgstr "Related message"
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "Related messages and replies"
+msgstr "Related messages and replies"
+
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
+msgid "Related reply"
+msgstr "Fact-check reply"
 
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Remove the topic {title}"
@@ -1573,6 +1621,7 @@ msgstr "Restore this reply"
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Retry"
 msgstr "Retry"
 
@@ -1593,6 +1642,7 @@ msgid "Scan QR code to add @cofacts to contact"
 msgstr "Scan QR code to add @cofacts to contact"
 
 #: src/routes/(lists)/search.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Search"
 msgstr "Search"
 
@@ -1606,6 +1656,7 @@ msgid "Search by ID “@cofacts” or scan the QR Code above to follow Cofacts L
 msgstr "Search by ID “@cofacts” or scan the QR Code above to follow Cofacts LINE account. Forward suspicious text to it, the chatbot will help you check the credibility of the text!"
 
 #: src/routes/(lists)/search.tsx
+#: src/routes/article.$id/-components/ExistingReplies.tsx
 msgid "Search in"
 msgstr "Search in"
 
@@ -1856,6 +1907,10 @@ msgstr "The person who sent this message was trying to chat with the bot."
 msgid "The reply is used in the following messages"
 msgstr "The reply is used in the following messages"
 
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "The reply will be public under this message right away, added in your name."
+msgstr "The reply will be public under this message right away, added in your name."
+
 #: src/routes/impact/-content.ts
 msgid "The site now has gamified features and it is nohow easier to see the contribution of each collaborator. We also now have data visualisation and the tools to see what material has been accessed by journalists and the process of verification for each article."
 msgstr "The site now has gamified features and it is nohow easier to see the contribution of each collaborator. We also now have data visualisation and the tools to see what material has been accessed by journalists and the process of verification for each article."
@@ -1995,8 +2050,18 @@ msgid "Use \"Comment\" function"
 msgstr "Use \"Comment\" function"
 
 #: src/routes/article.$id/-components/EditorTabs.tsx
+#: src/routes/article.$id/reply.existing.tsx
 msgid "Use existing replies"
 msgstr "Use existing replies"
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
+msgid "Use this reply"
+msgstr "Use this reply"
+
+#: src/routes/article.$id/-components/ExistingReplies.tsx
+msgid "Use this reply on this message?"
+msgstr "Use this reply on this message?"
 
 #: src/components/SiteFooter.tsx
 #: src/routes/terms.tsx
@@ -2035,6 +2100,10 @@ msgstr "Video message"
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Video: subscribe to {name} through IFTTT"
 msgstr "Video: subscribe to {name} through IFTTT"
+
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
+msgid "View in new tab"
+msgstr "View message in new tab"
 
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Views in the past 30 days"
@@ -2198,6 +2267,7 @@ msgstr "Your comment"
 msgid "Your reply has been submitted."
 msgstr "Your reply has been submitted."
 
+#: src/routes/article.$id/-components/ExistingReplyCard.tsx
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Your reply was not submitted. Please try again later."
 msgstr "Your reply was not submitted. Please try again later."
