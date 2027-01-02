@@ -91,10 +91,8 @@ function EditProfileForm({
   const [slug, setSlug] = useState(user.slug ?? '')
   const [bio, setBio] = useState(user.bio ?? '')
   const [nameError, setNameError] = useState<string | null>(null)
-  const [bioError, setBioError] = useState<string | null>(null)
 
   const nameRef = useRef<HTMLInputElement>(null)
-  const bioRef = useRef<HTMLTextAreaElement>(null)
 
   const nameId = useId()
   const nameErrorId = useId()
@@ -102,7 +100,6 @@ function EditProfileForm({
   const slugHintId = useId()
   const slugErrorId = useId()
   const bioId = useId()
-  const bioErrorId = useId()
 
   const slugPlaceholder = t`Username`
   const profileURL = `${origin}/user/${slug ? encodeURI(slug) : `[${slugPlaceholder}]`}`
@@ -114,19 +111,12 @@ function EditProfileForm({
         event.preventDefault()
         // `required` accepts a name of only spaces.
         const blankName = !name.trim()
-        // rumors-api ignores an empty bio and still reports success, so stop here instead.
-        const blankBio = !bio.trim()
-        const clearedBio = blankBio && Boolean(user.bio?.trim())
         setNameError(blankName ? t`Display name cannot be blank.` : null)
-        setBioError(
-          clearedBio
-            ? t`Clearing your bio is not supported yet. Please enter some text.`
-            : null,
-        )
         if (blankName) return nameRef.current?.focus()
-        if (clearedBio) return bioRef.current?.focus()
-        // Only spaces where there was no bio: nothing to save.
-        onSubmit({ name, slug, bio: blankBio ? (user.bio ?? '') : bio })
+        // A blank bio clears it. Where there was no bio, there is nothing to save.
+        const noBio = !bio.trim() && !user.bio?.trim()
+        const cleared = bio.trim() ? bio : ''
+        onSubmit({ name, slug, bio: noBio ? (user.bio ?? '') : cleared })
       }}
     >
       <div className="-mx-spacing-24 flex flex-col gap-spacing-16 overflow-y-auto overscroll-contain px-spacing-24">
@@ -174,20 +164,13 @@ function EditProfileForm({
         <Field>
           <Label htmlFor={bioId}>{t`Bio`}</Label>
           <Textarea
-            ref={bioRef}
             id={bioId}
             name="bio"
             rows={3}
             value={bio}
-            onChange={(event) => {
-              setBio(event.target.value)
-              setBioError(null)
-            }}
+            onChange={(event) => setBio(event.target.value)}
             maxLength={MAX_BIO_LENGTH}
-            aria-invalid={bioError ? true : undefined}
-            aria-describedby={bioError ? bioErrorId : undefined}
           />
-          <FieldError id={bioErrorId}>{bioError}</FieldError>
         </Field>
 
         {error && (

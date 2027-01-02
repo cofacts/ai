@@ -293,10 +293,6 @@ msgstr "Choose topics"
 msgid "Clear"
 msgstr "Clear"
 
-#: src/routes/(lists)/-components/EditProfileDialog.tsx
-msgid "Clearing your bio is not supported yet. Please enter some text."
-msgstr "Clearing your bio is not supported yet. Please enter some text."
-
 #: src/components/DialogCloseButton.tsx
 #: src/routes/(guide)/-components/QACard.tsx
 #: src/routes/(lists)/-components/ArticleListFilters.tsx

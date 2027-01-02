@@ -294,10 +294,6 @@ msgstr "選擇主題"
 msgid "Clear"
 msgstr "清除"
 
-#: src/routes/(lists)/-components/EditProfileDialog.tsx
-msgid "Clearing your bio is not supported yet. Please enter some text."
-msgstr "目前還無法清空自我介紹，請輸入一些文字。"
-
 #: src/components/DialogCloseButton.tsx
 #: src/routes/(guide)/-components/QACard.tsx
 #: src/routes/(lists)/-components/ArticleListFilters.tsx

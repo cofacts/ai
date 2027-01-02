@@ -117,19 +117,13 @@ export const BlankName: Story = {
 export const ClearedBio: Story = {
   play: async ({ userEvent, args }) => {
     const dialog = await findFocusedDialog()
-    const bioInput = within(dialog).getByLabelText('自我介紹')
-    await userEvent.clear(bioInput)
+    await userEvent.clear(within(dialog).getByLabelText('自我介紹'))
     await userEvent.click(within(dialog).getByRole('button', { name: '送出' }))
-    await expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      '目前還無法清空自我介紹',
-    )
-    await expect(bioInput).toHaveAttribute('aria-invalid', 'true')
-    await expect(bioInput).toHaveFocus()
-    await expect(args.onSubmit).not.toHaveBeenCalled()
-
-    // Typing again takes the error away.
-    await userEvent.type(bioInput, '新的介紹')
-    await expect(within(dialog).queryByRole('alert')).toBeNull()
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      name: 'Alice',
+      slug: 'alice',
+      bio: '',
+    })
   },
 }
 

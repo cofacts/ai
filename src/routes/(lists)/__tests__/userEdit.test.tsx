@@ -71,9 +71,9 @@ beforeEach(() => {
     const operation = document.definitions[0]?.name.value ?? ''
     calls.push({ operation, variables })
     if (operation === 'UpdateUserProfile') {
-      // As rumors-api does: an absent or empty field is left alone, except the slug.
+      // As rumors-api does: an absent field is left alone; an empty one clears only slug and bio.
       if (variables.name) stored.name = variables.name as string
-      if (variables.bio) stored.bio = variables.bio as string
+      if (variables.bio !== undefined) stored.bio = variables.bio as string
       if (variables.slug !== undefined) stored.slug = variables.slug as string
       return Promise.resolve({ UpdateUser: { ...stored } })
     }
@@ -227,13 +227,12 @@ describe('saving the profile', () => {
     expect(callsOf('UpdateUserProfile')).toHaveLength(0)
   })
 
-  it.each(['', '   '])('does not send a cleared bio (%j)', async (bio) => {
+  it.each(['', '   '])('clears the bio (%j)', async (bio) => {
     await openPage('/user/old')
     await edit({ 自我介紹: bio })
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      '目前還無法清空自我介紹',
-    )
-    expect(callsOf('UpdateUserProfile')).toHaveLength(0)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(callsOf('UpdateUserProfile')[0]?.variables.bio).toBe('')
+    await waitFor(() => expect(screen.queryByText('hello')).toBeNull())
   })
 })
 

@@ -201,13 +201,6 @@ describe('updateUserProfile', () => {
         data: { name: 'Alice', slug: 'alice', bio: 'b'.repeat(2001) },
       }),
     ).rejects.toThrow()
-    // rumors-api would ignore an empty bio and report success.
-    await expect(
-      updateUserProfile({ data: { name: 'Alice', slug: 'alice', bio: '' } }),
-    ).rejects.toThrow()
-    await expect(
-      updateUserProfile({ data: { name: 'Alice', slug: 'alice', bio: '  ' } }),
-    ).rejects.toThrow()
     expect(exec).not.toHaveBeenCalled()
   })
 

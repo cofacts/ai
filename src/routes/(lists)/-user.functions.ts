@@ -107,8 +107,8 @@ export const getUser = createServerFn({ method: 'GET' })
 export type UserPageUser = NonNullable<Awaited<ReturnType<typeof getUser>>>
 
 /**
- * Updates the logged-in user's name, slug and bio. Leave `bio` out to keep it as it is. It can't be
- * empty: rumors-api ignores an empty bio and still reports success.
+ * Updates the logged-in user's name, slug and bio. Leave `bio` out to keep it as it is; an empty
+ * string clears it.
  */
 export const updateUserProfile = createServerFn({ method: 'POST' })
   .validator((input: { name: string; slug: string; bio?: string }) => {
@@ -131,10 +131,10 @@ export const updateUserProfile = createServerFn({ method: 'POST' })
       )
     if (
       bio !== undefined &&
-      (typeof bio !== 'string' || !bio.trim() || bio.length > MAX_BIO_LENGTH)
+      (typeof bio !== 'string' || bio.length > MAX_BIO_LENGTH)
     )
       throw new Error(
-        `bio must be non-empty text of at most ${MAX_BIO_LENGTH} characters`,
+        `bio must be text of at most ${MAX_BIO_LENGTH} characters`,
       )
     return { name: name.trim(), slug, bio }
   })
