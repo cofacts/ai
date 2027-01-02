@@ -1,0 +1,3811 @@
+{
+  "schema": 1,
+  "source_index_revision": 96245747,
+  "retrieved_on": "2026-12-30",
+  "license": "CC-BY-SA-4.0",
+  "unique_pages": 370,
+  "missing_pages": [],
+  "unmapped_pages": [
+    "Wikipedia:來源評級/列表/中國地圖出版社"
+  ],
+  "entries": [
+    {
+      "page": "Wikipedia:來源評級/列表/17173.COM",
+      "revision": 93636426,
+      "rating": "generally_unreliable",
+      "domains": [
+        "17173.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/2047",
+      "revision": 93636430,
+      "rating": "blacklisted",
+      "domains": [
+        "2047.one"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/20分鐘報",
+      "revision": 94053337,
+      "rating": "generally_reliable",
+      "domains": [
+        "20minutos.es"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/23魔方祖源基因檢測",
+      "revision": 93636432,
+      "rating": "generally_unreliable",
+      "domains": [
+        "23mofang.com/ancestry/family"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/36氪",
+      "revision": 93636434,
+      "rating": "generally_reliable",
+      "domains": [
+        "36kr.com/newsflashes"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/36氪",
+      "revision": 93636434,
+      "rating": "generally_unreliable",
+      "domains": [
+        "36kr.com/p"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/486",
+      "revision": 93636436,
+      "rating": "generally_unreliable",
+      "domains": [
+        "486word.com",
+        "youtube.com/@52mr486/posts"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/51查特產網",
+      "revision": 93636438,
+      "rating": "blacklisted",
+      "domains": [
+        "51chatu.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/681busterminal",
+      "revision": 93636440,
+      "rating": "generally_unreliable",
+      "domains": [
+        "681busterminal.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/852郵報",
+      "revision": 93636442,
+      "rating": "semi_reliable",
+      "domains": [
+        "post852.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/8視界新聞",
+      "revision": 93636444,
+      "rating": "generally_reliable",
+      "domains": [
+        "8world.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/ATC Taiwan",
+      "revision": 93636446,
+      "rating": "semi_reliable",
+      "domains": [
+        "atc-twn.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/AcFun",
+      "revision": 93636448,
+      "rating": "generally_unreliable",
+      "domains": [
+        "acfun.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Academic Accelerator",
+      "revision": 93636450,
+      "rating": "blacklisted",
+      "domains": [
+        "academic-accelerator.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Ancestry.com",
+      "revision": 93636453,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "ancestry.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Army Recognition",
+      "revision": 93636455,
+      "rating": "generally_unreliable",
+      "domains": [
+        "armyrecognition.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Astro",
+      "revision": 93636457,
+      "rating": "semi_reliable",
+      "domains": [
+        "xuan.com.my"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Bangumi 番組計劃",
+      "revision": 93636459,
+      "rating": "deprecated",
+      "domains": [
+        "bangumi.tv"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Basketball top5",
+      "revision": 93636461,
+      "rating": "blacklisted",
+      "domains": [
+        "basketballtop5.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Blogspot",
+      "revision": 93636463,
+      "rating": "deprecated",
+      "domains": [
+        "blogspot.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/CHINA-EMU",
+      "revision": 93636465,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "china-emu.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Calaméo",
+      "revision": 95524476,
+      "rating": "generally_unreliable",
+      "domains": [
+        "calameo.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Dimsum Daily",
+      "revision": 93636469,
+      "rating": "blacklisted",
+      "domains": [
+        "dimsumdaily.hk"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/EcuRed",
+      "revision": 93636471,
+      "rating": "deprecated",
+      "domains": [
+        "ecured.cu"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Elle",
+      "revision": 93636473,
+      "rating": "generally_reliable",
+      "domains": [
+        "elle.com",
+        "elle.com.hk",
+        "ellechina.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/EmbassyPages",
+      "revision": 95333933,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "embassypages.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/FTNN新聞網",
+      "revision": 93636475,
+      "rating": "generally_reliable",
+      "domains": [
+        "ftnn.com.tw"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Fandom",
+      "revision": 93788662,
+      "rating": "generally_unreliable",
+      "domains": [
+        "fandom.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Find a Grave",
+      "revision": 93636477,
+      "rating": "generally_unreliable",
+      "domains": [
+        "findagrave.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Footylogic",
+      "revision": 93636479,
+      "rating": "generally_unreliable",
+      "domains": [
+        "footylogic.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/GNews",
+      "revision": 93636483,
+      "rating": "blacklisted",
+      "domains": [
+        "gnews.org"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Gettr",
+      "revision": 93636485,
+      "rating": "generally_unreliable",
+      "domains": [
+        "gettr.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Google公司",
+      "revision": 93636487,
+      "rating": "generally_unreliable",
+      "domains": [
+        "artsandculture.google.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Google公司",
+      "revision": 93636487,
+      "rating": "generally_unreliable",
+      "domains": [
+        "youtu.be",
+        "youtube.com"
+      ],
+      "conditional": true,
+      "topic_note": "User videos generally unreliable; a verified video may establish the publisher's own statement. Prefer independently verified original evidence."
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Google公司",
+      "revision": 93636487,
+      "rating": "semi_reliable",
+      "domains": [
+        "maps.google.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Grokipedia",
+      "revision": 93636496,
+      "rating": "deprecated",
+      "domains": [
+        "grokipedia.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/HKEPC",
+      "revision": 93636498,
+      "rating": "generally_reliable",
+      "domains": [
+        "hkepc.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/HKG報",
+      "revision": 93636500,
+      "rating": "deprecated",
+      "domains": [
+        "hkgpao.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/HN玩新聞",
+      "revision": 93636502,
+      "rating": "deprecated",
+      "domains": [
+        "hngameguide.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/IDF經國號",
+      "revision": 93636505,
+      "rating": "semi_reliable",
+      "domains": [
+        "airdefensenews.com",
+        "facebook.com/IDF.Chingkuo"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/IMDb",
+      "revision": 94389747,
+      "rating": "generally_unreliable",
+      "domains": [
+        "imdb.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/JET",
+      "revision": 93636509,
+      "rating": "generally_reliable",
+      "domains": [
+        "jetmagazine.com.hk"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/LinkedIn",
+      "revision": 93636515,
+      "rating": "generally_unreliable",
+      "domains": [
+        "linkedin.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Liquipedia",
+      "revision": 95978656,
+      "rating": "generally_unreliable",
+      "domains": [
+        "liquipedia.net"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Livedoor News",
+      "revision": 93636519,
+      "rating": "semi_reliable",
+      "domains": [
+        "news.livedoor.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/MSN",
+      "revision": 93636521,
+      "rating": "deprecated",
+      "domains": [
+        "msn.cn",
+        "msn.com/zh-cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/MTR Service Update",
+      "revision": 93636524,
+      "rating": "no_consensus",
+      "domains": [
+        "checkfare.swiftzer.net"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Matters",
+      "revision": 93636527,
+      "rating": "generally_unreliable",
+      "domains": [
+        "matters.news",
+        "matters.town"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Meta",
+      "revision": 93787882,
+      "rating": "generally_unreliable",
+      "domains": [
+        "facebook.com"
+      ],
+      "conditional": true,
+      "topic_note": "User posts generally unreliable; an official account can establish the publisher's own statement. Prefer the publisher's original source for independent verification."
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Meta",
+      "revision": 93787882,
+      "rating": "generally_unreliable",
+      "domains": [
+        "instagram.com"
+      ],
+      "conditional": true,
+      "topic_note": "User posts generally unreliable; an official account can establish the publisher's own statement. Prefer the publisher's original source for independent verification."
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Meta",
+      "revision": 93787882,
+      "rating": "generally_unreliable",
+      "domains": [
+        "threads.com"
+      ],
+      "conditional": true,
+      "topic_note": "User posts generally unreliable; an official account can establish the publisher's own statement. Prefer the publisher's original source for independent verification."
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Military Watch Magazine",
+      "revision": 93636532,
+      "rating": "deprecated",
+      "domains": [
+        "militarywatchmagazine.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Mogura VR",
+      "revision": 93636534,
+      "rating": "generally_reliable",
+      "domains": [
+        "moguravr.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Myspace",
+      "revision": 93636536,
+      "rating": "generally_unreliable",
+      "domains": [
+        "myspace.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/NOWnews今日新聞",
+      "revision": 93636538,
+      "rating": "generally_reliable",
+      "domains": [
+        "nownews.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Newtalk新聞",
+      "revision": 93636541,
+      "rating": "generally_reliable",
+      "domains": [
+        "newtalk.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Now新聞",
+      "revision": 93636543,
+      "rating": "generally_reliable",
+      "domains": [
+        "news.now.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/PANORA",
+      "revision": 93636545,
+      "rating": "generally_unreliable",
+      "domains": [
+        "panora.tokyo"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/PR Times",
+      "revision": 93636547,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "prtimes.jp"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/PanSci 泛科學",
+      "revision": 93738704,
+      "rating": "semi_reliable",
+      "domains": [
+        "pansci.asia"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/PeoPo公民新聞",
+      "revision": 93636552,
+      "rating": "generally_unreliable",
+      "domains": [
+        "peopo.org"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/PlayMusic音樂網",
+      "revision": 95408693,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "playmusic.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Quora",
+      "revision": 93636554,
+      "rating": "deprecated",
+      "domains": [
+        "quora.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Radar Online",
+      "revision": 93636556,
+      "rating": "generally_unreliable",
+      "domains": [
+        "radaronline.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Reddit",
+      "revision": 93636558,
+      "rating": "generally_unreliable",
+      "domains": [
+        "reddit.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Russiapedia",
+      "revision": 93636560,
+      "rating": "no_consensus",
+      "domains": [
+        "russiapedia.rt.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Saiga NAK",
+      "revision": 93636562,
+      "rating": "semi_reliable",
+      "domains": [
+        "moguravr.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Star Walk天文新聞",
+      "revision": 93636567,
+      "rating": "blacklisted",
+      "domains": [
+        "starwalk.space"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/TNL Mediagene",
+      "revision": 95567262,
+      "rating": "generally_reliable",
+      "domains": [
+        "businessinsider.tw",
+        "businessyee.com",
+        "cool3c.com",
+        "inside.com.tw",
+        "thenewslens.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/TVBS",
+      "revision": 93636577,
+      "rating": "semi_reliable",
+      "domains": [
+        "news.tvbs.com.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/TVB劇集情報社",
+      "revision": 93636579,
+      "rating": "blacklisted",
+      "domains": [
+        "tvbfiles.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/TaiwanPlus",
+      "revision": 93636581,
+      "rating": "generally_reliable",
+      "domains": [
+        "taiwanplus.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/The Type",
+      "revision": 96245801,
+      "rating": "generally_reliable",
+      "domains": [
+        "thetype.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Twitter",
+      "revision": 93792132,
+      "rating": "generally_unreliable",
+      "domains": [
+        "bsky.app",
+        "bsky.social",
+        "truthsocial.com",
+        "twitter.com",
+        "x.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/U Lifestyle",
+      "revision": 95580786,
+      "rating": "generally_unreliable",
+      "domains": [
+        "blog.ulifestyle.com.hk"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/U Lifestyle",
+      "revision": 95580786,
+      "rating": "semi_reliable",
+      "domains": [
+        "ezone.hk"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/U Lifestyle",
+      "revision": 95580786,
+      "rating": "semi_reliable",
+      "domains": [
+        "hk.ulifestyle.com.hk/activity",
+        "hk.ulifestyle.com.hk/topic",
+        "ubeauty.com.hk",
+        "ufood.com.hk",
+        "utravel.com.hk"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/UpToGo",
+      "revision": 93636590,
+      "rating": "blacklisted",
+      "domains": [
+        "uptogo.com.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Veitool",
+      "revision": 93636594,
+      "rating": "generally_unreliable",
+      "domains": [
+        "veitool.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Vintage is the New Old",
+      "revision": 93636597,
+      "rating": "generally_unreliable",
+      "domains": [
+        "vitno.org"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Wave. 流行文化誌",
+      "revision": 93636599,
+      "rating": "generally_reliable",
+      "domains": [
+        "wavezinehk.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/Xuite隨意窩",
+      "revision": 93636601,
+      "rating": "blacklisted",
+      "domains": [
+        "blog.xuite.net"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/am730",
+      "revision": 93636607,
+      "rating": "semi_reliable",
+      "domains": [
+        "am730.com.hk"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/bilibili",
+      "revision": 96151768,
+      "rating": "generally_unreliable",
+      "domains": [
+        "bilibili.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/buspedia",
+      "revision": 93636611,
+      "rating": "generally_unreliable",
+      "domains": [
+        "buspedia.top"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/discuss-hk",
+      "revision": 93636613,
+      "rating": "blacklisted",
+      "domains": [
+        "discuss-hk.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/eBay",
+      "revision": 93636618,
+      "rating": "generally_unreliable",
+      "domains": [
+        "ebay.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/iThome",
+      "revision": 93791945,
+      "rating": "generally_unreliable",
+      "domains": [
+        "ithelp.ithome.com.tw"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/iThome",
+      "revision": 93791945,
+      "rating": "semi_reliable",
+      "domains": [
+        "ithome.com.tw"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/imas.wiki",
+      "revision": 93636626,
+      "rating": "generally_unreliable",
+      "domains": [
+        "project-imas.wiki"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/kagit.kr",
+      "revision": 93636628,
+      "rating": "generally_unreliable",
+      "domains": [
+        "kagit.kr"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/read01",
+      "revision": 93636630,
+      "rating": "blacklisted",
+      "domains": [
+        "read01.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/zhai8a.com",
+      "revision": 93636635,
+      "rating": "blacklisted",
+      "domains": [
+        "zhai8a.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/三立電視",
+      "revision": 94370599,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "setn.com"
+      ],
+      "conditional": true,
+      "topic_note": "Conspiracy/prediction and unverified social-media reporting: generally unreliable; prefer alternative sources for other content."
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/上下游News&Market",
+      "revision": 93636639,
+      "rating": "generally_reliable",
+      "domains": [
+        "newsmarket.com.tw"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/上觀新聞",
+      "revision": 93636641,
+      "rating": "semi_reliable",
+      "domains": [
+        "jfdaily.com",
+        "shobserver.com",
+        "whb.cn",
+        "xinmin.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/世界觀察報",
+      "revision": 93636643,
+      "rating": "blacklisted",
+      "domains": [
+        "dejuw.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/世界遺產委員會",
+      "revision": 93636645,
+      "rating": "generally_unreliable",
+      "domains": [
+        "whc.unesco.org/en/list"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/丝绸之路世界遗产",
+      "revision": 93755936,
+      "rating": "deprecated",
+      "domains": [
+        "silkroads.org.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/中共中央黨史和文獻研究院",
+      "revision": 93636649,
+      "rating": "semi_reliable",
+      "domains": [
+        "dswxyjy.org.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/中國報",
+      "revision": 93636653,
+      "rating": "semi_reliable",
+      "domains": [
+        "chinapress.com.my"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/中國娛樂網",
+      "revision": 93636655,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "yule.com.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/中國數字時代",
+      "revision": 93636657,
+      "rating": "semi_reliable",
+      "domains": [
+        "chinadigitaltimes.net"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/中國植物物種信息數據庫",
+      "revision": 93636659,
+      "rating": "generally_reliable",
+      "domains": [
+        "db.kib.ac.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/中國環球電視網",
+      "revision": 93636661,
+      "rating": "deprecated",
+      "domains": [
+        "cgtn.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/中央廣播電台",
+      "revision": 93636664,
+      "rating": "generally_reliable",
+      "domains": [
+        "rti.org.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/中央廣播電視總台",
+      "revision": 93636667,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "cctv.com",
+        "cnr.cn",
+        "cntv.cn",
+        "cri.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/中央通訊社",
+      "revision": 94688458,
+      "rating": "generally_reliable",
+      "domains": [
+        "cna.com.tw"
+      ],
+      "conditional": true,
+      "topic_note": "Post-July 1996 reporting: generally reliable; consider political perspective and corroborate political claims as needed."
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/中華網",
+      "revision": 93636673,
+      "rating": "generally_unreliable",
+      "domains": [
+        "china.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/中華電視",
+      "revision": 93636675,
+      "rating": "generally_reliable",
+      "domains": [
+        "news.cts.com.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/中華鱻傳媒",
+      "revision": 93636677,
+      "rating": "semi_reliable",
+      "domains": [
+        "ccsn0405.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/乾淨世界",
+      "revision": 93636681,
+      "rating": "deprecated",
+      "domains": [
+        "ganjingworld.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/亞博匯",
+      "revision": 93936253,
+      "rating": "semi_reliable",
+      "domains": [
+        "zh.asgam.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/亞洲國際新聞",
+      "revision": 95223379,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "aninews.in"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/亞洲新聞台",
+      "revision": 93636685,
+      "rating": "generally_reliable",
+      "domains": [
+        "channelnewsasia.com",
+        "cna.asia"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/亞洲通訊社",
+      "revision": 93636687,
+      "rating": "generally_unreliable",
+      "domains": [
+        "chinanews.jp",
+        "ribenxinwen.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/亞洲週刊",
+      "revision": 93636690,
+      "rating": "no_consensus",
+      "domains": [
+        "yzzk.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/亞馬遜商城",
+      "revision": 93636692,
+      "rating": "generally_unreliable",
+      "domains": [
+        "amazon.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/人人焦點",
+      "revision": 93636696,
+      "rating": "blacklisted",
+      "domains": [
+        "ppfocus.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/人民大學習堂",
+      "revision": 93636699,
+      "rating": "semi_reliable",
+      "domains": [
+        "gpsh.edu.kp"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/人民日報",
+      "revision": 93636702,
+      "rating": "semi_reliable",
+      "domains": [
+        "people.com.cn"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/人物 (中國大陸雜誌)",
+      "revision": 93636704,
+      "rating": "generally_reliable",
+      "domains": [
+        "boyamedia.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/今周刊",
+      "revision": 93636708,
+      "rating": "generally_reliable",
+      "domains": [
+        "businesstoday.com.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/今日朝鮮",
+      "revision": 93636710,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "dprktoday.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/今日頭條",
+      "revision": 93636712,
+      "rating": "deprecated",
+      "domains": [
+        "toutiao.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/企業資料庫",
+      "revision": 94842634,
+      "rating": "semi_reliable",
+      "domains": [
+        "88cha.com",
+        "aiqicha.baidu.com",
+        "baiqicha.com",
+        "dingtalk.com/qidian",
+        "kuaicha365.com",
+        "qcc.com",
+        "qichamao.com",
+        "qidongcha.com",
+        "qixin.com",
+        "riskbird.com",
+        "shuidi.cn",
+        "tianyancha.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/企鹅体育",
+      "revision": 93946289,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "qie.tv"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/企鹅体育",
+      "revision": 93946289,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "sports.qq.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/低聲道",
+      "revision": 93636718,
+      "rating": "generally_reliable",
+      "domains": [
+        "thevoicehk.com/news"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/佛光新聞",
+      "revision": 94960236,
+      "rating": "semi_reliable",
+      "domains": [
+        "lnanews.com",
+        "merit-times.com",
+        "merit-times.com.tw"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/作家網",
+      "revision": 93636720,
+      "rating": "generally_unreliable",
+      "domains": [
+        "zuojiawang.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/俄羅斯官方媒體",
+      "revision": 93636723,
+      "rating": "generally_unreliable",
+      "domains": [
+        "armeniasputnik.am",
+        "radiosputnik.ria.ru",
+        "redfish.media",
+        "rt.com",
+        "ruptly.tv",
+        "russiatoday.com",
+        "sputnik-abkhazia.ru",
+        "sputnik-georgia.com",
+        "sputnik-georgia.ru",
+        "sputnik-ossetia.com",
+        "sputnik-ossetia.ru",
+        "sputnik-tj.com",
+        "sputnik.az",
+        "sputnik.by",
+        "sputnik.kg",
+        "sputnik.kz",
+        "sputnik.md",
+        "sputniknews-uz.com",
+        "sputniknews.cn",
+        "sputniknews.com",
+        "sputniknews.gr",
+        "sputniknews.lt",
+        "sputniknews.ru",
+        "sputniknewslv.com",
+        "voiceofrussia.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/信報",
+      "revision": 93636725,
+      "rating": "semi_reliable",
+      "domains": [
+        "hkej.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/個人簡歷網",
+      "revision": 93636727,
+      "rating": "blacklisted",
+      "domains": [
+        "gerenjianli.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/個人雲端硬碟",
+      "revision": 95409248,
+      "rating": "generally_unreliable",
+      "domains": [
+        "1drv.ms",
+        "asuswebstorage.com/navigate/a",
+        "box.com",
+        "drive.google.com/file",
+        "dropbox.com",
+        "icloud.com",
+        "mega.nz/file",
+        "pan.baidu.com",
+        "weiyun.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/停運北韓媒體",
+      "revision": 93636731,
+      "rating": "generally_unreliable",
+      "domains": [
+        "gnu.rep.kp",
+        "tongilvoice.com",
+        "uriminzokkiri.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/傳真社",
+      "revision": 93636733,
+      "rating": "generally_reliable",
+      "domains": [
+        "factwire.org"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/光明日報",
+      "revision": 93636735,
+      "rating": "semi_reliable",
+      "domains": [
+        "gmw.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/全國電影票房統計資訊",
+      "revision": 93636737,
+      "rating": "generally_reliable",
+      "domains": [
+        "boxofficetw.tfai.org.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/全球之聲",
+      "revision": 93636739,
+      "rating": "generally_unreliable",
+      "domains": [
+        "globalvoices.org"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/八度空間華語新聞",
+      "revision": 93636741,
+      "rating": "semi_reliable",
+      "domains": [
+        "8tvnews.my"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/公共電視台",
+      "revision": 93792335,
+      "rating": "generally_reliable",
+      "domains": [
+        "about.pts.org.tw/pr/latestnews",
+        "news.pts.org.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/公教報",
+      "revision": 93636745,
+      "rating": "semi_reliable",
+      "domains": [
+        "kkp.org.hk"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/列車蒐藏誌",
+      "revision": 93636747,
+      "rating": "semi_reliable",
+      "domains": [
+        "emu300ct.web.fc2.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/加國無憂",
+      "revision": 93636751,
+      "rating": "generally_unreliable",
+      "domains": [
+        "51.ca"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/加拿大新聞網",
+      "revision": 93651171,
+      "rating": "blacklisted",
+      "domains": [
+        "cacnews.ca"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/動區動趨BlockTempo",
+      "revision": 95545546,
+      "rating": "generally_unreliable",
+      "domains": [
+        "blocktempo.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/北韓大學網站",
+      "revision": 93636753,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "gnu.rep.kp",
+        "ryongnamsan.edu.kp"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/北韓大眾媒體",
+      "revision": 93636755,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "kass.org.kp",
+        "kcna.kp",
+        "minju.rep.kp",
+        "pyongyangtimes.com.kp",
+        "rodong.rep.kp",
+        "vok.rep.kp",
+        "youth.rep.kp"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/區塊鏈及加密貨幣",
+      "revision": 94843106,
+      "rating": "deprecated",
+      "domains": [
+        "binance.com",
+        "blockspace.media",
+        "news.bitcoin.com",
+        "skynet.certik.com",
+        "theblock.co",
+        "theenergymag.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/升學天地Schooland",
+      "revision": 93636757,
+      "rating": "deprecated",
+      "domains": [
+        "schooland.hk"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/南方娛樂網",
+      "revision": 93636759,
+      "rating": "generally_unreliable",
+      "domains": [
+        "southyule.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/南略聯合新聞",
+      "revision": 93636761,
+      "rating": "blacklisted",
+      "domains": [
+        "czaobao.com",
+        "haozaobao.com",
+        "kzaobao.com",
+        "rzaobao.com",
+        "uzaobao.com",
+        "zuijiulou.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/南華早報",
+      "revision": 93636763,
+      "rating": "generally_reliable",
+      "domains": [
+        "nanzao.com",
+        "scmp.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/南風窗",
+      "revision": 93636765,
+      "rating": "no_consensus",
+      "domains": [
+        "nfcmag.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/博客來",
+      "revision": 93636768,
+      "rating": "generally_unreliable",
+      "domains": [
+        "okapi.books.com.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/博訊",
+      "revision": 93636770,
+      "rating": "generally_unreliable",
+      "domains": [
+        "bowenpress.com",
+        "boxun.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/博談網",
+      "revision": 93636772,
+      "rating": "blacklisted",
+      "domains": [
+        "botanwang.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/博雅旅遊網",
+      "revision": 93636774,
+      "rating": "blacklisted",
+      "domains": [
+        "bytravel.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/參考消息",
+      "revision": 93636776,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "cankaoxiaoxi.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/台北市電影委員會",
+      "revision": 93636778,
+      "rating": "generally_reliable",
+      "domains": [
+        "filmcommission.taipei"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/台北票房觀測站",
+      "revision": 93636780,
+      "rating": "semi_reliable",
+      "domains": [
+        "facebook.com/taipeibo"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/和訊網",
+      "revision": 93636782,
+      "rating": "deprecated",
+      "domains": [
+        "homeway.com.cn"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/和訊網",
+      "revision": 93636782,
+      "rating": "generally_unreliable",
+      "domains": [
+        "hexun.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/品蔥",
+      "revision": 93636785,
+      "rating": "blacklisted",
+      "domains": [
+        "pincong.rocks"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/哈薩克國際通訊社",
+      "revision": 93636788,
+      "rating": "generally_reliable",
+      "domains": [
+        "inform.kz"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/商業周刊",
+      "revision": 93636790,
+      "rating": "generally_reliable",
+      "domains": [
+        "businessweekly.com.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/國家報",
+      "revision": 94053640,
+      "rating": "generally_reliable",
+      "domains": [
+        "elpais.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/國家文化記憶庫",
+      "revision": 93636792,
+      "rating": "semi_reliable",
+      "domains": [
+        "cmsdb.culture.tw",
+        "tcmb.culture.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/國家脈動",
+      "revision": 93636794,
+      "rating": "no_consensus",
+      "domains": [
+        "thenationalpulse.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/國立教育廣播電臺",
+      "revision": 93636796,
+      "rating": "generally_reliable",
+      "domains": [
+        "podcast.ner.gov.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/國語日報",
+      "revision": 93636800,
+      "rating": "generally_reliable",
+      "domains": [
+        "mdnkids.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/基督教論壇報",
+      "revision": 93636802,
+      "rating": "generally_reliable",
+      "domains": [
+        "ct.org.tw/html/news"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/堅料網",
+      "revision": 93636804,
+      "rating": "semi_reliable",
+      "domains": [
+        "kinliu.net"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/報導者",
+      "revision": 93636806,
+      "rating": "generally_reliable",
+      "domains": [
+        "twreporter.org"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/壹蘋新聞網",
+      "revision": 93636809,
+      "rating": "generally_reliable",
+      "domains": [
+        "news.nextapple.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/壹週刊",
+      "revision": 93636811,
+      "rating": "semi_reliable",
+      "domains": [
+        "nextmag.com.tw",
+        "nextplus.nextmedia.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/多維新聞",
+      "revision": 93636813,
+      "rating": "blacklisted",
+      "domains": [
+        "blog.dwnews.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/多維新聞",
+      "revision": 93636813,
+      "rating": "semi_reliable",
+      "domains": [
+        "dwnews.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/大城誌",
+      "revision": 93636815,
+      "rating": "semi_reliable",
+      "domains": [
+        "hkcitycreation.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/大成報",
+      "revision": 93636817,
+      "rating": "generally_reliable",
+      "domains": [
+        "greatnews.com.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/大紀元時報",
+      "revision": 93636819,
+      "rating": "deprecated",
+      "domains": [
+        "epochtimes-romania.com",
+        "epochtimes.bg",
+        "epochtimes.com",
+        "epochtimes.com.br",
+        "epochtimes.com.tw",
+        "epochtimes.com.ua",
+        "epochtimes.cz",
+        "epochtimes.de",
+        "epochtimes.fr",
+        "epochtimes.it",
+        "epochtimes.jp",
+        "epochtimes.kr",
+        "epochtimes.nl",
+        "epochtimes.org.au",
+        "epochtimes.pl",
+        "epochtimes.ru",
+        "epochtimes.se",
+        "epochtimes.sg",
+        "epochtimes.sk",
+        "epochtimestr.com",
+        "epochtimesviet.com",
+        "etindonesia.com",
+        "lagranepoca.com",
+        "persianepochtimes.com",
+        "theepochtimes.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/大考",
+      "revision": 93636823,
+      "rating": "generally_unreliable",
+      "domains": [
+        "bigexam.hk"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/天下雜誌集團",
+      "revision": 95195338,
+      "rating": "generally_reliable",
+      "domains": [
+        "cw.com.tw",
+        "new.cwk.com.tw"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/天下雜誌集團",
+      "revision": 95195338,
+      "rating": "semi_reliable",
+      "domains": [
+        "cheers.com.tw"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/天天要聞",
+      "revision": 93636829,
+      "rating": "blacklisted",
+      "domains": [
+        "daydaynews.cc"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/天極網",
+      "revision": 95567244,
+      "rating": "semi_reliable",
+      "domains": [
+        "yesky.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/天空新聞",
+      "revision": 93636831,
+      "rating": "generally_reliable",
+      "domains": [
+        "news.sky.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/太報",
+      "revision": 93636833,
+      "rating": "generally_reliable",
+      "domains": [
+        "taisounds.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/奇客Solidot",
+      "revision": 93636835,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "solidot.org"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/好看視頻",
+      "revision": 93636837,
+      "rating": "deprecated",
+      "domains": [
+        "haokan.baidu.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/娛樂新聞網",
+      "revision": 93636839,
+      "rating": "blacklisted",
+      "domains": [
+        "manyanu.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/客家電視台",
+      "revision": 93636841,
+      "rating": "generally_reliable",
+      "domains": [
+        "hakkatv.org.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/富比士",
+      "revision": 93636843,
+      "rating": "generally_unreliable",
+      "domains": [
+        "forbes.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/寰宇新聞台",
+      "revision": 93636845,
+      "rating": "generally_reliable",
+      "domains": [
+        "globalnewstv.com.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/寰雨膠事錄",
+      "revision": 93636847,
+      "rating": "semi_reliable",
+      "domains": [
+        "gaus.ee"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/小雞詞典",
+      "revision": 93636849,
+      "rating": "generally_unreliable",
+      "domains": [
+        "jikipedia.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/尼曼新聞基金會",
+      "revision": 93636851,
+      "rating": "generally_reliable",
+      "domains": [
+        "niemanlab.org"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/崑崙策研究院",
+      "revision": 93636853,
+      "rating": "no_consensus",
+      "domains": [
+        "kunlunce.cn",
+        "kunlunce.com",
+        "kunlunce.net"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/巨思媒體集團",
+      "revision": 93791948,
+      "rating": "generally_reliable",
+      "domains": [
+        "bnext.com.tw",
+        "managertoday.com.tw",
+        "shoppingdesign.com.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/巴哈姆特電玩資訊站",
+      "revision": 94960532,
+      "rating": "generally_reliable",
+      "domains": [
+        "gnn.gamer.com.tw"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/巴哈姆特電玩資訊站",
+      "revision": 94960532,
+      "rating": "generally_unreliable",
+      "domains": [
+        "acg.gamer.com.tw",
+        "forum.gamer.com.tw",
+        "gamer.com.tw/forum",
+        "gamer.com.tw/home",
+        "guild.gamer.com.tw",
+        "home.gamer.com.tw",
+        "wall.gamer.com.tw"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/巴士的報",
+      "revision": 93636861,
+      "rating": "generally_unreliable",
+      "domains": [
+        "bastillepost.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/布萊巴特新聞網",
+      "revision": 94534568,
+      "rating": "deprecated",
+      "domains": [
+        "breitbart.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/希望之聲",
+      "revision": 93824218,
+      "rating": "blacklisted",
+      "domains": [
+        "sohfrance.org"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/希望之聲",
+      "revision": 93824218,
+      "rating": "no_consensus",
+      "domains": [
+        "soundofhope.org"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/年代集團",
+      "revision": 93636869,
+      "rating": "generally_reliable",
+      "domains": [
+        "eracom.com.tw/EraNews",
+        "nexttv.com.tw/NextTV/News"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/庭刊",
+      "revision": 94355471,
+      "rating": "generally_reliable",
+      "domains": [
+        "hkcourtnews.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/微信公眾號",
+      "revision": 93636873,
+      "rating": "generally_unreliable",
+      "domains": [
+        "mp.weixin.qq.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/德國之聲",
+      "revision": 93636875,
+      "rating": "generally_reliable",
+      "domains": [
+        "dw.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/快科技",
+      "revision": 93636877,
+      "rating": "semi_reliable",
+      "domains": [
+        "mydrivers.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/悠遊台灣鐵道",
+      "revision": 93636879,
+      "rating": "generally_reliable",
+      "domains": [
+        "travel-taiwan-rail.idv.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/愛范兒",
+      "revision": 96245775,
+      "rating": "generally_reliable",
+      "domains": [
+        "ifanr.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/懂球帝",
+      "revision": 93636881,
+      "rating": "semi_reliable",
+      "domains": [
+        "dongqiudi.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/成報",
+      "revision": 93636883,
+      "rating": "semi_reliable",
+      "domains": [
+        "singpao.com.hk"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/我的國家",
+      "revision": 93636885,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "naenara.com.kp/main/index"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/抖音",
+      "revision": 93636887,
+      "rating": "generally_unreliable",
+      "domains": [
+        "douyin.com",
+        "tiktok.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/換號吧",
+      "revision": 93636889,
+      "rating": "deprecated",
+      "domains": [
+        "huanhaoba.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/搜狐網",
+      "revision": 93636891,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "sohu.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/數學百科全書",
+      "revision": 93636896,
+      "rating": "generally_reliable",
+      "domains": [
+        "encyclopediaofmath.org"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/文學城",
+      "revision": 93636898,
+      "rating": "blacklisted",
+      "domains": [
+        "wenxuecity.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/新傳媒集團",
+      "revision": 93636900,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "gotrip.hk",
+        "nmplus.hk",
+        "orientalsunday.hk",
+        "sundaykiss.com",
+        "sundaymore.com",
+        "weekendhk.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/新唐人電視台",
+      "revision": 93636902,
+      "rating": "deprecated",
+      "domains": [
+        "ntd.com",
+        "ntdtv-dc.com",
+        "ntdtv.com",
+        "ntdtv.com.tw",
+        "ntdtv.jp",
+        "ntdtv.kr"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/新浪微博",
+      "revision": 95901981,
+      "rating": "generally_unreliable",
+      "domains": [
+        "weibo.cn",
+        "weibo.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/新浪網",
+      "revision": 93636910,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "sina.com",
+        "sina.com.cn",
+        "sina.net"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/新聞晨報",
+      "revision": 96132729,
+      "rating": "semi_reliable",
+      "domains": [
+        "shxwcb.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/新華社",
+      "revision": 93636914,
+      "rating": "semi_reliable",
+      "domains": [
+        "news.cn",
+        "xinhuanet.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/日本五大電視聯播網",
+      "revision": 93636916,
+      "rating": "generally_reliable",
+      "domains": [
+        "fnn.jp"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/日本五大電視聯播網",
+      "revision": 93636916,
+      "rating": "generally_reliable",
+      "domains": [
+        "news.ntv.co.jp"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/日本五大電視聯播網",
+      "revision": 93636916,
+      "rating": "generally_reliable",
+      "domains": [
+        "news.tv-asahi.co.jp"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/日本五大電視聯播網",
+      "revision": 93636916,
+      "rating": "generally_reliable",
+      "domains": [
+        "newsdig.tbs.co.jp"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/日本五大電視聯播網",
+      "revision": 93636916,
+      "rating": "generally_reliable",
+      "domains": [
+        "txbiz.tv-tokyo.co.jp"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/日本放送協會",
+      "revision": 93636919,
+      "rating": "generally_reliable",
+      "domains": [
+        "news.web.nhk",
+        "nhk.jp",
+        "nhk.or.jp"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/日本網",
+      "revision": 93636921,
+      "rating": "generally_reliable",
+      "domains": [
+        "nippon.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/旺旺中時媒體集團",
+      "revision": 94959992,
+      "rating": "semi_reliable",
+      "domains": [
+        "chinatimes.com",
+        "ctee.com.tw",
+        "ctinews.com",
+        "ctitv.com.tw",
+        "ctv.com.tw",
+        "ctwant.com",
+        "moneyweekly.com.tw",
+        "want-daily.com",
+        "wantchinatimes.com"
+      ],
+      "conditional": true,
+      "topic_note": "Political reporting: generally unreliable; non-political reporting: semi-reliable."
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/明周",
+      "revision": 93636926,
+      "rating": "generally_reliable",
+      "domains": [
+        "mpweekly.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/明報",
+      "revision": 93636928,
+      "rating": "generally_reliable",
+      "domains": [
+        "mingpao.com",
+        "mingpaocanada.com",
+        "mingshengbao.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/星島日報",
+      "revision": 93636930,
+      "rating": "semi_reliable",
+      "domains": [
+        "singtao.ca",
+        "singtao.com.au",
+        "singtaousa.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/星洲日報",
+      "revision": 93636932,
+      "rating": "semi_reliable",
+      "domains": [
+        "sinchew.com.my"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/時事ドットコム",
+      "revision": 93636934,
+      "rating": "generally_reliable",
+      "domains": [
+        "jiji.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/晴報",
+      "revision": 93636936,
+      "rating": "semi_reliable",
+      "domains": [
+        "skypost.hk",
+        "skypost.ulifestyle.com.hk"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/更生日報",
+      "revision": 93636938,
+      "rating": "generally_reliable",
+      "domains": [
+        "ksnews.com.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/本命星",
+      "revision": 93636942,
+      "rating": "generally_unreliable",
+      "domains": [
+        "benmingxing.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/本地寶",
+      "revision": 93636944,
+      "rating": "deprecated",
+      "domains": [
+        "bendibao.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/東台灣新聞網",
+      "revision": 93636946,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "etaiwan.news"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/東張西望",
+      "revision": 93779322,
+      "rating": "semi_reliable",
+      "domains": [
+        "mytvsuper.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/東方日報",
+      "revision": 93636950,
+      "rating": "semi_reliable",
+      "domains": [
+        "on.cc"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/東森國際",
+      "revision": 94534614,
+      "rating": "generally_reliable",
+      "domains": [
+        "game.ettoday.net"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/東森國際",
+      "revision": 94534614,
+      "rating": "semi_reliable",
+      "domains": [
+        "ettoday.net"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/東森電視台",
+      "revision": 94534615,
+      "rating": "semi_reliable",
+      "domains": [
+        "news.ebc.net.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/极目新闻",
+      "revision": 95567118,
+      "rating": "no_consensus",
+      "domains": [
+        "ctdsb.net"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/棱角媒體",
+      "revision": 93636957,
+      "rating": "semi_reliable",
+      "domains": [
+        "points-media.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/每日北韓",
+      "revision": 93636959,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "dailynk.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/每日新聞",
+      "revision": 93636961,
+      "rating": "generally_reliable",
+      "domains": [
+        "mainichi.co.jp",
+        "mainichi.jp"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/每日頭條",
+      "revision": 93636963,
+      "rating": "blacklisted",
+      "domains": [
+        "kknews.cc"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/民報",
+      "revision": 93636965,
+      "rating": "generally_reliable",
+      "domains": [
+        "peoplemedia.tw",
+        "peoplenews.tw"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/民間全民電視",
+      "revision": 94370568,
+      "rating": "semi_reliable",
+      "domains": [
+        "ftvnews.com.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/水瓶紀元",
+      "revision": 93636969,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "aquarianhq.substack.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/法國國際廣播電台",
+      "revision": 93636971,
+      "rating": "no_consensus",
+      "domains": [
+        "rfi.fr"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/法庭線",
+      "revision": 93636975,
+      "rating": "generally_reliable",
+      "domains": [
+        "thewitnesshk.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/港人講地",
+      "revision": 93636977,
+      "rating": "deprecated",
+      "domains": [
+        "speakout.hk"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/游娛圈",
+      "revision": 93636979,
+      "rating": "deprecated",
+      "domains": [
+        "youyuquan.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/澎湃新聞",
+      "revision": 96176763,
+      "rating": "semi_reliable",
+      "domains": [
+        "thepaper.cn"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/澎湖日報",
+      "revision": 93636983,
+      "rating": "generally_reliable",
+      "domains": [
+        "blog.xuite.net/penghu.dialy",
+        "penghudaily.blogspot.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/澳大利亞廣播公司",
+      "revision": 93636985,
+      "rating": "generally_reliable",
+      "domains": [
+        "abc.net.au"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/澳門彩票",
+      "revision": 93636987,
+      "rating": "generally_unreliable",
+      "domains": [
+        "macauslot.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/激流網",
+      "revision": 93636990,
+      "rating": "generally_unreliable",
+      "domains": [
+        "jiliuwang.net"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/烈焰傳媒",
+      "revision": 93636993,
+      "rating": "generally_unreliable",
+      "domains": [
+        "theblaze.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/烏有之鄉",
+      "revision": 93636995,
+      "rating": "deprecated",
+      "domains": [
+        "wyzxwk.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/無綫電視",
+      "revision": 93779315,
+      "rating": "semi_reliable",
+      "domains": [
+        "news.tvb.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/特色谷",
+      "revision": 93636999,
+      "rating": "blacklisted",
+      "domains": [
+        "tesegu.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/獅城新聞",
+      "revision": 93637001,
+      "rating": "blacklisted",
+      "domains": [
+        "shicheng.news"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/獨立中文筆會",
+      "revision": 93637003,
+      "rating": "semi_reliable",
+      "domains": [
+        "chinesepen.org"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/瑞士資訊",
+      "revision": 93637005,
+      "rating": "generally_reliable",
+      "domains": [
+        "swissinfo.ch"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/環球時報",
+      "revision": 93637008,
+      "rating": "deprecated",
+      "domains": [
+        "globaltimes.cn"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/環球時報",
+      "revision": 93637008,
+      "rating": "semi_reliable",
+      "domains": [
+        "huanqiu.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/界面新聞",
+      "revision": 93637010,
+      "rating": "semi_reliable",
+      "domains": [
+        "jiemian.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/百家號",
+      "revision": 96151748,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "baijiahao.baidu.com",
+        "mbd.baidu.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/百度公司",
+      "revision": 93792268,
+      "rating": "deprecated",
+      "domains": [
+        "baike.baidu.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/百度公司",
+      "revision": 93792268,
+      "rating": "deprecated",
+      "domains": [
+        "zhidao.baidu.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/直播吧",
+      "revision": 93637018,
+      "rating": "semi_reliable",
+      "domains": [
+        "zhibo8.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/看中國",
+      "revision": 93637020,
+      "rating": "no_consensus",
+      "domains": [
+        "secretchina.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/眾新聞",
+      "revision": 93637023,
+      "rating": "generally_reliable",
+      "domains": [
+        "hkcnews.com/news"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/知乎",
+      "revision": 93637025,
+      "rating": "deprecated",
+      "domains": [
+        "zhihu.com",
+        "zhuanlan.zhihu.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/知識貝殼",
+      "revision": 93637027,
+      "rating": "blacklisted",
+      "domains": [
+        "zsbeike.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/知音",
+      "revision": 93637029,
+      "rating": "semi_reliable",
+      "domains": [
+        "zhiyin.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/科學松鼠會",
+      "revision": 93637031,
+      "rating": "generally_unreliable",
+      "domains": [
+        "songshuhui.net"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/稀土掘金",
+      "revision": 93637033,
+      "rating": "generally_unreliable",
+      "domains": [
+        "juejin.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/窮游網",
+      "revision": 93637037,
+      "rating": "generally_unreliable",
+      "domains": [
+        "qyer.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/立場新聞",
+      "revision": 93637039,
+      "rating": "generally_reliable",
+      "domains": [
+        "collection.news/thestandnews",
+        "thestandnews.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/端傳媒",
+      "revision": 93637041,
+      "rating": "generally_reliable",
+      "domains": [
+        "theinitium.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/第六聲",
+      "revision": 93637044,
+      "rating": "semi_reliable",
+      "domains": [
+        "sixthtone.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/簡書",
+      "revision": 93637046,
+      "rating": "deprecated",
+      "domains": [
+        "jianshu.com",
+        "meipian.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/精鏡傳媒集團",
+      "revision": 94172223,
+      "rating": "generally_reliable",
+      "domains": [
+        "mmesh.news",
+        "readr.tw"
+      ],
+      "conditional": true,
+      "topic_note": "Political reporting: semi-reliable; other news: generally reliable. Check major political claims against different perspectives; distinguish republished and opinion content."
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/精鏡傳媒集團",
+      "revision": 94172223,
+      "rating": "semi_reliable",
+      "domains": [
+        "mirrordaily.news",
+        "mirrormedia.mg",
+        "mnews.tw"
+      ],
+      "conditional": true,
+      "topic_note": "Political reporting: semi-reliable; other news: generally reliable. Check major political claims against different perspectives; distinguish republished and opinion content."
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/紅色中國網",
+      "revision": 93637054,
+      "rating": "generally_unreliable",
+      "domains": [
+        "redchinacn.net"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/紐約時報",
+      "revision": 93637056,
+      "rating": "generally_reliable",
+      "domains": [
+        "nytimes.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/紐西蘭國家廣播電台",
+      "revision": 93637059,
+      "rating": "no_consensus",
+      "domains": [
+        "rnz.co.nz"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/維基百科",
+      "revision": 93637061,
+      "rating": "generally_unreliable",
+      "domains": [
+        "wikipedia.org"
+      ],
+      "conditional": true,
+      "topic_note": "Use as a research lead; follow the cited original source and verify it independently."
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/網易",
+      "revision": 93637063,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "163.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/網路溫度計",
+      "revision": 93637065,
+      "rating": "semi_reliable",
+      "domains": [
+        "dailyview.hk",
+        "dailyview.tw"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/緯來新聞網",
+      "revision": 95978736,
+      "rating": "generally_reliable",
+      "domains": [
+        "news.videoland.com.tw"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/羊城網",
+      "revision": 93637067,
+      "rating": "semi_reliable",
+      "domains": [
+        "gznf.net"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/美國之音",
+      "revision": 93637069,
+      "rating": "generally_reliable",
+      "domains": [
+        "voacantonese.com",
+        "voachinese.com",
+        "voanews.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/美聯社",
+      "revision": 93637071,
+      "rating": "generally_reliable",
+      "domains": [
+        "apnews.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/美麗島電子報",
+      "revision": 93637073,
+      "rating": "generally_reliable",
+      "domains": [
+        "my-formosa.com.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/老鵝日報",
+      "revision": 93637075,
+      "rating": "deprecated",
+      "domains": [
+        "goosedaily.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/聯合報系",
+      "revision": 95731456,
+      "rating": "deprecated",
+      "domains": [
+        "blog.udn.com"
+      ],
+      "conditional": true,
+      "topic_note": "Political reporting: semi-reliable; other reporting: generally reliable; blogs: generally unreliable. Distinguish the outlet and subject."
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/聯合報系",
+      "revision": 95731456,
+      "rating": "generally_reliable",
+      "domains": [
+        "game.udn.com",
+        "global.udn.com"
+      ],
+      "conditional": true,
+      "topic_note": "Political reporting: semi-reliable; other reporting: generally reliable; blogs: generally unreliable. Distinguish the outlet and subject."
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/聯合報系",
+      "revision": 95731456,
+      "rating": "semi_reliable",
+      "domains": [
+        "autos.udn.com",
+        "co.udn.com",
+        "money.udn.com",
+        "stars.udn.com",
+        "tech.udn.com",
+        "time.udn.com/udntime/story",
+        "udn.com/news",
+        "udndata.com",
+        "vip.udn.com",
+        "worldjournal.com"
+      ],
+      "conditional": true,
+      "topic_note": "Political reporting: semi-reliable; other reporting: generally reliable; blogs: generally unreliable. Distinguish the outlet and subject."
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/聯合早報",
+      "revision": 93637081,
+      "rating": "generally_reliable",
+      "domains": [
+        "zaobao.com",
+        "zaobao.com.sg"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/自由亞洲電台",
+      "revision": 93637083,
+      "rating": "semi_reliable",
+      "domains": [
+        "rfa.org"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/自由時報",
+      "revision": 94508098,
+      "rating": "semi_reliable",
+      "domains": [
+        "libertytimes.com.tw",
+        "ltn.com.tw"
+      ],
+      "conditional": true,
+      "topic_note": "Politics and cross-strait reporting: semi-reliable; reporting on its own group: generally unreliable; other news: generally reliable; opinion is not factual evidence."
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/自立晚報",
+      "revision": 93637087,
+      "rating": "generally_reliable",
+      "domains": [
+        "gpa.eastview.com/iepda",
+        "idn.com.tw"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/臺灣原住民族事典",
+      "revision": 93637089,
+      "rating": "generally_reliable",
+      "domains": [
+        "aborgpedia.alcd.center"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/臺灣電視",
+      "revision": 94370613,
+      "rating": "generally_reliable",
+      "domains": [
+        "ttv.com.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/臺灣驛站之旅",
+      "revision": 93637093,
+      "rating": "generally_unreliable",
+      "domains": [
+        "trstour.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/英文虎報",
+      "revision": 93637095,
+      "rating": "generally_reliable",
+      "domains": [
+        "thestandard.com.hk"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/華人頭條",
+      "revision": 93637097,
+      "rating": "generally_unreliable",
+      "domains": [
+        "52hrtt.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/華夏晚報網",
+      "revision": 93637099,
+      "rating": "blacklisted",
+      "domains": [
+        "hdaily.cn",
+        "news.hdaily.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/華爾街見聞",
+      "revision": 93637101,
+      "rating": "semi_reliable",
+      "domains": [
+        "wallstreetcn.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/菱傳媒",
+      "revision": 93637103,
+      "rating": "generally_reliable",
+      "domains": [
+        "rwnews.tw"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/萌娘百科",
+      "revision": 93768459,
+      "rating": "deprecated",
+      "domains": [
+        "moegirl.com.cn",
+        "moegirl.icu",
+        "moegirl.org.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/藝瓣",
+      "revision": 93637107,
+      "rating": "generally_unreliable",
+      "domains": [
+        "artsbang.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/虎撲",
+      "revision": 93637109,
+      "rating": "deprecated",
+      "domains": [
+        "hupu.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/蛋蛋贊",
+      "revision": 93637111,
+      "rating": "blacklisted",
+      "domains": [
+        "twoeggz.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/觀傳媒",
+      "revision": 94507514,
+      "rating": "semi_reliable",
+      "domains": [
+        "watchmedia01.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/觀察者網",
+      "revision": 93637113,
+      "rating": "deprecated",
+      "domains": [
+        "guancha.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/記憶",
+      "revision": 93637115,
+      "rating": "no_consensus",
+      "domains": [
+        "jiyi2008.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/論盡媒體",
+      "revision": 93637117,
+      "rating": "generally_reliable",
+      "domains": [
+        "aamacau.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/謝選駿全集",
+      "revision": 93637119,
+      "rating": "deprecated",
+      "domains": [
+        "xiexuanjun.blogspot.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/谷雨實驗室",
+      "revision": 93779242,
+      "rating": "generally_reliable",
+      "domains": [
+        "news.qq.com/rain"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/豆瓣",
+      "revision": 93637126,
+      "rating": "generally_unreliable",
+      "domains": [
+        "douban.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/豐年社",
+      "revision": 93637129,
+      "rating": "generally_reliable",
+      "domains": [
+        "agriharvest.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/財新傳媒",
+      "revision": 93637132,
+      "rating": "generally_reliable",
+      "domains": [
+        "caixin.com",
+        "caixinglobal.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/財訊傳媒集團",
+      "revision": 93637134,
+      "rating": "generally_reliable",
+      "domains": [
+        "caijing.com.cn",
+        "mycaijing.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/資訊咖",
+      "revision": 93637136,
+      "rating": "blacklisted",
+      "domains": [
+        "inf.news"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/贏商網",
+      "revision": 93637138,
+      "rating": "generally_unreliable",
+      "domains": [
+        "winshang.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/超級生活",
+      "revision": 94390080,
+      "rating": "deprecated",
+      "domains": [
+        "superlife.ca"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/趣歷史",
+      "revision": 93637140,
+      "rating": "blacklisted",
+      "domains": [
+        "qulishi.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/趣聞圖說",
+      "revision": 93637142,
+      "rating": "blacklisted",
+      "domains": [
+        "cocovn.net",
+        "picelse.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/軍傳媒",
+      "revision": 93637144,
+      "rating": "generally_reliable",
+      "domains": [
+        "mmedia.com.tw"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/追光者",
+      "revision": 93637146,
+      "rating": "generally_reliable",
+      "domains": [
+        "photonmedia.net",
+        "pulsehknews.com",
+        "thechasernews.co.uk"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/透視報",
+      "revision": 93637148,
+      "rating": "generally_unreliable",
+      "domains": [
+        "truereport.hk"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/造咖",
+      "revision": 93637152,
+      "rating": "semi_reliable",
+      "domains": [
+        "cava.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/連線",
+      "revision": 93637154,
+      "rating": "generally_reliable",
+      "domains": [
+        "wired.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/運動畫刊",
+      "revision": 93637156,
+      "rating": "semi_reliable",
+      "domains": [
+        "si.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/遠見雜誌",
+      "revision": 93791878,
+      "rating": "generally_reliable",
+      "domains": [
+        "gvm.com.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/都市日報香港版",
+      "revision": 93637161,
+      "rating": "semi_reliable",
+      "domains": [
+        "metrodaily.hk",
+        "metrodailyhk.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/醫學教育網",
+      "revision": 93637163,
+      "rating": "generally_unreliable",
+      "domains": [
+        "med66.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/金門日報",
+      "revision": 93637165,
+      "rating": "generally_reliable",
+      "domains": [
+        "kmdn.gov.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/鉄道ホビダス",
+      "revision": 93637167,
+      "rating": "semi_reliable",
+      "domains": [
+        "rail.hobidas.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/鉅亨網",
+      "revision": 93791990,
+      "rating": "deprecated",
+      "domains": [
+        "hao.cnyes.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/鉅亨網",
+      "revision": 93791990,
+      "rating": "generally_reliable",
+      "domains": [
+        "m.cnyes.com",
+        "news.cnyes.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/鐵道新聞社",
+      "revision": 93637172,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "tetsudo-shimbun.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/鐵道迷",
+      "revision": 93637174,
+      "rating": "generally_reliable",
+      "domains": [
+        "railf.jp"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/阿波羅網",
+      "revision": 93637176,
+      "rating": "blacklisted",
+      "domains": [
+        "aboluowang.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/阿貝賽報",
+      "revision": 94053628,
+      "rating": "generally_reliable",
+      "domains": [
+        "abc.es"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/集誌社",
+      "revision": 93637180,
+      "rating": "generally_reliable",
+      "domains": [
+        "thecollectivehk.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/雷科技",
+      "revision": 93637182,
+      "rating": "semi_reliable",
+      "domains": [
+        "leikeji.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/電腦報",
+      "revision": 93637184,
+      "rating": "semi_reliable",
+      "domains": [
+        "icpcw.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/電腦家庭出版集團",
+      "revision": 94960306,
+      "rating": "generally_reliable",
+      "domains": [
+        "2cm.com.tw",
+        "digiphoto.techbang.com",
+        "mem.com.tw",
+        "netadmin.com.tw",
+        "pcadv.techbang.com",
+        "techbang.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/電腦家庭出版集團",
+      "revision": 94960306,
+      "rating": "generally_unreliable",
+      "domains": [
+        "t17.techbang.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/電腦愛好者",
+      "revision": 93637190,
+      "rating": "generally_reliable",
+      "domains": [
+        "cfan.com.cn"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/電視貓",
+      "revision": 93637192,
+      "rating": "no_consensus",
+      "domains": [
+        "tvmao.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/非凡電視台",
+      "revision": 93637194,
+      "rating": "generally_reliable",
+      "domains": [
+        "ustv.com.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/韓國聯合通訊社",
+      "revision": 93637196,
+      "rating": "generally_reliable",
+      "domains": [
+        "yna.co.kr"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/韓星網",
+      "revision": 93637198,
+      "rating": "generally_unreliable",
+      "domains": [
+        "koreastardaily.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/音樂資訊整合查詢系統",
+      "revision": 93637200,
+      "rating": "generally_reliable",
+      "domains": [
+        "tipo.ltc.tw"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/頭條日報",
+      "revision": 93637202,
+      "rating": "semi_reliable",
+      "domains": [
+        "stheadline.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/風傳媒",
+      "revision": 93637204,
+      "rating": "semi_reliable",
+      "domains": [
+        "storm.mg",
+        "stormmediagroup.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/風聞社區",
+      "revision": 93637206,
+      "rating": "deprecated",
+      "domains": [
+        "user.guancha.cn"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港01",
+      "revision": 93637208,
+      "rating": "generally_reliable",
+      "domains": [
+        "hk01.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港Yahoo新聞",
+      "revision": 93637211,
+      "rating": "generally_reliable",
+      "domains": [
+        "hk.finance.yahoo.com",
+        "hk.news.yahoo.com",
+        "hk.sports.yahoo.com",
+        "hk.tv.yahoo.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港商報",
+      "revision": 93637213,
+      "rating": "semi_reliable",
+      "domains": [
+        "hkcd.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港商業電台",
+      "revision": 93637215,
+      "rating": "generally_reliable",
+      "domains": [
+        "881903.com",
+        "my903.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港大公文匯傳媒集團",
+      "revision": 93637219,
+      "rating": "semi_reliable",
+      "domains": [
+        "dotdotnews.com",
+        "lionrockdaily.com",
+        "takungpao.com",
+        "takungpao.com.hk",
+        "tkww.hk",
+        "wenweipo.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港天文台",
+      "revision": 93637221,
+      "rating": "generally_reliable",
+      "domains": [
+        "hko.gov.hk"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港娛樂網",
+      "revision": 93637223,
+      "rating": "deprecated",
+      "domains": [
+        "yule.hk"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港影庫",
+      "revision": 93637225,
+      "rating": "generally_unreliable",
+      "domains": [
+        "hkmdb.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港政府憲報",
+      "revision": 93637227,
+      "rating": "generally_reliable",
+      "domains": [
+        "gld.gov.hk/egazette"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港有線新聞",
+      "revision": 93637229,
+      "rating": "generally_reliable",
+      "domains": [
+        "i-cable.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港獨立媒體",
+      "revision": 93637231,
+      "rating": "semi_reliable",
+      "domains": [
+        "inmediahk.net"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港經濟日報",
+      "revision": 93637233,
+      "rating": "generally_reliable",
+      "domains": [
+        "hket.com",
+        "topick.hket.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港自由新聞",
+      "revision": 93637235,
+      "rating": "generally_reliable",
+      "domains": [
+        "hongkongfp.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港蘋果日報",
+      "revision": 93637237,
+      "rating": "generally_reliable",
+      "domains": [
+        "archive.org/details/external-content.duckduckgo.com_20210708",
+        "collection.news/appledaily",
+        "hk.apple.nextmedia.com",
+        "hk.appledaily.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港蘋果日報",
+      "revision": 93637237,
+      "rating": "no_consensus",
+      "domains": [
+        "channelchk.com",
+        "patreon.com/as1_entertainment",
+        "racingking.hk"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港賽馬會",
+      "revision": 93637241,
+      "rating": "no_consensus",
+      "domains": [
+        "hkjc.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港郵報",
+      "revision": 93637243,
+      "rating": "semi_reliable",
+      "domains": [
+        "hkpost.com.hk"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港電台",
+      "revision": 93637245,
+      "rating": "semi_reliable",
+      "domains": [
+        "rthk.hk"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/香港電影導演大全",
+      "revision": 93637247,
+      "rating": "generally_reliable",
+      "domains": [
+        "hkfilmdirectors.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/馬來西亞國家新聞社",
+      "revision": 93637249,
+      "rating": "semi_reliable",
+      "domains": [
+        "bernama.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/騰訊動漫",
+      "revision": 93637251,
+      "rating": "semi_reliable",
+      "domains": [
+        "ac.qq.com",
+        "comic.qq.com"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/騰訊新聞",
+      "revision": 93935481,
+      "rating": "prefer_alternatives",
+      "domains": [
+        "news.qq.com"
+      ],
+      "conditional": true
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/體路",
+      "revision": 93637258,
+      "rating": "generally_reliable",
+      "domains": [
+        "sportsroad.hk"
+      ],
+      "conditional": false
+    },
+    {
+      "page": "Wikipedia:來源評級/列表/鳳凰網",
+      "revision": 93637261,
+      "rating": "semi_reliable",
+      "domains": [
+        "news.ifeng.com"
+      ],
+      "conditional": true
+    }
+  ]
+}

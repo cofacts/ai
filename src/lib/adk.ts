@@ -52,7 +52,11 @@ export interface ChatMessage extends AdkContent {
 }
 
 /** A source URL/title pair included in grounded investigator / verifier responses. */
-export type ToolSource = { title: string; url: string }
+export type ToolSource = {
+  title: string
+  url: string
+  reliability_hint?: string
+}
 
 /**
  * ADK wraps a sub-agent's plain-text output as `{ result: string }` when the

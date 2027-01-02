@@ -423,6 +423,11 @@ async def test_one_verifier_call():
                             {
                                 "title": "Rick Astley - Never Gonna Give You Up",
                                 "url": YOUTUBE_URL,
+                                "reliability_hint": (
+                                    "zh Wikipedia advisory (generally unreliable): "
+                                    "User videos generally unreliable; a verified video may establish the publisher's own "
+                                    "statement. Prefer independently verified original evidence. Not a claim verdict."
+                                ),
                             },
                             # url-resolver could not fetch it, but url_context
                             # grounded it.
