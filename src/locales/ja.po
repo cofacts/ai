@@ -1530,7 +1530,7 @@ msgstr "リプライの本文"
 #: src/routes/article.$id/-components/ArticleActions.tsx
 #: src/routes/article.$id/-components/ArticleQuickNav.tsx
 msgid "Reply to this message"
-msgstr "この情報にリプライする"
+msgstr "リプライする"
 
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Reply type"
@@ -1547,6 +1547,10 @@ msgstr "怪しい情報を報告"
 #: src/components/ReactionGroup.tsx
 msgid "Report this comment"
 msgstr "このコメントを通報する"
+
+#: src/routes/article.$id/-components/ArticleQuickNav.tsx
+msgid "Report this message"
+msgstr "この情報を通報する"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Report this reason (opens in a new tab)"

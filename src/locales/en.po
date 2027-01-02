@@ -1527,7 +1527,7 @@ msgstr "Reply text"
 #: src/routes/article.$id/-components/ArticleActions.tsx
 #: src/routes/article.$id/-components/ArticleQuickNav.tsx
 msgid "Reply to this message"
-msgstr "Reply to this message"
+msgstr "Write a reply"
 
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Reply type"
@@ -1544,6 +1544,10 @@ msgstr "Report a suspicious message"
 #: src/components/ReactionGroup.tsx
 msgid "Report this comment"
 msgstr "Report this comment"
+
+#: src/routes/article.$id/-components/ArticleQuickNav.tsx
+msgid "Report this message"
+msgstr "Report this message"
 
 #: src/components/ReplyFeedback.tsx
 msgid "Report this reason (opens in a new tab)"

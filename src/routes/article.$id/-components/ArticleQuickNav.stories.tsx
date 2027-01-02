@@ -1,4 +1,4 @@
-import { expect, within } from 'storybook/test'
+import { expect, fn, userEvent, within } from 'storybook/test'
 
 import { getQuickNavItems } from '../-lib'
 import { ArticleQuickNav } from './ArticleQuickNav'
@@ -62,9 +62,29 @@ export const WithReplyButton: Story = {
   },
 }
 
+/** Logged in, on someone else's message: a flag button, 檢舉, beside 我要回應此訊息. */
+export const WithReport: Story = {
+  args: { onReport: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    // One of the two shows, so the other doesn't reach a screen reader.
+    await userEvent.click(canvas.getByRole('button', { name: '檢舉這則訊息' }))
+    await expect(args.onReport).toHaveBeenCalledOnce()
+    await expect(
+      canvas.getByRole('navigation', { name: '本頁索引' }),
+    ).not.toContainElement(canvas.getByRole('button'))
+  },
+}
+
+/** Mobile: the flag is at the end of the row, reached by scrolling it sideways. */
+export const MobileWithReport: Story = {
+  ...WithReport,
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+}
+
 /**
  * Penpot Device = Mobile: the row scrolls sideways, with no heading and with
- * 相似可疑訊息與組合; 我要回應此訊息 floats at the bottom.
+ * 相似可疑訊息與組合; 我要回應此訊息 floats at the bottom right.
  */
 export const Mobile: Story = {
   ...WithReplyButton,
