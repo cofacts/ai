@@ -1556,10 +1556,13 @@ msgstr "リプライの種類"
 msgid "Report"
 msgstr "通報"
 
-#: src/routes/ai/index.tsx
 #: src/routes/report/-lib.ts
 msgid "Report a suspicious message"
 msgstr "怪しい情報を報告"
+
+#: src/routes/ai/index.tsx
+msgid "Report it"
+msgstr "報告する"
 
 #: src/components/ReactionGroup.tsx
 msgid "Report this comment"

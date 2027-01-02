@@ -56,13 +56,16 @@ function LandingPage() {
         onSend={(text, files) => {
           // The AI starts from a message on Cofacts, so the first message needs its link.
           if (!COFACTS_ARTICLE_URL.test(text)) {
-            toast.add({
+            const id = toast.add({
               type: 'warning',
               title: t`Please paste the message's Cofacts link`,
               description: t`If it is not on Cofacts yet, report it first.`,
               actionProps: {
-                children: t`Report a suspicious message`,
-                onClick: () => void navigate({ to: '/report' }),
+                children: t`Report it`,
+                onClick: () => {
+                  toast.close(id)
+                  void navigate({ to: '/report' })
+                },
               },
             })
             return Promise.resolve(false) // ChatInput puts the message back.

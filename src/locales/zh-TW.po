@@ -1558,9 +1558,12 @@ msgstr "回應類型"
 msgid "Report"
 msgstr "檢舉"
 
-#: src/routes/ai/index.tsx
 #: src/routes/report/-lib.ts
 msgid "Report a suspicious message"
+msgstr "回報可疑訊息"
+
+#: src/routes/ai/index.tsx
+msgid "Report it"
 msgstr "回報可疑訊息"
 
 #: src/components/ReactionGroup.tsx
