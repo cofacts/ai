@@ -28,9 +28,7 @@ function LandingPage() {
       files: Array<File>
     }) => {
       const sessionId = crypto.randomUUID()
-      const titleSource = text || files[0]?.name || '附件'
-      const title =
-        titleSource.length > 40 ? titleSource.slice(0, 40) + '...' : titleSource
+      const title = text.length > 40 ? text.slice(0, 40) + '...' : text
       await createSession({ data: { sessionId, name: title } })
       return { sessionId, text, files }
     },
