@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { Suspense, use, useEffect, useState } from 'react'
 import { DocsContainer } from '@storybook/addon-docs/blocks'
 import { GLOBALS_UPDATED } from 'storybook/internal/core-events'
 import { themes } from 'storybook/theming'
 import { I18nProvider } from '@lingui/react'
 import { getI18n } from '../src/lib/i18n/i18n'
+import { Toaster } from '../src/components/ui/toast'
 import type { ComponentProps } from 'react'
 import type { I18n } from '@lingui/core'
 import type { Decorator, Preview } from '@storybook/tanstack-react'
@@ -22,46 +23,70 @@ const withTheme: Decorator = (Story, context) => {
 }
 
 type Theme = 'system' | 'light' | 'dark'
+type ToolbarGlobals = { theme: Theme; locale: Locale }
+
+const initialGlobals: ToolbarGlobals = { theme: 'light', locale: 'zh-TW' }
 
 // Stories render in the locale picked on the toolbar (zh-TW by default, as on cofacts.tw), with
 // the same catalogs and I18nProvider as the app's root route.
 const withI18n: Decorator = (Story, { loaded }) => (
   <I18nProvider i18n={loaded.i18n as I18n}>{Story()}</I18nProvider>
 )
+
+// The app's one <Toaster />, as in the root route, so any story can call `toast.add()`. A Docs page
+// renders all of a component's stories, and each Toaster would show the same toast, so there
+// ThemedDocsContainer renders one for the page.
+const withToaster: Decorator = (Story, { viewMode }) => (
+  <>
+    {viewMode !== 'docs' && <Toaster />}
+    {Story()}
+  </>
+)
+
 type DocsContext = ComponentProps<typeof DocsContainer>['context']
 
 const prefersDark = () =>
   window.matchMedia('(prefers-color-scheme: dark)').matches
 
 // The docs page chrome (background, text, tables) has its own Storybook theme, separate from our
-// tokens. Follow the toolbar's theme global so the Docs page and the stories in it flip together.
-function useThemeGlobal(context: DocsContext) {
-  const [theme, setTheme] = useState<Theme>(() => {
+// tokens. Follow the toolbar's globals so the Docs page and the stories in it flip together.
+function useToolbarGlobals(context: DocsContext) {
+  const [toolbar, setToolbar] = useState<ToolbarGlobals>(() => {
     try {
       const story = context.getStoryContext(context.storyById())
-      return story.globals.theme as Theme
+      return story.globals as ToolbarGlobals
     } catch {
-      return 'light'
+      return initialGlobals
     }
   })
   useEffect(() => {
-    const onUpdate = ({ userGlobals }: { userGlobals?: { theme?: Theme } }) => {
-      if (userGlobals?.theme) setTheme(userGlobals.theme)
-    }
+    const onUpdate = ({ globals }: { globals: ToolbarGlobals }) =>
+      setToolbar(globals)
     context.channel.on(GLOBALS_UPDATED, onUpdate)
     return () => context.channel.off(GLOBALS_UPDATED, onUpdate)
   }, [context])
-  return theme
+  return toolbar
+}
+
+function DocsToaster({ locale }: { locale: Locale }) {
+  return (
+    <I18nProvider i18n={use(getI18n(locale))}>
+      <Toaster />
+    </I18nProvider>
+  )
 }
 
 const ThemedDocsContainer = ({
   children,
   context,
 }: ComponentProps<typeof DocsContainer>) => {
-  const theme = useThemeGlobal(context)
+  const { theme, locale } = useToolbarGlobals(context)
   const dark = theme === 'dark' || (theme === 'system' && prefersDark())
   return (
     <DocsContainer context={context} theme={dark ? themes.dark : themes.light}>
+      <Suspense>
+        <DocsToaster locale={locale} />
+      </Suspense>
       {children}
     </DocsContainer>
   )
@@ -96,13 +121,13 @@ const preview: Preview = {
       },
     },
   },
-  initialGlobals: { theme: 'light', locale: 'zh-TW' },
+  initialGlobals,
   loaders: [
     async ({ globals }) => ({ i18n: await getI18n(globals.locale as Locale) }),
   ],
   // Autodocs: every component gets a Docs page that renders all its stories together.
   tags: ['autodocs'],
-  decorators: [withTheme, withI18n],
+  decorators: [withToaster, withTheme, withI18n],
   parameters: {
     docs: { container: ThemedDocsContainer },
     controls: {

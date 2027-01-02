@@ -269,6 +269,7 @@ msgid "Clear"
 msgstr "Clear"
 
 #: src/components/DialogCloseButton.tsx
+#: src/components/ui/toast.tsx
 #: src/routes/(guide)/-components/QACard.tsx
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "Close"
@@ -1256,6 +1257,10 @@ msgstr "Nothing to verify"
 #: src/routes/impact/-content.ts
 msgid "Notification"
 msgstr "Notification"
+
+#: src/components/ui/toast.tsx
+msgid "Notifications"
+msgstr "Notifications"
 
 #: src/routes/(guide)/-content/checkRumors.ts
 msgid "Now start to defeat rumors. The website of enriched information is waiting for you"
