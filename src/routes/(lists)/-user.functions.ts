@@ -107,6 +107,41 @@ export const getUser = createServerFn({ method: 'GET' })
 export type UserPageUser = NonNullable<Awaited<ReturnType<typeof getUser>>>
 
 /**
+ * A user's contributions per day over the last year, with the time they were read. Days without
+ * any are left out.
+ */
+export const getUserContributions = createServerFn({ method: 'GET' })
+  .validator((id: string) => readText(id, 'id'))
+  .handler(async ({ data: id }) => {
+    const { GetUser: user } = await cofactsExec(
+      graphql(`
+        query GetUserContributions($id: String) {
+          GetUser(id: $id) {
+            contributions {
+              date
+              count
+            }
+          }
+        }
+      `),
+      { id },
+    )
+    return {
+      contributions: (user?.contributions ?? []).flatMap((c) =>
+        c?.date ? [{ date: c.date, count: c.count ?? 0 }] : [],
+      ),
+      now: new Date().toISOString(),
+    }
+  })
+
+export const userContributionsQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['GetUserContributions', id],
+    queryFn: () => getUserContributions({ data: id }),
+    staleTime: 60_000,
+  })
+
+/**
  * Updates the logged-in user's name, slug and bio. Leave `bio` out to keep it as it is; an empty
  * string clears it.
  */

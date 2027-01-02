@@ -13,6 +13,7 @@ import type {
 } from '@/server/replyFeedback.functions'
 import { ReplyFeedback } from '@/components/ReplyFeedback'
 import { useAuth } from '@/lib/auth'
+import { invalidateContributions } from '@/lib/contributionCache'
 import { canReportAbuse, getSpamReportUrl } from '@/lib/spamReport'
 import {
   replyFeedbacksQuery,
@@ -81,6 +82,7 @@ export function ReplyVotes({
       voteOnReply({ data: { ...key, ...input } }),
     onSuccess: (saved) => {
       writeArticleReplyVote(queryClient, key, saved)
+      invalidateContributions(queryClient, user?.id)
       void queryClient.invalidateQueries({
         queryKey: replyFeedbacksQuery(key).queryKey,
       })

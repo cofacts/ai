@@ -22,6 +22,7 @@ import type { ReplyInput } from './-replyDraft'
 
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth'
+import { invalidateContributions } from '@/lib/contributionCache'
 import { resolveAdkUserIdOrThrow } from '@/server/adkUser'
 import { cofactsExec } from '@/server/cofacts.server'
 import { graphql } from '@/server/gql'
@@ -164,6 +165,7 @@ function NewReplyPage() {
       // Dropped, not invalidated: the article page's loader takes cached data even when stale, and
       // the hash needs the new reply to be there.
       queryClient.removeQueries({ queryKey: ['GetArticle', id] })
+      invalidateContributions(queryClient, user?.id)
       // This page's own query is still on screen: refetch it the next time it opens.
       await queryClient.invalidateQueries({
         queryKey: ['GetArticleToReply', id],

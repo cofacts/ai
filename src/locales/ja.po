@@ -56,6 +56,10 @@ msgstr "{citationCount, plural, other {# 回以上引用されました}}"
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, other {# 回引用されました}}"
 
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgid "{count, plural, one {# contribution} other {# contributions}}"
+msgstr "{count, plural, other {# 件の貢献}}"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "{draftCount, plural, one {Show # result} other {Show # results}}"
 msgstr "{draftCount, plural, other {# 件の結果を表示}}"
@@ -71,6 +75,10 @@ msgstr "{replyCount, plural, other {返信 # 件}}"
 #: src/components/ArticleCard.tsx
 msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
 msgstr "{replyRequestCount, plural, other {# 回報告されました}}"
+
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgid "{total, plural, one {# contribution in the last year} other {# contributions in the last year}}"
+msgstr "{total, plural, other {直近 1 年の貢献は # 件}}"
 
 #: src/routes/(lists)/-components/CommentList.tsx
 msgid "{totalCount, plural, one {# comment, {shown} shown} other {# comments, {shown} shown}}"
@@ -517,6 +525,10 @@ msgstr "個人の意見が含まれています"
 msgid "contains true information"
 msgstr "正しい情報が含まれています"
 
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgid "Contribution calendar"
+msgstr "貢献カレンダー"
+
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Copied"
 msgstr "コピーしました"
@@ -534,6 +546,10 @@ msgstr "コピー"
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Copy this list's RSS URL"
 msgstr "このリストの RSS URL をコピー"
+
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgid "Could not load the contribution calendar."
+msgstr "貢献カレンダーを読み込めませんでした。"
 
 #: src/routes/(home)/-components/SectionArticles.tsx
 msgid "Could not load the messages."
@@ -1102,6 +1118,11 @@ msgstr "最新のリプライ"
 msgid "Learn how to use Cofacts"
 msgstr "Cofactsの使い方を詳しく見る"
 
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgctxt "contribution scale"
+msgid "Less"
+msgstr "少"
+
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Line Inquery: {totalLineVisits}"
 msgstr "LINE での質問 {totalLineVisits} 回"
@@ -1139,6 +1160,7 @@ msgstr "もっと見る"
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/BadgeDialog.tsx
 #: src/routes/(lists)/-components/CommentList.tsx
+#: src/routes/(lists)/-components/ContributionChart.tsx
 #: src/routes/(lists)/-components/EditAvatarDialog.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
@@ -1221,6 +1243,11 @@ msgstr "怪しい情報"
 msgctxt "search type"
 msgid "Messages"
 msgstr "情報"
+
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgctxt "contribution scale"
+msgid "More"
+msgstr "多"
 
 #: src/routes/impact/-components/SectionHowToUse.tsx
 msgctxt "impact"
@@ -1651,6 +1678,7 @@ msgstr "このリプライを復元する"
 
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
+#: src/routes/(lists)/-components/ContributionChart.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"
 msgstr "再試行"

@@ -55,6 +55,10 @@ msgstr "{citationCount, plural, one {Used # time or more} other {Used # times or
 msgid "{citationCount, plural, one {Used # time} other {Used # times}}"
 msgstr "{citationCount, plural, one {Used # time} other {Used # times}}"
 
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgid "{count, plural, one {# contribution} other {# contributions}}"
+msgstr "{count, plural, one {# contribution} other {# contributions}}"
+
 #: src/routes/(lists)/-components/ArticleListFilters.tsx
 msgid "{draftCount, plural, one {Show # result} other {Show # results}}"
 msgstr "{draftCount, plural, one {Show # result} other {Show # results}}"
@@ -70,6 +74,10 @@ msgstr "{replyCount, plural, one {# reply} other {# replies}}"
 #: src/components/ArticleCard.tsx
 msgid "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
 msgstr "{replyRequestCount, plural, one {Reported # time} other {Reported # times}}"
+
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgid "{total, plural, one {# contribution in the last year} other {# contributions in the last year}}"
+msgstr "{total, plural, one {# contribution in the last year} other {# contributions in the last year}}"
 
 #: src/routes/(lists)/-components/CommentList.tsx
 msgid "{totalCount, plural, one {# comment, {shown} shown} other {# comments, {shown} shown}}"
@@ -513,6 +521,10 @@ msgstr "Contains personal perspective"
 msgid "contains true information"
 msgstr "Contains true information"
 
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgid "Contribution calendar"
+msgstr "Contribution calendar"
+
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Copied"
 msgstr "Copied"
@@ -530,6 +542,10 @@ msgstr "Copy"
 #: src/routes/(lists)/-components/IftttDialog.tsx
 msgid "Copy this list's RSS URL"
 msgstr "Copy this list's RSS URL"
+
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgid "Could not load the contribution calendar."
+msgstr "Could not load the contribution calendar."
 
 #: src/routes/(home)/-components/SectionArticles.tsx
 msgid "Could not load the messages."
@@ -1099,6 +1115,11 @@ msgstr "Latest replies"
 msgid "Learn how to use Cofacts"
 msgstr "Learn how to use Cofacts"
 
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgctxt "contribution scale"
+msgid "Less"
+msgstr "Less"
+
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Line Inquery: {totalLineVisits}"
 msgstr "LINE inquiries: {totalLineVisits}"
@@ -1136,6 +1157,7 @@ msgstr "Load More"
 #: src/routes/(lists)/-components/ArticleList.tsx
 #: src/routes/(lists)/-components/BadgeDialog.tsx
 #: src/routes/(lists)/-components/CommentList.tsx
+#: src/routes/(lists)/-components/ContributionChart.tsx
 #: src/routes/(lists)/-components/EditAvatarDialog.tsx
 #: src/routes/(lists)/-components/IftttDialog.tsx
 #: src/routes/(lists)/-components/ReplyList.tsx
@@ -1218,6 +1240,11 @@ msgstr "Messages"
 msgctxt "search type"
 msgid "Messages"
 msgstr "Messages"
+
+#: src/routes/(lists)/-components/ContributionChart.tsx
+msgctxt "contribution scale"
+msgid "More"
+msgstr "More"
 
 #: src/routes/impact/-components/SectionHowToUse.tsx
 msgctxt "impact"
@@ -1648,6 +1675,7 @@ msgstr "Restore this reply"
 
 #: src/components/ReplyFeedback.tsx
 #: src/routes/(home)/-components/SectionArticles.tsx
+#: src/routes/(lists)/-components/ContributionChart.tsx
 #: src/routes/(lists)/-components/SubscribeMenu.tsx
 msgid "Retry"
 msgstr "Retry"

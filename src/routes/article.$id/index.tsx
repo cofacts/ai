@@ -85,6 +85,7 @@ import {
   writeDraft,
 } from '@/hooks/useSessionStorageDraft'
 import { countCitations } from '@/lib/citations'
+import { invalidateContributions } from '@/lib/contributionCache'
 import { getPageOrigin } from '@/lib/pageOrigin'
 import { replyShareText, shareOrCopy } from '@/lib/replyShare'
 import { canReportAbuse, getSpamReportUrl } from '@/lib/spamReport'
@@ -1097,6 +1098,7 @@ function ReplyRequestsPanel({
       saveReplyRequest({ data: { articleId, reason } }),
     onSuccess: async () => {
       clearSessionStorageDraft(draftId)
+      invalidateContributions(queryClient, user?.id)
       // First the saved 補充, then drop the draft, so the form never goes back to the old text.
       await refresh()
       setDraft(null)
