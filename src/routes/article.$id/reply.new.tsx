@@ -10,6 +10,7 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from '@tanstack/react-query'
+import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 
 import { ArticleBody } from './-components/ArticleOriginal'
@@ -22,6 +23,8 @@ import type { ReplyInput } from './-replyDraft'
 
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth'
+import { getI18n } from '@/lib/i18n/i18n'
+import { getPageTitle } from '@/lib/i18n/pageMeta'
 import { resolveAdkUserIdOrThrow } from '@/server/adkUser'
 import { cofactsExec } from '@/server/cofacts.server'
 import { graphql } from '@/server/gql'
@@ -140,8 +143,13 @@ export const Route = createFileRoute('/article/$id/reply/new')({
       articleToReplyQuery(params.id),
     )
     if (!article) throw notFound()
+    const i18n = await getI18n(context.locale)
+    return {
+      title: getPageTitle(context.locale, i18n._(msg`Compose a new reply`)),
+    }
   },
-  head: () => ({ meta: [{ title: '撰寫新回應 | Cofacts 真的假的' }] }),
+  head: ({ loaderData }) =>
+    loaderData ? { meta: [{ title: loaderData.title }] } : {},
   component: NewReplyPage,
 })
 

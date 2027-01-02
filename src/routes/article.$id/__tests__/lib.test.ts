@@ -156,6 +156,7 @@ describe('getArticleHead', () => {
         { type: 'NOT_ARTICLE', count: 1 },
       ],
       blocked: false,
+      siteName: 'Cofacts 真的假的',
     })
     expect(head.meta[0]).toEqual({
       title: '喝溫開水可以預防新冠肺炎 | Cofacts 真的假的',
@@ -192,6 +193,7 @@ describe('getArticleHead', () => {
       imageUrl,
       replyTypeCounts: [],
       blocked: false,
+      siteName: 'Cofacts 真的假的',
     })
     expect(content(head, 'og:title')).toMatchObject({ content: '可疑訊息' })
     expect(content(head, 'og:image:alt')).toMatchObject({
@@ -209,6 +211,7 @@ describe('getArticleHead', () => {
       imageUrl,
       replyTypeCounts: [{ type: 'RUMOR', count: 1 }],
       blocked: true,
+      siteName: 'Cofacts 真的假的',
     })
     expect(head.meta[0]).toEqual({ title: '可疑訊息 | Cofacts 真的假的' })
     expect(content(head, 'og:title')).toMatchObject({ content: '可疑訊息' })

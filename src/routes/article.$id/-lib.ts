@@ -123,8 +123,6 @@ export function findOwnReplyRequest<T extends ReplyRequestSummary>(
   return replyRequests.find((request) => request.user?.id === userId)
 }
 
-const SITE_NAME = 'Cofacts 真的假的'
-
 /** The size of /article/:id/og.png. */
 export const OG_IMAGE_WIDTH = 1200
 export const OG_IMAGE_HEIGHT = 630
@@ -141,6 +139,7 @@ export function getArticleHead({
   imageUrl,
   replyTypeCounts,
   blocked,
+  siteName,
 }: {
   /** The start of the message; empty for a media message without text. */
   title: string
@@ -156,6 +155,8 @@ export function getArticleHead({
    * head, as it stays off the og.png card.
    */
   blocked: boolean
+  /** The site's name in the UI language (getSiteName). */
+  siteName: string
 }) {
   if (blocked) {
     title = ''
@@ -165,10 +166,10 @@ export function getArticleHead({
   const imageAlt = `${ogTitle}（${replyTypeCountsText(replyTypeCounts)}）`
   return {
     meta: [
-      { title: `${ogTitle} | ${SITE_NAME}` },
+      { title: `${ogTitle} | ${siteName}` },
       ...(description ? [{ name: 'description', content: description }] : []),
       { property: 'og:type', content: 'article' },
-      { property: 'og:site_name', content: SITE_NAME },
+      { property: 'og:site_name', content: siteName },
       { property: 'og:locale', content: 'zh_TW' },
       { property: 'og:url', content: url },
       { property: 'og:title', content: ogTitle },
