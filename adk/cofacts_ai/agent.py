@@ -70,6 +70,7 @@ from .tools import (
     search_cofacts_database,
     search_image_web,
 )
+from .truncated_tool_call import answer_truncated_call, ask_to_resend_truncated_call
 from .url_resolver.client import ResolveStatus
 from .writer_citations import attach_citation, resolve_citations
 from .writer_request import prepare_writer_request
@@ -1002,8 +1003,13 @@ ai_writer = LlmAgent(
     # archived page text stage_archived_links appends for `[^id]` markers.
     # stage_archived_links strips the blocks resolve_citations hoists, so it
     # sees only what the writer wrote.
-    before_tool_callback=[resolve_citations, stage_archived_links],
+    before_tool_callback=[
+        resolve_citations,
+        stage_archived_links,
+        answer_truncated_call,
+    ],
     after_tool_callback=after_tool,
+    on_model_error_callback=ask_to_resend_truncated_call,
     on_tool_error_callback=handle_writer_tool_error,
     after_agent_callback=[update_last_event_time, generate_session_title],
     instruction=f"""
