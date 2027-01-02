@@ -914,6 +914,10 @@ msgctxt "Tutorial"
 msgid "I'd Review"
 msgstr "我想確認謠言"
 
+#: src/routes/ai/index.tsx
+msgid "If it is not on Cofacts yet, report it first."
+msgstr "如果 Cofacts 上還沒有這則訊息，請先回報。"
+
 #: src/routes/(guide)/-content/bustHoaxes.ts
 msgid "If you can't find contents you are interested in responding, try the topic filter! Click the topic filter, and the contents tagged by the topic keywords will be listed.\n"
 "Some tags have little relevance to professional realms, such as petition, crowd support, BOLO (be on the lookout), donation, commercial advertising, message scam, etc. There are tags related to public affairs, such as preferential measures, new regulations, publicity of policies, gender issues, China's influence, policy of agriculture, forestry, fishery and animal husbandry. In addition, there are topics like transnational interaction, COVID-19 pandemic and so forth that are waiting for professionals in specific areas to review."
@@ -1327,6 +1331,10 @@ msgstr "影片畫面總覽，共 12 格"
 msgid "Past editor's meetups"
 msgstr "過往編輯小聚"
 
+#: src/routes/ai/index.tsx
+msgid "Paste a Cofacts message link, such as https://cofacts.tw/article/…"
+msgstr "貼上 Cofacts 的訊息網址，例如 https://cofacts.tw/article/…"
+
 #: src/routes/(lists)/search.tsx
 msgid "Paste a message or type some words"
 msgstr "貼上訊息或輸入關鍵字"
@@ -1343,6 +1351,10 @@ msgstr "貼上你收到的訊息，或輸入其中幾個字，找找這則訊息
 msgctxt "landing page"
 msgid "Paste a suspicious text message below"
 msgstr "在下方貼上可疑的文字內容"
+
+#: src/components/WelcomeHero.tsx
+msgid "Paste the Cofacts link of a suspicious message, and the AI helps you fact-check it and write a reply."
+msgstr "貼上可疑訊息的 Cofacts 網址，AI 協助您進行查核、撰寫回應。"
 
 #: src/routes/report/-lib.ts
 msgid "Paste the link to a message going around to see whether someone has reported it and whether it has a fact-check reply, or ask everyone to look into it."
@@ -1391,6 +1403,10 @@ msgstr "請在「補充想法」貼上目前找到的資料，也簡短分享一
 #: src/routes/article.$id/reply.new.tsx
 msgid "Please login first."
 msgstr "請先登入。"
+
+#: src/routes/ai/index.tsx
+msgid "Please paste the message's Cofacts link"
+msgstr "請貼上這則訊息的 Cofacts 網址"
 
 #: src/routes/article.$id/-components/ReplyForm.tsx
 msgid "Please provide reply text."
@@ -1544,6 +1560,10 @@ msgstr "檢舉"
 
 #: src/routes/report/-lib.ts
 msgid "Report a suspicious message"
+msgstr "回報可疑訊息"
+
+#: src/routes/ai/index.tsx
+msgid "Report it"
 msgstr "回報可疑訊息"
 
 #: src/components/ReactionGroup.tsx
@@ -2111,6 +2131,10 @@ msgstr "網頁瀏覽 {totalWebVisits} 次"
 #: src/routes/article.$id/-components/ViewChart.tsx
 msgid "Web visits in the past 30 days: {totalWebVisits}. LINE inquiries: {totalLineVisits}."
 msgstr "近 30 日網頁瀏覽 {totalWebVisits} 次、LINE 詢問 {totalLineVisits} 次"
+
+#: src/components/WelcomeHero.tsx
+msgid "Welcome to Cofacts.ai"
+msgstr "歡迎使用 Cofacts.ai"
 
 #: src/routes/(guide)/about.tsx
 msgid "What is Cofacts"
